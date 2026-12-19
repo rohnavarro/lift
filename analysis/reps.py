@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 
 ACC, ROT, GRAV = slice(0, 3), slice(3, 6), slice(6, 9)
+GROUPS = (ACC, 0.02), (ROT, 0.1), (GRAV, 0.03)  # below these levels a sensor is mostly noise
 
 # First guesses, tuned on synthetic data only. Recalibrate with real recordings.
 CUTOFF_HZ = 1.2  # reps are slower than this
@@ -87,10 +88,10 @@ def rep_signal(x, rate):
     n = len(x)
     low, high = int(MIN_REP_S * rate), min(int(MAX_REP_S * rate), n // 2)
     groups = []
-    for group, quietest in ((ACC, 0.02), (ROT, 0.1), (GRAV, 0.03)):
+    for group, quietest in GROUPS:
         smooth = lowpass(x[:, group], rate, CUTOFF_HZ)
         smooth = smooth - smooth.mean(0)
-        if np.sqrt((smooth**2).sum(1).mean()) >= quietest:  # otherwise it is mostly noise
+        if np.sqrt((smooth**2).sum(1).mean()) >= quietest:
             groups.append(smooth)
     if not groups:
         return None
@@ -130,6 +131,35 @@ def drop_moves_around_the_set(x, peaks, period):
     return peaks[is_rep[0] : is_rep[-1] + 1] if len(is_rep) else peaks
 
 
+def oddness(x, rate, peaks, period):
+    """How much the half rep before each peak differs from the typical one, relative to the size of the movement."""
+    rows = np.array(peaks)[:, None] + np.arange(-(period // 2), 1)
+    recorded = rows >= 0
+    total, used = np.zeros(len(peaks)), 0
+    for group, quietest in GROUPS:
+        smooth = lowpass(x[:, group], rate, CUTOFF_HZ)
+        if np.sqrt(smooth.var(0).sum()) < quietest:
+            continue
+        moves = np.where(recorded[:, :, None], smooth[rows.clip(0)], np.nan)
+        if group == GRAV:  # how the device is held drifts during a set
+            moves -= np.nanmean(moves, 1, keepdims=True)
+        typical = np.nanmedian(moves, 0)
+        total += np.nanmean(((moves - typical) ** 2).sum(2), 1) / typical.var(0).sum()
+        used += 1
+    return total / used
+
+
+def drop_release(x, rate, peaks, period):
+    """Letting go of the weight peaks too, about when the next rep would, but nothing before that peak is like a rep."""
+    if len(peaks) < 4:
+        return peaks
+    odd = oddness(x, rate, peaks, period)
+    end = len(peaks)
+    while end > 3 and odd[end - 1] > 3:
+        end -= 1
+    return peaks[:end]
+
+
 def count_reps(x, rate):
     """(peak indexes, (start, end)) for the set inside a recording."""
     span = find_set(x, rate)
@@ -144,4 +174,5 @@ def count_reps(x, rate):
         signal = -signal
     peaks = find_peaks(signal, 0.7 * period, 0.35 * np.percentile(signal, 98))
     peaks = drop_moves_around_the_set(x[slice(*span)], peaks, period)
+    peaks = drop_release(x[slice(*span)], rate, peaks, period)
     return [span[0] + i for i in peaks], span

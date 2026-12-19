@@ -171,7 +171,7 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
     let low = max(1, Int(p.minRep * rate)), high = min(Int(p.maxRep * rate), n * 3 / 5)
     guard low < high else { return nil }
 
-    var groups: [[[Double]]] = []
+    var groups: [(isGravity: Bool, columns: [[Double]])] = []
     var auto = [Double](repeating: 0, count: high + 1)
     // Acceleration, rotation, gravity; below these levels a sensor is mostly noise.
     for (group, quietest) in [(0, 0.02), (3, 0.1), (6, 0.03)] {
@@ -182,7 +182,7 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
         }
         let energy = columns.reduce(0) { $0 + correlation($1, lag: 0) }
         guard (energy / Double(n)).squareRoot() >= quietest else { continue }
-        groups.append(columns)
+        groups.append((group == 6, columns))
         // The overlap shrinks with the lag, which rightly favors one rep over two.
         for lag in (low - 1)...high {
             auto[lag] += columns.reduce(0) { $0 + correlation($1, lag: lag) } / energy
@@ -195,7 +195,7 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
 
     var signal: [Double] = []
     var regularity = -Double.infinity
-    for columns in groups {
+    for (_, columns) in groups {
         let axis = dominantAxis(columns)
         let candidate = (0..<n).map { axis[0] * columns[0][$0] + axis[1] * columns[1][$0] + axis[2] * columns[2][$0] }
         let score = correlation(candidate, lag: period) / correlation(candidate, lag: 0)
@@ -211,7 +211,8 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
     for i in candidates.sorted(by: { signal[$0] > signal[$1] }) where kept.allSatisfy({ Double(abs(i - $0)) >= distance }) {
         kept.append(i)
     }
-    let reps = dropMovesAroundTheSet(x, peaks: kept.sorted(), period: period)
+    let held = dropMovesAroundTheSet(x, peaks: kept.sorted(), period: period)
+    let reps = dropSetupAndRelease(groups, peaks: held, period: period, maxSetup: p.maxSetup)
     return (reps, period, signal, kept.count - reps.count)
 }
 
@@ -227,6 +228,40 @@ private func dropMovesAroundTheSet(_ x: [Double], peaks: [Int], period: Int) -> 
     let isRep = postures.map { p in zip(p, typical).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot() <= 0.8 }
     guard let first = isRep.firstIndex(of: true), let last = isRep.lastIndex(of: true) else { return peaks }
     return Array(peaks[first...last])
+}
+
+/// Letting go of the weight peaks too, about when the next rep would, but nothing before that peak is like a rep.
+///
+/// Grabbing it is ambiguous: the first peak can end the setup or be the first rep, so only calibration sets `maxSetup`.
+private func dropSetupAndRelease(
+    _ groups: [(isGravity: Bool, columns: [[Double]])], peaks: [Int], period: Int, maxSetup: Double?
+) -> [Int] {
+    guard peaks.count >= 4 else { return peaks }
+    // How much the half rep before each peak differs from the typical one, relative to the size of the movement.
+    var odd = [Double](repeating: 0, count: peaks.count)
+    for (isGravity, columns) in groups {
+        var difference = odd.map { _ in 0.0 }, size = 0.0
+        for column in columns {
+            var moves = peaks.map { peak in Array(column[max(0, peak - period / 2)...peak]) }
+            if isGravity {  // how the device is held drifts during a set
+                moves = moves.map { move in move.map { [mean = move.reduce(0, +) / Double(move.count)] in $0 - mean } }
+            }
+            // Aligned at the peak: the first move may start before the recording does.
+            let typical = (0...(period / 2)).map { back in
+                percentile(moves.compactMap { back < $0.count ? $0[$0.count - 1 - back] : nil }, 0.5)
+            }
+            let mean = typical.reduce(0, +) / Double(typical.count)
+            size += typical.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(typical.count)
+            for (i, move) in moves.enumerated() {
+                difference[i] += zip(move.reversed(), typical).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) } / Double(move.count)
+            }
+        }
+        for i in odd.indices { odd[i] += difference[i] / max(size, 1e-9) / Double(groups.count) }
+    }
+    var reps = peaks[...]
+    while reps.count > 3, odd[reps.endIndex - 1] > 3 { reps.removeLast() }
+    if let maxSetup, reps.count > 3, odd[0] > maxSetup { reps.removeFirst() }
+    return Array(reps)
 }
 
 /// Angle covered around each peak, relative to the first. A peak can be anywhere in its rep, even at the bottom:

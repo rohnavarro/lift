@@ -171,6 +171,39 @@ private struct Outcome {
     #expect(live.last == 10, "\(live)")
 }
 
+/// Presses that start and end at the same point as the marks: grabbing and letting go make one extra mark each.
+@Test func grabbingAndReleasingAreNotReps() throws {
+    let reps = 10, rep = 3.4, start = 3.0, end = start + Double(reps) * rep
+    let motion = (0..<4600).map { i -> MotionSample in
+        let t = Double(i) / 100
+        func bump(_ center: Double, _ width: Double) -> Double { exp(-pow((t - center) / width, 2)) }
+        let turns = (0...reps).reduce(0) { $0 + bump(start + Double($1) * rep, 0.25) }
+        let pressing = t >= start && t < end
+        let phase = 2 * Double.pi * (t - start) / rep
+        let angle = pressing ? 0.1 * (1 - cos(phase)) : 0
+        let grab = bump(start - 1, 0.4), release = bump(end + rep, 0.3)
+        return MotionSample(t: t, values: [
+            0.05 - 0.25 * turns - 0.25 * release, 0, 0.3 * release,
+            2 * release, (pressing ? 0.3 * sin(phase) : 0) + 1.5 * grab, 0,
+            sin(angle), 0, -cos(angle), 1, 0, 0, 0,
+        ])
+    }
+    let recording = SetRecording(
+        info: .init(exercise: .benchPress, reps: reps, placement: .wrist, startedAt: .now, device: "Watch"),
+        motion: motion, heartRate: [])
+    let defaults = DetectorParameters.defaults(for: .push)
+    #expect(defaults.repCount(in: recording) == reps + 1, "only the release is recognizable without calibration")
+    let calibrated = defaults.calibrated(with: [recording])
+    #expect(calibrated.maxSetup != nil)
+    #expect(calibrated.repCount(in: recording) == reps)
+}
+
+@Test func parametersSavedByOlderVersionsStillLoad() throws {
+    let old = #"{"cutoffHz":1.2,"enter":0.045,"exit":0.03,"maxPause":3,"minSet":3,"minRep":1,"maxRep":8,"peakHeight":0.5,"peakDistance":0.7}"#
+    let p = try JSONDecoder().decode(DetectorParameters.self, from: Data(old.utf8))
+    #expect(p.peakHeight == 0.5 && p.maxSetup == nil)
+}
+
 @Test func csvRoundTrips() throws {
     let info = SetRecording.Info(
         id: UUID(), exercise: .squat, reps: 5, placement: .phonePocket,

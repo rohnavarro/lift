@@ -13,6 +13,9 @@ public struct DetectorParameters: Codable, Equatable, Sendable {
     /// A rep peak must exceed this share of the signal's 98th percentile, and be this share of a period from the next.
     public var peakHeight = 0.35
     public var peakDistance = 0.7
+    /// When the movement into the first peak differs more than this from the others, it was getting into position.
+    /// nil always counts it. Optional also so that parameters saved before it existed still load.
+    public var maxSetup: Double?
 
     /// There are no recordings from this app yet, so no evidence that the patterns need different values: they share one set.
     public static func defaults(for pattern: MovementPattern) -> DetectorParameters {
@@ -24,17 +27,19 @@ public struct DetectorParameters: Codable, Equatable, Sendable {
         func error(_ p: DetectorParameters) -> Int {
             recordings.reduce(0) { $0 + abs(p.repCount(in: $1) - $1.info.reps) }
         }
-        let grid: [(WritableKeyPath<DetectorParameters, Double>, [Double])] = [
-            (\.peakHeight, [0.15, 0.25, 0.35, 0.5, 0.65]),
-            (\.peakDistance, [0.5, 0.6, 0.7, 0.8]),
-            (\.cutoffHz, [0.8, 1.2, 1.6, 2.0]),
+        func candidates<T>(_ key: WritableKeyPath<DetectorParameters, T>, _ values: [T]) -> (DetectorParameters) -> [DetectorParameters] {
+            { base in values.map { var p = base; p[keyPath: key] = $0; return p } }
+        }
+        let grid = [
+            candidates(\.maxSetup, [7, 5, 10]),
+            candidates(\.peakHeight, [0.15, 0.25, 0.35, 0.5, 0.65]),
+            candidates(\.peakDistance, [0.5, 0.6, 0.7, 0.8]),
+            candidates(\.cutoffHz, [0.8, 1.2, 1.6, 2.0]),
         ]
         var best = self
         var lowest = error(self)
-        for (key, values) in grid {
-            for value in values {
-                var candidate = best
-                candidate[keyPath: key] = value
+        for step in grid {
+            for candidate in step(best) {
                 let e = error(candidate)
                 if e < lowest { (best, lowest) = (candidate, e) }
             }

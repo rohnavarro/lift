@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# No secrets here: this workflow also runs on pull requests from forks.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/Core
+
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt && python -m unittest
+        working-directory: analysis
+
+  apps:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build iPhone app with the embedded watch app, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build -project Lift.xcodeproj -scheme PhoneApp \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning:|BUILD" || { tail -40 build.log; exit 1; }
+          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/PhoneApp.app Lift-unsigned.zip
+          test -d build/Build/Products/Debug-iphoneos/PhoneApp.app/Watch/WatchApp.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lift-unsigned
+          path: Lift-unsigned.zip

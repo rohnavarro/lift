@@ -1,0 +1,310 @@
+{
+ "synthetic-curl-fast": {
+  "sets": [
+   {
+    "ends": [
+     3.6,
+     5.7,
+     7.42,
+     9.52,
+     11.32,
+     13.18
+    ],
+    "reps": 6
+   }
+  ]
+ },
+ "synthetic-curl-slow": {
+  "sets": [
+   {
+    "ends": [
+     5.24,
+     8.82,
+     12.94,
+     16.3
+    ],
+    "reps": 4
+   }
+  ]
+ },
+ "synthetic-fidget": {
+  "sets": [
+   {
+    "ends": [
+     9.52,
+     12.2,
+     14.9,
+     17.6,
+     20.76
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-heldout-curl-fast-s101": {
+  "sets": [
+   {
+    "ends": [
+     3.8,
+     5.62,
+     7.64,
+     9.58,
+     11.38
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-heldout-curl-fast-s102": {
+  "sets": [
+   {
+    "ends": [
+     3.42,
+     5.36,
+     7.4,
+     9.2,
+     11.18,
+     13.06,
+     15.14
+    ],
+    "reps": 7
+   }
+  ]
+ },
+ "synthetic-heldout-curl-slow-s101": {
+  "sets": [
+   {
+    "ends": [
+     5.96,
+     9.6,
+     13.68,
+     17.56
+    ],
+    "reps": 4
+   }
+  ]
+ },
+ "synthetic-heldout-curl-slow-s102": {
+  "sets": [
+   {
+    "ends": [
+     5.14,
+     9.02,
+     13.16,
+     16.74,
+     20.72
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-heldout-press-fast-s101": {
+  "sets": [
+   {
+    "ends": [
+     3.8,
+     5.62,
+     7.64,
+     9.58,
+     11.38
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-heldout-press-fast-s102": {
+  "sets": [
+   {
+    "ends": [
+     3.42,
+     5.36,
+     7.4,
+     9.2,
+     11.18,
+     13.06,
+     15.14
+    ],
+    "reps": 7
+   }
+  ]
+ },
+ "synthetic-heldout-press-slow-s101": {
+  "sets": [
+   {
+    "ends": [
+     5.96,
+     9.6,
+     13.68,
+     17.56
+    ],
+    "reps": 4
+   }
+  ]
+ },
+ "synthetic-heldout-press-slow-s102": {
+  "sets": [
+   {
+    "ends": [
+     5.14,
+     9.02,
+     13.16,
+     16.74,
+     20.72
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-heldout-sled-fast-s101": {
+  "sets": [
+   {
+    "ends": [
+     3.8,
+     5.62,
+     7.64,
+     9.58,
+     11.38
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-heldout-sled-fast-s102": {
+  "sets": [
+   {
+    "ends": [
+     3.42,
+     5.36,
+     7.4,
+     9.2,
+     11.18,
+     13.06,
+     15.14
+    ],
+    "reps": 7
+   }
+  ]
+ },
+ "synthetic-heldout-sled-slow-s101": {
+  "sets": [
+   {
+    "ends": [
+     5.96,
+     9.6,
+     13.68,
+     17.56
+    ],
+    "reps": 4
+   }
+  ]
+ },
+ "synthetic-heldout-sled-slow-s102": {
+  "sets": [
+   {
+    "ends": [
+     5.14,
+     9.02,
+     13.16,
+     16.74,
+     20.72
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-jitter": {
+  "sets": [
+   {
+    "ends": [
+     4.72,
+     7.74,
+     10.54,
+     13.16,
+     15.62
+    ],
+    "reps": 5
+   }
+  ]
+ },
+ "synthetic-press-fast": {
+  "sets": [
+   {
+    "ends": [
+     3.6,
+     5.7,
+     7.42,
+     9.52,
+     11.32,
+     13.18
+    ],
+    "reps": 6
+   }
+  ]
+ },
+ "synthetic-press-slow": {
+  "sets": [
+   {
+    "ends": [
+     5.24,
+     8.82,
+     12.94,
+     16.3
+    ],
+    "reps": 4
+   }
+  ]
+ },
+ "synthetic-rest": {
+  "sets": []
+ },
+ "synthetic-sled-fast": {
+  "sets": [
+   {
+    "ends": [
+     3.6,
+     5.7,
+     7.42,
+     9.52,
+     11.32,
+     13.18
+    ],
+    "reps": 6
+   }
+  ]
+ },
+ "synthetic-sled-slow": {
+  "sets": [
+   {
+    "ends": [
+     5.24,
+     8.82,
+     12.94,
+     16.3
+    ],
+    "reps": 4
+   }
+  ]
+ },
+ "synthetic-two-sets": {
+  "sets": [
+   {
+    "ends": [
+     4.82,
+     7.62,
+     10.76,
+     13.24
+    ],
+    "reps": 4
+   },
+   {
+    "ends": [
+     22.12,
+     24.82,
+     27.84,
+     30.38
+    ],
+    "reps": 4
+   }
+  ]
+ }
+}

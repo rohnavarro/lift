@@ -97,3 +97,39 @@ public struct SetRecording: Sendable {
         return try decoder.decode(Info.self, from: head.prefix { $0 != UInt8(ascii: "\n") }.dropFirst(2))
     }
 }
+
+/// The line (counting non-empty lines from 1) that `SetRecording(csv:)` could not read.
+public struct CSVError: Error, Equatable {
+    public var line: Int
+    public var reason: String
+}
+
+extension SetRecording {
+    /// The inverse of `csv()`. A heart rate lands on the row that carried it.
+    public init(csv: String) throws {
+        let lines = csv.split(whereSeparator: \.isNewline)
+        guard let head = lines.first, head.hasPrefix("# ") else { throw CSVError(line: 1, reason: "no metadata") }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let info = try? decoder.decode(Info.self, from: Data(head.dropFirst(2).utf8)), info.schema == 1 else {
+            throw CSVError(line: 1, reason: "unreadable metadata")
+        }
+        guard lines.count >= 2, lines[1] == Self.columns else { throw CSVError(line: 2, reason: "unexpected columns") }
+
+        var motion: [MotionSample] = []
+        var heartRate: [HeartRateSample] = []
+        for (index, line) in lines.dropFirst(2).enumerated() {
+            let fail = CSVError(line: index + 3, reason: "bad row")
+            let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            guard fields.count == 15 else { throw fail }
+            let numbers = fields.dropLast().compactMap { Double($0) }
+            guard numbers.count == 14, numbers.allSatisfy(\.isFinite) else { throw fail }
+            motion.append(MotionSample(t: numbers[0], values: Array(numbers.dropFirst())))
+            if !fields[14].isEmpty {
+                guard let bpm = Double(fields[14]), bpm.isFinite else { throw fail }
+                heartRate.append(HeartRateSample(t: numbers[0], bpm: bpm))
+            }
+        }
+        self.init(info: info, motion: motion, heartRate: heartRate)
+    }
+}

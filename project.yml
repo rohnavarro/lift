@@ -1,5 +1,5 @@
 # Source of truth for the Xcode project. Never edit the generated .xcodeproj.
-name: RepLift
+name: Lift
 options:
   bundleIdPrefix: dev.rodrigonava
   developmentLanguage: en
@@ -12,8 +12,8 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Change the app name here and the bundle id just below; nowhere else.
-    APP_DISPLAY_NAME: RepLift
-    APP_BUNDLE_ID: dev.rodrigonava.replift
+    APP_DISPLAY_NAME: Lift
+    APP_BUNDLE_ID: dev.rodrigonava.lift
 packages:
   Core:
     path: Packages/Core

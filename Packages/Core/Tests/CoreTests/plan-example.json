@@ -1,0 +1,18 @@
+{
+  "id": "push-day",
+  "name": "Push day",
+  "exercises": [
+    {
+      "id": "bench",
+      "name": "Bench press",
+      "pattern": "push",
+      "placement": "wrist",
+      "restSeconds": 120,
+      "sets": [
+        { "reps": 12, "weightKg": 20, "type": "warmup" },
+        { "reps": 8, "weightKg": 60 },
+        { "weightKg": 60 }
+      ]
+    }
+  ]
+}

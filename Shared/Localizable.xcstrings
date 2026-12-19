@@ -475,6 +475,17 @@
         }
       }
     },
+    "Lift counted %lld reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lift contou %lld reps"
+          }
+        }
+      }
+    },
     "Motion sensors are not available on this device.": {
       "extractionState": "manual",
       "localizations": {

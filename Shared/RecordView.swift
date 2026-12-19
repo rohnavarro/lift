@@ -5,6 +5,7 @@ import SwiftUI
 struct RecordView: View {
     let exercise: Exercise
     let placement: Placement
+    let parameters: DetectorParameters
     var onSave: () -> Void
 
     @Environment(Recorder.self) private var recorder
@@ -22,13 +23,17 @@ struct RecordView: View {
                 Text("Stay still for 3 seconds before and after the set.")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
-                Button("Start") { Task { await recorder.start() } }
+                Button("Start") { Task { await recorder.start(parameters) } }
                     .buttonStyle(.borderedProminent)
             case .preparing:
                 ProgressView()
             case .recording:
+                Text(String(recorder.counted))
+                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .contentTransition(.numericText())
+                    .accessibilityLabel(Text("\(recorder.counted) reps"))
                 if let startedAt = recorder.startedAt {
-                    Text(startedAt, style: .timer).font(.largeTitle.monospacedDigit())
+                    Text(startedAt, style: .timer).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 if let bpm = sensors.bpm {
                     Label(String(Int(bpm)), systemImage: "heart.fill")
@@ -37,6 +42,7 @@ struct RecordView: View {
                 Button("Stop", role: .destructive) { recorder.stop() }
                     .buttonStyle(.borderedProminent)
             case .labeling:
+                Text("Lift counted \(recorder.counted) reps").font(.headline)
                 Picker("How many reps did you do?", selection: $reps) {
                     ForEach(1...50, id: \.self) { Text(String($0)) }
                 }
@@ -54,6 +60,9 @@ struct RecordView: View {
             }
         }
         .padding(.horizontal)
+        .onChange(of: recorder.state) {
+            if recorder.state == .labeling, recorder.counted > 0 { reps = min(recorder.counted, 50) }
+        }
         .navigationTitle(exercise.name)
         // Leaving mid-set would orphan the recording.
         .navigationBarBackButtonHidden(recorder.state != .idle)

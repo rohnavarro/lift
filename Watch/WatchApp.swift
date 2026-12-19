@@ -77,7 +77,10 @@ struct HomeView: View {
                     }
                     .navigationTitle("Record")
                 case .record(let exercise):
-                    RecordView(exercise: exercise, placement: .wrist) { link.sendPending() }
+                    RecordView(
+                        exercise: exercise, placement: .wrist,
+                        parameters: link.payload.parameters(for: exercise.pattern)
+                    ) { link.sendPending() }
                 }
             }
             .onChange(of: path) { if path.isEmpty { saved = WorkoutModel.saved() } }

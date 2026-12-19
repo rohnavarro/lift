@@ -69,7 +69,10 @@ struct PhoneRecordSetup: View {
             }
             Section {
                 NavigationLink("Continue") {
-                    RecordView(exercise: exercise, placement: placement) { library.reload() }
+                    RecordView(
+                        exercise: exercise, placement: placement,
+                        parameters: library.payload.parameters(for: exercise.pattern)
+                    ) { library.reload() }
                 }
             } footer: {
                 Text("Secure the iPhone firmly on the sled or weight stack, away from moving parts.")

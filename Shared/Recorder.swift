@@ -16,23 +16,31 @@ final class Recorder {
 
     private(set) var state = State.idle
     private(set) var startedAt: Date?
+    /// Reps the detector found so far; after stopping, its final count.
+    private(set) var counted = 0
 
     @ObservationIgnored private let sensors: Sensors
     @ObservationIgnored private var motion: [MotionSample] = []
     @ObservationIgnored private var heartRate: [(date: Date, bpm: Double)] = []
     @ObservationIgnored private var firstTimestamp: TimeInterval?
+    @ObservationIgnored private var detector: SetDetector?
+    /// A long pause splits the recording into several sets for the detector.
+    @ObservationIgnored private var countedBeforePause = 0
 
     init(sensors: Sensors) {
         self.sensors = sensors
     }
 
-    func start() async {
+    func start(_ parameters: DetectorParameters) async {
         guard state == .idle else { return }
         state = .preparing
         motion = []
         heartRate = []
         firstTimestamp = nil
         startedAt = nil
+        detector = SetDetector(parameters: parameters, rate: Sensors.sampleRate)
+        counted = 0
+        countedBeforePause = 0
         sensors.onHeartRate = { [weak self] date, bpm in
             if self?.state == .recording { self?.heartRate.append((date, bpm)) }
         }
@@ -49,6 +57,8 @@ final class Recorder {
     func stop() {
         guard state == .recording else { return }
         sensors.stop()
+        count(detector?.end())
+        detector = nil
         state = .labeling
         #if os(watchOS)
         WKInterfaceDevice.current().play(.stop)
@@ -101,6 +111,17 @@ final class Recorder {
         }
         let t = sample.t - (firstTimestamp ?? sample.t)
         motion.append(MotionSample(t: t, values: sample.values))
+        count(detector?.append(sample))
         if t >= Self.maxDuration { stop() }
+    }
+
+    private func count(_ event: SetDetector.Event?) {
+        switch event {
+        case .rep(let reps): counted = countedBeforePause + reps
+        case .ended(let reps):
+            countedBeforePause += reps
+            counted = countedBeforePause
+        case .started, nil: break
+        }
     }
 }

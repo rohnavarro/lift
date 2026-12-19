@@ -12,6 +12,22 @@ public enum Exercise: String, Codable, CaseIterable, Identifiable, Sendable {
     case squat
 
     public var id: String { rawValue }
+
+    public var pattern: MovementPattern {
+        switch self {
+        case .benchPress, .overheadPress, .tricepsPushdown: .push
+        case .latPulldown, .seatedRow, .bicepsCurl: .pull
+        case .legPress, .legExtension, .legCurl: .legMachine
+        case .squat: .squat
+        }
+    }
+}
+
+/// Groups exercises that share detection parameters. Raw values are written to plan files.
+public enum MovementPattern: String, Codable, CaseIterable, Sendable {
+    case push, pull
+    case legMachine = "leg_machine"
+    case squat
 }
 
 /// Where the recording device was during the set. Raw values are written to CSV files.

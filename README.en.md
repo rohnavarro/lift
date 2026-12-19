@@ -11,18 +11,22 @@ Most apps try to guess which exercise you are doing. Lift doesn't have to: **it 
 
 ## Current status
 
-The app is still **collecting data**. It records sets and you enter how many reps you did. The counting algorithm exists only in the Python analysis and has only been tested on simulated data, so **there is no real accuracy to report yet**.
+The app already guides a whole workout, but counting has only been tested on simulated data and the apps have only run in the simulator, so **there is no real accuracy to report yet**. That is why it also records labeled sets: they will make it possible to tune the counting.
 
 | Phase | What | Status |
 |---|---|---|
 | 1 | Record sets on the watch and iPhone; Python analysis | Ready to try on devices |
-| 2 | Count reps live on the watch | In development |
-| 3 | Workout plan, Hevy and Apple Health | In development |
+| 2 | Count reps live on the watch | Ready to try on devices |
+| 3 | Workout plan, Hevy and Apple Health | Ready to try on devices |
 | 4 | Public TestFlight and App Store | Planned |
+
+## Workout plans
+
+Import your Hevy routines (requires Hevy Pro) or a JSON file like [this example](Packages/Core/Tests/CoreTests/plan-example.json). The plan shows up on the watch.
 
 ## Recording a good set
 
-1. On the watch, choose the exercise and tap **Start**.
+1. On the watch, open **Record a set**, choose the exercise and tap **Start**.
 2. Stay still for 3 seconds, do the set, then stay still for another 3 seconds.
 3. Tap **Stop** and enter the reps you actually did.
 4. The recording goes to your iPhone, where you can export the CSV.

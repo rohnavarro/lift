@@ -11,18 +11,22 @@ A maioria dos apps tenta adivinhar qual exercício você está fazendo. O Lift n
 
 ## Situação atual
 
-O app ainda está na fase de **coleta de dados**. Ele grava séries e você informa quantas repetições fez. O algoritmo de contagem existe só na análise em Python e foi testado apenas com dados simulados, então **ainda não há precisão real para divulgar**.
+O app já conduz um treino completo, mas a contagem foi testada apenas com dados simulados e os apps só rodaram em simulador, então **ainda não há precisão real para divulgar**. Por isso ele também grava séries rotuladas: são elas que vão permitir ajustar a contagem.
 
 | Fase | O quê | Situação |
 |---|---|---|
 | 1 | Gravar séries no relógio e no iPhone; análise em Python | Pronto para testar em aparelhos |
-| 2 | Contar repetições ao vivo no relógio | Em desenvolvimento |
-| 3 | Plano de treino, Hevy e Apple Health | Em desenvolvimento |
+| 2 | Contar repetições ao vivo no relógio | Pronto para testar em aparelhos |
+| 3 | Plano de treino, Hevy e Apple Health | Pronto para testar em aparelhos |
 | 4 | TestFlight público e App Store | Planejado |
+
+## Planos de treino
+
+Importe suas rotinas do Hevy (exige Hevy Pro) ou um arquivo JSON como [este exemplo](Packages/Core/Tests/CoreTests/plan-example.json). O plano aparece no relógio.
 
 ## Como gravar uma boa série
 
-1. No relógio, escolha o exercício e toque em **Iniciar**.
+1. No relógio, abra **Gravar uma série**, escolha o exercício e toque em **Iniciar**.
 2. Fique parado por 3 segundos, faça a série e fique parado por mais 3 segundos.
 3. Toque em **Parar** e informe as repetições que você realmente fez.
 4. A gravação vai para o iPhone, onde você pode exportar o CSV.

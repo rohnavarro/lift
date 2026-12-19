@@ -64,6 +64,7 @@ final class Sensors: NSObject {
     /// Endless curls of 2.5 s, every fourth one incomplete: the simulator has no motion sensors, and the UI tests need reps to show.
     private func startDemo(_ onMotion: @escaping (MotionSample) -> Void) {
         var sample = 0.0
+        let start = ProcessInfo.processInfo.systemUptime
         demo = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
             MainActor.assumeIsolated {
                 for _ in 0..<10 {
@@ -72,7 +73,7 @@ final class Sensors: NSObject {
                     let share = Int(t / 2.5) % 4 == 3 ? 0.6 : 1
                     let angle = share * (1 - cos(phase)), speed = share * sin(phase) * 2 * Double.pi / 2.5
                     onMotion(MotionSample(
-                        t: ProcessInfo.processInfo.systemUptime - 100 + t,
+                        t: start + t,
                         values: [0, 0, 0.1 * cos(phase), speed, 0, 0, 0, sin(angle), -cos(angle), 1, 0, 0, 0]
                     ))
                 }

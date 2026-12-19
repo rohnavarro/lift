@@ -13,10 +13,15 @@ struct RecordView: View {
     @Environment(Sensors.self) private var sensors
     @Environment(\.dismiss) private var dismiss
     @State private var reps = 10
+    #if os(watchOS)
+    private static let spacing = 4.0
+    #else
+    private static let spacing = 12.0
+    #endif
     @AppStorage("lastRecordedExercise") private var chosen = Exercise.bicepsCurl
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Self.spacing) {
             if let warning = sensors.warning {
                 Text(warning).font(.footnote).foregroundStyle(.orange)
             }
@@ -33,45 +38,34 @@ struct RecordView: View {
                 if let movement = recorder.movement {
                     MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: true)
                 }
-                Text(String(recorder.counted))
-                    .font(.system(size: recorder.movement == nil ? 56 : 40, weight: .bold, design: .rounded))
-                    .contentTransition(.numericText())
-                    .accessibilityLabel(Text("\(recorder.counted) reps"))
-                if let startedAt = recorder.startedAt {
-                    Text(startedAt, style: .timer).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
-                }
-                if let bpm = sensors.bpm {
-                    Label(String(Int(bpm)), systemImage: "heart.fill")
-                        .accessibilityLabel(Text("Heart rate \(Int(bpm))"))
+                HStack(spacing: 16) {
+                    Text(String(recorder.counted))
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .contentTransition(.numericText())
+                        .accessibilityLabel(Text("\(recorder.counted) reps"))
+                    VStack(alignment: .leading) {
+                        if let startedAt = recorder.startedAt {
+                            Text(startedAt, style: .timer).monospacedDigit()
+                        }
+                        if let bpm = sensors.bpm {
+                            Label(String(Int(bpm)), systemImage: "heart.fill")
+                                .accessibilityLabel(Text("Heart rate \(Int(bpm))"))
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
                 Button("Stop", role: .destructive) { recorder.stop() }
                     .buttonStyle(.borderedProminent)
+                    #if os(watchOS)
+                    .controlSize(.small)
+                    #endif
             case .labeling:
-                Text("Lift counted \(recorder.counted) reps").font(.headline)
-                if let movement = recorder.movement {
-                    MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: false)
-                }
-                HStack {
-                    if exercise == nil {
-                        Picker("Exercise", selection: $chosen) {
-                            ForEach(Exercise.allCases) { Text($0.name).lineLimit(1).minimumScaleFactor(0.5).tag($0) }
-                        }
-                    }
-                    Picker("How many reps did you do?", selection: $reps) {
-                        ForEach(1...50, id: \.self) { Text(String($0)) }
-                    }
-                }
-                .pickerStyle(.wheel)
-                HStack {
-                    Button("Discard", role: .destructive) { recorder.discard() }
-                    Button("Save") {
-                        if recorder.save(exercise: exercise ?? chosen, placement: placement, reps: reps) {
-                            onSave()
-                            dismiss()
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
+                #if os(watchOS)
+                ScrollView { VStack(spacing: 8) { labeling } }
+                #else
+                labeling
+                #endif
             }
         }
         .padding(.horizontal)
@@ -79,9 +73,54 @@ struct RecordView: View {
             if recorder.state == .labeling, recorder.counted > 0 { reps = min(recorder.counted, 50) }
         }
         .task { if exercise == nil { await recorder.start(parameters) } }
-        .navigationTitle(exercise?.name ?? "Record")
+        .navigationTitle(title)
         // Leaving mid-set would orphan the recording.
         .navigationBarBackButtonHidden(recorder.state != .idle)
+    }
+
+    private var title: LocalizedStringKey {
+        #if os(watchOS)
+        // The small screen needs the room for the movement.
+        if recorder.state != .idle { return "" }
+        #endif
+        return exercise?.name ?? "Record"
+    }
+
+    @ViewBuilder private var labeling: some View {
+        Text("Lift counted \(recorder.counted) reps").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+        if let movement = recorder.movement {
+            MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: false)
+        }
+        HStack {
+            if exercise == nil {
+                Picker("Exercise", selection: $chosen) {
+                    ForEach(Exercise.allCases) { Text($0.name).lineLimit(1).minimumScaleFactor(0.5).tag($0) }
+                }
+            }
+            Picker("How many reps did you do?", selection: $reps) {
+                ForEach(1...50, id: \.self) { Text(String($0)) }
+            }
+            #if os(watchOS)
+            .frame(width: exercise == nil ? 44 : nil)
+            #endif
+        }
+        .pickerStyle(.wheel)
+        #if os(watchOS)
+        .labelsHidden()
+        .frame(height: 64)
+        #endif
+        HStack {
+            Button("Discard", role: .destructive) { recorder.discard() }
+            Button("Save") {
+                if recorder.save(exercise: exercise ?? chosen, placement: placement, reps: reps) {
+                    onSave()
+                    dismiss()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 }
 

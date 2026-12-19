@@ -45,7 +45,11 @@ struct MovementChart: View {
         .chartYScale(range: .plotDimension(startPadding: 2, endPadding: 28))
         .chartScrollableAxes(isLive ? [] : .horizontal)
         .chartXVisibleDomain(length: Self.visibleSeconds)
+        #if os(watchOS)
+        .frame(height: 72)
+        #else
         .frame(minHeight: 60, maxHeight: 160)
+        #endif
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Movement chart, \(movement.reps.count) reps"))
     }

@@ -10,21 +10,15 @@ struct WorkoutView: View {
     @State private var saveFailed = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                if let warning = sensors.warning {
-                    Text(warning).font(.footnote).foregroundStyle(.orange)
-                }
-                switch model.step {
-                case .lifting: lifting
-                case .confirming: confirming
-                case .resting(let end): resting(until: end)
-                case .finished: finished
-                }
+        // One scroll view per step, so each step opens at the top.
+        VStack {
+            switch model.step {
+            case .lifting: page { lifting }
+            case .confirming: page { confirming }
+            case .resting(let end): page { resting(until: end) }
+            case .finished: page { finished }
             }
-            .frame(maxWidth: .infinity)
         }
-        .navigationTitle(model.run.plan.name)
         .toolbar {
             if model.step != .finished {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -39,6 +33,18 @@ struct WorkoutView: View {
         .task { await model.begin() }
         .onDisappear { model.pause() }
         .onChange(of: counter.phase) { model.counterChanged(counter.phase) }
+    }
+
+    private func page(@ViewBuilder content: () -> some View) -> some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                content()
+                if let warning = sensors.warning {
+                    Text(warning).font(.footnote).foregroundStyle(.orange)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
 
     @ViewBuilder private var header: some View {
@@ -67,10 +73,30 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private var confirming: some View {
-        Stepper(value: $model.reps, in: 0...100) { Text("\(model.reps) reps").font(.headline) }
-        Stepper(value: $model.weightKg, in: 0...1000, step: 2.5) { Text(model.weightKg.kilograms) }
+        adjuster(Text("\(model.reps) reps").font(.title3.bold())) { model.reps = min(max(model.reps + $0, 0), 100) }
+        adjuster(Text(model.weightKg.kilograms)) { model.weightKg = min(max(model.weightKg + 2.5 * Double($0), 0), 1000) }
         Button("OK") { model.accept() }.buttonStyle(.borderedProminent)
         Button("Not a set") { Task { await model.retry() } }
+    }
+
+    /// The system stepper is too tall to fit reps, load and OK on one screen.
+    private func adjuster(_ value: Text, change: @escaping (Int) -> Void) -> some View {
+        HStack {
+            Button { change(-1) } label: { Image(systemName: "minus").frame(width: 36, height: 36) }
+            value.lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
+            Button { change(1) } label: { Image(systemName: "plus").frame(width: 36, height: 36) }
+        }
+        .buttonStyle(.plain)
+        .background(.fill.tertiary, in: .capsule)
+        .accessibilityElement()
+        .accessibilityLabel(value)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: change(1)
+            case .decrement: change(-1)
+            @unknown default: break
+            }
+        }
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {

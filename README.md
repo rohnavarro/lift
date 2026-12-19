@@ -1,4 +1,4 @@
-# RepLivre (nome provisório)
+# RepLift
 
 App gratuito e open source para Apple Watch e iPhone que vai detectar séries e contar repetições de musculação, guiado pelo seu plano de treino. Hoje ele **grava** séries rotuladas, que servem para desenvolver o algoritmo.
 

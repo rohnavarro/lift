@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Records and labels one set. Used by both apps.
 struct RecordView: View {
-    /// nil starts recording right away and asks for the exercise at the end.
+    /// nil starts recording right away and asks for the exercise when saving.
     let exercise: Exercise?
     let placement: Placement
     let parameters: DetectorParameters
@@ -18,7 +18,7 @@ struct RecordView: View {
     #else
     private static let spacing = 12.0
     #endif
-    @AppStorage("lastRecordedExercise") private var chosen = Exercise.bicepsCurl
+    @State private var isChoosingExercise = false
 
     var body: some View {
         VStack(spacing: Self.spacing) {
@@ -91,36 +91,37 @@ struct RecordView: View {
         if let movement = recorder.movement {
             MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: false)
         }
-        HStack {
-            if exercise == nil {
-                Picker("Exercise", selection: $chosen) {
-                    ForEach(Exercise.allCases) { Text($0.name).lineLimit(1).minimumScaleFactor(0.5).tag($0) }
-                }
-            }
-            Picker("How many reps did you do?", selection: $reps) {
-                ForEach(1...50, id: \.self) { Text(String($0)) }
-            }
-            #if os(watchOS)
-            .frame(width: exercise == nil ? 44 : nil)
-            #endif
+        #if os(watchOS)
+        // A wheel here would take over the swipes and the crown that scroll to Save.
+        Adjuster(Text("\(reps) reps").font(.title3.bold())) { reps = min(max(reps + $0, 1), 50) }
+        #else
+        Picker("How many reps did you do?", selection: $reps) {
+            ForEach(1...50, id: \.self) { Text(String($0)) }
         }
         .pickerStyle(.wheel)
-        #if os(watchOS)
-        .labelsHidden()
-        .frame(height: 64)
         #endif
         HStack {
             Button("Discard", role: .destructive) { recorder.discard() }
             Button("Save") {
-                if recorder.save(exercise: exercise ?? chosen, placement: placement, reps: reps) {
-                    onSave()
-                    dismiss()
-                }
+                if let exercise { save(as: exercise) } else { isChoosingExercise = true }
             }
             .buttonStyle(.borderedProminent)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+        .sheet(isPresented: $isChoosingExercise) {
+            List(Exercise.allCases) { exercise in
+                Button { save(as: exercise) } label: { Text(exercise.name) }
+            }
+        }
+    }
+
+    private func save(as exercise: Exercise) {
+        isChoosingExercise = false
+        if recorder.save(exercise: exercise, placement: placement, reps: reps) {
+            onSave()
+            dismiss()
+        }
     }
 }
 

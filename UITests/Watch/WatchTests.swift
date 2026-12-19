@@ -35,6 +35,9 @@ final class WatchTests: XCTestCase {
         let app = launch("-demoMotion")
         tap(app.buttons["Iniciar gravação"])
         record(in: app)
+        app.buttons["Salvar"].tap()
+        tap(app.buttons["Supino"])
+        XCTAssertTrue(app.buttons["Iniciar gravação"].waitForExistence(timeout: 10))
     }
 
     @MainActor private func scrollAndTap(_ element: XCUIElement, in app: XCUIApplication) {

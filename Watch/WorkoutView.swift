@@ -73,30 +73,10 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private var confirming: some View {
-        adjuster(Text("\(model.reps) reps").font(.title3.bold())) { model.reps = min(max(model.reps + $0, 0), 100) }
-        adjuster(Text(model.weightKg.kilograms)) { model.weightKg = min(max(model.weightKg + 2.5 * Double($0), 0), 1000) }
+        Adjuster(Text("\(model.reps) reps").font(.title3.bold())) { model.reps = min(max(model.reps + $0, 0), 100) }
+        Adjuster(Text(model.weightKg.kilograms)) { model.weightKg = min(max(model.weightKg + 2.5 * Double($0), 0), 1000) }
         Button("OK") { model.accept() }.buttonStyle(.borderedProminent)
         Button("Not a set") { Task { await model.retry() } }
-    }
-
-    /// The system stepper is too tall to fit reps, load and OK on one screen.
-    private func adjuster(_ value: Text, change: @escaping (Int) -> Void) -> some View {
-        HStack {
-            Button { change(-1) } label: { Image(systemName: "minus").frame(width: 36, height: 36) }
-            value.lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
-            Button { change(1) } label: { Image(systemName: "plus").frame(width: 36, height: 36) }
-        }
-        .buttonStyle(.plain)
-        .background(.fill.tertiary, in: .capsule)
-        .accessibilityElement()
-        .accessibilityLabel(value)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: change(1)
-            case .decrement: change(-1)
-            @unknown default: break
-            }
-        }
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {

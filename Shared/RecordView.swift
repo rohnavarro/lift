@@ -1,0 +1,87 @@
+import Core
+import SwiftUI
+
+/// Records and labels one set. Used by both apps.
+struct RecordView: View {
+    let exercise: Exercise
+    let placement: Placement
+    var onSave: () -> Void
+
+    @Environment(Recorder.self) private var recorder
+    @Environment(\.dismiss) private var dismiss
+    @State private var reps = 10
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let warning = recorder.warning {
+                Text(warning).font(.footnote).foregroundStyle(.orange)
+            }
+            switch recorder.state {
+            case .idle:
+                Text("Stay still for 3 seconds before and after the set.")
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                Button("Start") { Task { await recorder.start() } }
+                    .buttonStyle(.borderedProminent)
+            case .preparing:
+                ProgressView()
+            case .recording:
+                if let startedAt = recorder.startedAt {
+                    Text(startedAt, style: .timer).font(.largeTitle.monospacedDigit())
+                }
+                if let bpm = recorder.bpm {
+                    Label(String(Int(bpm)), systemImage: "heart.fill")
+                        .accessibilityLabel(Text("Heart rate \(Int(bpm))"))
+                }
+                Button("Stop", role: .destructive) { recorder.stop() }
+                    .buttonStyle(.borderedProminent)
+            case .labeling:
+                Picker("How many reps did you do?", selection: $reps) {
+                    ForEach(1...50, id: \.self) { Text(String($0)) }
+                }
+                .pickerStyle(.wheel)
+                HStack {
+                    Button("Discard", role: .destructive) { recorder.discard() }
+                    Button("Save") {
+                        if recorder.save(exercise: exercise, placement: placement, reps: reps) {
+                            onSave()
+                            dismiss()
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .padding(.horizontal)
+        .navigationTitle(exercise.name)
+        // Leaving mid-set would orphan the recording.
+        .navigationBarBackButtonHidden(recorder.state != .idle)
+    }
+}
+
+extension Exercise {
+    var name: LocalizedStringKey {
+        switch self {
+        case .benchPress: "Bench press"
+        case .overheadPress: "Overhead press"
+        case .latPulldown: "Lat pulldown"
+        case .seatedRow: "Seated row"
+        case .bicepsCurl: "Biceps curl"
+        case .tricepsPushdown: "Triceps pushdown"
+        case .legPress: "Leg press"
+        case .legExtension: "Leg extension"
+        case .legCurl: "Leg curl"
+        case .squat: "Squat"
+        }
+    }
+}
+
+extension Placement {
+    var name: LocalizedStringKey {
+        switch self {
+        case .wrist: "Wrist"
+        case .phoneMachine: "On the machine"
+        case .phonePocket: "In the pocket"
+        }
+    }
+}

@@ -1,0 +1,75 @@
+# Source of truth for the Xcode project. Never edit the generated .xcodeproj.
+name: RepLivre
+options:
+  bundleIdPrefix: dev.rodrigonava
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Change the app name here and the bundle id just below; nowhere else.
+    APP_DISPLAY_NAME: RepLivre
+    APP_BUNDLE_ID: dev.rodrigonava.replivre
+packages:
+  Core:
+    path: Packages/Core
+targets:
+  PhoneApp:
+    type: application
+    platform: iOS
+    sources: [iOS, Shared]
+    dependencies:
+      - package: Core
+      - target: WatchApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Generated/Phone-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pt-BR]
+        NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
+        NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
+        NSHealthUpdateUsageDescription: A workout session keeps the sensors running while you train.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [workout-processing]
+    entitlements:
+      path: Generated/Phone.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+  WatchApp:
+    type: application
+    platform: watchOS
+    sources: [Watch, Shared]
+    dependencies:
+      - package: Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+    info:
+      path: Generated/Watch-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pt-BR]
+        NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
+        NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
+        NSHealthUpdateUsageDescription: A workout session keeps the sensors running while you train.
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(APP_BUNDLE_ID)
+        WKBackgroundModes: [workout-processing]
+    entitlements:
+      path: Generated/Watch.entitlements
+      properties:
+        com.apple.developer.healthkit: true

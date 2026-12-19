@@ -43,7 +43,6 @@ targets:
         NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [workout-processing]
     entitlements:
       path: Generated/Phone.entitlements
       properties:

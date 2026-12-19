@@ -5,6 +5,12 @@
     "NSHealthShareUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate is recorded together with your sets."
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -16,6 +22,12 @@
     "NSHealthUpdateUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workouts are saved to Apple Health, and a workout session keeps the sensors running."
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -27,6 +39,12 @@
     "NSMotionUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motion sensors are recorded to detect your sets and count reps."
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",

@@ -29,4 +29,9 @@ for text in sorted(used - translated):
     print("missing translation:", text)
 for text in sorted(translated - used):
     print("unused:", text)
-sys.exit(used != translated)
+# App Store Connect rejects a permission text that is missing in any language, English included.
+permissions = json.loads((root / "Shared/InfoPlist.xcstrings").read_text())["strings"]
+incomplete = [key for key, value in permissions.items() if not {"en", "pt-BR"} <= value["localizations"].keys()]
+for key in incomplete:
+    print("missing permission text:", key)
+sys.exit(used != translated or bool(incomplete))

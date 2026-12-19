@@ -4,7 +4,8 @@ import HealthKit
 import Observation
 import SwiftUI
 
-/// Motion updates, plus the workout session that keeps them running with the screen off.
+/// Motion updates, plus the workout session that keeps them running on the watch with the screen off.
+/// iOS has no workout background mode, so the iPhone keeps its screen on instead.
 @MainActor
 @Observable
 final class Sensors: NSObject {

@@ -310,6 +310,17 @@
         }
       }
     },
+    "Get into position and wait for the vibration.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fique em posição e espere a vibração."
+          }
+        }
+      }
+    },
     "Heart rate %lld": {
       "extractionState": "manual",
       "localizations": {

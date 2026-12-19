@@ -20,6 +20,10 @@ final class LiveCounter {
     }
 
     func start(_ parameters: DetectorParameters) async {
+        var parameters = parameters
+        // Reaching for the watch is not a pause, and resting between two reps is not the end: wait for the pattern to break.
+        parameters.maxBreak = 2.5
+        parameters.maxPause = 6
         detector = SetDetector(parameters: parameters, rate: Sensors.sampleRate)
         phase = .waiting
         guard await sensors.start(onMotion: { [weak self] in self?.append($0) }) else {

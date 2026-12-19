@@ -198,6 +198,26 @@ private struct Outcome {
     #expect(calibrated.repCount(in: recording) == reps)
 }
 
+/// Eight curls of 2.5 s, one `odd` movement after the fifth, then fidgeting without ever pausing.
+@Test func setEndsWhenThePatternBreaks() throws {
+    var p = DetectorParameters.defaults(for: .pull)
+    p.maxBreak = 2.5
+    p.maxPause = 6
+    var detector = SetDetector(parameters: p), ends: [(t: Double, reps: Int)] = []
+    for i in 0..<4000 {
+        let t = Double(i) / 100
+        let isOdd = t >= 12.5 && t < 15, isRep = t < 22.5 && !isOdd
+        let phase = 2 * Double.pi * t / 2.5, quick = 2 * Double.pi * t / 0.7
+        let angle = isRep ? 1 - cos(phase) : 0, speed = isRep ? sin(phase) * 2 * Double.pi / 2.5 : 0
+        let fidget = isRep ? 0 : 0.12 * sin(quick) * (1 + sin(t * 1.7))
+        if case .ended(let reps)? = detector.append(MotionSample(
+            t: t, values: [fidget, 0, 0, speed, 4 * fidget, 0, 0, sin(angle), -cos(angle)])) { ends.append((t, reps)) }
+    }
+    let first = try #require(ends.first)
+    #expect(first.t > 22.5 && first.t < 32, "ended at \(first.t)")
+    #expect(abs(first.reps - 8) <= 1, "\(first.reps)")
+}
+
 @Test func parametersSavedByOlderVersionsStillLoad() throws {
     let old = #"{"cutoffHz":1.2,"enter":0.045,"exit":0.03,"maxPause":3,"minSet":3,"minRep":1,"maxRep":8,"peakHeight":0.5,"peakDistance":0.7}"#
     let p = try JSONDecoder().decode(DetectorParameters.self, from: Data(old.utf8))

@@ -16,6 +16,8 @@ public struct DetectorParameters: Codable, Equatable, Sendable {
     /// When the movement into the first peak differs more than this from the others, it was getting into position.
     /// nil always counts it. Optional also so that parameters saved before it existed still load.
     public var maxSetup: Double?
+    /// The set also ends when, for this many reps' time, no movement was like the reps so far. nil waits for a pause.
+    public var maxBreak: Double?
 
     /// There are no recordings from this app yet, so no evidence that the patterns need different values: they share one set.
     public static func defaults(for pattern: MovementPattern) -> DetectorParameters {

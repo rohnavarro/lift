@@ -9,7 +9,7 @@ import WatchKit
 @MainActor
 @Observable
 final class Recorder {
-    enum State { case idle, preparing, recording, labeling }
+    enum State: Equatable { case idle, preparing, countdown(Int), recording, labeling }
 
     /// shortcut: samples live in memory, so a forgotten recording stops here; stream to disk if sets get longer.
     private static let maxDuration = 600.0
@@ -53,9 +53,19 @@ final class Recorder {
             state = .idle
             return
         }
+        // Time to get into position: that movement looks like a rep.
+        for second in stride(from: 3, to: 0, by: -1) {
+            state = .countdown(second)
+            #if os(watchOS)
+            WKInterfaceDevice.current().play(.click)
+            #endif
+            try? await Task.sleep(for: .seconds(1))
+        }
         state = .recording
         #if os(watchOS)
         WKInterfaceDevice.current().play(.start)
+        #else
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         #endif
     }
 

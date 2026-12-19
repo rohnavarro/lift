@@ -140,6 +140,10 @@ public struct SetDetector: Sendable {
             reported += 1
             queue.append(.rep(reported))
         }
+        if let maxBreak = p.maxBreak, found.peaks.count >= 4, let last = found.peaks.last,
+           Double(rows - 1 - last) > maxBreak * Double(found.period) {
+            finish()
+        }
     }
 
     private mutating func finish() {

@@ -34,6 +34,9 @@ struct RecordView: View {
                     .buttonStyle(.borderedProminent)
             case .preparing:
                 ProgressView()
+            case .countdown(let second):
+                Text(String(second)).font(.system(size: 80, weight: .bold, design: .rounded)).contentTransition(.numericText())
+                Text("Get into position and wait for the vibration.").font(.footnote).multilineTextAlignment(.center)
             case .recording:
                 if let movement = recorder.movement {
                     MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: true)

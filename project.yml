@@ -76,3 +76,22 @@ targets:
       path: Generated/Watch.entitlements
       properties:
         com.apple.developer.healthkit: true
+  PhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests/Phone, UITests/Screen.swift]
+    dependencies: [{target: PhoneApp}]
+    settings: {base: {GENERATE_INFOPLIST_FILE: true}}
+  WatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [UITests/Watch, UITests/Screen.swift]
+    dependencies: [{target: WatchApp}]
+    settings: {base: {GENERATE_INFOPLIST_FILE: true}}
+schemes:
+  PhoneApp:
+    build: {targets: {PhoneApp: all}}
+    test: {targets: [PhoneUITests]}
+  WatchApp:
+    build: {targets: {WatchApp: all}}
+    test: {targets: [WatchUITests]}

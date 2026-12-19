@@ -1,0 +1,38 @@
+import XCTest
+
+final class WatchTests: XCTestCase {
+    /// The simulator has no motion sensors, so this also covers finishing sets by hand.
+    @MainActor func testWholeWorkout() {
+        let app = launch()
+        let plan = app.buttons["Superiores A"].firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 30))
+        capture("1-home")
+        plan.tap()
+
+        XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 20))
+        capture("2-set")
+        scrollAndTap(app.buttons["Pronto"], in: app)
+        XCTAssertTrue(app.staticTexts["10 reps"].waitForExistence(timeout: 10))
+        capture("3-confirm")
+        scrollAndTap(app.buttons["OK"], in: app)
+        XCTAssertTrue(app.staticTexts["Descanso"].waitForExistence(timeout: 10))
+        capture("4-rest")
+        scrollAndTap(app.buttons["Pular descanso"], in: app)
+
+        XCTAssertTrue(app.staticTexts["Leg press 45°"].waitForExistence(timeout: 10))
+        capture("5-phone-set")
+        scrollAndTap(app.buttons["Pronto"], in: app)
+        scrollAndTap(app.buttons["OK"], in: app)
+        XCTAssertTrue(app.staticTexts["Treino finalizado"].waitForExistence(timeout: 10))
+        capture("6-finished")
+        scrollAndTap(app.buttons["Salvar"], in: app)
+        XCTAssertTrue(plan.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Treino não finalizado"].exists)
+    }
+
+    @MainActor private func scrollAndTap(_ element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        for _ in 0..<5 where !element.isHittable { app.swipeUp(velocity: .slow) }
+        element.tap()
+    }
+}

@@ -1,0 +1,3 @@
+{"parameters":[],"plans":[{"id":"upper","name":"Superiores A","unsupported":["Esteira"],"exercises":[
+{"id":"bench","name":"Supino reto (barra)","pattern":"push","placement":"wrist","restSeconds":90,"sets":[{"reps":10,"weightKg":60}]},
+{"id":"leg","name":"Leg press 45°","pattern":"leg_machine","placement":"phone_machine","restSeconds":120,"sets":[{"reps":12,"weightKg":140}]}]}]}

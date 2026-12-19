@@ -43,7 +43,7 @@ extension WatchLink: WCSessionDelegate {
         else { return }
         Task { @MainActor in
             self.payload = payload
-            try? payload.save()
+            _ = try? payload.save()
         }
     }
 

@@ -130,6 +130,22 @@ private struct Outcome {
     for (size, share) in zip(sizes, shares) { #expect(abs(size - share) < 0.08, "\(size), expected \(share)") }
 }
 
+/// Without rests, and stopped halfway, the marks can land at the bottom of the movement, between two reps.
+@Test func sizesDoNotDependOnWhereTheMarkIs() throws {
+    for stop in stride(from: 10.5, through: 13, by: 0.25) {
+        var detector = SetDetector(parameters: .defaults(for: .pull))
+        for i in 0..<Int(stop * 100) {
+            let t = Double(i) / 100, phase = 2 * Double.pi * t / 2.5
+            let share = Int(t / 2.5) == 3 ? 0.6 : 1
+            let angle = share * (1 - cos(phase)), speed = share * sin(phase) * 2 * Double.pi / 2.5
+            _ = detector.append(MotionSample(t: t, values: [0, 0, 0.1 * cos(phase), speed, 0, 0, 0, sin(angle), -cos(angle)]))
+        }
+        _ = detector.end()
+        let sizes = try #require(detector.movement).sizes
+        #expect(sizes.contains { abs($0 - 0.6) < 0.1 }, "stopped at \(stop): \(sizes)")
+    }
+}
+
 @Test func csvRoundTrips() throws {
     let info = SetRecording.Info(
         id: UUID(), exercise: .squat, reps: 5, placement: .phonePocket,

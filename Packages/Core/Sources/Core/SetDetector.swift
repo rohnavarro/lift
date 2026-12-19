@@ -204,8 +204,11 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
     return (kept.sorted(), period, signal)
 }
 
-/// Angle covered around each peak, relative to the first. Without rotation there is no reliable way to tell the
-/// distance travelled: integrating acceleration twice was off by 11 % on average even in simulated sets.
+/// Angle covered around each peak, relative to the first. A peak can be anywhere in its rep, even at the bottom:
+/// this window always reaches the top of one rep and stays out of most of the next.
+///
+/// Without rotation there is no reliable way to tell the distance travelled: integrating acceleration twice was
+/// typically off by 11 points even in simulated sets.
 private func repSizes(_ x: [Double], rate: Double, peaks: [Int], period: Int) -> [Double] {
     let n = x.count / 9
     let angles = (3..<6).map { c -> [Double] in
@@ -220,7 +223,7 @@ private func repSizes(_ x: [Double], rate: Double, peaks: [Int], period: Int) ->
     }
     let axis = dominantAxis(angles)
     let ranges = peaks.map { peak -> Double in
-        let turn = (max(0, peak - period / 2)...min(n - 1, peak + period / 2)).map {
+        let turn = (max(0, peak - period / 4)...min(n - 1, peak + period / 2)).map {
             axis[0] * angles[0][$0] + axis[1] * angles[1][$0] + axis[2] * angles[2][$0]
         }
         return turn.max()! - turn.min()!

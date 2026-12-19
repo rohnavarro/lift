@@ -8,12 +8,13 @@ struct RecordView: View {
     var onSave: () -> Void
 
     @Environment(Recorder.self) private var recorder
+    @Environment(Sensors.self) private var sensors
     @Environment(\.dismiss) private var dismiss
     @State private var reps = 10
 
     var body: some View {
         VStack(spacing: 12) {
-            if let warning = recorder.warning {
+            if let warning = sensors.warning {
                 Text(warning).font(.footnote).foregroundStyle(.orange)
             }
             switch recorder.state {
@@ -29,7 +30,7 @@ struct RecordView: View {
                 if let startedAt = recorder.startedAt {
                     Text(startedAt, style: .timer).font(.largeTitle.monospacedDigit())
                 }
-                if let bpm = recorder.bpm {
+                if let bpm = sensors.bpm {
                     Label(String(Int(bpm)), systemImage: "heart.fill")
                         .accessibilityLabel(Text("Heart rate \(Int(bpm))"))
                 }

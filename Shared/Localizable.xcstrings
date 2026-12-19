@@ -13,13 +13,57 @@
         }
       }
     },
-    "A recording from the watch could not be saved.": {
+    "API key": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma gravação do relógio não pôde ser salva."
+            "value": "Chave de API"
+          }
+        }
+      }
+    },
+    "API key saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave de API salva"
+          }
+        }
+      }
+    },
+    "Add": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar"
+          }
+        }
+      }
+    },
+    "Add a workout on the iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione um treino no iPhone."
+          }
+        }
+      }
+    },
+    "Add your Hevy API key in Settings first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeiro, adicione sua chave de API do Hevy em Ajustes."
           }
         }
       }
@@ -46,6 +90,28 @@
         }
       }
     },
+    "Calibrate with my recordings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrar com minhas gravações"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fechar"
+          }
+        }
+      }
+    },
     "Continue": {
       "extractionState": "manual",
       "localizations": {
@@ -68,6 +134,105 @@
         }
       }
     },
+    "Could not save the workout to Apple Health.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar o treino no Apple Health."
+          }
+        }
+      }
+    },
+    "Could not save the workout. Free up some space and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar o treino. Libere espaço e tente de novo."
+          }
+        }
+      }
+    },
+    "Could not save. Free up some space and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar. Libere espaço e tente de novo."
+          }
+        }
+      }
+    },
+    "Count leg exercises with this iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contar exercícios de perna com este iPhone"
+          }
+        }
+      }
+    },
+    "Counting": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem"
+          }
+        }
+      }
+    },
+    "Counting adjusted to you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem ajustada para você."
+          }
+        }
+      }
+    },
+    "Data from the watch could not be saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os dados do relógio não puderam ser salvos."
+          }
+        }
+      }
+    },
+    "Delete this workout from the iPhone?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar este treino do iPhone?"
+          }
+        }
+      }
+    },
+    "Delete workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar treino"
+          }
+        }
+      }
+    },
     "Discard": {
       "extractionState": "manual",
       "localizations": {
@@ -75,6 +240,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descartar"
+          }
+        }
+      }
+    },
+    "Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto"
           }
         }
       }
@@ -112,6 +288,28 @@
         }
       }
     },
+    "Finish workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finalizar treino"
+          }
+        }
+      }
+    },
+    "Free reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps livres"
+          }
+        }
+      }
+    },
     "Heart rate %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -123,6 +321,50 @@
         }
       }
     },
+    "Hevy refused the API key. Check it in Settings; Hevy Pro is required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Hevy recusou a chave de API. Confira em Ajustes; é necessário ter o Hevy Pro."
+          }
+        }
+      }
+    },
+    "Hevy returned error %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Hevy retornou o erro %lld."
+          }
+        }
+      }
+    },
+    "Hevy sent an unexpected response.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Hevy enviou uma resposta inesperada."
+          }
+        }
+      }
+    },
+    "History": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Histórico"
+          }
+        }
+      }
+    },
     "How many reps did you do?": {
       "extractionState": "manual",
       "localizations": {
@@ -130,6 +372,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quantas repetições você fez?"
+          }
+        }
+      }
+    },
+    "Import JSON file": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar arquivo JSON"
+          }
+        }
+      }
+    },
+    "Import a routine from Hevy or a JSON file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importe uma rotina do Hevy ou um arquivo JSON."
+          }
+        }
+      }
+    },
+    "Import from Hevy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar do Hevy"
+          }
+        }
+      }
+    },
+    "Imported %lld routines.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rotinas importadas."
           }
         }
       }
@@ -200,6 +486,28 @@
         }
       }
     },
+    "Next": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A seguir"
+          }
+        }
+      }
+    },
+    "No connection to Hevy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem conexão com o Hevy."
+          }
+        }
+      }
+    },
     "No motion data was recorded.": {
       "extractionState": "manual",
       "localizations": {
@@ -233,6 +541,50 @@
         }
       }
     },
+    "Not a set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi uma série"
+          }
+        }
+      }
+    },
+    "Not counted by Lift": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não contados pelo Lift"
+          }
+        }
+      }
+    },
+    "Not sent: these exercises are not linked to Hevy: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não enviado: estes exercícios não estão ligados ao Hevy: %@."
+          }
+        }
+      }
+    },
+    "OK": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
     "On the machine": {
       "extractionState": "manual",
       "localizations": {
@@ -240,6 +592,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "No aparelho"
+          }
+        }
+      }
+    },
+    "Optional. Requires Hevy Pro. The key stays in this iPhone's keychain, and workouts are only sent when you ask.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Requer o Hevy Pro. A chave fica guardada com segurança neste iPhone, e os treinos só são enviados quando você pede."
+          }
+        }
+      }
+    },
+    "Options": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opções"
           }
         }
       }
@@ -255,6 +629,17 @@
         }
       }
     },
+    "Plans": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planos"
+          }
+        }
+      }
+    },
     "Record": {
       "extractionState": "manual",
       "localizations": {
@@ -262,6 +647,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gravar"
+          }
+        }
+      }
+    },
+    "Record a set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravar uma série"
           }
         }
       }
@@ -284,6 +680,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gravações"
+          }
+        }
+      }
+    },
+    "Remove key": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover chave"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
           }
         }
       }
@@ -321,6 +739,72 @@
         }
       }
     },
+    "Send to Hevy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar ao Hevy"
+          }
+        }
+      }
+    },
+    "Sent to Hevy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado ao Hevy"
+          }
+        }
+      }
+    },
+    "Set %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série %lld de %lld"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
+        }
+      }
+    },
+    "Skip exercise": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pular exercício"
+          }
+        }
+      }
+    },
+    "Skip rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pular descanso"
+          }
+        }
+      }
+    },
     "Squat": {
       "extractionState": "manual",
       "localizations": {
@@ -339,6 +823,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iniciar"
+          }
+        }
+      }
+    },
+    "Start live counting on the iPhone and place it": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicie a contagem no iPhone e posicione-o"
+          }
+        }
+      }
+    },
+    "Start when you're ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comece quando quiser"
           }
         }
       }
@@ -365,6 +871,39 @@
         }
       }
     },
+    "The connection failed and the workout may have been saved. Check Hevy before sending again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conexão falhou e o treino pode ter sido salvo. Confira no Hevy antes de enviar de novo."
+          }
+        }
+      }
+    },
+    "The default settings already fit your recordings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A configuração padrão já funciona bem com suas gravações."
+          }
+        }
+      }
+    },
+    "The keychain refused the change. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As chaves do iPhone recusaram a alteração. Tente de novo."
+          }
+        }
+      }
+    },
     "The motion sensors reported an error.": {
       "extractionState": "manual",
       "localizations": {
@@ -387,6 +926,28 @@
         }
       }
     },
+    "This file is not a valid plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este arquivo não é um plano válido."
+          }
+        }
+      }
+    },
+    "Too many requests to Hevy. Try again in a few minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muitos pedidos ao Hevy. Tente de novo em alguns minutos."
+          }
+        }
+      }
+    },
     "Triceps pushdown": {
       "extractionState": "manual",
       "localizations": {
@@ -398,6 +959,17 @@
         }
       }
     },
+    "Unfinished workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino não finalizado"
+          }
+        }
+      }
+    },
     "Use iPhone as sensor": {
       "extractionState": "manual",
       "localizations": {
@@ -405,6 +977,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar iPhone como sensor"
+          }
+        }
+      }
+    },
+    "Uses the sets you recorded and labeled to adjust the counting to the way you move.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa as séries que você gravou e rotulou para ajustar a contagem ao seu jeito de se mover."
+          }
+        }
+      }
+    },
+    "Waiting for the set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a série"
+          }
+        }
+      }
+    },
+    "Workout finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino finalizado"
+          }
+        }
+      }
+    },
+    "Workouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos"
           }
         }
       }

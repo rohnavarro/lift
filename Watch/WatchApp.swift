@@ -3,26 +3,88 @@ import SwiftUI
 
 @main
 struct WatchApp: App {
-    @State private var recorder = Recorder()
-    private let sender = WatchSender()
+    @State private var sensors: Sensors
+    @State private var recorder: Recorder
+    @State private var counter: LiveCounter
+    @State private var link = WatchLink()
+
+    init() {
+        let sensors = Sensors()
+        _sensors = State(initialValue: sensors)
+        _recorder = State(initialValue: Recorder(sensors: sensors))
+        _counter = State(initialValue: LiveCounter(sensors: sensors))
+    }
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
-                List {
-                    if recorder.isWorkoutActive {
-                        Button("End workout", role: .destructive) { recorder.endWorkout() }
-                    }
-                    ForEach(Exercise.allCases) { exercise in
-                        NavigationLink(value: exercise) { Text(exercise.name) }
+            HomeView()
+                .environment(sensors)
+                .environment(recorder)
+                .environment(counter)
+                .environment(link)
+        }
+    }
+}
+
+struct HomeView: View {
+    private enum Route: Hashable {
+        case plan(Plan), resume, recordings
+        case record(Exercise)
+    }
+
+    @Environment(Sensors.self) private var sensors
+    @Environment(LiveCounter.self) private var counter
+    @Environment(WatchLink.self) private var link
+    @State private var path: [Route] = []
+    @State private var saved = WorkoutModel.saved()
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                if let saved {
+                    Section("Unfinished workout") {
+                        NavigationLink(value: Route.resume) { Text(saved.plan.name) }
+                        Button("Discard", role: .destructive) {
+                            WorkoutModel.deleteSaved()
+                            self.saved = nil
+                        }
                     }
                 }
-                .navigationTitle("Record")
-                .navigationDestination(for: Exercise.self) { exercise in
-                    RecordView(exercise: exercise, placement: .wrist) { sender.sendPending() }
+                if sensors.isWorkoutActive {
+                    Button("End workout", role: .destructive) { Task { await sensors.endWorkout(save: false) } }
+                }
+                Section("Workouts") {
+                    // One at a time: starting another would overwrite the unfinished one.
+                    if saved == nil {
+                        ForEach(link.payload.plans) { plan in
+                            NavigationLink(value: Route.plan(plan)) { Text(plan.name) }
+                        }
+                    }
+                    if link.payload.plans.isEmpty {
+                        Text("Add a workout on the iPhone.").font(.footnote)
+                    }
+                }
+                NavigationLink(value: Route.recordings) { Label("Record a set", systemImage: "waveform.path") }
+            }
+            .navigationTitle("Lift")
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .plan(let plan): workout(WorkoutRun(plan: plan))
+                case .resume: if let saved { workout(saved) }
+                case .recordings:
+                    List(Exercise.allCases) { exercise in
+                        NavigationLink(value: Route.record(exercise)) { Text(exercise.name) }
+                    }
+                    .navigationTitle("Record")
+                case .record(let exercise):
+                    RecordView(exercise: exercise, placement: .wrist) { link.sendPending() }
                 }
             }
-            .environment(recorder)
+            .onChange(of: path) { if path.isEmpty { saved = WorkoutModel.saved() } }
         }
+    }
+
+    private func workout(_ run: WorkoutRun) -> some View {
+        WorkoutView(model: WorkoutModel(run: run, counter: counter, link: link))
     }
 }

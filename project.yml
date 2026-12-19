@@ -40,7 +40,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
         NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
-        NSHealthUpdateUsageDescription: A workout session keeps the sensors running while you train.
+        NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [workout-processing]
@@ -68,7 +68,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
         NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
-        NSHealthUpdateUsageDescription: A workout session keeps the sensors running while you train.
+        NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(APP_BUNDLE_ID)
         WKBackgroundModes: [workout-processing]

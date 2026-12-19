@@ -6,3 +6,9 @@ Generated/
 __pycache__/
 /recordings/
 analysis/out/
+fastlane/README.md
+fastlane/report.xml
+*.p8
+*.p12
+*.cer
+*.mobileprovision

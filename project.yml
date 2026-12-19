@@ -11,9 +11,10 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Change the app name here and the bundle id just below; nowhere else.
+    # Change the app name here and the bundle id just below; and in fastlane/Fastfile.
     APP_DISPLAY_NAME: Lift
     APP_BUNDLE_ID: dev.rodrigonava.lift
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 packages:
   Core:
     path: Packages/Core
@@ -36,6 +37,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, pt-BR]
+        ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
         NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
         NSHealthUpdateUsageDescription: A workout session keeps the sensors running while you train.
@@ -63,6 +65,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, pt-BR]
+        ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
         NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
         NSHealthUpdateUsageDescription: A workout session keeps the sensors running while you train.

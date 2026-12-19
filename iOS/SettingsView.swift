@@ -46,6 +46,9 @@ struct SettingsView: View {
                 } footer: {
                     Text("Uses the sets you recorded and labeled to adjust the counting to the way you move.")
                 }
+                Section {
+                    Text("Version \(Bundle.main.version)").foregroundStyle(.secondary)
+                }
             }
             .navigationTitle("Settings")
         }

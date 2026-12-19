@@ -1025,6 +1025,17 @@
         }
       }
     },
+    "Version %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versão %@"
+          }
+        }
+      }
+    },
     "Waiting for the set": {
       "extractionState": "manual",
       "localizations": {

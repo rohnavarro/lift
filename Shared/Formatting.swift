@@ -7,3 +7,11 @@ extension Double {
             .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...2))))
     }
 }
+
+extension Bundle {
+    /// "0.1.0 (7)"; the number in parentheses is the TestFlight build.
+    var version: String {
+        let short = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        return "\(short) (\(infoDictionary?["CFBundleVersion"] as? String ?? "?"))"
+    }
+}

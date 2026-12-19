@@ -41,7 +41,11 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                NavigationLink(value: Route.quickRecording) { Label("Start recording", systemImage: "record.circle") }
+                Section {
+                    NavigationLink(value: Route.quickRecording) { Label("Start recording", systemImage: "record.circle") }
+                } footer: {
+                    Text("Version \(Bundle.main.version)")
+                }
                 if let saved {
                     Section("Unfinished workout") {
                         NavigationLink(value: Route.resume) { Text(saved.plan.name) }

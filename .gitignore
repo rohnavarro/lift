@@ -1,0 +1,8 @@
+*.xcodeproj
+Generated/
+.build/
+.DS_Store
+.venv/
+__pycache__/
+/recordings/
+analysis/out/

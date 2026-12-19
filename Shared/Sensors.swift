@@ -24,6 +24,12 @@ final class Sensors: NSObject {
     /// Sample times count from boot. Returns false when the device has no motion sensors.
     func start(onMotion: @escaping (MotionSample) -> Void) async -> Bool {
         warning = nil
+        #if targetEnvironment(simulator)
+        if CommandLine.arguments.contains("-demoMotion") {
+            startDemo(onMotion)
+            return true
+        }
+        #endif
         guard motionManager.isDeviceMotionAvailable else {
             warning = "Motion sensors are not available on this device."
             return false
@@ -43,11 +49,36 @@ final class Sensors: NSObject {
     }
 
     func stop() {
+        #if targetEnvironment(simulator)
+        demo?.invalidate()
+        #endif
         motionManager.stopDeviceMotionUpdates()
         #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = false
         #endif
     }
+
+    #if targetEnvironment(simulator)
+    @ObservationIgnored private var demo: Timer?
+
+    /// Endless curls of 2.5 s: the simulator has no motion sensors, and the UI tests need reps to show.
+    private func startDemo(_ onMotion: @escaping (MotionSample) -> Void) {
+        var sample = 0.0
+        demo = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                for _ in 0..<10 {
+                    sample += 1
+                    let t = sample / Self.sampleRate, phase = 2 * Double.pi * t / 2.5
+                    let angle = 1 - cos(phase), speed = sin(phase) * 2 * Double.pi / 2.5
+                    onMotion(MotionSample(
+                        t: ProcessInfo.processInfo.systemUptime - 100 + t,
+                        values: [0, 0, 0.1 * cos(phase), speed, 0, 0, 0, sin(angle), -cos(angle), 1, 0, 0, 0]
+                    ))
+                }
+            }
+        }
+    }
+    #endif
 
     private func startWorkoutIfNeeded() async {
         guard session == nil else { return }

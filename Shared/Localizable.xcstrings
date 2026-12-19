@@ -497,6 +497,17 @@
         }
       }
     },
+    "Movement chart, %lld reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gráfico do movimento, %lld reps"
+          }
+        }
+      }
+    },
     "Next": {
       "extractionState": "manual",
       "localizations": {

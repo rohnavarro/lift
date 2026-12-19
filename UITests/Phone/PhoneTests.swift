@@ -24,4 +24,12 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
         capture("5-settings")
     }
+
+    @MainActor func testRecordingShowsTheMovement() {
+        let app = launch("-demoMotion")
+        tap(app.buttons["Gravações"].firstMatch)
+        tap(app.buttons["Usar iPhone como sensor"].firstMatch)
+        tap(app.buttons["Continuar"].firstMatch)
+        record(in: app)
+    }
 }

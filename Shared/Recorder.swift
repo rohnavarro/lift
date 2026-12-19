@@ -18,6 +18,9 @@ final class Recorder {
     private(set) var startedAt: Date?
     /// Reps the detector found so far; after stopping, its final count.
     private(set) var counted = 0
+    /// The current or last set, as the detector sees it. Its first rep is number `firstRep`.
+    private(set) var movement: SetDetector.Movement?
+    private(set) var firstRep = 1
 
     @ObservationIgnored private let sensors: Sensors
     @ObservationIgnored private var motion: [MotionSample] = []
@@ -41,6 +44,8 @@ final class Recorder {
         detector = SetDetector(parameters: parameters, rate: Sensors.sampleRate)
         counted = 0
         countedBeforePause = 0
+        movement = nil
+        firstRep = 1
         sensors.onHeartRate = { [weak self] date, bpm in
             if self?.state == .recording { self?.heartRate.append((date, bpm)) }
         }
@@ -58,6 +63,7 @@ final class Recorder {
         guard state == .recording else { return }
         sensors.stop()
         count(detector?.end())
+        movement = detector?.movement
         detector = nil
         state = .labeling
         #if os(watchOS)
@@ -112,6 +118,7 @@ final class Recorder {
         let t = sample.t - (firstTimestamp ?? sample.t)
         motion.append(MotionSample(t: t, values: sample.values))
         count(detector?.append(sample))
+        if motion.count % 50 == 0 { movement = detector?.movement }
         if t >= Self.maxDuration { stop() }
     }
 
@@ -121,7 +128,8 @@ final class Recorder {
         case .ended(let reps):
             countedBeforePause += reps
             counted = countedBeforePause
-        case .started, nil: break
+        case .started: firstRep = countedBeforePause + 1
+        case nil: break
         }
     }
 }

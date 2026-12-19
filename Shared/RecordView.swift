@@ -28,8 +28,11 @@ struct RecordView: View {
             case .preparing:
                 ProgressView()
             case .recording:
+                if let movement = recorder.movement {
+                    MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: true)
+                }
                 Text(String(recorder.counted))
-                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .font(.system(size: recorder.movement == nil ? 56 : 40, weight: .bold, design: .rounded))
                     .contentTransition(.numericText())
                     .accessibilityLabel(Text("\(recorder.counted) reps"))
                 if let startedAt = recorder.startedAt {
@@ -43,6 +46,9 @@ struct RecordView: View {
                     .buttonStyle(.borderedProminent)
             case .labeling:
                 Text("Lift counted \(recorder.counted) reps").font(.headline)
+                if let movement = recorder.movement {
+                    MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: false)
+                }
                 Picker("How many reps did you do?", selection: $reps) {
                     ForEach(1...50, id: \.self) { Text(String($0)) }
                 }

@@ -31,6 +31,13 @@ final class WatchTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Treino não finalizado"].exists)
     }
 
+    @MainActor func testRecordingShowsTheMovement() {
+        let app = launch("-demoMotion")
+        scrollAndTap(app.buttons["Gravar uma série"], in: app)
+        scrollAndTap(app.buttons["Rosca direta"], in: app)
+        record(in: app)
+    }
+
     @MainActor private func scrollAndTap(_ element: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         for _ in 0..<5 where !element.isHittable { app.swipeUp(velocity: .slow) }

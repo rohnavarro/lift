@@ -24,10 +24,11 @@ xcodebuild test-without-building "${args[@]}" -resultBundlePath "$derived/result
 mkdir -p "$out"
 xcrun xcresulttool export attachments --path "$derived/result.xcresult" --output-path "$out"
 python3 - "$out" <<'PY'
-import json, pathlib, sys
+import json, pathlib, re, sys
 out = pathlib.Path(sys.argv[1])
 for test in json.loads((out / "manifest.json").read_text()):
     for a in test["attachments"]:
-        (out / a["exportedFileName"]).rename(out / a["suggestedHumanReadableName"])
+        # Failed lookups are attached under names that artifact uploads reject.
+        (out / a["exportedFileName"]).rename(out / re.sub(r'[":<>|*?/\r\n]', "", a["suggestedHumanReadableName"]))
 PY
 exit $status

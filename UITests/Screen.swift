@@ -17,7 +17,9 @@ extension XCTestCase {
 
     /// Records the demo movement, from the moment it starts until it can be saved.
     @MainActor func record(in app: XCUIApplication) {
-        XCTAssertTrue(app.buttons["Parar"].waitForExistence(timeout: 20))
+        let started = app.buttons["Parar"].waitForExistence(timeout: 20)
+        if !started { capture("record-not-started") }
+        XCTAssertTrue(started, "the recording did not start")
         let chart = NSPredicate(format: "label MATCHES %@", "Gráfico do movimento, ([4-9]|[1-9][0-9]) reps")
         XCTAssertTrue(app.descendants(matching: .any).matching(chart).firstMatch.waitForExistence(timeout: 60))
         capture("record-live")

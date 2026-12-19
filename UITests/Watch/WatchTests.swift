@@ -33,7 +33,9 @@ final class WatchTests: XCTestCase {
 
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
-        tap(app.buttons["Iniciar gravação"])
+        XCTAssertTrue(app.buttons["Iniciar gravação"].waitForExistence(timeout: 30))
+        capture("record-home")
+        app.buttons["Iniciar gravação"].tap()
         record(in: app)
         app.buttons["Salvar"].tap()
         tap(app.buttons["Supino"])

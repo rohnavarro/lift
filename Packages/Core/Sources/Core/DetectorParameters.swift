@@ -12,9 +12,9 @@ public struct DetectorParameters: Codable, Equatable, Sendable {
     public var maxRep = 8.0
     /// A rep peak must exceed this share of the signal's 98th percentile, and be this share of a period from the next.
     public var peakHeight = 0.35
-    public var peakDistance = 0.6
+    public var peakDistance = 0.7
 
-    /// There are no real recordings yet, so no evidence that the patterns need different values: they share one set.
+    /// There are no recordings from this app yet, so no evidence that the patterns need different values: they share one set.
     public static func defaults(for pattern: MovementPattern) -> DetectorParameters {
         DetectorParameters()
     }

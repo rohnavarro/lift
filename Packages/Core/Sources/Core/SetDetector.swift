@@ -8,6 +8,17 @@ import Foundation
 public struct SetDetector: Sendable {
     public enum Event: Equatable, Sendable { case started, rep(Int), ended(reps: Int) }
 
+    /// What the detector sees: the movement as a single curve, and where it found each rep.
+    public struct Movement: Equatable, Sendable {
+        public var curve: [Double]
+        public var samplesPerSecond: Double
+        /// Indexes into `curve`.
+        public var reps: [Int]
+    }
+
+    /// The set in progress, refreshed about twice a second; after `ended`, the finished set.
+    public private(set) var movement: Movement?
+
     /// Off for calibration, which only needs the final counts.
     var live = true
 
@@ -93,6 +104,7 @@ public struct SetDetector: Sendable {
         }
         if !started, lastActive >= preroll + Int(p.minSet * rate) {
             started = true
+            movement = nil
             untilAnalysis = 0
             queue.append(.started)
         }
@@ -110,8 +122,9 @@ public struct SetDetector: Sendable {
     /// A peak is only trusted once the signal has been falling for a quarter period.
     private mutating func confirmReps(rows: Int) {
         guard let found = repPeaks(buffer, rate: rate, p) else { return }
-        let confirmed = found.peaks.filter { $0 < rows - found.period / 4 }.count
-        while reported < confirmed {
+        let confirmed = found.peaks.filter { $0 < rows - found.period / 4 }
+        movement = Movement(curve: found.curve, samplesPerSecond: rate, reps: confirmed)
+        while reported < confirmed.count {
             reported += 1
             queue.append(.rep(reported))
         }
@@ -120,7 +133,9 @@ public struct SetDetector: Sendable {
     private mutating func finish() {
         if started {
             let set = Array(buffer.prefix(max(1, lastActive + 1 - preroll) * 9))
-            queue.append(.ended(reps: repPeaks(set, rate: rate, p)?.peaks.count ?? 0))
+            let found = repPeaks(set, rate: rate, p)
+            movement = found.map { Movement(curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks) }
+            queue.append(.ended(reps: found?.peaks.count ?? 0))
         }
         buffer.removeFirst(max(0, buffer.count / 9 - preroll - 1) * 9)
         active = false
@@ -129,49 +144,62 @@ public struct SetDetector: Sendable {
     }
 }
 
-/// Peak rows of the most periodic view of the movement in `x` (9 channels per row), and its period in rows.
-func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [Int], period: Int)? {
+/// Peak rows of the clearest view of the movement in `x` (9 channels per row), how many rows one rep takes, and that view.
+///
+/// Lifting and lowering can look alike to one sensor, which would count a rep twice. A rep is over when every
+/// sensor repeats at once: halfway through, the rotation has the opposite sign.
+func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [Int], period: Int, curve: [Double])? {
     let n = x.count / 9
     let low = max(1, Int(p.minRep * rate)), high = min(Int(p.maxRep * rate), n * 3 / 5)
     guard low < high else { return nil }
 
-    var best: (score: Double, signal: [Double], period: Int)?
-    for group in stride(from: 0, to: 9, by: 3) {  // acceleration, rotation, gravity
+    var groups: [[[Double]]] = []
+    var auto = [Double](repeating: 0, count: high + 1)
+    // Acceleration, rotation, gravity; below these levels a sensor is mostly noise.
+    for (group, quietest) in [(0, 0.02), (3, 0.1), (6, 0.03)] {
         let columns = (0..<3).map { c -> [Double] in
             let y = lowpass(stride(from: group + c, to: x.count, by: 9).map { x[$0] }, rate: rate, cutoff: p.cutoffHz)
             let mean = y.reduce(0, +) / Double(n)
             return y.map { $0 - mean }
         }
-        let axis = dominantAxis(columns)
-        let signal = (0..<n).map { axis[0] * columns[0][$0] + axis[1] * columns[1][$0] + axis[2] * columns[2][$0] }
-        let energy = signal.reduce(0) { $0 + $1 * $1 }
-        if energy < 1e-9 { continue }
+        let energy = columns.reduce(0) { $0 + correlation($1, lag: 0) }
+        guard (energy / Double(n)).squareRoot() >= quietest else { continue }
+        groups.append(columns)
         // The overlap shrinks with the lag, which rightly favors one rep over two.
-        var auto = [Double](repeating: 0, count: high + 1)
         for lag in (low - 1)...high {
-            var sum = 0.0
-            for i in 0..<(n - lag) { sum += signal[i] * signal[i + lag] }
-            auto[lag] = sum / energy
+            auto[lag] += columns.reduce(0) { $0 + correlation($1, lag: lag) } / energy
         }
-        let peaks = (low..<high).filter { auto[$0 - 1] < auto[$0] && auto[$0] >= auto[$0 + 1] }
-        guard let top = peaks.map({ auto[$0] }).max() else { continue }
-        // The first strong peak is one rep; later ones are multiples of it.
-        guard let period = peaks.first(where: { auto[$0] >= 0.8 * top }) else { continue }
-        if best == nil || auto[period] > best!.score { best = (auto[period], signal, period) }
     }
-    guard let best else { return nil }
-    var signal = best.signal
+    let peaks = (low..<high).filter { auto[$0 - 1] < auto[$0] && auto[$0] >= auto[$0 + 1] }
+    // The first strong peak is one rep; later ones are multiples of it.
+    guard let top = peaks.map({ auto[$0] }).max(), top > 0,
+          let period = peaks.first(where: { auto[$0] >= 0.7 * top }) else { return nil }
+
+    var signal: [Double] = []
+    var regularity = -Double.infinity
+    for columns in groups {
+        let axis = dominantAxis(columns)
+        let candidate = (0..<n).map { axis[0] * columns[0][$0] + axis[1] * columns[1][$0] + axis[2] * columns[2][$0] }
+        let score = correlation(candidate, lag: period) / correlation(candidate, lag: 0)
+        if score > regularity { (signal, regularity) = (candidate, score) }
+    }
 
     // The axis sign is arbitrary; use the side with the sharper, higher peaks.
     if -signal.min()! > signal.max()! { signal = signal.map { -$0 } }
     let height = p.peakHeight * percentile(signal, 0.98)
-    let distance = p.peakDistance * Double(best.period)
+    let distance = p.peakDistance * Double(period)
     var kept: [Int] = []
     let candidates = (1..<(n - 1)).filter { signal[$0 - 1] < signal[$0] && signal[$0] >= signal[$0 + 1] && signal[$0] > height }
     for i in candidates.sorted(by: { signal[$0] > signal[$1] }) where kept.allSatisfy({ Double(abs(i - $0)) >= distance }) {
         kept.append(i)
     }
-    return (kept.sorted(), best.period)
+    return (kept.sorted(), period, signal)
+}
+
+private func correlation(_ x: [Double], lag: Int) -> Double {
+    var sum = 0.0
+    for i in 0..<(x.count - lag) { sum += x[i] * x[i + lag] }
+    return sum
 }
 
 /// Second-order Butterworth, causal, starting settled so there is no step transient.

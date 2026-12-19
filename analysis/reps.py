@@ -79,31 +79,35 @@ def find_set(x, rate):
 
 
 def rep_signal(x, rate):
-    """(signal, period in samples): the most periodic view of the movement."""
-    candidates = []
-    for group in (ACC, ROT, GRAV):
+    """(signal, period in samples): the clearest view of the movement, and how long one rep takes.
+
+    Lifting and lowering can look alike to one sensor, which would count a rep twice. A rep is over when
+    every sensor repeats at once: halfway through, the rotation has the opposite sign.
+    """
+    n = len(x)
+    low, high = int(MIN_REP_S * rate), min(int(MAX_REP_S * rate), n // 2)
+    groups = []
+    for group, quietest in ((ACC, 0.02), (ROT, 0.1), (GRAV, 0.03)):
         smooth = lowpass(x[:, group], rate, CUTOFF_HZ)
         smooth = smooth - smooth.mean(0)
-        _, _, axes = np.linalg.svd(smooth, full_matrices=False)
-        signal = smooth @ axes[0]
-        energy = signal @ signal
-        if energy < 1e-9:
-            continue
-        n = len(signal)
-        # The overlap shrinks with the lag, which rightly favors one rep over two.
-        auto = np.correlate(signal, signal, "full")[n - 1 :] / energy
-        low, high = int(MIN_REP_S * rate), min(int(MAX_REP_S * rate), n // 2)
-        peaks = [i for i in range(low, high) if auto[i - 1] < auto[i] >= auto[i + 1]]
-        if not peaks:
-            continue
-        top = max(auto[i] for i in peaks)
-        # The first strong peak is one rep; later ones are multiples of it.
-        period = next(i for i in peaks if auto[i] >= 0.8 * top)
-        candidates.append((auto[period], signal, period))
-    if not candidates:
+        if np.sqrt((smooth**2).sum(1).mean()) >= quietest:  # otherwise it is mostly noise
+            groups.append(smooth)
+    if not groups:
         return None
-    _, signal, period = max(candidates, key=lambda c: c[0])
-    return signal, period
+    # The overlap shrinks with the lag, which rightly favors one rep over two.
+    auto = sum(sum(np.correlate(c, c, "full")[n - 1 :] for c in g.T) / (g**2).sum() for g in groups)
+    peaks = [i for i in range(low, high) if auto[i - 1] < auto[i] >= auto[i + 1]]
+    top = max((auto[i] for i in peaks), default=0)
+    if top <= 0:
+        return None
+    # The first strong peak is one rep; later ones are multiples of it.
+    period = next(i for i in peaks if auto[i] >= 0.7 * top)
+
+    def regularity(signal):
+        return signal[period:] @ signal[:-period] / (signal @ signal)
+
+    signals = [g @ np.linalg.svd(g, full_matrices=False)[2][0] for g in groups]
+    return max(signals, key=regularity), period
 
 
 def find_peaks(signal, distance, height):
@@ -128,5 +132,5 @@ def count_reps(x, rate):
     # The axis sign is arbitrary; use the side with the sharper, higher peaks.
     if -signal.min() > signal.max():
         signal = -signal
-    peaks = find_peaks(signal, 0.6 * period, 0.35 * np.percentile(signal, 98))
+    peaks = find_peaks(signal, 0.7 * period, 0.35 * np.percentile(signal, 98))
     return [span[0] + i for i in peaks], span

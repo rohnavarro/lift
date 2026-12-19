@@ -26,6 +26,11 @@ def bump(n):
     return (1 - np.cos(2 * np.pi * np.arange(n) / n)) / 2
 
 
+def ramp(seconds):
+    n = round(seconds * RATE)
+    return (1 - np.cos(np.pi * np.arange(n) / n)) / 2
+
+
 def timeline(spec, rng):
     """(position 0..1 per sample, [[end of each rep in seconds] per set])."""
     parts, truth = [rest(spec.get("lead", 2))], []
@@ -37,7 +42,11 @@ def timeline(spec, rng):
             parts.append(rest(6))
         ends = []
         for _ in range(reps):
-            parts.append(bump(int(RATE * rep_s * rng.uniform(0.85, 1.15))))
+            if "phases" in spec:
+                up, hold, down = (seconds * rng.uniform(0.85, 1.15) for seconds in spec["phases"])
+                parts += [ramp(up), rest(hold) + 1, 1 - ramp(down), rest(0.2)]
+            else:
+                parts.append(bump(int(RATE * rep_s * rng.uniform(0.85, 1.15))))
             ends.append(size() / RATE)
             parts.append(rest(0.3))
         truth.append(ends)
@@ -45,12 +54,16 @@ def timeline(spec, rng):
     return np.concatenate(parts), truth
 
 
-def motion(position, range_m, tilt, rng):
-    """Acceleration, rotation and gravity of a limb moving `range_m` and tilting `tilt` rad."""
+def motion(position, range_m, tilt, rng, wobble=0):
+    """Acceleration, rotation and gravity of a limb moving `range_m` and tilting `tilt` rad.
+
+    `wobble` turns the wrist (rad/s) the same way in the middle of lifting and of lowering.
+    """
     x = rng.normal(0, 0.01, (len(position), 9))
     x[:, 2] += np.gradient(np.gradient(position * range_m)) * RATE**2 / 9.81
     angle = position * tilt
     x[:, 3] += np.gradient(angle) * RATE
+    x[:, 4] += wobble * np.sin(np.pi * position)
     x[:, 7] += np.sin(angle)
     x[:, 8] -= np.cos(angle)
     return x
@@ -64,7 +77,7 @@ def write(path, spec, name):
     rng = np.random.default_rng(spec["seed"])
     exercise, range_m, tilt = MOVES[spec["move"]]
     position, truth = timeline(spec, rng)
-    x = motion(position, range_m, tilt, rng)
+    x = motion(position, range_m, tilt, rng, spec.get("wobble", 0))
     t = np.arange(len(x)) / RATE
     if spec.get("jitter"):
         t = t + rng.uniform(-0.3, 0.3, len(t)) / RATE
@@ -96,6 +109,10 @@ def specs():
     out["synthetic-two-sets"] = {"move": "press", "sets": [(4, 2.5), (4, 2.5)], "seed": 4}
     out["synthetic-jitter"] = {"move": "press", "sets": [(5, 2.5)], "seed": 5, "jitter": True}
     out["synthetic-fidget"] = {"move": "curl", "sets": [(5, 2.5)], "seed": 6, "fidget": True}
+    # The wrist wobbles twice per rep, which used to count every rep twice.
+    for seed in (7, 8, 9):
+        out[f"synthetic-wobble-s{seed}"] = {
+            "move": "sled", "sets": [(6, None)], "phases": (1.2, 0.5, 1.2), "wobble": 0.2, "seed": seed}
     return out
 
 

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Samples are resampled by their timestamps onto a grid of at most 25 Hz. Everything else runs on that grid:
 /// a one-second activity level finds the set, and about twice a second the set so far is analysed the way
-/// analysis/reps.py analyses a whole recording. `ended` recounts the finished set once, so it is the number to trust.
+/// analysis/reps.py analyses a whole recording, so a live count can also drop. `ended` recounts the finished set once, so it is the number to trust.
 public struct SetDetector: Sendable {
     public enum Event: Equatable, Sendable { case started, rep(Int), ended(reps: Int) }
 
@@ -38,6 +38,7 @@ public struct SetDetector: Sendable {
     private var lastActive = 0
     private var untilAnalysis = 0
     private var reported = 0
+    private var ignored = 0
     private var queue: [Event] = []
 
     private static let maxSetSeconds = 300.0
@@ -128,6 +129,13 @@ public struct SetDetector: Sendable {
         movement = Movement(
             curve: found.curve, samplesPerSecond: rate, reps: confirmed,
             sizes: repSizes(buffer, rate: rate, peaks: confirmed, period: found.period))
+        // The count only drops for a mark that turned out not to be a rep, not when the estimates waver.
+        let corrected = max(confirmed.count, reported - max(0, found.ignored - ignored))
+        ignored = found.ignored
+        if corrected < reported {
+            reported = corrected
+            queue.append(.rep(reported))
+        }
         while reported < confirmed.count {
             reported += 1
             queue.append(.rep(reported))
@@ -149,14 +157,16 @@ public struct SetDetector: Sendable {
         active = false
         started = false
         reported = 0
+        ignored = 0
     }
 }
 
-/// Peak rows of the clearest view of the movement in `x` (9 channels per row), how many rows one rep takes, and that view.
+/// Peak rows of the clearest view of the movement in `x` (9 channels per row), how many rows one rep takes,
+/// that view, and how many peaks were not reps.
 ///
 /// Lifting and lowering can look alike to one sensor, which would count a rep twice. A rep is over when every
 /// sensor repeats at once: halfway through, the rotation has the opposite sign.
-func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [Int], period: Int, curve: [Double])? {
+func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [Int], period: Int, curve: [Double], ignored: Int)? {
     let n = x.count / 9
     let low = max(1, Int(p.minRep * rate)), high = min(Int(p.maxRep * rate), n * 3 / 5)
     guard low < high else { return nil }
@@ -201,7 +211,22 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
     for i in candidates.sorted(by: { signal[$0] > signal[$1] }) where kept.allSatisfy({ Double(abs(i - $0)) >= distance }) {
         kept.append(i)
     }
-    return (kept.sorted(), period, signal)
+    let reps = dropMovesAroundTheSet(x, peaks: kept.sorted(), period: period)
+    return (reps, period, signal, kept.count - reps.count)
+}
+
+/// Getting into position and putting the weight down peak too, but with the device held unlike in the other reps.
+private func dropMovesAroundTheSet(_ x: [Double], peaks: [Int], period: Int) -> [Int] {
+    guard peaks.count >= 4 else { return peaks }  // too few to tell what is typical
+    let n = x.count / 9, reach = max(1, period / 8)
+    let postures = peaks.map { peak -> [Double] in
+        let rows = max(0, peak - reach)...min(n - 1, peak + reach)
+        return (6..<9).map { c in rows.reduce(0) { $0 + x[$1 * 9 + c] } / Double(rows.count) }
+    }
+    let typical = (0..<3).map { c in percentile(postures.map { $0[c] }, 0.5) }
+    let isRep = postures.map { p in zip(p, typical).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot() <= 0.8 }
+    guard let first = isRep.firstIndex(of: true), let last = isRep.lastIndex(of: true) else { return peaks }
+    return Array(peaks[first...last])
 }
 
 /// Angle covered around each peak, relative to the first. A peak can be anywhere in its rep, even at the bottom:

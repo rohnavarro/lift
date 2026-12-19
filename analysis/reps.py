@@ -120,6 +120,16 @@ def find_peaks(signal, distance, height):
     return sorted(kept)
 
 
+def drop_moves_around_the_set(x, peaks, period):
+    """Getting into position and putting the weight down peak too, but with the device held unlike in the other reps."""
+    if len(peaks) < 4:
+        return peaks  # too few to tell what is typical
+    reach = max(1, period // 8)
+    postures = np.array([x[max(0, i - reach) : i + reach + 1, GRAV].mean(0) for i in peaks])
+    is_rep = np.flatnonzero(np.linalg.norm(postures - np.median(postures, 0), axis=1) <= 0.8)
+    return peaks[is_rep[0] : is_rep[-1] + 1] if len(is_rep) else peaks
+
+
 def count_reps(x, rate):
     """(peak indexes, (start, end)) for the set inside a recording."""
     span = find_set(x, rate)
@@ -133,4 +143,5 @@ def count_reps(x, rate):
     if -signal.min() > signal.max():
         signal = -signal
     peaks = find_peaks(signal, 0.7 * period, 0.35 * np.percentile(signal, 98))
+    peaks = drop_moves_around_the_set(x[slice(*span)], peaks, period)
     return [span[0] + i for i in peaks], span

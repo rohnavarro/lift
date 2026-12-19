@@ -42,7 +42,8 @@ private struct Outcome {
                 if open != nil { problems.append("started inside a set at \(t)") }
                 open = (0, 0)
             case .rep(let n):
-                guard var set = open, n == set.live + 1 else { problems.append("rep(\(n)) out of order at \(t)"); continue }
+                // The count may drop when a mark turns out not to be a rep.
+                guard var set = open, n == set.live + 1 || n < set.live else { problems.append("rep(\(n)) out of order at \(t)"); continue }
                 if sets.count < want.count, n <= want[sets.count].ends.count {
                     set.maxLag = max(set.maxLag, t - want[sets.count].ends[n - 1])
                 }
@@ -144,6 +145,30 @@ private struct Outcome {
         let sizes = try #require(detector.movement).sizes
         #expect(sizes.contains { abs($0 - 0.6) < 0.1 }, "stopped at \(stop): \(sizes)")
     }
+}
+
+/// Bringing the arm into position and putting the weight down also make a peak each.
+@Test func gettingIntoPositionIsNotARep() throws {
+    var detector = SetDetector(parameters: .defaults(for: .push))
+    var live: [Int] = [], ended: [Int] = []
+    for i in 0..<3400 {
+        let t = Double(i) / 100
+        // 1 s to raise the arm, 10 presses of 2.5 s, 1 s to lower it.
+        let pressing = t >= 3 && t < 28
+        let raised = t < 2 ? 0 : t < 3 ? (1 - cos(Double.pi * (t - 2))) / 2 : t < 28 ? 1 : t < 29 ? (1 + cos(Double.pi * (t - 28))) / 2 : 0
+        let turning = (t >= 2 && t < 3) || (t >= 28 && t < 29)
+        let phase = 2 * Double.pi * (pressing ? t - 3 : 0) / 2.5
+        let angle = raised * 1.8 + (pressing ? 0.1 * (1 - cos(phase)) : 0)
+        let lift = pressing ? 0.2 * cos(phase) : turning ? 0.3 * sin(2 * Double.pi * t) : 0
+        let turn = turning ? (t < 3 ? 1 : -1) * 0.9 * Double.pi * sin(Double.pi * (t - t.rounded(.down))) : pressing ? 0.25 * sin(phase) : 0
+        switch detector.append(MotionSample(t: t, values: [lift, 0, 0, turn, 0, 0, 0, sin(angle), -cos(angle)])) {
+        case .rep(let count): live.append(count)
+        case .ended(let reps): ended.append(reps)
+        default: break
+        }
+    }
+    #expect(ended == [10])
+    #expect(live.last == 10, "\(live)")
 }
 
 @Test func csvRoundTrips() throws {

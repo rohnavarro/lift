@@ -4,12 +4,13 @@ Nothing here needs a Mac. Uploads are manual and stay off until `TESTFLIGHT_ENAB
 
 ## First time
 
-1. In App Store Connect, open **Users and Access → Integrations** and create an API key with the **Admin** role. Download the `.p8` (only possible once) and note the Key ID and Issuer ID. The Team ID is at <https://developer.apple.com/account>, under Membership.
+1. In App Store Connect, open **Users and Access → Integrations** and create an API key with the **App Manager** role. Download the `.p8` (only possible once) and note the Key ID and Issuer ID. The Team ID is at <https://developer.apple.com/account>, under Membership.
 2. Run `scripts/setup_signing.sh csr` and follow the steps it prints to create the distribution certificate.
 3. Run `scripts/setup_signing.sh secrets CERT.cer AuthKey_XXXX.p8`. It stores everything in GitHub Secrets.
 4. `gh variable set TESTFLIGHT_ENABLED --body true`
 5. `gh workflow run testflight.yml -f lane=register` registers both bundle ids with HealthKit.
-6. In App Store Connect, create the app with the bundle id `dev.rodrigonava.lift`. The name must be unique in the store, so plain "Lift" is probably taken.
+6. In App Store Connect, create the app with the bundle id `dev.rodrigonava.lift`. The name must be unique in the store; this one is registered as "Lift: Contador de Reps".
+7. In the app's TestFlight tab, create an internal group with automatic distribution. Internal testers must be users of the App Store Connect team.
 
 ## Every upload
 

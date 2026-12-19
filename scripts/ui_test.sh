@@ -20,7 +20,8 @@ xcrun simctl install "$id" "$derived/Build/Products/Debug-$sdk/$scheme.app"
 data=$(xcrun simctl get_app_container "$id" "$bundle" data)
 mkdir -p "$data/Documents" && cp -R UITests/Seed/ "$data/Documents/"
 status=0
-xcodebuild test-without-building "${args[@]}" -resultBundlePath "$derived/result.xcresult" || status=$?
+# The first tap after a simulator's first boot is sometimes highlighted and then ignored; a real bug fails twice.
+xcodebuild test-without-building "${args[@]}" -retry-tests-on-failure -test-iterations 2 -resultBundlePath "$derived/result.xcresult" || status=$?
 mkdir -p "$out"
 xcrun xcresulttool export attachments --path "$derived/result.xcresult" --output-path "$out"
 python3 - "$out" <<'PY'

@@ -1,0 +1,169 @@
+import Foundation
+import Testing
+@testable import Core
+
+private let folder = Bundle.module.url(forResource: "fixtures", withExtension: nil)!
+private let fixtureNames = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+    .filter { $0.hasSuffix(".csv") }.map { String($0.dropLast(4)) }.sorted()
+private let truth = try! JSONDecoder().decode(
+    [String: Truth].self, from: Data(contentsOf: folder.appending(path: "truth.json")))
+
+private struct Truth: Decodable {
+    struct Set: Decodable { var reps: Int, ends: [Double] }
+    var sets: [Set]
+}
+
+private func recording(_ name: String) throws -> SetRecording {
+    try SetRecording(csv: String(contentsOf: folder.appending(path: "\(name).csv"), encoding: .utf8))
+}
+
+private func replay(
+    _ recording: SetRecording, rate: Double = 50, parameters: DetectorParameters = .defaults(for: .push)
+) -> [(t: Double, event: SetDetector.Event)] {
+    var detector = SetDetector(parameters: parameters, rate: rate)
+    return recording.motion.compactMap { s in detector.append(s).map { (s.t, $0) } }
+}
+
+/// What one fixture produced, set by set.
+private struct Outcome {
+    var sets: [(live: Int, ended: Int, maxLag: Double)] = []
+    var problems: [String] = []
+    var exact: Bool { problems.isEmpty && sets.map(\.ended) == expected }
+    var expected: [Int]
+
+    /// `maxLag` is how long after a rep's movement ended its event arrived, in seconds.
+    init(_ name: String) throws {
+        let want = truth[name]!.sets
+        expected = want.map(\.reps)
+        var open: (live: Int, maxLag: Double)?
+        for (t, event) in replay(try recording(name)) {
+            switch event {
+            case .started:
+                if open != nil { problems.append("started inside a set at \(t)") }
+                open = (0, 0)
+            case .rep(let n):
+                guard var set = open, n == set.live + 1 else { problems.append("rep(\(n)) out of order at \(t)"); continue }
+                if sets.count < want.count, n <= want[sets.count].ends.count {
+                    set.maxLag = max(set.maxLag, t - want[sets.count].ends[n - 1])
+                }
+                set.live = n
+                open = set
+            case .ended(let reps):
+                guard let set = open else { problems.append("ended without started at \(t)"); continue }
+                sets.append((set.live, reps, set.maxLag))
+                open = nil
+            }
+        }
+        if open != nil { problems.append("never ended") }
+    }
+}
+
+@Test func fixturesAreThere() {
+    #expect(fixtureNames.count >= 20)
+    #expect(Set(truth.keys) == Set(fixtureNames))
+}
+
+@Test(arguments: fixtureNames) func replayCountsTheSets(name: String) throws {
+    let outcome = try Outcome(name)
+    let ends = truth[name]!.sets.map(\.ends)
+    #expect(outcome.problems.isEmpty, "\(outcome.problems)")
+    #expect(outcome.sets.map(\.ended) == outcome.expected)
+    for (set, ends) in zip(outcome.sets, ends) {
+        #expect(abs(set.live - set.ended) <= 1, "live \(set.live), final \(set.ended)")
+        let rep = (ends.last! - ends.first!) / Double(ends.count - 1)
+        #expect(set.maxLag <= rep, "a rep arrived \(set.maxLag) s late, a rep takes \(rep) s")
+    }
+}
+
+@Test func summary() throws {
+    for (title, heldOut) in [("tuned", false), ("held out", true)] {
+        let outcomes = try fixtureNames.filter { $0.contains("heldout") == heldOut }.map { ($0, try Outcome($0)) }
+        let sets = outcomes.flatMap { $0.1.sets }
+        let live = zip(sets, outcomes.flatMap { truth[$0.0]!.sets }).filter { $0.0.live == $0.1.reps }.count
+        print("\(title): \(outcomes.filter { $0.1.exact }.count)/\(outcomes.count) recordings exact, "
+            + "live total right in \(live)/\(sets.count) sets, worst lag \(sets.map(\.maxLag).max() ?? 0) s")
+        for (name, outcome) in outcomes where !outcome.exact {
+            print("  \(name): wanted \(outcome.expected), got \(outcome.sets.map { "\($0.live)->\($0.ended)" }) \(outcome.problems)")
+        }
+    }
+}
+
+@Test func garbageSamplesAreIgnored() throws {
+    var detector = SetDetector(parameters: .defaults(for: .squat))
+    let good = [Double](repeating: 0, count: 13)
+    for sample in [
+        MotionSample(t: .nan, values: good), MotionSample(t: 1, values: [1, 2]),
+        MotionSample(t: 2, values: good), MotionSample(t: 2, values: good), MotionSample(t: 1, values: good),
+        MotionSample(t: 3, values: [Double.infinity] + good.dropFirst()), MotionSample(t: 1e12, values: good),
+    ] {
+        #expect(detector.append(sample) == nil)
+    }
+    #expect(detector.end() == nil)
+}
+
+@Test func recordingEndingMidSetIsEndedByEnd() throws {
+    let rec = try recording("synthetic-curl-fast")
+    var detector = SetDetector(parameters: .defaults(for: .pull), rate: 50)
+    for sample in rec.motion.prefix(while: { $0.t < truth["synthetic-curl-fast"]!.sets[0].ends.last! + 1.5 }) { _ = detector.append(sample) }
+    #expect(detector.end() == .ended(reps: 6))
+}
+
+@Test func csvRoundTrips() throws {
+    let info = SetRecording.Info(
+        id: UUID(), exercise: .squat, reps: 5, placement: .phonePocket,
+        startedAt: try Date("2026-03-04T05:06:07Z", strategy: .iso8601), device: "iPhone")
+    let motion = (0..<30).map { MotionSample(t: Double($0) * 0.01, values: (0..<13).map { Double($0 + $0 % 3) * 0.01234 - 0.05 }) }
+    let original = SetRecording(
+        info: info, motion: motion, heartRate: [HeartRateSample(t: 0.1, bpm: 90), HeartRateSample(t: 0.2, bpm: 93)])
+    let text = try original.csv()
+    let parsed = try SetRecording(csv: text)
+    #expect(parsed.info == info)
+    #expect(parsed.motion.count == 30)
+    #expect(parsed.heartRate == original.heartRate)
+    #expect(try parsed.csv() == text)
+}
+
+@Test func readsTheGoldenFile() throws {
+    let url = try #require(Bundle.module.url(forResource: "golden", withExtension: "csv"))
+    let recording = try SetRecording(csv: String(contentsOf: url, encoding: .utf8))
+    #expect(recording.info.exercise == .benchPress)
+    #expect(recording.motion.count == 3)
+    #expect(recording.motion[0].values == [0.1, -0.2, 0.3, 1, 2, 3, 0, 0, -1, 1, 0, 0, 0])
+    #expect(recording.heartRate == [HeartRateSample(t: 0.01, bpm: 121)])
+}
+
+@Test(arguments: [
+    "",
+    "t,ax\n",
+    "# not json\nt,ax,ay,az,rx,ry,rz,gx,gy,gz,qw,qx,qy,qz,hr\n",
+    "# {\"schema\":1}\nt,ax,ay,az,rx,ry,rz,gx,gy,gz,qw,qx,qy,qz,hr\n",
+    "# {\"device\":\"Watch\",\"exercise\":\"squat\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"placement\":\"wrist\",\"reps\":1,\"schema\":2,\"startedAt\":\"2026-01-02T03:04:05Z\"}\n" + SetRecording.columns + "\n",
+    "# {\"device\":\"Watch\",\"exercise\":\"squat\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"placement\":\"wrist\",\"reps\":1,\"schema\":1,\"startedAt\":\"2026-01-02T03:04:05Z\"}\nt,ax\n",
+    "# {\"device\":\"Watch\",\"exercise\":\"squat\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"placement\":\"wrist\",\"reps\":1,\"schema\":1,\"startedAt\":\"2026-01-02T03:04:05Z\"}\n" + SetRecording.columns + "\n0,1,2\n",
+    "# {\"device\":\"Watch\",\"exercise\":\"squat\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"placement\":\"wrist\",\"reps\":1,\"schema\":1,\"startedAt\":\"2026-01-02T03:04:05Z\"}\n" + SetRecording.columns + "\n0,x,0,0,0,0,0,0,0,0,0,0,0,0,\n",
+    "# {\"device\":\"Watch\",\"exercise\":\"squat\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"placement\":\"wrist\",\"reps\":1,\"schema\":1,\"startedAt\":\"2026-01-02T03:04:05Z\"}\n" + SetRecording.columns + "\n0,nan,0,0,0,0,0,0,0,0,0,0,0,0,\n",
+    "# {\"device\":\"Watch\",\"exercise\":\"squat\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"placement\":\"wrist\",\"reps\":1,\"schema\":1,\"startedAt\":\"2026-01-02T03:04:05Z\"}\n" + SetRecording.columns + "\n0,0,0,0,0,0,0,0,0,0,0,0,0,0,heartbeat\n",
+]) func malformedCSVThrows(text: String) {
+    #expect(throws: CSVError.self) { try SetRecording(csv: text) }
+}
+
+@Test func calibrationRepairsBadParametersAndLeavesGoodOnes() throws {
+    let recordings = try fixtureNames.filter { !$0.contains("heldout") }.map(recording)
+    let good = DetectorParameters.defaults(for: .push)
+    #expect(good.calibrated(with: recordings) == good)
+
+    var bad = good
+    bad.peakHeight = 0.95
+    let errors = { (p: DetectorParameters) in recordings.reduce(0) { $0 + abs(p.repCount(in: $1) - $1.info.reps) } }
+    let repaired = bad.calibrated(with: recordings)
+    print("calibration: error \(errors(bad)) -> \(errors(repaired)) reps over \(recordings.count) recordings, peakHeight \(repaired.peakHeight)")
+    #expect(errors(bad) > 0)
+    #expect(errors(repaired) < errors(bad))
+    #expect(errors(repaired) <= errors(good))
+    #expect(bad.calibrated(with: []) == bad)
+}
+
+@Test func parametersRoundTripThroughJSON() throws {
+    let p = DetectorParameters.defaults(for: .legMachine)
+    #expect(try JSONDecoder().decode(DetectorParameters.self, from: JSONEncoder().encode(p)) == p)
+}

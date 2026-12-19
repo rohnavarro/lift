@@ -11,7 +11,7 @@ extension Double {
 extension Bundle {
     /// "0.1.0 (7)"; the number in parentheses is the TestFlight build.
     var version: String {
-        let short = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        return "\(short) (\(infoDictionary?["CFBundleVersion"] as? String ?? "?"))"
+        let value = { (key: String) in self.infoDictionary?[key] as? String ?? "?" }
+        return value("CFBundleShortVersionString") + " (" + value("CFBundleVersion") + ")"
     }
 }

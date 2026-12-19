@@ -30,6 +30,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Gravações"].firstMatch)
         tap(app.buttons["Usar iPhone como sensor"].firstMatch)
         tap(app.buttons["Continuar"].firstMatch)
+        tap(app.buttons["Iniciar"])
         record(in: app)
     }
 }

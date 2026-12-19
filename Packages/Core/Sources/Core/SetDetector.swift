@@ -14,6 +14,8 @@ public struct SetDetector: Sendable {
         public var samplesPerSecond: Double
         /// Indexes into `curve`.
         public var reps: [Int]
+        /// How far the device turned in each rep, as a share of the first one. Empty when the first barely turned.
+        public var sizes: [Double]
     }
 
     /// The set in progress, refreshed about twice a second; after `ended`, the finished set.
@@ -123,7 +125,9 @@ public struct SetDetector: Sendable {
     private mutating func confirmReps(rows: Int) {
         guard let found = repPeaks(buffer, rate: rate, p) else { return }
         let confirmed = found.peaks.filter { $0 < rows - found.period / 4 }
-        movement = Movement(curve: found.curve, samplesPerSecond: rate, reps: confirmed)
+        movement = Movement(
+            curve: found.curve, samplesPerSecond: rate, reps: confirmed,
+            sizes: repSizes(buffer, rate: rate, peaks: confirmed, period: found.period))
         while reported < confirmed.count {
             reported += 1
             queue.append(.rep(reported))
@@ -134,7 +138,11 @@ public struct SetDetector: Sendable {
         if started {
             let set = Array(buffer.prefix(max(1, lastActive + 1 - preroll) * 9))
             let found = repPeaks(set, rate: rate, p)
-            movement = found.map { Movement(curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks) }
+            movement = found.map {
+                Movement(
+                    curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks,
+                    sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period))
+            }
             queue.append(.ended(reps: found?.peaks.count ?? 0))
         }
         buffer.removeFirst(max(0, buffer.count / 9 - preroll - 1) * 9)
@@ -194,6 +202,31 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
         kept.append(i)
     }
     return (kept.sorted(), period, signal)
+}
+
+/// Angle covered around each peak, relative to the first. Without rotation there is no reliable way to tell the
+/// distance travelled: integrating acceleration twice was off by 11 % on average even in simulated sets.
+private func repSizes(_ x: [Double], rate: Double, peaks: [Int], period: Int) -> [Double] {
+    let n = x.count / 9
+    let angles = (3..<6).map { c -> [Double] in
+        let mean = stride(from: c, to: x.count, by: 9).reduce(0) { $0 + x[$1] } / Double(n)
+        var angle = 0.0
+        let y = stride(from: c, to: x.count, by: 9).map { i -> Double in
+            angle += (x[i] - mean) / rate
+            return angle
+        }
+        let center = y.reduce(0, +) / Double(n)
+        return y.map { $0 - center }
+    }
+    let axis = dominantAxis(angles)
+    let ranges = peaks.map { peak -> Double in
+        let turn = (max(0, peak - period / 2)...min(n - 1, peak + period / 2)).map {
+            axis[0] * angles[0][$0] + axis[1] * angles[1][$0] + axis[2] * angles[2][$0]
+        }
+        return turn.max()! - turn.min()!
+    }
+    guard let first = ranges.first, first >= 0.35 else { return [] }
+    return ranges.map { $0 / first }
 }
 
 private func correlation(_ x: [Double], lag: Int) -> Double {

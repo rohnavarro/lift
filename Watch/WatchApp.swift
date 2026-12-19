@@ -28,7 +28,7 @@ struct WatchApp: App {
 
 struct HomeView: View {
     private enum Route: Hashable {
-        case plan(Plan), resume, recordings
+        case plan(Plan), resume, recordings, quickRecording
         case record(Exercise)
     }
 
@@ -41,6 +41,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                NavigationLink(value: Route.quickRecording) { Label("Start recording", systemImage: "record.circle") }
                 if let saved {
                     Section("Unfinished workout") {
                         NavigationLink(value: Route.resume) { Text(saved.plan.name) }
@@ -76,6 +77,10 @@ struct HomeView: View {
                         NavigationLink(value: Route.record(exercise)) { Text(exercise.name) }
                     }
                     .navigationTitle("Record")
+                case .quickRecording:
+                    RecordView(exercise: nil, placement: .wrist, parameters: link.payload.parameters(for: nil)) {
+                        link.sendPending()
+                    }
                 case .record(let exercise):
                     RecordView(
                         exercise: exercise, placement: .wrist,

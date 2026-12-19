@@ -33,8 +33,7 @@ final class WatchTests: XCTestCase {
 
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
-        scrollAndTap(app.buttons["Gravar uma série"], in: app)
-        scrollAndTap(app.buttons["Rosca direta"], in: app)
+        tap(app.buttons["Iniciar gravação"])
         record(in: app)
     }
 

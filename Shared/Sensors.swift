@@ -61,7 +61,7 @@ final class Sensors: NSObject {
     #if targetEnvironment(simulator)
     @ObservationIgnored private var demo: Timer?
 
-    /// Endless curls of 2.5 s: the simulator has no motion sensors, and the UI tests need reps to show.
+    /// Endless curls of 2.5 s, every fourth one incomplete: the simulator has no motion sensors, and the UI tests need reps to show.
     private func startDemo(_ onMotion: @escaping (MotionSample) -> Void) {
         var sample = 0.0
         demo = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
@@ -69,7 +69,8 @@ final class Sensors: NSObject {
                 for _ in 0..<10 {
                     sample += 1
                     let t = sample / Self.sampleRate, phase = 2 * Double.pi * t / 2.5
-                    let angle = 1 - cos(phase), speed = sin(phase) * 2 * Double.pi / 2.5
+                    let share = Int(t / 2.5) % 4 == 3 ? 0.6 : 1
+                    let angle = share * (1 - cos(phase)), speed = share * sin(phase) * 2 * Double.pi / 2.5
                     onMotion(MotionSample(
                         t: ProcessInfo.processInfo.systemUptime - 100 + t,
                         values: [0, 0, 0.1 * cos(phase), speed, 0, 0, 0, sin(angle), -cos(angle), 1, 0, 0, 0]

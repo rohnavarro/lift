@@ -2,7 +2,8 @@ import Charts
 import Core
 import SwiftUI
 
-/// The movement as the detector sees it: one curve, with a number on every rep it counted.
+/// The movement as the detector sees it: one curve, with a number on every rep it counted
+/// and its size compared to the first rep.
 struct MovementChart: View {
     let movement: SetDetector.Movement
     let firstRep: Int
@@ -26,17 +27,25 @@ struct MovementChart: View {
                 PointMark(x: .value("Time", Double(i) / rate), y: .value("Movement", movement.curve[i]))
                     .foregroundStyle(.orange)
                     .annotation(position: .top, spacing: 1) {
-                        Text(String(firstRep + number)).font(.caption2.bold())
+                        VStack(spacing: 0) {
+                            Text(String(firstRep + number)).font(.caption2.bold())
+                            if movement.sizes.indices.contains(number) {
+                                let size = movement.sizes[number]
+                                Text(size, format: .percent.precision(.fractionLength(0)))
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(size < 0.8 ? .red : .secondary)
+                            }
+                        }
                     }
             }
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartXScale(domain: start...max(duration, start + Self.visibleSeconds))
-        .chartYScale(range: .plotDimension(startPadding: 2, endPadding: 16))
+        .chartYScale(range: .plotDimension(startPadding: 2, endPadding: 28))
         .chartScrollableAxes(isLive ? [] : .horizontal)
         .chartXVisibleDomain(length: Self.visibleSeconds)
-        .frame(minHeight: 44, maxHeight: 160)
+        .frame(minHeight: 60, maxHeight: 160)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Movement chart, \(movement.reps.count) reps"))
     }

@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Records and labels one set. Used by both apps.
 struct RecordView: View {
-    let exercise: Exercise
+    /// nil starts recording right away and asks for the exercise at the end.
+    let exercise: Exercise?
     let placement: Placement
     let parameters: DetectorParameters
     var onSave: () -> Void
@@ -12,6 +13,7 @@ struct RecordView: View {
     @Environment(Sensors.self) private var sensors
     @Environment(\.dismiss) private var dismiss
     @State private var reps = 10
+    @AppStorage("lastRecordedExercise") private var chosen = Exercise.bicepsCurl
 
     var body: some View {
         VStack(spacing: 12) {
@@ -49,14 +51,21 @@ struct RecordView: View {
                 if let movement = recorder.movement {
                     MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: false)
                 }
-                Picker("How many reps did you do?", selection: $reps) {
-                    ForEach(1...50, id: \.self) { Text(String($0)) }
+                HStack {
+                    if exercise == nil {
+                        Picker("Exercise", selection: $chosen) {
+                            ForEach(Exercise.allCases) { Text($0.name).lineLimit(1).minimumScaleFactor(0.5).tag($0) }
+                        }
+                    }
+                    Picker("How many reps did you do?", selection: $reps) {
+                        ForEach(1...50, id: \.self) { Text(String($0)) }
+                    }
                 }
                 .pickerStyle(.wheel)
                 HStack {
                     Button("Discard", role: .destructive) { recorder.discard() }
                     Button("Save") {
-                        if recorder.save(exercise: exercise, placement: placement, reps: reps) {
+                        if recorder.save(exercise: exercise ?? chosen, placement: placement, reps: reps) {
                             onSave()
                             dismiss()
                         }
@@ -69,7 +78,8 @@ struct RecordView: View {
         .onChange(of: recorder.state) {
             if recorder.state == .labeling, recorder.counted > 0 { reps = min(recorder.counted, 50) }
         }
-        .navigationTitle(exercise.name)
+        .task { if exercise == nil { await recorder.start(parameters) } }
+        .navigationTitle(exercise?.name ?? "Record")
         // Leaving mid-set would orphan the recording.
         .navigationBarBackButtonHidden(recorder.state != .idle)
     }

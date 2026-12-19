@@ -15,9 +15,8 @@ extension XCTestCase {
         element.tap()
     }
 
-    /// Records the demo movement, from the recording screen until it can be saved.
+    /// Records the demo movement, from the moment it starts until it can be saved.
     @MainActor func record(in app: XCUIApplication) {
-        tap(app.buttons["Iniciar"])
         XCTAssertTrue(app.buttons["Parar"].waitForExistence(timeout: 20))
         let chart = NSPredicate(format: "label MATCHES %@", "Gráfico do movimento, ([4-9]|[1-9][0-9]) reps")
         XCTAssertTrue(app.descendants(matching: .any).matching(chart).firstMatch.waitForExistence(timeout: 60))

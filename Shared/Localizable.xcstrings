@@ -860,6 +860,17 @@
         }
       }
     },
+    "Start recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar gravação"
+          }
+        }
+      }
+    },
     "Start when you're ready": {
       "extractionState": "manual",
       "localizations": {

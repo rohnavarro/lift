@@ -115,6 +115,21 @@ private struct Outcome {
     #expect(movement.reps.allSatisfy { movement.curve.indices.contains($0) })
 }
 
+@Test func sizesShowIncompleteReps() throws {
+    let shares = [1, 1, 0.9, 0.6, 1, 0.75]
+    var detector = SetDetector(parameters: .defaults(for: .pull))
+    for i in 0..<2000 {
+        let t = Double(i) / 100 - 2, phase = 2 * Double.pi * t / 2.5, rep = Int(t / 2.5)
+        let share = t >= 0 && rep < shares.count ? shares[rep] : 0
+        let angle = share * (1 - cos(phase)), speed = share * sin(phase) * 2 * Double.pi / 2.5
+        _ = detector.append(MotionSample(t: t, values: [0, 0, 0, speed, 0, 0, 0, sin(angle), -cos(angle)]))
+    }
+    _ = detector.end()
+    let sizes = try #require(detector.movement).sizes
+    try #require(sizes.count == shares.count)
+    for (size, share) in zip(sizes, shares) { #expect(abs(size - share) < 0.08, "\(size), expected \(share)") }
+}
+
 @Test func csvRoundTrips() throws {
     let info = SetRecording.Info(
         id: UUID(), exercise: .squat, reps: 5, placement: .phonePocket,

@@ -1,0 +1,50 @@
+# Runs only from .github/workflows/testflight.yml, on a macOS runner.
+PHONE = "dev.rodrigonava.lift"
+WATCH = "#{PHONE}.watchkitapp"
+
+before_all do
+  app_store_connect_api_key(
+    key_id: ENV.fetch("ASC_KEY_ID"),
+    issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+    key_content: ENV.fetch("ASC_KEY_P8")
+  )
+end
+
+desc "Register both bundle ids with HealthKit. Run once, before creating the app in App Store Connect."
+lane :register do
+  { PHONE => "Lift", WATCH => "Lift Watch" }.each do |identifier, name|
+    bundle = Spaceship::ConnectAPI::BundleId.find(identifier) ||
+             Spaceship::ConnectAPI::BundleId.create(name: name, platform: "IOS", identifier: identifier)
+    enabled = bundle.get_capabilities.any? { |c| c.is_type?(Spaceship::ConnectAPI::BundleIdCapability::Type::HEALTHKIT) }
+    bundle.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::HEALTHKIT) unless enabled
+    UI.success("#{identifier} is ready")
+  end
+end
+
+desc "Build, sign and upload to TestFlight"
+lane :beta do
+  setup_ci
+  import_certificate(
+    certificate_path: ENV.fetch("DIST_P12_PATH"),
+    certificate_password: ENV.fetch("DIST_P12_PASSWORD"),
+    keychain_name: ENV.fetch("MATCH_KEYCHAIN_NAME"),
+    keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"].to_s
+  )
+
+  profiles = { "PhoneApp" => PHONE, "WatchApp" => WATCH }.to_h do |target, identifier|
+    get_provisioning_profile(app_identifier: identifier, force: true, provisioning_name: "#{identifier} AppStore")
+    name = lane_context[SharedValues::SIGH_NAME]
+    update_code_signing_settings(
+      path: "Lift.xcodeproj", targets: [target], use_automatic_signing: false,
+      team_id: ENV.fetch("APPLE_TEAM_ID"), code_sign_identity: "Apple Distribution", profile_name: name
+    )
+    [identifier, name]
+  end
+
+  build_app(
+    project: "Lift.xcodeproj", scheme: "PhoneApp", export_method: "app-store",
+    xcargs: "CURRENT_PROJECT_VERSION=#{ENV.fetch('GITHUB_RUN_NUMBER')}",
+    export_options: { provisioningProfiles: profiles }
+  )
+  upload_to_testflight(skip_waiting_for_build_processing: true)
+end

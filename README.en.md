@@ -1,0 +1,76 @@
+# Lift
+
+[Português](README.md)
+
+A free, open source Apple Watch and iPhone app that will detect your sets and count your gym reps using the watch sensors.
+
+Most apps try to guess which exercise you are doing. Lift doesn't have to: **it follows your workout plan**, so it only needs to find out when the set starts, when it ends and how many reps you did.
+
+- No account, no server, no tracking: [your data stays on your devices](PRIVACY.md).
+- For leg exercises, where the wrist barely moves, the iPhone becomes the sensor: secured to the machine or in your pocket.
+
+## Current status
+
+The app is still **collecting data**. It records sets and you enter how many reps you did. The counting algorithm exists only in the Python analysis and has only been tested on simulated data, so **there is no real accuracy to report yet**.
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Record sets on the watch and iPhone; Python analysis | Ready to try on devices |
+| 2 | Count reps live on the watch | In development |
+| 3 | Workout plan, Hevy and Apple Health | In development |
+| 4 | Public TestFlight and App Store | Planned |
+
+## Recording a good set
+
+1. On the watch, choose the exercise and tap **Start**.
+2. Stay still for 3 seconds, do the set, then stay still for another 3 seconds.
+3. Tap **Stop** and enter the reps you actually did.
+4. The recording goes to your iPhone, where you can export the CSV.
+
+For leg machines, use **Use iPhone as sensor**. Secure the iPhone firmly, away from moving parts.
+
+## Building
+
+iOS 26 and watchOS 26 are required. [XcodeGen](https://github.com/yonaskolb/XcodeGen) generates the Xcode project from `project.yml`:
+
+```sh
+brew install xcodegen
+xcodegen generate
+open Lift.xcodeproj
+```
+
+No Mac? GitHub Actions builds both apps on every push, including on your fork. On Linux you can test the logic and the analysis:
+
+```sh
+# Swift logic
+docker run --rm -v "$PWD:/w" -w /w swift:6.2 swift test --package-path Packages/Core
+
+# Python analysis
+cd analysis
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m unittest
+.venv/bin/python report.py FOLDER_WITH_CSVS --plot out
+```
+
+| Folder | Contents |
+|---|---|
+| `Packages/Core` | Recording format and logic, without Apple frameworks |
+| `Shared`, `iOS`, `Watch` | SwiftUI apps |
+| `analysis` | Set detection, counting, charts and accuracy report |
+
+## Contributing
+
+Code, translations and recordings are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support the project
+
+Lift is and will remain free. There are no donation links inside the app.
+
+<!-- TODO: replace the placeholders below before announcing the project. -->
+- GitHub Sponsors: `COMING SOON`
+- Ko-fi: `COMING SOON`
+- Pix (Brazil): `RANDOM KEY COMING SOON` (with QR code)
+
+## License
+
+[MIT](LICENSE)

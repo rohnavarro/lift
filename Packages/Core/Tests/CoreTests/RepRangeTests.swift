@@ -72,6 +72,22 @@ private func sideways(_ motion: [MotionSample], attitude: [Double]) -> [MotionSa
     #expect(RepRange.startWithSetup(outs.map { RepRange(out: $0, back: $0) }) == isSetup)
 }
 
+/// Picking up the weight moves the wrist more than the reps do, which used to hide them and end the set halfway.
+@Test(arguments: [3.0, 8.0]) func strongPickupDoesNotEndTheSet(turn: Double) {
+    var detector = SetDetector(parameters: .defaults(for: .push).endingByPattern), counts: [Int] = []
+    func note(_ event: SetDetector.Event?) { if case .ended(let reps)? = event { counts.append(reps) } }
+    for i in 0..<200 {
+        let t = Double(i) / 100, swing = sin(.pi * t)
+        note(detector.append(MotionSample(t: t, values: [0.5 * swing, 0, 0, turn * swing, 0, 0, -1, 0, 0])))
+    }
+    for var sample in press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)) {
+        sample.t += 2
+        note(detector.append(sample))
+    }
+    note(detector.end())
+    #expect(counts == [8])
+}
+
 @Test func movementWithoutAKnownDirectionIsNotMeasured() {
     let row = sideways(press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)), attitude: [])
     #expect(ranges(row) == nil)

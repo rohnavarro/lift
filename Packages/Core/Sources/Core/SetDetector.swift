@@ -71,6 +71,7 @@ public struct SetDetector: Sendable {
 
     private static let maxSetSeconds = 300.0
     private static let maxGapSeconds = 10.0
+    private static let longestSetupSeconds = 8
     private static let leftPostureSeconds = 1.0
     private static let leftPostureMargin = 0.15
 
@@ -195,8 +196,29 @@ public struct SetDetector: Sendable {
         }
         if let maxBreak = p.maxBreak, found.peaks.count >= 4, let last = found.peaks.last,
            Double(rows - 1 - last) > maxBreak * Double(found.period) || hasLeftPosture(reps: found.peaks) {
+            if !hasLeftPosture(reps: found.peaks), forgetSetup(maxBreak: maxBreak) { return }
             finish()
         }
+    }
+
+    /// Picking up the weight can be strong enough to hide the reps after it, which looks like the end of the set.
+    /// Leaves it out when the reps go on without it. Only the first seconds, so that a set which did end still ends.
+    private mutating func forgetSetup(maxBreak: Double) -> Bool {
+        let rows = buffer.count / 9
+        for seconds in 1...Self.longestSetupSeconds {
+            let cut = Int(Double(seconds) * rate)
+            guard rows - cut > Int(2 * p.minSet * rate), lastActive > cut else { return false }
+            guard let found = repPeaks(Array(buffer.dropFirst(cut * 9)), rate: rate, p), found.peaks.count >= 2,
+                  let last = found.peaks.last, Double(rows - cut - 1 - last) <= maxBreak / 2 * Double(found.period) else { continue }
+            buffer.removeFirst(cut * 9)
+            world.removeFirst(cut * 3)
+            lastActive -= cut
+            setup = nil
+            ignored = 0
+            reported = min(reported, found.peaks.count)
+            return true
+        }
+        return false
     }
 
     /// The arm came down, or reached for the watch: for a while now, it has been held unlike at any moment of the reps.

@@ -221,10 +221,7 @@ private struct Outcome {
 
 /// Eight curls of 2.5 s, one `odd` movement after the fifth, then fidgeting without ever pausing.
 @Test func setEndsWhenThePatternBreaks() throws {
-    var p = DetectorParameters.defaults(for: .pull)
-    p.maxBreak = 2.5
-    p.maxPause = 6
-    var detector = SetDetector(parameters: p), ends: [(t: Double, reps: Int)] = []
+    var detector = SetDetector(parameters: DetectorParameters.defaults(for: .pull).endingByPattern), ends: [(t: Double, reps: Int)] = []
     for i in 0..<4000 {
         let t = Double(i) / 100
         let isOdd = t >= 12.5 && t < 15, isRep = t < 22.5 && !isOdd
@@ -237,6 +234,25 @@ private struct Outcome {
     let first = try #require(ends.first)
     #expect(first.t > 22.5 && first.t < 32, "ended at \(first.t)")
     #expect(abs(first.reps - 8) <= 1, "\(first.reps)")
+}
+
+/// Ten presses of 3.8 s, then the arm comes down and keeps fidgeting there, as when reading the screen.
+@Test func setEndsSoonAfterTheArmComesDown() throws {
+    let rep = 3.8, end = 10 * rep
+    var detector = SetDetector(parameters: DetectorParameters.defaults(for: .push).endingByPattern), ends: [(t: Double, reps: Int)] = []
+    for i in 0..<5500 {
+        let t = Double(i) / 100, pressing = t < end
+        let phase = 2 * Double.pi * t / rep
+        let down = min(max(t - end, 0), 1), angle = 0.15 * (1 - cos(pressing ? phase : 0)) + 1.4 * down
+        let fidget = pressing ? 0 : 0.08 * sin(2 * Double.pi * t / 0.9)
+        if case .ended(let reps)? = detector.append(MotionSample(t: t, values: [
+            pressing ? 0.15 * cos(phase) : fidget, 0, 0,
+            pressing ? 0.15 * sin(phase) * 2 * Double.pi / rep : down < 1 ? 1.4 : 0, 2 * fidget, 0, sin(angle), 0, -cos(angle),
+        ])) { ends.append((t, reps)) }
+    }
+    let first = try #require(ends.first)
+    #expect(first.t > end && first.t < end + 4, "ended at \(first.t), the arm came down at \(end)")
+    #expect(abs(first.reps - 10) <= 1, "\(first.reps)")
 }
 
 @Test func parametersSavedByOlderVersionsStillLoad() throws {

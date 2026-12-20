@@ -39,7 +39,7 @@ struct RecordView: View {
                 Text("Get into position and wait for the vibration.").font(.footnote).multilineTextAlignment(.center)
             case .recording:
                 if let movement = recorder.movement {
-                    MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: true)
+                    MovementChart(movement: movement, isLive: true)
                 }
                 HStack(spacing: 16) {
                     Text(String(recorder.counted))
@@ -92,7 +92,7 @@ struct RecordView: View {
     @ViewBuilder private var labeling: some View {
         Text("Lift counted \(recorder.counted) reps").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
         if let movement = recorder.movement {
-            MovementChart(movement: movement, firstRep: recorder.firstRep, isLive: false)
+            MovementChart(movement: movement, isLive: false)
         }
         #if os(watchOS)
         // A wheel here would take over the swipes and the crown that scroll to Save.

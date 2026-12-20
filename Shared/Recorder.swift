@@ -18,17 +18,16 @@ final class Recorder {
     private(set) var startedAt: Date?
     /// Reps the detector found so far; after stopping, its final count.
     private(set) var counted = 0
-    /// The current or last set, as the detector sees it. Its first rep is number `firstRep`.
+    /// The current or last set, as the detector sees it.
     private(set) var movement: SetDetector.Movement?
-    private(set) var firstRep = 1
 
     @ObservationIgnored private let sensors: Sensors
     @ObservationIgnored private var motion: [MotionSample] = []
     @ObservationIgnored private var heartRate: [(date: Date, bpm: Double)] = []
     @ObservationIgnored private var firstTimestamp: TimeInterval?
     @ObservationIgnored private var detector: SetDetector?
-    /// A long pause splits the recording into several sets for the detector.
-    @ObservationIgnored private var countedBeforePause = 0
+    /// Reps of a short set that ended before this one, most likely from getting into position.
+    @ObservationIgnored private var countedEarlier = 0
 
     init(sensors: Sensors) {
         self.sensors = sensors
@@ -41,11 +40,10 @@ final class Recorder {
         heartRate = []
         firstTimestamp = nil
         startedAt = nil
-        detector = SetDetector(parameters: parameters, rate: Sensors.sampleRate)
+        detector = SetDetector(parameters: parameters.endingByPattern, rate: Sensors.sampleRate)
         counted = 0
-        countedBeforePause = 0
+        countedEarlier = 0
         movement = nil
-        firstRep = 1
         sensors.onHeartRate = { [weak self] date, bpm in
             if self?.state == .recording { self?.heartRate.append((date, bpm)) }
         }
@@ -71,11 +69,11 @@ final class Recorder {
 
     func stop() {
         guard state == .recording else { return }
+        state = .labeling
         sensors.stop()
         count(detector?.end())
         movement = detector?.movement
         detector = nil
-        state = .labeling
         #if os(watchOS)
         WKInterfaceDevice.current().play(.stop)
         #endif
@@ -128,18 +126,19 @@ final class Recorder {
         let t = sample.t - (firstTimestamp ?? sample.t)
         motion.append(MotionSample(t: t, values: sample.values))
         count(detector?.append(sample))
-        if motion.count % 50 == 0 { movement = detector?.movement }
+        if motion.count % 50 == 0, let detector { movement = detector.movement }
         if t >= Self.maxDuration { stop() }
     }
 
     private func count(_ event: SetDetector.Event?) {
         switch event {
-        case .rep(let reps): counted = countedBeforePause + reps
+        case .rep(let reps): counted = max(countedEarlier, reps)
         case .ended(let reps):
-            countedBeforePause += reps
-            counted = countedBeforePause
-        case .started: firstRep = countedBeforePause + 1
-        case nil: break
+            countedEarlier = max(countedEarlier, reps)
+            counted = countedEarlier
+            // What moves after the set is not a rep.
+            if reps >= SetDetector.fewestReps { stop() }
+        case .started, nil: break
         }
     }
 }

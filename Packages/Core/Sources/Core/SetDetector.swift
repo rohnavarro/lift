@@ -21,6 +21,9 @@ public struct SetDetector: Sendable {
     /// The set in progress, refreshed about twice a second; after `ended`, the finished set.
     public private(set) var movement: Movement?
 
+    /// A set that ended by itself with fewer may have been just fidgeting.
+    public static let fewestReps = 3
+
     /// Off for calibration, which only needs the final counts.
     var live = true
 
@@ -43,6 +46,8 @@ public struct SetDetector: Sendable {
 
     private static let maxSetSeconds = 300.0
     private static let maxGapSeconds = 10.0
+    private static let leftPostureSeconds = 1.0
+    private static let leftPostureMargin = 0.15
 
     public init(parameters: DetectorParameters, rate: Double = 100) {
         p = parameters
@@ -143,9 +148,22 @@ public struct SetDetector: Sendable {
             queue.append(.rep(reported))
         }
         if let maxBreak = p.maxBreak, found.peaks.count >= 4, let last = found.peaks.last,
-           Double(rows - 1 - last) > maxBreak * Double(found.period) {
+           Double(rows - 1 - last) > maxBreak * Double(found.period) || hasLeftPosture(reps: found.peaks) {
             finish()
         }
+    }
+
+    /// The arm came down, or reached for the watch: for a while now, it has been held unlike at any moment of the reps.
+    private func hasLeftPosture(reps: [Int]) -> Bool {
+        let rows = buffer.count / 9, recent = rows - Int(Self.leftPostureSeconds * rate)
+        guard let first = reps.first, let last = reps.last, last < recent else { return false }
+        let typical: [Double] = (6..<9).map { c in percentile(reps.map { buffer[$0 * 9 + c] }, 0.5) }
+        func distance(_ row: Int) -> Double {
+            let gravity = buffer[(row * 9 + 6)..<(row * 9 + 9)]
+            return zip(gravity, typical).reduce(0.0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot()
+        }
+        let usual = (first...last).map(distance).max() ?? 0
+        return (recent..<rows).allSatisfy { distance($0) > usual + Self.leftPostureMargin }
     }
 
     private mutating func finish() {

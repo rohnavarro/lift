@@ -24,6 +24,15 @@ public struct DetectorParameters: Codable, Equatable, Sendable {
         DetectorParameters()
     }
 
+    /// For counting by itself: reaching for the watch is not a pause, and resting between two reps is not the end,
+    /// so the set ends when the pattern breaks.
+    public var endingByPattern: DetectorParameters {
+        var p = self
+        p.maxBreak = 2.5
+        p.maxPause = 6
+        return p
+    }
+
     /// Personal calibration from labeled recordings; returns the input unchanged when they don't improve it.
     public func calibrated(with recordings: [SetRecording]) -> DetectorParameters {
         func error(_ p: DetectorParameters) -> Int {

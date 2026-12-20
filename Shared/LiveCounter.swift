@@ -22,11 +22,7 @@ final class LiveCounter {
     }
 
     func start(_ parameters: DetectorParameters) async {
-        var parameters = parameters
-        // Reaching for the watch is not a pause, and resting between two reps is not the end: wait for the pattern to break.
-        parameters.maxBreak = 2.5
-        parameters.maxPause = 6
-        detector = SetDetector(parameters: parameters, rate: Sensors.sampleRate)
+        detector = SetDetector(parameters: parameters.endingByPattern, rate: Sensors.sampleRate)
         phase = .waiting
         guard await sensors.start(onMotion: { [weak self] in self?.append($0) }) else {
             stop()
@@ -55,10 +51,10 @@ final class LiveCounter {
         switch detector?.append(sample) {
         case .started: phase = .counting(0)
         case .rep(let count): phase = .counting(count)
-        // Fidgeting can look like a set without reps.
+        // Fidgeting can look like a rep or two, so a set that short is finished by hand.
         case .ended(let reps):
             sizes = detector?.movement?.sizes ?? []
-            phase = reps > 0 ? .done(reps) : .waiting
+            phase = reps >= SetDetector.fewestReps ? .done(reps) : .waiting
         case nil: break
         }
     }

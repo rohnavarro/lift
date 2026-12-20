@@ -6,7 +6,6 @@ import SwiftUI
 /// and its size compared to the first rep.
 struct MovementChart: View {
     let movement: SetDetector.Movement
-    let firstRep: Int
     /// Follows the last seconds; otherwise the whole set can be scrolled.
     let isLive: Bool
 
@@ -28,7 +27,7 @@ struct MovementChart: View {
                     .foregroundStyle(.orange)
                     .annotation(position: .top, spacing: 1) {
                         VStack(spacing: 0) {
-                            Text(String(firstRep + number)).font(.caption2.bold())
+                            Text(String(number + 1)).font(.caption2.bold())
                             if movement.sizes.indices.contains(number) {
                                 let size = movement.sizes[number]
                                 Text(size, format: .percent.precision(.fractionLength(0)))

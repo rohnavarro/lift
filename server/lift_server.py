@@ -17,22 +17,26 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 
+# Views are made again on every start, so a new column reaches databases made before it.
 # Swift encodes the dates of a workout as seconds since 2001, 978307200 in Unix time.
 SCHEMA = """
 PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS files (
     name TEXT PRIMARY KEY, received_at TEXT NOT NULL, app TEXT, info TEXT NOT NULL, body BLOB NOT NULL);
-CREATE VIEW IF NOT EXISTS workouts AS
+DROP VIEW IF EXISTS workouts;
+CREATE VIEW workouts AS
 SELECT name AS file, info ->> 'title' AS title,
        datetime((info ->> 'startedAt') + 978307200, 'unixepoch') AS started_at,
        datetime((info ->> 'endedAt') + 978307200, 'unixepoch') AS ended_at
 FROM files WHERE info ->> 'exercises' IS NOT NULL;
-CREATE VIEW IF NOT EXISTS sets AS
+DROP VIEW IF EXISTS sets;
+CREATE VIEW sets AS
 SELECT w.file AS workout, w.started_at AS workout_started_at, e.value ->> 'name' AS exercise, s.key + 1 AS number,
        coalesce(s.value ->> 'type', 'normal') AS type, s.value ->> 'weightKg' AS weight_kg, s.value ->> 'reps' AS reps,
-       s.value -> 'ranges' AS ranges
+       s.value ->> 'counted' AS counted, coalesce(s.value ->> 'confirmed', 0) AS confirmed, s.value -> 'ranges' AS ranges
 FROM workouts w JOIN files f ON f.name = w.file, json_each(f.info, '$.exercises') e, json_each(e.value, '$.sets') s;
-CREATE VIEW IF NOT EXISTS recordings AS
+DROP VIEW IF EXISTS recordings;
+CREATE VIEW recordings AS
 SELECT name AS file, coalesce(info ->> 'name', info ->> 'exercise') AS exercise, info ->> 'reps' AS reps,
        info ->> 'exercise' IS NOT NULL AS reps_confirmed, info ->> 'placement' AS placement,
        datetime(info ->> 'startedAt') AS started_at, info ->> 'seconds' AS seconds, app

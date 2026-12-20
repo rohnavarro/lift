@@ -11,7 +11,7 @@ from lift_server import connect, make_handler
 SECRET = "s" * 32
 WORKOUT = {
     "id": "A", "title": "Upper", "startedAt": 787917600, "endedAt": 787921200,
-    "exercises": [{"name": "Press", "sets": [{"reps": 7, "weightKg": 20, "ranges": [{"out": 50, "back": 51}]},
+    "exercises": [{"name": "Press", "sets": [{"reps": 7, "weightKg": 20, "counted": 8, "confirmed": True, "ranges": [{"out": 50, "back": 51}]},
                                              {"reps": 8, "type": "warmup"}]}]}
 RECORDING = '# {"schema":1,"id":"B","name":"Press","reps":8,"placement":"wrist","startedAt":"2026-12-20T18:05:01Z"}\n' \
             "t,ax\n0.0,0.1\n35.16,0.2\n"
@@ -47,8 +47,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.put("press_8reps.csv", RECORDING), 204)
         self.assertEqual(self.put("payload.json", '{"plans": [], "parameters": []}'), 204)
         self.assertEqual(self.query("SELECT title, started_at FROM workouts"), [("Upper", "2025-12-20 10:00:00")])
-        self.assertEqual(self.query("SELECT exercise, number, type, weight_kg, reps FROM sets ORDER BY number"),
-                         [("Press", 1, "normal", 20, 7), ("Press", 2, "warmup", None, 8)])
+        self.assertEqual(self.query("SELECT exercise, number, type, weight_kg, reps, counted, confirmed FROM sets ORDER BY number"),
+                         [("Press", 1, "normal", 20, 7, 8, 1), ("Press", 2, "warmup", None, 8, None, 0)])
         self.assertEqual(self.query("SELECT exercise, reps, reps_confirmed, started_at, seconds FROM recordings"),
                          [("Press", 8, 0, "2026-12-20 18:05:01", 35.2)])
         self.assertEqual(self.query("SELECT body FROM files WHERE name = 'press_8reps.csv'"), [(RECORDING.encode(),)])

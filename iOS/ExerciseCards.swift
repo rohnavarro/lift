@@ -16,12 +16,13 @@ struct ExerciseCards: View {
 
     var body: some View {
         ForEach(log.exercises) { exercise in
-            // Looked up by id: a text field can still write after its row is gone.
+            // The id is for scrolling to it. Looked up by id: a text field can still write after its row is gone.
             card(Binding {
                 log.exercises.first { $0.id == exercise.id } ?? exercise
             } set: { new in
                 if let i = log.exercises.firstIndex(where: { $0.id == exercise.id }) { log.exercises[i] = new }
             })
+            .id(exercise.id)
         }
         .sheet(isPresented: Binding { replaced != nil } set: { if !$0 { replaced = nil } }) {
             ExercisePicker { new in
@@ -278,8 +279,9 @@ private struct NumberField: View {
             .toolbar {
                 if isFocused {
                     ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
+                        // On this side it doesn't cover the check of the row above it.
                         Button("OK") { isFocused = false }
+                        Spacer()
                     }
                 }
             }

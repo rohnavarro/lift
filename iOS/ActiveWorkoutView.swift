@@ -24,7 +24,8 @@ struct ActiveWorkoutView: View {
 
     private func content(_ log: WorkoutLog) -> some View {
         let binding = Binding { active.log ?? log } set: { active.change(to: $0) }
-        return ScrollView {
+        let liveExercise = live(log).flatMap { live in log.exercises.first { $0.sets.contains { $0.id == live.set } }?.id }
+        return ScrollViewReader { scroll in ScrollView {
             VStack(spacing: 12) {
                 if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
                 if log.exercises.isEmpty {
@@ -41,6 +42,11 @@ struct ActiveWorkoutView: View {
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 32)
+        }
+        // So the figure, the count and the curve are all on screen.
+        .onChange(of: liveExercise, initial: true) {
+            if let liveExercise { withAnimation { scroll.scrollTo(liveExercise, anchor: .top) } }
+        }
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: binding, bpm: active.bpm) }

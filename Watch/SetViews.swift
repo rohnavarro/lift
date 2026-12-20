@@ -74,8 +74,8 @@ struct RestRing: View {
                     .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.6)
                     .padding(.horizontal, 10)
             }
-            .frame(width: 84, height: 84)
-            Text("Rest").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.yellow)
+            .frame(width: 76, height: 76)
+            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(.yellow)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(4)

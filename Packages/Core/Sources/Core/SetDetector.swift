@@ -72,6 +72,7 @@ public struct SetDetector: Sendable {
     private static let maxSetSeconds = 300.0
     private static let maxGapSeconds = 10.0
     private static let longestSetupSeconds = 8
+    private static let longestFirstPause = 2.0
     private static let leftPostureSeconds = 1.0
     private static let leftPostureMargin = 0.15
 
@@ -159,11 +160,17 @@ public struct SetDetector: Sendable {
     }
 
     /// The peaks, without the first when it was only the weight getting to where the set starts.
-    private mutating func reps(in set: [Double]) -> (peaks: [Int], period: Int, curve: [Double], ignored: Int, ranges: [RepRange]?)? {
+    private mutating func reps(in set: [Double]) -> (peaks: [Int], period: Int, curve: [Double], ignored: Int, ranges: [RepRange]?, all: [Int])? {
         guard var found = repPeaks(set, rate: rate, p) else { return nil }
+        let all = found.peaks
+        // Grabbing the weight, when no rep followed it for the time of two.
+        while found.peaks.count >= 4, Double(found.peaks[1] - found.peaks[0]) > Self.longestFirstPause * Double(found.period) {
+            found.peaks.removeFirst()
+            found.ignored += 1
+        }
         var ranges = repRanges(Array(world.prefix(set.count / 3)), rate: rate, period: found.period, count: found.peaks.count)
-        if let all = ranges, found.peaks.count >= 4, RepRange.startWithSetup(all.map(\.range)),
-           2 * abs(found.peaks[0] - all[0].turn) < found.period {
+        if let moves = ranges, found.peaks.count >= 4, RepRange.startWithSetup(moves.map(\.range)),
+           2 * abs(found.peaks[0] - moves[0].turn) < found.period {
             setup = found.peaks[0]
             ranges?.removeFirst()
         }
@@ -171,7 +178,7 @@ public struct SetDetector: Sendable {
             found.peaks.removeFirst()
             found.ignored += 1
         }
-        return (found.peaks, found.period, found.curve, found.ignored, ranges?.map(\.range))
+        return (found.peaks, found.period, found.curve, found.ignored, ranges?.map(\.range), all)
     }
 
     /// A peak is only trusted once the signal has been falling for a quarter period.
@@ -194,9 +201,9 @@ public struct SetDetector: Sendable {
             reported += 1
             queue.append(.rep(reported))
         }
-        if let maxBreak = p.maxBreak, found.peaks.count >= 4, let last = found.peaks.last,
-           Double(rows - 1 - last) > maxBreak * Double(found.period) || hasLeftPosture(reps: found.peaks) {
-            if !hasLeftPosture(reps: found.peaks), forgetSetup(maxBreak: maxBreak) { return }
+        if let maxBreak = p.maxBreak, found.all.count >= 4, let last = found.all.last,
+           Double(rows - 1 - last) > maxBreak * Double(found.period) || hasLeftPosture(reps: found.all) {
+            if !hasLeftPosture(reps: found.all), forgetSetup(maxBreak: maxBreak) { return }
             finish()
         }
     }

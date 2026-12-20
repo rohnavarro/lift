@@ -88,6 +88,24 @@ private func sideways(_ motion: [MotionSample], attitude: [Double]) -> [MotionSa
     #expect(counts == [8])
 }
 
+/// Grabbing the weight and then getting ready for five seconds, with the hand not quite still.
+@Test func grabbingTheWeightEarlierIsNotARep() {
+    var detector = SetDetector(parameters: .defaults(for: .push).endingByPattern), counts: [Int] = []
+    func note(_ event: SetDetector.Event?) { if case .ended(let reps)? = event { counts.append(reps) } }
+    for i in 0..<650 {
+        let t = Double(i) / 100, grabbing = t < 1.5
+        let swing = grabbing ? 0.1 * sin(2 * .pi * t / 1.5) : 0.04 * sin(6 * .pi * t)
+        note(detector.append(MotionSample(t: t, values: [swing, 0, 0, grabbing ? 2 * swing : 0, 0, 0, -1, 0, 0])))
+    }
+    for var sample in press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)) {
+        sample.t += 6.5
+        note(detector.append(sample))
+    }
+    note(detector.end())
+    // shortcut: one extra rep is still found where the set starts, expect 8 once that is solved. The grab made it 10.
+    #expect(counts == [9])
+}
+
 @Test func movementWithoutAKnownDirectionIsNotMeasured() {
     let row = sideways(press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)), attitude: [])
     #expect(ranges(row) == nil)

@@ -1,0 +1,94 @@
+import Foundation
+
+/// How sure we are that a day counts, from weakest to strongest.
+public enum Proof: Int, Codable, Comparable, Sendable {
+    case none, leftHome, atGym, workout
+    public static func < (a: Proof, b: Proof) -> Bool { a.rawValue < b.rawValue }
+}
+
+/// The rules of the commitment to go to the gym. Days are local calendar days written as "yyyy-MM-dd".
+public struct CommitmentRules: Codable, Equatable, Sendable {
+    public var weeklyGoal = 5
+    /// The weakest proof that still makes a day count.
+    public var minimumProof = Proof.leftHome
+    /// Leaving this far from home counts as leaving.
+    public var homeRadiusMeters = 200.0
+    /// The alarm rings inside this window, in hours of the day.
+    public var wakeWindow = 8...12
+    /// Days that neither count nor fail, both ends included.
+    public var vacations: [ClosedRange<String>] = [("2026-12-29"..."2027-01-09")]
+
+    public init() {}
+
+    public func isVacation(_ day: String) -> Bool { vacations.contains { $0.contains(day) } }
+}
+
+public struct WeekStatus: Equatable, Sendable {
+    /// Days done this week, Monday first, today included.
+    public let done: Int
+    /// Fewer than `weeklyGoal` when the week has vacation days.
+    public let goal: Int
+    public let isVacation: Bool
+    /// Missing two days in a row is not allowed.
+    public let missedYesterday: Bool
+    /// Today cannot be skipped: yesterday was missed, or the week needs every day left.
+    public let mustGoToday: Bool
+    public let doneToday: Bool
+}
+
+extension CommitmentRules {
+    /// `proofs` holds the best proof of each day; a day missing from it had none.
+    /// Days before the first one in `proofs` are not counted as missed.
+    public func status(today: String, proofs: [String: Proof]) -> WeekStatus {
+        let counts = { (day: String) in (proofs[day] ?? .none) >= minimumProof }
+        let week = Days.week(of: today)
+        let open = week.filter { !isVacation($0) }
+        let goal = Int((Double(weeklyGoal * open.count) / 7).rounded(.up))
+        let done = open.filter { $0 <= today && counts($0) }.count
+        let yesterday = Days.adding(-1, to: today)
+        let started = proofs.keys.min().map { yesterday >= $0 } ?? false
+        let missed = started && !isVacation(yesterday) && !counts(yesterday)
+        let left = open.filter { $0 >= today }.count
+        let vacation = isVacation(today)
+        let doneToday = counts(today)
+        return WeekStatus(
+            done: done, goal: goal, isVacation: vacation, missedYesterday: missed,
+            mustGoToday: !vacation && !doneToday && (missed || goal - done >= left),
+            doneToday: doneToday
+        )
+    }
+}
+
+/// Calendar arithmetic on "yyyy-MM-dd" keys, done in UTC so it never depends on the device's time zone.
+public enum Days {
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.firstWeekday = 2
+        return calendar
+    }()
+
+    private static func formatter(_ zone: TimeZone) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }
+
+    /// The local day of `date`.
+    public static func key(_ date: Date, in zone: TimeZone = .current) -> String { formatter(zone).string(from: date) }
+
+    public static func adding(_ days: Int, to day: String) -> String {
+        let utc = formatter(calendar.timeZone)
+        return utc.string(from: calendar.date(byAdding: .day, value: days, to: utc.date(from: day)!)!)
+    }
+
+    /// Monday to Sunday.
+    public static func week(of day: String) -> [String] {
+        let date = formatter(calendar.timeZone).date(from: day)!
+        let monday = calendar.dateInterval(of: .weekOfYear, for: date)!.start
+        return (0..<7).map { adding($0, to: key(monday, in: calendar.timeZone)) }
+    }
+}

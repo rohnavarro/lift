@@ -69,7 +69,7 @@ final class WorkoutModel {
     /// Also reached by tapping Done, when detection missed the end of the set.
     func confirm() {
         guard step == .lifting else { return }
-        reps = counter.finishSet() ?? liveReps ?? run.plannedSet?.reps ?? 1
+        reps = counter.finishSet() ?? (liveReps == 0 ? nil : liveReps) ?? run.plannedSet?.reps ?? 1
         weightKg = run.suggestedWeightKg ?? 0
         step = .confirming
         WKInterfaceDevice.current().play(.stop)

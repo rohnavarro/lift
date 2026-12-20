@@ -80,7 +80,7 @@ final class FollowModel {
     /// When detection missed the end of the set.
     func done() {
         guard step == .lifting, let set = current else { return }
-        complete(counter.finishSet() ?? liveReps ?? set.reps ?? 1)
+        complete(counter.finishSet() ?? set.reps ?? 1)
     }
 
     func correct(by change: Int) {

@@ -8,7 +8,7 @@ O Lift não tem servidor, conta, anúncios, análise de uso nem rastreamento. O 
 
 **Onde fica:** no seu Apple Watch e no seu iPhone. Gravações e treinos são apagados do relógio depois que chegam ao iPhone. A chave de API do Hevy, se você usar, fica nas chaves do iPhone. Se você usa o backup do iPhone, ela pode fazer parte dele.
 
-**Quando sai dos aparelhos:** só quando você exporta um arquivo ou usa a integração opcional com o Hevy. Com ela, o app busca suas rotinas quando você toca em importar e envia um treino (exercícios, séries, repetições, carga e horários) quando você toca em enviar.
+**Quando sai dos aparelhos:** só quando você exporta um arquivo ou usa a integração opcional com o Hevy. Com ela, o app busca a lista de exercícios do Hevy quando você vai escolher um e suas rotinas quando você toca em importar. Ele envia um treino (nome, exercícios, séries, repetições, carga e horários) quando você toca em enviar ou salva com **Salvar também no Hevy** ligado, e uma rotina nova quando você salva com **Criar também no Hevy** ligado. As duas opções vêm ligadas se você colocou a chave.
 
 **Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ao salvar um treino, ele grava no Apple Health uma sessão de musculação com os dados coletados durante ela, como a frequência cardíaca.
 
@@ -26,7 +26,7 @@ Lift has no server, account, ads, analytics or tracking. The developer receives 
 
 **Where it stays:** on your Apple Watch and iPhone. Recordings and workouts are deleted from the watch after they reach the iPhone. Your Hevy API key, if you use one, stays in the iPhone's keychain. If you back up your iPhone, it may be part of the backup.
 
-**When it leaves your devices:** only when you export a file or use the optional Hevy integration. With it, the app fetches your routines when you tap import, and sends a workout (exercises, sets, reps, load and times) when you tap send.
+**When it leaves your devices:** only when you export a file or use the optional Hevy integration. With it, the app fetches Hevy's list of exercises when you go to choose one, and your routines when you tap import. It sends a workout (name, exercises, sets, reps, load and times) when you tap send or save with **Also save to Hevy** on, and a new routine when you save with **Also create in Hevy** on. Both start on if you added the key.
 
 **Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. When you save a workout, it writes a strength training session to Apple Health with the data collected during it, such as heart rate.
 

@@ -11,7 +11,7 @@ Most apps try to guess which exercise you are doing. Lift doesn't have to: **it 
 
 ## Current status
 
-The app already guides a whole workout, but counting has only been tested on simulated data and the apps have only run in the simulator, so **there is no real accuracy to report yet**. That is why it also records labeled sets: they will make it possible to tune the counting.
+The app already logs a whole workout, but counting was tuned on a few real recordings and a public dataset, so **there is no real accuracy to report yet**. That is why it also records labeled sets: they will make it possible to tune the counting.
 
 | Phase | What | Status |
 |---|---|---|
@@ -20,9 +20,11 @@ The app already guides a whole workout, but counting has only been tested on sim
 | 3 | Workout plan, Hevy and Apple Health | Ready to try on devices |
 | 4 | Public TestFlight and App Store | Planned |
 
-## Workout plans
+## Workouts
 
-Import your Hevy routines (requires Hevy Pro) or a JSON file like [this example](Packages/Core/Tests/CoreTests/plan-example.json). The plan shows up on the watch.
+Start an empty workout or one from a routine. The iPhone shows each set with the load of the last time, and the watch counts the reps and checks the set in the table. Both let you correct it.
+
+Create routines in the app, import yours from Hevy (requires Hevy Pro) or use a JSON file like [this example](Packages/Core/Tests/CoreTests/plan-example.json). They also show up on the watch, to train without the iPhone.
 
 ## Recording a good set
 

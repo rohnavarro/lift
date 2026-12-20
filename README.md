@@ -11,7 +11,7 @@ A maioria dos apps tenta adivinhar qual exercício você está fazendo. O Lift n
 
 ## Situação atual
 
-O app já conduz um treino completo, mas a contagem foi testada apenas com dados simulados e os apps só rodaram em simulador, então **ainda não há precisão real para divulgar**. Por isso ele também grava séries rotuladas: são elas que vão permitir ajustar a contagem.
+O app já registra um treino completo, mas a contagem foi ajustada com poucas gravações reais e com um conjunto de dados público, então **ainda não há precisão real para divulgar**. Por isso ele também grava séries rotuladas: são elas que vão permitir ajustar a contagem.
 
 | Fase | O quê | Situação |
 |---|---|---|
@@ -20,9 +20,11 @@ O app já conduz um treino completo, mas a contagem foi testada apenas com dados
 | 3 | Plano de treino, Hevy e Apple Health | Pronto para testar em aparelhos |
 | 4 | TestFlight público e App Store | Planejado |
 
-## Planos de treino
+## Treinos
 
-Importe suas rotinas do Hevy (exige Hevy Pro) ou um arquivo JSON como [este exemplo](Packages/Core/Tests/CoreTests/plan-example.json). O plano aparece no relógio.
+Comece um treino vazio ou a partir de uma rotina. O iPhone mostra cada série com a carga da última vez, e o relógio conta as repetições e marca a série na tabela. Dá para corrigir tudo nos dois.
+
+Crie rotinas no app, importe as suas do Hevy (exige Hevy Pro) ou use um arquivo JSON como [este exemplo](Packages/Core/Tests/CoreTests/plan-example.json). Elas também aparecem no relógio, para treinar sem o iPhone.
 
 ## Como gravar uma boa série
 

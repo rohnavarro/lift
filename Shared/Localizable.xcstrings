@@ -596,13 +596,13 @@
         }
       }
     },
-    "Optional. Requires Hevy Pro. The key stays in this iPhone's keychain, and workouts are only sent when you ask.": {
+    "Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional. Requer o Hevy Pro. A chave fica guardada com segurança neste iPhone, e os treinos só são enviados quando você pede."
+            "value": "Opcional. Exige o Hevy Pro. A chave fica nas chaves deste iPhone. Você escolhe se cada treino também vai para o Hevy."
           }
         }
       }

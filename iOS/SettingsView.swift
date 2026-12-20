@@ -26,7 +26,7 @@ struct SettingsView: View {
                 } header: {
                     Text(verbatim: "Hevy")
                 } footer: {
-                    Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain, and workouts are only sent when you ask.")
+                    Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
                 }
                 Section {
                     NavigationLink("Recordings") { RecordingsView() }

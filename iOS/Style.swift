@@ -78,7 +78,7 @@ struct RepBars: View {
     }
 }
 
-/// How complete each rep was. Compared to the longest the user goes, up and down, when that could be measured.
+/// How complete each rep was. Compared to the longest the user goes, out and back, when that could be measured.
 struct RepQuality: View {
     let reps: Int
     let sizes: [Double]?
@@ -87,22 +87,22 @@ struct RepQuality: View {
     let full: RepRange?
 
     var body: some View {
-        if let ranges, let full, ranges.count == reps {
+        if let ranges = ranges.flatMap({ RepRange.fitted($0, to: reps) }), let full {
             let shares = ranges.map { $0.share(of: full) }
             VStack(alignment: .leading, spacing: 4) {
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
                     GridRow {
-                        Text("Up")
-                        RepBars(sizes: shares.map(\.up), short: RepRange.short)
+                        Text("Out")
+                        RepBars(sizes: shares.map(\.out), short: RepRange.short)
                     }
                     GridRow {
-                        Text("Down")
-                        RepBars(sizes: shares.map(\.down), short: RepRange.short)
+                        Text("Back")
+                        RepBars(sizes: shares.compactMap(\.back), short: RepRange.short)
                     }
                 }
                 ForEach(Array(shares.enumerated()), id: \.offset) { index, share in
-                    if share.up < RepRange.short { Text("Rep \(String(index + 1)) went up only \(percent(share.up))") }
-                    if share.down < RepRange.short { Text("Rep \(String(index + 1)) came down only \(percent(share.down))") }
+                    if share.out < RepRange.short { Text("Rep \(String(index + 1)) went only \(percent(share.out))") }
+                    if let back = share.back, back < RepRange.short { Text("Rep \(String(index + 1)) came back only \(percent(back))") }
                 }
             }
             .font(.footnote).foregroundStyle(.secondary)

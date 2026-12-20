@@ -46,7 +46,7 @@ final class PhoneTests: XCTestCase {
         // An earlier one, measured by the watch.
         app.navigationBars.buttons.firstMatch.tap()
         tap(any("2 × Supino reto (barra)", in: app))
-        XCTAssertTrue(app.staticTexts["A rep 4 subiu só 55%"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A rep 4 foi só 55%"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["A rep 7 voltou só 53%"].exists)
         capture("7-quality")
     }

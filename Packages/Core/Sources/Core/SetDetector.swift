@@ -46,10 +46,10 @@ public struct SetDetector: Sendable {
     private var windowSum = 0.0
     private var head = 0
     private var buffer: [Double] = []  // 9 channels per grid row; only the preroll while idle
-    /// Acceleration along gravity, one value per grid row: the mean of all its samples, as `repRanges` needs little noise.
-    private var lift: [Double] = []
-    private var liftSum = 0.0
-    private var liftCount = 0.0
+    /// Acceleration as x, y, z with z along gravity, per grid row: the mean of all its samples, as `repRanges` needs little noise.
+    private var world: [Double] = []
+    private var worldSum = [0.0, 0.0, 0.0]
+    private var worldCount = 0.0
     private var active = false
     private var started = false
     private var lastActive = 0
@@ -88,9 +88,9 @@ public struct SetDetector: Sendable {
     }
 
     private mutating func resample(_ sample: MotionSample) {
-        let step = 1 / rate, v = sample.values
-        liftSum += v[0] * v[6] + v[1] * v[7] + v[2] * v[8]
-        liftCount += 1
+        let step = 1 / rate
+        for (i, value) in worldAcceleration(sample.values).enumerated() { worldSum[i] += value }
+        worldCount += 1
         guard let a = previous, sample.t - a.t <= Self.maxGapSeconds else {
             finish()  // a gap this long loses the set
             previous = sample
@@ -115,13 +115,13 @@ public struct SetDetector: Sendable {
         let level = (max(windowSum, 0) / Double(window.count)).squareRoot()
 
         buffer += row
-        lift.append(liftCount > 0 ? liftSum / liftCount : lift.last ?? 0)
-        (liftSum, liftCount) = (0, 0)
+        world += worldCount > 0 ? worldSum.map { $0 / worldCount } : world.isEmpty ? [0, 0, 0] : Array(world.suffix(3))
+        (worldSum, worldCount) = ([0, 0, 0], 0)
         let rows = buffer.count / 9
         if !active {
             guard level > p.enter else {
                 buffer.removeFirst(max(0, rows - preroll - 1) * 9)
-                lift.removeFirst(max(0, rows - preroll - 1))
+                world.removeFirst(max(0, rows - preroll - 1) * 3)
                 return
             }
             active = true
@@ -193,17 +193,27 @@ public struct SetDetector: Sendable {
                 Movement(
                     curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks,
                     sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period, p),
-                    ranges: repRanges(Array(lift.prefix(set.count / 9)), rate: rate, period: $0.period, count: $0.peaks.count))
+                    ranges: repRanges(Array(world.prefix(set.count / 3)), rate: rate, period: $0.period, count: $0.peaks.count))
             }
             queue.append(.ended(reps: found?.peaks.count ?? 0))
         }
         buffer.removeFirst(max(0, buffer.count / 9 - preroll - 1) * 9)
-        lift.removeFirst(max(0, lift.count - preroll - 1))
+        world.removeFirst(max(0, world.count / 3 - preroll - 1) * 3)
         active = false
         started = false
         reported = 0
         ignored = 0
     }
+}
+
+/// Level x and y come from the attitude, whose quaternion turns the device into the world; without one they are zero.
+private func worldAcceleration(_ v: [Double]) -> [Double] {
+    let vertical = v[0] * v[6] + v[1] * v[7] + v[2] * v[8]
+    guard v.count >= 13, v[9...12].allSatisfy(\.isFinite) else { return [0, 0, vertical] }
+    let (w, x, y, z) = (v[9], v[10], v[11], v[12])
+    let level0 = (1 - 2 * (y * y + z * z)) * v[0] + 2 * (x * y - w * z) * v[1] + 2 * (x * z + w * y) * v[2]
+    let level1 = 2 * (x * y + w * z) * v[0] + (1 - 2 * (x * x + z * z)) * v[1] + 2 * (y * z - w * x) * v[2]
+    return [level0, level1, vertical]
 }
 
 /// Peak rows of the clearest view of the movement in `x` (9 channels per row), how many rows one rep takes,
@@ -360,7 +370,7 @@ private func withoutDrift(_ x: [Double], width: Int) -> [Double] {
 }
 
 /// Second-order Butterworth, causal, starting settled so there is no step transient.
-private func lowpass(_ x: [Double], rate: Double, cutoff: Double) -> [Double] {
+func lowpass(_ x: [Double], rate: Double, cutoff: Double) -> [Double] {
     let k = tan(Double.pi * cutoff / rate), s = 2.0.squareRoot()
     let norm = 1 / (1 + s * k + k * k)
     let b = k * k * norm, a1 = 2 * (k * k - 1) * norm, a2 = (1 - s * k + k * k) * norm
@@ -374,7 +384,7 @@ private func lowpass(_ x: [Double], rate: Double, cutoff: Double) -> [Double] {
 }
 
 /// Principal axis of three columns, by power iteration on their covariance.
-private func dominantAxis(_ c: [[Double]]) -> [Double] {
+func dominantAxis(_ c: [[Double]]) -> [Double] {
     let cov = (0..<3).map { a in (0..<3).map { b in zip(c[a], c[b]).reduce(0) { $0 + $1.0 * $1.1 } } }
     var v = [1, 0.5, 0.25]
     for _ in 0..<100 {

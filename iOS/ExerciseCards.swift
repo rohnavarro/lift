@@ -163,7 +163,7 @@ struct ExerciseCards: View {
     /// From this workout and the last ones, so a day that is shorter than usual shows too.
     private func full(_ exercise: LoggedExercise) -> RepRange? {
         let before = history?.ranges(of: exercise.name, hevyTemplateID: exercise.hevyTemplateID) ?? []
-        return .full(before + exercise.sets.flatMap { $0.ranges ?? [] })
+        return .full(before + exercise.sets.flatMap { set in set.ranges.flatMap { RepRange.fitted($0, to: set.reps ?? 0) } ?? [] })
     }
 
     private func typeMenu(_ index: Int, _ set: LoggedSet, _ exercise: Binding<LoggedExercise>) -> some View {

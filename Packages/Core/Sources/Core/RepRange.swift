@@ -1,28 +1,46 @@
 import Foundation
 
-/// How far the device went up and came back down in one rep, in centimeters.
+/// How far the device went and came back in one rep, in centimeters, along the main direction of the exercise:
+/// up and down in an overhead press, forward and back in a seated one.
 public struct RepRange: Codable, Equatable, Sendable {
-    public var up: Double
-    public var down: Double
+    public var out: Double
+    /// nil when the last rep can't be told from putting the weight down.
+    public var back: Double?
 
-    public init(up: Double, down: Double) {
-        self.up = up
-        self.down = down
+    public init(out: Double, back: Double?) {
+        self.out = out
+        self.back = back
     }
 
-    /// Below this share of the full movement a rep was cut short. In simulated sets it finds 84% of the reps cut to
-    /// 25-75%, and blames 3% of the full ones.
+    /// Below this share of the full movement a rep was cut short. In simulated vertical sets it finds 84% of the reps
+    /// cut to 25-75%, and blames 3% of the full ones.
     public static let short = 0.75
 
     /// The full movement, from every rep known: near the longest, but not one that was measured too long.
     /// nil with too few reps to tell.
     public static func full(_ reps: [RepRange]) -> RepRange? {
-        guard reps.count >= 5 else { return nil }
-        return RepRange(up: percentile(reps.map(\.up), 0.8), down: percentile(reps.map(\.down), 0.8))
+        let backs = reps.compactMap(\.back)
+        guard reps.count >= 5, !backs.isEmpty else { return nil }
+        return RepRange(out: percentile(reps.map(\.out), 0.8), back: percentile(backs, 0.8))
     }
 
     public func share(of full: RepRange) -> RepRange {
-        RepRange(up: min(up / max(full.up, 1), 1), down: min(down / max(full.down, 1), 1))
+        RepRange(out: min(out / max(full.out, 1), 1), back: back.map { min($0 / max(full.back ?? 1, 1), 1) })
+    }
+
+    /// Raising the arm and putting the weight down look like a short rep at either end. Once the number of reps is
+    /// known, those are left out. nil when the two numbers are too far apart to match.
+    public static func fitted(_ ranges: [RepRange], to reps: Int) -> [RepRange]? {
+        guard reps > 0, ranges.count >= reps, ranges.count - reps <= 2 else { return nil }
+        func size(_ range: RepRange) -> Double { min(range.out, range.back ?? 0) }
+        var kept = ranges[...]
+        while kept.count > reps {
+            if size(kept.first!) < size(kept.last!) { kept.removeFirst() } else { kept.removeLast() }
+        }
+        if let last = kept.last, let back = last.back, let full = full(Array(kept)), back < short * (full.back ?? 0) {
+            kept[kept.endIndex - 1].back = nil
+        }
+        return Array(kept)
     }
 }
 
@@ -34,36 +52,48 @@ extension [CompletedWorkout] {
                 if let id = $0.hevyTemplateID, let hevyTemplateID { id == hevyTemplateID } else { $0.name == exercise }
             }
         }
-        return done.prefix(10).flatMap { $0.sets.flatMap { $0.ranges ?? [] } }
+        return done.prefix(10).flatMap { $0.sets.flatMap { set in set.ranges.flatMap { RepRange.fitted($0, to: set.reps) } ?? [] } }
     }
 }
 
-/// One range per rep of a set, or nil when the movement is not mostly up and down,
-/// such as a seated row: nothing on the watch measures the other directions well enough.
+/// One range per rep of a set, or nil when the device barely moved from its place.
 ///
-/// Acceleration integrated twice drifts, but the arm stands still at the top and the bottom of every rep, so each
-/// half is integrated alone and corrected to start and end at rest. Averaged with the filtered height, which is wrong
-/// in other ways: together they varied less in real sets than either one.
+/// Acceleration integrated twice drifts, but the arm stands still at both ends of every rep, so each half is
+/// integrated alone and corrected to start and end at rest. Averaged with the filtered position, which is wrong in
+/// other ways: together they varied less in real sets than either one.
 ///
-/// `lift` is the acceleration along gravity, in g. The marks that gave `count` can include one before or after the
-/// set, so there can be one range more or less.
-func repRanges(_ lift: [Double], rate: Double, period: Int, count: Int) -> [RepRange]? {
-    let n = lift.count
+/// `world` has the acceleration of each row in g as x, y, z, with z along gravity and x and y level. The marks that
+/// gave `count` can include a move before or after the set, and so can these.
+func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [RepRange]? {
+    let n = world.count / 3
     guard count > 0, n > period, period >= 4 else { return nil }
-    let mean = lift.reduce(0, +) / Double(n)
-    let lift = lift.map { ($0 - mean) * 981 }
+    let beat = rate / Double(period)  // reps per second
+    let columns = (0..<3).map { c -> [Double] in
+        let values = stride(from: c, to: n * 3, by: 3).map { world[$0] * 981 }
+        let mean = values.reduce(0, +) / Double(n)
+        return values.map { $0 - mean }
+    }
+    // Shaking is faster than the reps, and leaning slower.
+    let steady = columns.map { lowpass(highpass($0, rate: rate, cutoff: 0.5 * beat), rate: rate, cutoff: min(2.5 * beat, rate / 4)) }
+    let still = [Double](repeating: 0, count: n)
+    let forward = dominantAxis([steady[0], steady[1], still])
+    func along(_ c: [[Double]]) -> [Double] { (0..<n).map { forward[0] * c[0][$0] + forward[1] * c[1][$0] } }
+    func energy(_ x: [Double]) -> Double { x.reduce(0) { $0 + $1 * $1 } }
+    // Gravity makes up and down the more precise one, so it wins a draw.
+    let isLevel = energy(along(steady)) > energy(steady[2])
+    let line = isLevel ? along(columns) : columns[2]
 
     // The zeros around it let the filter settle.
     let padding = [Double](repeating: 0, count: 3 * period)
     func withoutSlowDrift(_ y: [Double]) -> [Double] {
-        let once = highpass(y, rate: rate, cutoff: 0.35 * rate / Double(period))
-        return highpass(once.reversed(), rate: rate, cutoff: 0.35 * rate / Double(period)).reversed()
+        let once = highpass(y, rate: rate, cutoff: 0.35 * beat)
+        return highpass(once.reversed(), rate: rate, cutoff: 0.35 * beat).reversed()
     }
-    let allSpeed = withoutSlowDrift(integral(padding + lift + padding, rate: rate))
-    let allHeight = withoutSlowDrift(integral(allSpeed, rate: rate))
+    let allSpeed = withoutSlowDrift(integral(padding + line + padding, rate: rate))
+    let allPositions = withoutSlowDrift(integral(allSpeed, rate: rate))
     let inside = padding.count..<(padding.count + n)
-    let speed = Array(allSpeed[inside]), height = Array(allHeight[inside])
-    let amplitude = percentile(height, 0.9) - percentile(height, 0.1)
+    let speed = Array(allSpeed[inside]), position = Array(allPositions[inside])
+    let amplitude = percentile(position, 0.9) - percentile(position, 0.1)
 
     func quietest(near i: Int) -> Int {
         let reach = max(1, period / 20)
@@ -72,36 +102,36 @@ func repRanges(_ lift: [Double], rate: Double, period: Int, count: Int) -> [RepR
     }
     func distance(_ from: Int, _ to: Int) -> Double {
         guard to - from >= 3 else { return 0 }
-        let v: [Double] = integral(Array(lift[from...to]), rate: rate)
+        let v: [Double] = integral(Array(line[from...to]), rate: rate)
         let slope = (v[v.count - 1] - v[0]) / Double(v.count - 1)
         var sum = 0.0
         for (i, speed) in v.enumerated() { sum += speed - v[0] - slope * Double(i) }
         return abs(sum / rate)
     }
-    // A press turns at the top first, a pulldown at the bottom. Either way there is one far point per rep.
+    // Each rep goes to a far point and back. Which side is far depends on the exercise: it is the one reached first.
     var best: (first: Int, ranges: [RepRange])?
     for sign in [1.0, -1.0] {
-        let s: [Double] = height.map { $0 * sign }
+        let s: [Double] = position.map { $0 * sign }
         let floor = percentile(s, 0.5) + 0.1 * amplitude
         var far: [Int] = []
         let candidates = (1..<(n - 1)).filter { (i: Int) -> Bool in s[i - 1] < s[i] && s[i] >= s[i + 1] && s[i] > floor }
         for i in candidates.sorted(by: { s[$0] > s[$1] }) where far.allSatisfy({ 5 * abs(i - $0) >= 3 * period }) { far.append(i) }
         // Standing still before the first rep is not a turning point.
         far = far.sorted().filter { i in s[i] - s[max(0, i - period)...i].min()! > 0.3 * amplitude }
-        guard !far.isEmpty, abs(far.count - count) <= 1, best == nil || far[0] < best!.first else { continue }
+        guard !far.isEmpty, abs(far.count - count) <= 2, best == nil || far[0] < best!.first else { continue }
         let ranges = far.indices.map { k -> RepRange in
             let from = k > 0 ? far[k - 1] : max(0, far[k] - period)
             let to = k + 1 < far.count ? far[k + 1] : min(n - 1, far[k] + period)
             let start = (from...far[k]).min { s[$0] < s[$1] }!, end = (far[k]...to).min { s[$0] < s[$1] }!
             let turn = quietest(near: far[k])
-            // The filter takes about 6% off the height.
-            let out = (distance(quietest(near: start), turn) + 1.06 * (s[far[k]] - s[start])) / 2
-            let back = (distance(turn, quietest(near: end)) + 1.06 * (s[far[k]] - s[end])) / 2
-            return sign > 0 ? RepRange(up: out, down: back) : RepRange(up: back, down: out)
+            // The filter takes about 6% off the distance.
+            return RepRange(
+                out: (distance(quietest(near: start), turn) + 1.06 * (s[far[k]] - s[start])) / 2,
+                back: (distance(turn, quietest(near: end)) + 1.06 * (s[far[k]] - s[end])) / 2)
         }
         best = (far[0], ranges)
     }
-    guard let ranges = best?.ranges, percentile(ranges.map { max($0.up, $0.down) }, 0.5) >= 15 else { return nil }
+    guard let ranges = best?.ranges, percentile(ranges.map { max($0.out, $0.back ?? 0) }, 0.5) >= 15 else { return nil }
     return ranges
 }
 

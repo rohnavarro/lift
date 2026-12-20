@@ -41,28 +41,39 @@ private func ranges(_ motion: [MotionSample]) -> [RepRange]? {
     return detector.movement?.ranges
 }
 
-@Test(arguments: [false, true]) func findsTheRepsCutShort(pull: Bool) throws {
+/// The same movement forward instead of up, with the watch flat.
+private func sideways(_ motion: [MotionSample], attitude: [Double]) -> [MotionSample] {
+    motion.map { MotionSample(t: $0.t, values: [$0.values[0], $0.values[1], 0.01, $0.values[3], 0, 0, 0, 0, -1] + attitude) }
+}
+
+@Test(arguments: ["up", "pulled down", "forward"]) func findsTheRepsCutShort(direction: String) throws {
     var tops = [Double](repeating: 1, count: 10), bottoms = [Double](repeating: 0, count: 10)
     tops[3] = 0.5  // the fourth goes only halfway out
     bottoms[6] = 0.5  // the seventh comes only halfway back
-    let reps = try #require(ranges(press(tops: tops, bottoms: bottoms, pull: pull)))
+    var motion = press(tops: tops, bottoms: bottoms, pull: direction == "pulled down")
+    if direction == "forward" { motion = sideways(motion, attitude: [1, 0, 0, 0]) }
+    let found = try #require(ranges(motion))
+    let reps = try #require(RepRange.fitted(found, to: 10))
     let full = try #require(RepRange.full(reps))
-    #expect(abs(full.up - 50) < 8 && abs(full.down - 50) < 8, "\(full)")
-    let out = reps.map { pull ? $0.share(of: full).down : $0.share(of: full).up }
-    let back = reps.map { pull ? $0.share(of: full).up : $0.share(of: full).down }
+    #expect(abs(full.out - 50) < 8 && abs(full.back! - 50) < 8, "\(full)")
+    let shares = reps.map { $0.share(of: full) }
     // The eighth starts from where the seventh stopped, so its way out is short as well.
-    #expect(out.indices.filter { out[$0] < RepRange.short } == [3, 7], "\(out)")
-    #expect(back.indices.filter { back[$0] < RepRange.short } == [3, 6], "\(back)")
+    #expect(shares.indices.filter { shares[$0].out < RepRange.short } == [3, 7], "\(shares)")
+    #expect(shares.indices.filter { (shares[$0].back ?? 1) < RepRange.short } == [3, 6], "\(shares)")
 }
 
-@Test func movementThatIsNotVerticalIsNotMeasured() {
-    let row = press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)).map { sample in
-        var sideways = sample
-        sideways.values[1] = sample.values[0]
-        sideways.values[0] = 0
-        return sideways
-    }
+@Test func movementWithoutAKnownDirectionIsNotMeasured() {
+    let row = sideways(press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)), attitude: [])
     #expect(ranges(row) == nil)
+}
+
+@Test func movesAroundTheSetAreNotItsReps() {
+    let rep = RepRange(out: 40, back: 41), raise = RepRange(out: 23, back: 38), lower = RepRange(out: 33, back: 15)
+    #expect(RepRange.fitted([raise] + Array(repeating: rep, count: 9) + [lower], to: 9) == Array(repeating: rep, count: 9))
+    // Counted as a rep by the user, but its way back is not one.
+    let kept = RepRange.fitted(Array(repeating: rep, count: 9) + [lower], to: 10)
+    #expect(kept?.count == 10 && kept?.last?.out == 33 && kept?.last?.back == nil)
+    #expect(RepRange.fitted([rep, rep], to: 5) == nil)
 }
 
 @Test func comparesWithTheLastWorkouts() {
@@ -70,14 +81,14 @@ private func ranges(_ motion: [MotionSample]) -> [RepRange]? {
         let date = Date(timeIntervalSince1970: day * 86400)
         return CompletedWorkout(title: "", startedAt: date, endedAt: date, exercises: [CompletedExercise(
             name: name, hevyTemplateID: nil,
-            sets: [CompletedSet(reps: 6, weightKg: 20, ranges: Array(repeating: RepRange(up: up, down: up), count: 6))])])
+            sets: [CompletedSet(reps: 6, weightKg: 20, ranges: Array(repeating: RepRange(out: up, back: up), count: 6))])])
     }
     let history = [workout(1, "Press", 50), workout(2, "Curl", 30), workout(3, "Press", 52)]
     let before = history.ranges(of: "Press", hevyTemplateID: nil)
     #expect(before.count == 12)
     #expect(RepRange.full(Array(before.prefix(4))) == nil)
     // A whole set at 35 cm is even, but short for this person.
-    let today = Array(repeating: RepRange(up: 35, down: 35), count: 10)
+    let today = Array(repeating: RepRange(out: 35, back: 35), count: 10)
     let full = RepRange.full(before + today)!
-    #expect(today[0].share(of: full).up < RepRange.short)
+    #expect(today[0].share(of: full).out < RepRange.short)
 }

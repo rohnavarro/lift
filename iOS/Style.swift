@@ -31,7 +31,9 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .padding(.horizontal, 18)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, fills ? 12 : 18)
             .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 44)
             .foregroundStyle(isPrimary ? Color.onPlate : .primary)
             .background(isPrimary ? Color.plate : .raised, in: .capsule)

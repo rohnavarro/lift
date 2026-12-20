@@ -27,7 +27,7 @@ final class PhoneTests: XCTestCase {
 
         tap(app.buttons["Adicionar série"].firstMatch)
         tap(app.buttons["Adicionar exercício"])
-        tap(app.staticTexts["Rosca direta"].firstMatch)
+        tap(app.buttons["Rosca direta"].firstMatch)
         XCTAssertTrue(app.staticTexts["1 de 4"].waitForExistence(timeout: 10))
         capture("4-added")
 
@@ -36,9 +36,10 @@ final class PhoneTests: XCTestCase {
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
         tap(app.buttons["Histórico"].firstMatch)
-        XCTAssertTrue(app.staticTexts["1 × Supino reto (barra)"].waitForExistence(timeout: 10))
+        let saved = any("1 × Supino reto (barra)", in: app)
+        XCTAssertTrue(saved.waitForExistence(timeout: 10))
         capture("6-history")
-        app.staticTexts["1 × Supino reto (barra)"].firstMatch.tap()
+        saved.tap()
         XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
         capture("7-detail")
     }
@@ -51,7 +52,7 @@ final class PhoneTests: XCTestCase {
         tap(name)
         name.typeText("Braços")
         tap(app.buttons["Adicionar exercício"])
-        tap(app.staticTexts["Rosca direta"].firstMatch)
+        tap(app.buttons["Rosca direta"].firstMatch)
         XCTAssertTrue(app.textFields["Reps, série 1"].waitForExistence(timeout: 10))
         capture("8-routine")
         tap(app.buttons["Salvar"])
@@ -61,7 +62,12 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
         capture("9-settings")
         tap(app.buttons["Gravações"].firstMatch)
-        XCTAssertTrue(app.staticTexts["8 reps"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(any("8 reps", in: app).waitForExistence(timeout: 10))
+    }
+
+    /// A row that opens something is one button, labelled with all of its texts.
+    @MainActor private func any(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     @MainActor private func discard(in app: XCUIApplication) {

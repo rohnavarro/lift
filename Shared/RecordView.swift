@@ -31,7 +31,7 @@ struct RecordView: View {
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                 Button("Start") { Task { await recorder.start(parameters) } }
-                    .buttonStyle(.borderedProminent)
+                    .prominent()
             case .preparing:
                 ProgressView()
             case .countdown(let second):
@@ -59,7 +59,7 @@ struct RecordView: View {
                     .foregroundStyle(.secondary)
                 }
                 Button("Stop", role: .destructive) { recorder.stop() }
-                    .buttonStyle(.borderedProminent)
+                    .prominent()
                     #if os(watchOS)
                     .controlSize(.small)
                     #endif
@@ -108,7 +108,7 @@ struct RecordView: View {
             Button("Save") {
                 if let exercise { save(as: exercise) } else { isChoosingExercise = true }
             }
-            .buttonStyle(.borderedProminent)
+            .prominent()
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -152,5 +152,16 @@ extension Placement {
         case .phoneMachine: "On the machine"
         case .phonePocket: "In the pocket"
         }
+    }
+}
+
+extension View {
+    func prominent() -> some View {
+        #if os(iOS)
+        // White is hard to read on the yellow tint.
+        buttonStyle(.borderedProminent).foregroundStyle(Color.onPlate)
+        #else
+        buttonStyle(.borderedProminent)
+        #endif
     }
 }

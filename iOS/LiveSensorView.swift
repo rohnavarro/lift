@@ -21,7 +21,7 @@ struct LiveSensorView: View {
                 Text("Secure the iPhone firmly on the sled or weight stack, away from moving parts.")
                     .font(.footnote).multilineTextAlignment(.center)
                 Button("Start") { Task { await counter.start(library.payload.parameters(for: pattern)) } }
-                    .buttonStyle(.borderedProminent)
+                    .prominent()
             case .waiting:
                 Text("Waiting for the set")
                 stopButton

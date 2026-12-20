@@ -81,7 +81,7 @@ struct RecordView: View {
         .navigationBarBackButtonHidden(recorder.state != .idle)
     }
 
-    private var title: LocalizedStringKey {
+    private var title: LocalizedStringResource {
         #if os(watchOS)
         // The small screen needs the room for the movement.
         if recorder.state != .idle { return "" }

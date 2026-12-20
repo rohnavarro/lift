@@ -28,6 +28,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
                 }
+                ServerSection(server: library.server)
                 Section {
                     NavigationLink("Recordings") { RecordingsView() }
                     Button("Calibrate with my recordings") {
@@ -63,5 +64,39 @@ struct SettingsView: View {
         keyFailed = !Keychain.write(new)
         key = ""
         hasKey = Keychain.read() != nil
+    }
+}
+
+private struct ServerSection: View {
+    let server: ServerSync
+    @State private var address = ""
+    @State private var refused = false
+
+    var body: some View {
+        Section {
+            if server.hasAddress {
+                if server.waiting == 0 {
+                    Label("Everything was sent", systemImage: "checkmark")
+                } else {
+                    Text("Files waiting to be sent: \(server.waiting)")
+                }
+                if server.failed { Text("The server didn't accept everything. Lift tries again when it opens.").foregroundStyle(.orange) }
+                Button("Remove address", role: .destructive) { refused = !server.setAddress(nil) }
+            } else {
+                SecureField("Server address", text: $address)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Connect") {
+                    refused = !server.setAddress(address.trimmingCharacters(in: .whitespacesAndNewlines))
+                    if !refused { address = "" }
+                }
+                .disabled(address.isEmpty)
+            }
+            if refused { Text("This address can't be used. It starts with https:// and ends with the password.").foregroundStyle(.orange) }
+        } header: {
+            Text("Your server")
+        } footer: {
+            Text("Optional. Sends a copy of your workouts, routines and the movement of each set to a server of your own, without you asking each time.")
+        }
     }
 }

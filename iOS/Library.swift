@@ -19,6 +19,7 @@ final class Library: NSObject {
     /// Hevy's exercises, kept for choosing one without a connection.
     private(set) var catalog: [CatalogExercise] = (try? JSONDecoder().decode([CatalogExercise].self, from: Data(contentsOf: catalogFile))) ?? []
     private(set) var sentToHevy = Set(UserDefaults.standard.stringArray(forKey: "sentToHevy") ?? [])
+    let server = ServerSync()
     var failedToReceive = false
     var failedToSave = false
     @ObservationIgnored var onWatchNews: ((WatchNews) -> Void)?
@@ -46,6 +47,7 @@ final class Library: NSObject {
         workouts = LocalFiles.all("json")
             .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
             .sorted { $0.startedAt > $1.startedAt }
+        Task { await server.sync() }
     }
 
     /// The movement of a set counted by this iPhone during a workout.

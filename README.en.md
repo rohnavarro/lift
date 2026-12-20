@@ -6,7 +6,7 @@ A free, open source Apple Watch and iPhone app that will detect your sets and co
 
 Most apps try to guess which exercise you are doing. Lift doesn't have to: **it follows your workout plan**, so it only needs to find out when the set starts, when it ends and how many reps you did.
 
-- No account, no server, no tracking: [your data stays on your devices](PRIVACY.md).
+- No account, no tracking: [your data stays on your devices](PRIVACY.md). If you want, send a copy to [a server of your own](server/README.md).
 - For leg exercises, where the wrist barely moves, the iPhone becomes the sensor: secured to the machine or in your pocket.
 
 ## Current status

@@ -6,7 +6,7 @@ App gratuito e open source para Apple Watch e iPhone que vai detectar suas séri
 
 A maioria dos apps tenta adivinhar qual exercício você está fazendo. O Lift não precisa: **ele segue o seu plano de treino**, então só tem que descobrir quando a série começa, quando termina e quantas repetições teve.
 
-- Sem conta, sem servidor e sem rastreamento: [os dados ficam nos seus aparelhos](PRIVACY.md).
+- Sem conta e sem rastreamento: [os dados ficam nos seus aparelhos](PRIVACY.md). Se quiser, mande uma cópia para [um servidor seu](server/README.md).
 - Nos exercícios de perna, em que o pulso quase não se mexe, o iPhone vira o sensor: preso no aparelho ou no bolso.
 
 ## Situação atual

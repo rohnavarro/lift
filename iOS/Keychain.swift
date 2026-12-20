@@ -1,28 +1,33 @@
 import Foundation
 import Security
 
-/// The Hevy api key. Never leaves this device: not synced, not in backups restored elsewhere.
+/// Secrets. They never leave this device: not synced, not in backups restored elsewhere.
 enum Keychain {
-    private static let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "hevy-api-key",
-    ]
+    enum Item: String {
+        case hevyKey = "hevy-api-key"
+        /// Has the password of the user's server in it.
+        case serverAddress = "server-address"
 
-    static func read() -> String? {
+        fileprivate var query: [String: Any] {
+            [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: rawValue]
+        }
+    }
+
+    static func read(_ item: Item = .hevyKey) -> String? {
         var result: AnyObject?
-        let status = SecItemCopyMatching(query.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &result)
+        let status = SecItemCopyMatching(item.query.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &result)
         guard status == errSecSuccess, let data = result as? Data else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
-    /// nil or an empty key deletes the stored one.
-    static func write(_ key: String?) -> Bool {
-        let deleted = SecItemDelete(query as CFDictionary)
-        guard let key, !key.isEmpty else { return deleted == errSecSuccess || deleted == errSecItemNotFound }
-        let item = query.merging([
-            kSecValueData as String: Data(key.utf8),
+    /// nil or an empty value deletes the stored one.
+    static func write(_ value: String?, to item: Item = .hevyKey) -> Bool {
+        let deleted = SecItemDelete(item.query as CFDictionary)
+        guard let value, !value.isEmpty else { return deleted == errSecSuccess || deleted == errSecItemNotFound }
+        let new = item.query.merging([
+            kSecValueData as String: Data(value.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
         ]) { $1 }
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        return SecItemAdd(new as CFDictionary, nil) == errSecSuccess
     }
 }

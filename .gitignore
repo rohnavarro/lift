@@ -12,3 +12,4 @@ fastlane/report.xml
 *.p12
 *.cer
 *.mobileprovision
+.env

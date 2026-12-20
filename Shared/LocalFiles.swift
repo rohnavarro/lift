@@ -30,7 +30,7 @@ struct WatchPayload: Codable {
     var plans: [Plan] = []
     var parameters: [MovementPattern: DetectorParameters] = [:]
 
-    private static let url = URL.documentsDirectory.appending(path: "payload.json")
+    static let url = URL.documentsDirectory.appending(path: "payload.json")
 
     static func load() -> WatchPayload {
         (try? JSONDecoder().decode(WatchPayload.self, from: Data(contentsOf: url))) ?? WatchPayload()

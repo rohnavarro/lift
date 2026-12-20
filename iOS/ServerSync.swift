@@ -1,0 +1,79 @@
+import Foundation
+import Observation
+import UIKit
+
+/// Sends a copy of everything stored here to a server of the user's, when there is one. See server/.
+@MainActor
+@Observable
+final class ServerSync {
+    private(set) var hasAddress = Keychain.read(.serverAddress) != nil
+    private(set) var waiting = 0
+    private(set) var failed = false
+
+    /// When each sent file had last changed, so one that changes is sent again.
+    @ObservationIgnored private var sent = UserDefaults.standard.dictionary(forKey: "sentToServer") as? [String: Date] ?? [:] {
+        didSet { UserDefaults.standard.set(sent, forKey: "sentToServer") }
+    }
+    @ObservationIgnored private var isSending = false
+    @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
+
+    /// nil removes the address. Returns false when it can't be used.
+    func setAddress(_ new: String?) -> Bool {
+        if let new {
+            // The password is the path. Without https, iOS would refuse every request.
+            guard let url = URL(string: new), url.scheme == "https", url.host() != nil, url.path().count > 1 else { return false }
+        }
+        guard Keychain.write(new, to: .serverAddress) else { return false }
+        hasAddress = new != nil
+        failed = false
+        sent = [:]
+        Task { await sync() }
+        return true
+    }
+
+    func sync() async {
+        guard !isSending, let address = Keychain.read(.serverAddress).flatMap(URL.init(string:)) else { return }
+        isSending = true
+        defer { isSending = false }
+        // Closing the app right after a workout must not leave it for tomorrow.
+        background = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endBackground() }
+        defer { endBackground() }
+
+        var refused: Set<String> = []
+        failed = false
+        // Looks again after each one, as more may have arrived.
+        while true {
+            let files = unsent()
+            waiting = files.count
+            guard let file = files.first(where: { !refused.contains($0.url.lastPathComponent) }) else { break }
+            let name = file.url.lastPathComponent
+            var request = URLRequest(url: address.appending(path: name), timeoutInterval: 30)
+            request.httpMethod = "PUT"
+            let response = try? await URLSession.shared.upload(for: request, fromFile: file.url).1 as? HTTPURLResponse
+            guard Keychain.read(.serverAddress).flatMap(URL.init(string:)) == address else { break }
+            switch response?.statusCode {
+            case .some(200..<300): sent[name] = file.changed
+            case 400, 413, 422:  // only this file
+                refused.insert(name)
+                failed = true
+            default:
+                failed = true
+                return
+            }
+        }
+    }
+
+    private func endBackground() {
+        guard background != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(background)
+        background = .invalid
+    }
+
+    private func unsent() -> [(url: URL, changed: Date)] {
+        (LocalFiles.all() + [WatchPayload.url]).compactMap { url in
+            guard let changed = try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date,
+                  sent[url.lastPathComponent] != changed else { return nil }
+            return (url, changed)
+        }
+    }
+}

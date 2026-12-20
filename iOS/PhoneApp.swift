@@ -9,6 +9,8 @@ struct PhoneApp: App {
     @State private var recorder: Recorder
     @State private var counter: LiveCounter
 
+    @Environment(\.scenePhase) private var scenePhase
+
     init() {
         let sensors = Sensors()
         let library = Library()
@@ -28,6 +30,8 @@ struct PhoneApp: App {
             .messageAlert($active.message)
             .alert("Data from the watch could not be saved.", isPresented: $library.failedToReceive) {}
             .alert("Could not save. Free up some space and try again.", isPresented: $library.failedToSave) {}
+            // The server may be in reach now.
+            .onChange(of: scenePhase) { if scenePhase == .active { Task { await library.server.sync() } } }
             .tint(.plate)
             .preferredColorScheme(.dark)
             .environment(library)

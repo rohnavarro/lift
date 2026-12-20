@@ -31,6 +31,8 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt && python -m unittest
         working-directory: analysis
+      - run: python -m unittest
+        working-directory: server
       - run: python scripts/check_strings.py
 
   apps:

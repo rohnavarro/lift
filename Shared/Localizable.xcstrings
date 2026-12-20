@@ -2289,6 +2289,105 @@
           }
         }
       }
+    },
+    "Connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
+      }
+    },
+    "Everything was sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo foi enviado"
+          }
+        }
+      }
+    },
+    "Files waiting to be sent: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arquivos esperando envio: %lld"
+          }
+        }
+      }
+    },
+    "Optional. Sends a copy of your workouts, routines and the movement of each set to a server of your own, without you asking each time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Manda uma cópia dos seus treinos, das rotinas e do movimento de cada série para um servidor seu, sem você precisar pedir."
+          }
+        }
+      }
+    },
+    "Remove address": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover endereço"
+          }
+        }
+      }
+    },
+    "Server address": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endereço do servidor"
+          }
+        }
+      }
+    },
+    "The server didn't accept everything. Lift tries again when it opens.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor não recebeu tudo. O Lift tenta de novo quando for aberto."
+          }
+        }
+      }
+    },
+    "This address can't be used. It starts with https:// and ends with the password.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este endereço não funciona. Ele começa com https:// e termina com a senha."
+          }
+        }
+      }
+    },
+    "Your server": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu servidor"
+          }
+        }
+      }
     }
   }
 }

@@ -97,6 +97,11 @@ final class PhoneTests: XCTestCase {
 
         tap(app.buttons["Ajustes"].firstMatch)
         XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
+        let server = app.secureTextFields["Endereço do servidor"]
+        tap(server)
+        server.typeText("http://example.com/x")
+        tap(app.buttons["Conectar"])
+        XCTAssertTrue(any("Este endereço não funciona", in: app).waitForExistence(timeout: 10))
         capture("9-settings")
         tap(app.buttons["Gravações"].firstMatch)
         XCTAssertTrue(any("8 reps", in: app).waitForExistence(timeout: 10))

@@ -1,0 +1,17 @@
+name: lift-server
+services:
+  lift-server:
+    build: .
+    restart: unless-stopped
+    environment:
+      LIFT_SECRET: ${LIFT_SECRET:?}
+    ports:
+      - "127.0.0.1:8098:8080"
+    volumes:
+      - data:/data
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 60s
+volumes:
+  data:

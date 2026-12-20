@@ -105,11 +105,9 @@ extension WatchLink: WCSessionDelegate {
 #if targetEnvironment(simulator)
 private extension RemoteWorkout {
     /// For the UI tests, where no iPhone is paired.
-    static let demo = RemoteWorkout(startedAt: .now, status: .active, sets: (1...2).map {
-        NextSet(
-            id: UUID(), exercise: "Supino reto (barra)", pattern: .push, placement: .wrist,
-            number: $0, count: 2, reps: 10, weightKg: 62.5, restSeconds: 90
-        )
-    })
+    static let demo = WorkoutLog(title: "Demo", exercises: [LoggedExercise(
+        name: "Supino reto (barra)", pattern: .push, placement: .wrist, hevyTemplateID: nil,
+        sets: [LoggedSet(weightKg: 62.5, reps: 10), LoggedSet(weightKg: 62.5, reps: 10)]
+    )]).remote
 }
 #endif

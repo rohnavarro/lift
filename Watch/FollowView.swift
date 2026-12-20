@@ -39,7 +39,7 @@ struct FollowView: View {
     }
 
     @ViewBuilder private var next: some View {
-        if let set = model.set {
+        if let set = model.current {
             Text(set.exercise).font(.headline).multilineTextAlignment(.center)
             HStack {
                 Text("Set \(set.number) of \(set.count)")

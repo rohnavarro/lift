@@ -24,7 +24,7 @@ final class FollowModel {
     @ObservationIgnored private var finished: Set<UUID> = []
     @ObservationIgnored private var restTimer: Task<Void, Never>?
 
-    var set: RemoteWorkout.NextSet? { sets.first }
+    var current: RemoteWorkout.NextSet? { sets.first }
 
     init(counter: LiveCounter, link: WatchLink) {
         self.counter = counter
@@ -45,7 +45,7 @@ final class FollowModel {
     }
 
     func workoutChanged(_ workout: RemoteWorkout) async {
-        let counting = set?.id
+        let counting = current?.id
         let knowsCounted = counted.map { last in !workout.sets.contains { $0.id == last.set.id } } ?? true
         // Sent before the iPhone heard about the last sets counted here.
         sets = workout.sets.filter { !finished.contains($0.id) }
@@ -54,7 +54,7 @@ final class FollowModel {
             if step != .resting(until: end), liveReps == nil { rest(until: end) }
         } else if case .resting = step {
             if knowsCounted { await lift() }
-        } else if set?.id != counting || step == .allDone {
+        } else if current?.id != counting || step == .allDone {
             await lift()
         }
     }
@@ -73,11 +73,11 @@ final class FollowModel {
     }
 
     /// Reps counted by the iPhone on the machine: the iPhone logs them itself.
-    var iPhoneCounts: Bool { set.map { $0.placement != .wrist } ?? false }
+    var iPhoneCounts: Bool { current.map { $0.placement != .wrist } ?? false }
 
     /// When detection missed the end of the set.
     func done() {
-        guard step == .lifting, let set else { return }
+        guard step == .lifting, let set = current else { return }
         complete(counter.finishSet() ?? liveReps ?? set.reps ?? 1)
     }
 
@@ -110,7 +110,7 @@ final class FollowModel {
     }
 
     private func complete(_ reps: Int) {
-        guard let set else { return }
+        guard let set = current else { return }
         let sizes = counter.sizes.count == reps ? counter.sizes : []
         counter.stop()
         WKInterfaceDevice.current().play(.stop)
@@ -142,7 +142,7 @@ final class FollowModel {
         restTimer?.cancel()
         counter.stop()
         liveReps = nil
-        guard let set else {
+        guard let set = current else {
             step = .allDone
             return
         }

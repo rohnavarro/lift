@@ -1168,6 +1168,17 @@
         }
       }
     },
+    "Add test routine": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar rotina de teste"
+          }
+        }
+      }
+    },
     "Add the first exercise to start logging.": {
       "extractionState": "manual",
       "localizations": {
@@ -2004,6 +2015,17 @@
         }
       }
     },
+    "Seven sets per exercise, each imitating a case that is hard to count: picking up the weight, a pause, slow last reps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sete séries por exercício, cada uma imitando um caso difícil de contar: pegar o peso, uma pausa, as últimas reps devagar."
+          }
+        }
+      }
+    },
     "Shoulders": {
       "extractionState": "manual",
       "localizations": {
@@ -2044,6 +2066,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toque em Contar aqui no iPhone e posicione ele"
+          }
+        }
+      }
+    },
+    "Test": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste"
+          }
+        }
+      }
+    },
+    "Test routine added": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotina de teste adicionada"
           }
         }
       }

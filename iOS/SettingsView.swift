@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 struct SettingsView: View {
@@ -8,6 +9,7 @@ struct SettingsView: View {
     @State private var keyFailed = false
     @State private var isCalibrating = false
     @State private var calibrated: Int?
+    @State private var addedTest = false
 
     var body: some View {
         NavigationStack {
@@ -48,6 +50,17 @@ struct SettingsView: View {
                     Text("Counting")
                 } footer: {
                     Text("Uses the sets you recorded and labeled to adjust the counting to the way you move.")
+                }
+                Section {
+                    Button("Add test routine") {
+                        library.save(.liftTest)
+                        addedTest = true
+                    }
+                    if addedTest { Label("Test routine added", systemImage: "checkmark") }
+                } header: {
+                    Text("Test")
+                } footer: {
+                    Text("Seven sets per exercise, each imitating a case that is hard to count: picking up the weight, a pause, slow last reps.")
                 }
                 Section {
                     Text("Version \(Bundle.main.version)").foregroundStyle(.secondary)
@@ -99,4 +112,16 @@ private struct ServerSection: View {
             Text("Optional. Sends a copy of your workouts, routines and the movement of each set to a server of your own, without you asking each time.")
         }
     }
+}
+
+extension Plan {
+    /// Each set is a case that is hard to count, always in this order, so a recording can be checked against what was done:
+    /// clean, picking up the weight, putting it down, a pause halfway, slow last reps, a half rep at the end, adjusting the grip.
+    static let liftTest = Plan(id: "lift-test", name: "Teste Lift", exercises: [
+        ("Biceps curl", MovementPattern.pull), ("Lateral raise", .push), ("Overhead press", .push),
+    ].map { name, pattern in
+        PlannedExercise(
+            id: "lift-test-\(name)", name: name, pattern: pattern, placement: .wrist, restSeconds: 30,
+            sets: [10, 8, 8, 10, 8, 8, 8].map { PlannedSet(reps: $0, weightKg: nil) })
+    })
 }

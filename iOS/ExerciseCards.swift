@@ -188,6 +188,19 @@ struct ExerciseCards: View {
             if set.isDone, let reps = set.reps {
                 RepQuality(reps: reps, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
             }
+            if set.isDone, let counted = set.counted {
+                HStack {
+                    Text("Lift counted \(counted)").foregroundStyle(.secondary)
+                    Spacer()
+                    if set.confirmed == true {
+                        Label("Checked", systemImage: "checkmark").foregroundStyle(Color.done)
+                    } else {
+                        Button("That's right") { log.confirm(set.id) }.buttonStyle(.bordered).tint(Color.done)
+                    }
+                }
+                .font(.footnote)
+                .padding(.leading, 48)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -250,7 +263,11 @@ struct ExerciseCards: View {
 private extension LoggedSet {
     var repsValue: Double? {
         get { reps.map(Double.init) }
-        set { reps = newValue.map { Int(min($0, 999)) } }
+        set {
+            reps = newValue.map { Int(min($0, 999)) }
+            // Typing over what a sensor counted is a correction.
+            if counted != nil { confirmed = true }
+        }
     }
 }
 

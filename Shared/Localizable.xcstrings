@@ -475,6 +475,17 @@
         }
       }
     },
+    "Lift counted %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lift contou %lld"
+          }
+        }
+      }
+    },
     "Lift counted %lld reps": {
       "extractionState": "manual",
       "localizations": {
@@ -1267,6 +1278,17 @@
         }
       }
     },
+    "Checked": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferido"
+          }
+        }
+      }
+    },
     "Chest": {
       "extractionState": "manual",
       "localizations": {
@@ -1905,6 +1927,17 @@
         }
       }
     },
+    "Saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvo"
+          }
+        }
+      }
+    },
     "Saving…": {
       "extractionState": "manual",
       "localizations": {
@@ -2011,6 +2044,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toque em Contar aqui no iPhone e posicione ele"
+          }
+        }
+      }
+    },
+    "That's right": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está certo"
           }
         }
       }
@@ -2209,6 +2253,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pode ir!"
+          }
+        }
+      }
+    },
+    "Lift counted %lld. How many were they?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lift contou %lld. Quantas foram?"
           }
         }
       }

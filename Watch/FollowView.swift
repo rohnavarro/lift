@@ -71,7 +71,13 @@ struct FollowView: View {
 
     @ViewBuilder private var correction: some View {
         if let counted = model.counted {
+            Text("Lift counted \(counted.lift). How many were they?").font(.footnote).foregroundStyle(.secondary)
             Adjuster(Text("\(counted.reps) reps").font(.title3.bold())) { model.correct(by: $0) }
+            if counted.confirmed {
+                Label("Saved", systemImage: "checkmark").font(.footnote).foregroundStyle(.green)
+            } else {
+                Button("That's right") { model.confirm() }.tint(.green).frame(maxWidth: .infinity)
+            }
         }
     }
 

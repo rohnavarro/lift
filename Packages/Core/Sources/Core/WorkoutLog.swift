@@ -68,7 +68,10 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
     public mutating func setDone(_ id: UUID, _ isDone: Bool, at now: Date = Date()) {
         guard let (e, s) = find(id), !isDone || (exercises[e].sets[s].reps ?? 0) > 0 else { return }
         exercises[e].sets[s].isDone = isDone
-        if !isDone { (exercises[e].sets[s].repSizes, exercises[e].sets[s].ranges) = (nil, nil) }
+        if !isDone {
+            (exercises[e].sets[s].repSizes, exercises[e].sets[s].ranges) = (nil, nil)
+            (exercises[e].sets[s].counted, exercises[e].sets[s].confirmed) = (nil, nil)
+        }
         focus = exercises[e].id
         let rest = exercises[e].rest(after: exercises[e].sets[s].type)
         restEndsAt = isDone && rest > 0 && !upcoming.isEmpty ? now.addingTimeInterval(Double(rest)) : nil
@@ -80,9 +83,12 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         let set = exercises[e].sets[s]
         if set.isDone {
             guard set.repSizes != nil else { return }
-            if result.reps > 0 { exercises[e].sets[s].reps = result.reps } else { setDone(result.setID, false, at: now) }
+            guard result.reps > 0 else { return setDone(result.setID, false, at: now) }
+            exercises[e].sets[s].reps = result.reps
+            if result.confirmed == true { exercises[e].sets[s].confirmed = true }
         } else if result.reps > 0 {
             exercises[e].sets[s].reps = result.reps
+            exercises[e].sets[s].counted = result.reps
             exercises[e].sets[s].repSizes = result.sizes
             exercises[e].sets[s].ranges = result.ranges
             // Rest started when the set ended, even when the news arrived later.
@@ -90,11 +96,19 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         }
     }
 
+    /// The user says a counted set has the right reps.
+    public mutating func confirm(_ id: UUID) {
+        guard let (e, s) = find(id), exercises[e].sets[s].counted != nil else { return }
+        exercises[e].sets[s].confirmed = true
+    }
+
     /// Only what was done. nil when nothing was.
     public func finished(at date: Date = Date()) -> CompletedWorkout? {
         let done = exercises.compactMap { exercise -> CompletedExercise? in
             let sets = exercise.sets.filter(\.isDone).map {
-                CompletedSet(reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes, ranges: $0.ranges)
+                CompletedSet(
+                    reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes, ranges: $0.ranges,
+                    counted: $0.counted, confirmed: $0.confirmed)
             }
             return sets.isEmpty ? nil : CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
         }
@@ -185,6 +199,10 @@ public struct LoggedSet: Codable, Equatable, Identifiable, Sendable {
     /// Size of each rep compared to the first. nil when no sensor counted the set.
     public var repSizes: [Double]?
     public var ranges: [RepRange]?
+    /// What the sensor counted, kept after the reps are corrected. nil when no sensor counted the set.
+    public var counted: Int?
+    /// The user said the reps are right, or corrected them.
+    public var confirmed: Bool?
 
     public init(type: SetType? = nil, weightKg: Double? = nil, reps: Int? = nil) {
         self.type = type
@@ -245,8 +263,13 @@ public struct SetResult: Codable, Equatable, Sendable {
     public var sizes: [Double]
     public var ranges: [RepRange]?
     public var endedAt: Date
+    /// The user set or confirmed these reps, instead of the sensor.
+    public var confirmed: Bool?
 
-    public init(setID: UUID, reps: Int, sizes: [Double], ranges: [RepRange]? = nil, endedAt: Date = Date()) {
+    public init(
+        setID: UUID, reps: Int, sizes: [Double], ranges: [RepRange]? = nil, endedAt: Date = Date(), confirmed: Bool? = nil
+    ) {
+        self.confirmed = confirmed
         self.setID = setID
         self.reps = reps
         self.sizes = sizes

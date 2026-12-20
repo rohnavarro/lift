@@ -78,18 +78,23 @@ private let history = [
     #expect(log.exercises[0].sets[0].reps == 11)
     #expect(log.restEndsAt == day(1).addingTimeInterval(60), "counted from the end of the set")
 
-    log.apply(SetResult(setID: set, reps: 12, sizes: []))
+    log.apply(SetResult(setID: set, reps: 12, sizes: [], confirmed: true))
     #expect(log.exercises[0].sets[0].reps == 12)
     #expect(log.exercises[0].sets[0].repSizes == [1, 0.7])
+    #expect((log.exercises[0].sets[0].counted, log.exercises[0].sets[0].confirmed) == (11, true), "both numbers are kept")
+    #expect(log.finished()?.exercises[0].sets[0].counted == 11)
     #expect(log.restEndsAt == day(1).addingTimeInterval(60), "a correction does not restart the rest")
 
     log.apply(SetResult(setID: set, reps: 0, sizes: []))
     #expect(log.doneSets == 0)
+    #expect(log.exercises[0].sets[0].counted == nil, "not a set")
 
     // Checked by hand before the watch's count arrived.
     log.setDone(other, true)
     log.apply(SetResult(setID: other, reps: 3, sizes: []))
     #expect(log.exercises[0].sets[1].reps == 8)
+    log.confirm(other)
+    #expect(log.exercises[0].sets[1].confirmed == nil, "nothing was counted to confirm")
     log.apply(SetResult(setID: UUID(), reps: 3, sizes: []))
     #expect(log.doneSets == 1)
 }

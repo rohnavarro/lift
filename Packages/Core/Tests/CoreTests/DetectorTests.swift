@@ -198,6 +198,27 @@ private struct Outcome {
     #expect(calibrated.repCount(in: recording) == reps)
 }
 
+/// Arm raised while it starts, then shaky presses that are all a bit different from each other.
+@Test func unevenRepsAreAllCounted() throws {
+    let reps = 9, rep = 3.6, start = 2.0, end = start + Double(reps) * rep
+    let motion = (0..<Int((end + 5) * 100)).map { i -> MotionSample in
+        let t = Double(i) / 100, pressing = t >= start && t < end
+        let phase = 2 * Double.pi * (t - start) / rep
+        let shake = pressing ? (0..<4).reduce(0.0) { $0 + sin(t * [1.9, 2.9, 3.7, 4.7][$1] + Double($1)) } : 0
+        let raise = t < 0.5 ? 0 : t < 1.5 ? (1 - cos(Double.pi * (t - 0.5))) / 2 : 1
+        let tilt = pressing ? 0.1 * (1 - cos(phase)) : 0
+        return MotionSample(t: t, values: [
+            pressing ? 0.05 * cos(phase) + 0.03 * shake : 0, 0, 0,
+            (pressing ? 0.2 * sin(phase) : 0) + 0.13 * shake, 0, 0,
+            sin(tilt), -0.65 * (1 - raise), -cos(tilt), 1, 0, 0, 0,
+        ])
+    }
+    let recording = SetRecording(
+        info: .init(exercise: .benchPress, reps: reps, placement: .wrist, startedAt: .now, device: "Watch"),
+        motion: motion, heartRate: [])
+    #expect(DetectorParameters.defaults(for: .push).repCount(in: recording) == reps)
+}
+
 /// Eight curls of 2.5 s, one `odd` movement after the fifth, then fidgeting without ever pausing.
 @Test func setEndsWhenThePatternBreaks() throws {
     var p = DetectorParameters.defaults(for: .pull)

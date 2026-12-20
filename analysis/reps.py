@@ -79,6 +79,14 @@ def find_set(x, rate):
     return best if best and best[1] - best[0] >= MIN_SET_S * rate else None
 
 
+def without_drift(x, width):
+    """Subtracts the average of the `width` rows around each one, or of those that exist near the ends."""
+    sums = np.vstack([np.zeros(x.shape[1]), np.cumsum(x, 0)])
+    i = np.arange(len(x))
+    start, end = np.maximum(0, i - width // 2), np.minimum(len(x), i + width // 2 + 1)
+    return x - (sums[end] - sums[start]) / (end - start)[:, None]
+
+
 def rep_signal(x, rate):
     """(signal, period in samples): the clearest view of the movement, and how long one rep takes.
 
@@ -107,6 +115,8 @@ def rep_signal(x, rate):
     def regularity(signal):
         return signal[period:] @ signal[:-period] / (signal @ signal)
 
+    # Raising the arm or slowly tilting it can outweigh the reps, so only what changes within a rep counts here.
+    groups = [without_drift(g, period * 3 // 2) for g in groups]
     signals = [g @ np.linalg.svd(g, full_matrices=False)[2][0] for g in groups]
     return max(signals, key=regularity), period
 
@@ -154,8 +164,10 @@ def drop_release(x, rate, peaks, period):
     if len(peaks) < 4:
         return peaks
     odd = oddness(x, rate, peaks, period)
+    # When every rep is a bit different, being different doesn't make the last one a release.
+    limit = max(2.5, 2.5 * np.median(odd))
     end = len(peaks)
-    while end > 3 and odd[end - 1] > 3:
+    while end > 3 and odd[end - 1] > limit:
         end -= 1
     return peaks[:end]
 
@@ -169,8 +181,8 @@ def count_reps(x, rate):
     if found is None:
         return [], span
     signal, period = found
-    # The axis sign is arbitrary; use the side with the sharper, higher peaks.
-    if -signal.min() > signal.max():
+    # The axis sign is arbitrary; use the side with the higher peaks, not counting the odd extreme one.
+    if -np.percentile(signal, 2) > np.percentile(signal, 98):
         signal = -signal
     peaks = find_peaks(signal, 0.7 * period, 0.35 * np.percentile(signal, 98))
     peaks = drop_moves_around_the_set(x[slice(*span)], peaks, period)

@@ -124,11 +124,13 @@ public struct SetDetector: Sendable {
 
     /// A peak is only trusted once the signal has been falling for a quarter period.
     private mutating func confirmReps(rows: Int) {
-        guard let found = repPeaks(buffer, rate: rate, p) else { return }
+        // Like finish(), leave out the stillness after the last movement.
+        let set = lastActive < rows - 1 ? Array(buffer.prefix(max(1, lastActive + 1 - preroll) * 9)) : buffer
+        guard let found = repPeaks(set, rate: rate, p) else { return }
         let confirmed = found.peaks.filter { $0 < rows - found.period / 4 }
         movement = Movement(
             curve: found.curve, samplesPerSecond: rate, reps: confirmed,
-            sizes: repSizes(buffer, rate: rate, peaks: confirmed, period: found.period))
+            sizes: repSizes(set, rate: rate, peaks: confirmed, period: found.period, p))
         // The count only drops for a mark that turned out not to be a rep, not when the estimates waver.
         let corrected = max(confirmed.count, reported - max(0, found.ignored - ignored))
         ignored = found.ignored
@@ -153,7 +155,7 @@ public struct SetDetector: Sendable {
             movement = found.map {
                 Movement(
                     curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks,
-                    sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period))
+                    sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period, p))
             }
             queue.append(.ended(reps: found?.peaks.count ?? 0))
         }
@@ -199,15 +201,17 @@ func repPeaks(_ x: [Double], rate: Double, _ p: DetectorParameters) -> (peaks: [
 
     var signal: [Double] = []
     var regularity = -Double.infinity
-    for (_, columns) in groups {
+    for (_, held) in groups {
+        // Raising the arm or slowly tilting it can outweigh the reps, so only what changes within a rep counts here.
+        let columns = held.map { withoutDrift($0, width: period * 3 / 2) }
         let axis = dominantAxis(columns)
         let candidate = (0..<n).map { axis[0] * columns[0][$0] + axis[1] * columns[1][$0] + axis[2] * columns[2][$0] }
         let score = correlation(candidate, lag: period) / correlation(candidate, lag: 0)
         if score > regularity { (signal, regularity) = (candidate, score) }
     }
 
-    // The axis sign is arbitrary; use the side with the sharper, higher peaks.
-    if -signal.min()! > signal.max()! { signal = signal.map { -$0 } }
+    // The axis sign is arbitrary; use the side with the higher peaks, not counting the odd extreme one.
+    if -percentile(signal, 0.02) > percentile(signal, 0.98) { signal = signal.map { -$0 } }
     let height = p.peakHeight * percentile(signal, 0.98)
     let distance = p.peakDistance * Double(period)
     var kept: [Int] = []
@@ -262,8 +266,10 @@ private func dropSetupAndRelease(
         }
         for i in odd.indices { odd[i] += difference[i] / max(size, 1e-9) / Double(groups.count) }
     }
+    // When every rep is a bit different, being different doesn't make the last one a release.
+    let limit = max(2.5, 2.5 * percentile(odd, 0.5))
     var reps = peaks[...]
-    while reps.count > 3, odd[reps.endIndex - 1] > 3 { reps.removeLast() }
+    while reps.count > 3, odd[reps.endIndex - 1] > limit { reps.removeLast() }
     if let maxSetup, reps.count > 3, odd[0] > maxSetup { reps.removeFirst() }
     return Array(reps)
 }
@@ -273,8 +279,9 @@ private func dropSetupAndRelease(
 ///
 /// Without rotation there is no reliable way to tell the distance travelled: integrating acceleration twice was
 /// typically off by 11 points even in simulated sets.
-private func repSizes(_ x: [Double], rate: Double, peaks: [Int], period: Int) -> [Double] {
+private func repSizes(_ x: [Double], rate: Double, peaks: [Int], period: Int, _ p: DetectorParameters) -> [Double] {
     let n = x.count / 9
+    let delay = Int(rate * 2.0.squareRoot() / (2 * Double.pi * p.cutoffHz))  // the marks come from the filtered signal
     let angles = (3..<6).map { c -> [Double] in
         let mean = stride(from: c, to: x.count, by: 9).reduce(0) { $0 + x[$1] } / Double(n)
         var angle = 0.0
@@ -287,7 +294,8 @@ private func repSizes(_ x: [Double], rate: Double, peaks: [Int], period: Int) ->
     }
     let axis = dominantAxis(angles)
     let ranges = peaks.map { peak -> Double in
-        let turn = (max(0, peak - period / 4)...min(n - 1, peak + period / 2)).map {
+        let middle = max(0, peak - delay)
+        let turn = (max(0, middle - period / 4)...min(n - 1, middle + period / 2)).map {
             axis[0] * angles[0][$0] + axis[1] * angles[1][$0] + axis[2] * angles[2][$0]
         }
         return turn.max()! - turn.min()!
@@ -300,6 +308,16 @@ private func correlation(_ x: [Double], lag: Int) -> Double {
     var sum = 0.0
     for i in 0..<(x.count - lag) { sum += x[i] * x[i + lag] }
     return sum
+}
+
+/// Subtracts the average of the `width` rows around each one, or of those that exist near the ends.
+private func withoutDrift(_ x: [Double], width: Int) -> [Double] {
+    var sums = [0.0]
+    for value in x { sums.append(sums.last! + value) }
+    return x.indices.map { i in
+        let from = max(0, i - width / 2), to = min(x.count, i + width / 2 + 1)
+        return x[i] - (sums[to] - sums[from]) / Double(to - from)
+    }
 }
 
 /// Second-order Butterworth, causal, starting settled so there is no step transient.

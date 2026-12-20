@@ -42,6 +42,13 @@ final class PhoneTests: XCTestCase {
         saved.tap()
         XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
         capture("7-detail")
+
+        // An earlier one, measured by the watch.
+        app.navigationBars.buttons.firstMatch.tap()
+        tap(any("2 × Supino reto (barra)", in: app))
+        XCTAssertTrue(app.staticTexts["A rep 4 subiu só 55%"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A rep 7 voltou só 53%"].exists)
+        capture("7-quality")
     }
 
     /// The set is drawn in the workout while it is counted, here by the iPhone itself.

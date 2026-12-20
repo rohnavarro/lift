@@ -27,7 +27,8 @@ final class WatchLink: NSObject {
         let message = ["result": data]
         let session = WCSession.default
         guard session.activationState == .activated else { return }
-        guard session.isReachable else {
+        // A correction must not overtake the count it corrects, still waiting in the queue.
+        guard session.isReachable, session.outstandingUserInfoTransfers.isEmpty else {
             session.transferUserInfo(message)
             return
         }

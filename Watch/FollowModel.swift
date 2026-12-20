@@ -49,6 +49,8 @@ final class FollowModel {
         let knowsCounted = counted.map { last in !workout.sets.contains { $0.id == last.set.id } } ?? true
         // Sent before the iPhone heard about the last sets counted here.
         sets = workout.sets.filter { !finished.contains($0.id) }
+        // The iPhone has the others. If one is unchecked there, it is to be done again.
+        finished.formIntersection(workout.sets.map(\.id))
         if let end = workout.restEndsAt, end > .now {
             // A set checked by hand on the iPhone, or a longer rest.
             if step != .resting(until: end), liveReps == nil { rest(until: end) }

@@ -9,13 +9,21 @@ public struct SetDetector: Sendable {
     public enum Event: Equatable, Sendable { case started, rep(Int), ended(reps: Int) }
 
     /// What the detector sees: the movement as a single curve, and where it found each rep.
-    public struct Movement: Equatable, Sendable {
+    public struct Movement: Codable, Equatable, Sendable {
         public var curve: [Double]
         public var samplesPerSecond: Double
         /// Indexes into `curve`.
         public var reps: [Int]
         /// How far the device turned in each rep, as a share of the first one. Empty when the first barely turned.
         public var sizes: [Double]
+
+        /// A third of the samples, rounded: enough to draw movements this slow, and small enough to send twice a second.
+        public var compact: Movement {
+            Movement(
+                curve: stride(from: 0, to: curve.count, by: 3).map { (curve[$0] * 1000).rounded() / 1000 },
+                samplesPerSecond: samplesPerSecond / 3,
+                reps: reps.map { min($0 / 3, (curve.count - 1) / 3) }, sizes: sizes)
+        }
     }
 
     /// The set in progress, refreshed about twice a second; after `ended`, the finished set.

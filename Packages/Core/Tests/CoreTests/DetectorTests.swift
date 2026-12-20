@@ -255,6 +255,16 @@ private struct Outcome {
     #expect(abs(first.reps - 10) <= 1, "\(first.reps)")
 }
 
+@Test func theCurveSentToTheIPhoneIsSmallAndKeepsItsMarks() throws {
+    let curve = (0..<2500).map { sin(Double($0) / 12) / 3 }
+    let full = SetDetector.Movement(curve: curve, samplesPerSecond: 25, reps: [0, 1204, 2499], sizes: [1, 0.9, 1])
+    let sent = full.compact, data = try JSONEncoder().encode(sent)
+    #expect(data.count < 20_000, "\(data.count) bytes; a message can have 65 KB")
+    #expect(sent.reps.allSatisfy(sent.curve.indices.contains))
+    #expect(abs(Double(sent.reps[1]) / sent.samplesPerSecond - 1204 / 25) < 0.15)
+    #expect(try JSONDecoder().decode(SetDetector.Movement.self, from: data) == sent)
+}
+
 @Test func parametersSavedByOlderVersionsStillLoad() throws {
     let old = #"{"cutoffHz":1.2,"enter":0.045,"exit":0.03,"maxPause":3,"minSet":3,"minRep":1,"maxRep":8,"peakHeight":0.5,"peakDistance":0.7}"#
     let p = try JSONDecoder().decode(DetectorParameters.self, from: Data(old.utf8))

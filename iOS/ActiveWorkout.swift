@@ -9,7 +9,8 @@ import SwiftUI
 final class ActiveWorkout {
     private(set) var log: WorkoutLog?
     /// Reps of the set being counted on the watch.
-    private(set) var liveReps: Int?
+    private(set) var liveReps: Int? { didSet { if liveReps == nil { movement = nil } } }
+    private(set) var movement: SetDetector.Movement?
     private(set) var bpm: Int?
     /// Why a workout finished on the watch did not reach Hevy.
     var message: LocalizedStringKey?
@@ -57,6 +58,7 @@ final class ActiveWorkout {
         guard var log else { return }
         if let bpm = news.bpm { self.bpm = Int(bpm) }
         if let reps = news.reps { liveReps = reps > 0 ? reps : nil }
+        if let movement = news.movement, liveReps != nil { self.movement = movement }
         if let result = news.result {
             liveReps = nil
             log.apply(result)

@@ -12,6 +12,9 @@ final class LiveCounter {
     }
 
     private(set) var phase = Phase.off
+    /// The set in progress, refreshed twice a second. nil between sets.
+    private(set) var movement: SetDetector.Movement?
+    @ObservationIgnored private var samples = 0
     /// How complete each rep of the last finished set was, compared to its first.
     @ObservationIgnored private(set) var sizes: [Double] = []
     @ObservationIgnored private let sensors: Sensors
@@ -36,6 +39,7 @@ final class LiveCounter {
         guard detector != nil else { return }
         detector = nil
         phase = .off
+        movement = nil
         sensors.stop()
     }
 
@@ -56,6 +60,10 @@ final class LiveCounter {
             sizes = detector?.movement?.sizes ?? []
             phase = reps >= SetDetector.fewestReps ? .done(reps) : .waiting
         case nil: break
+        }
+        samples += 1
+        if samples % 50 == 0, let detector {
+            if case .counting = phase { movement = detector.movement } else { movement = nil }
         }
     }
 }

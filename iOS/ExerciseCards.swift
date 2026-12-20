@@ -8,6 +8,7 @@ struct ExerciseCards: View {
     var history: [CompletedWorkout]?
     var liveSet: UUID?
     var liveReps: Int?
+    var movement: SetDetector.Movement?
     var onCount: (UUID) -> Void = { _ in }
     var onStopCounting: () -> Void = {}
 
@@ -60,6 +61,7 @@ struct ExerciseCards: View {
                 ForEach(Array(value.sets.enumerated()), id: \.element.id) { index, set in
                     if set.id == liveSet, let liveReps {
                         liveRow(number: index + 1, reps: liveReps, isPhone: value.placement != .wrist)
+                        if let movement { MovementChart(movement: movement, isLive: true).padding(.horizontal, 12).padding(.vertical, 8) }
                     } else {
                         row(index, set, exercise, previous: value.previous(index, in: last))
                     }

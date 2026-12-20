@@ -161,6 +161,7 @@ struct WatchNews: Sendable {
     var result: SetResult?
     var reps: Int?
     var bpm: Double?
+    var movement: SetDetector.Movement?
     /// When the workout to finish started.
     var finish: Date?
 
@@ -168,6 +169,7 @@ struct WatchNews: Sendable {
         result = (message["result"] as? Data).flatMap { try? JSONDecoder().decode(SetResult.self, from: $0) }
         reps = message["reps"] as? Int
         bpm = message["bpm"] as? Double
+        movement = (message["movement"] as? Data).flatMap { try? JSONDecoder().decode(SetDetector.Movement.self, from: $0) }
         finish = message["finish"] as? Date
     }
 }

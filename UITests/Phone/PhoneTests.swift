@@ -44,6 +44,26 @@ final class PhoneTests: XCTestCase {
         capture("7-detail")
     }
 
+    /// The set is drawn in the workout while it is counted, here by the iPhone itself.
+    @MainActor func testShowsTheSetWhileItIsCounted() {
+        let app = launch("-demoMotion")
+        let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
+        tap(app.staticTexts["Treino"].firstMatch)
+        if running.exists {
+            running.tap()
+            discard(in: app)
+        }
+        tap(app.buttons["Iniciar Superiores A"])
+        tap(app.buttons["Contar aqui"])
+        let chart = NSPredicate(format: "label MATCHES %@", "Gráfico do movimento, ([4-9]|[1-9][0-9]) reps")
+        XCTAssertTrue(app.descendants(matching: .any).matching(chart).firstMatch.waitForExistence(timeout: 60))
+        capture("live")
+        tap(app.buttons["Pronto"].firstMatch)
+        XCTAssertTrue(app.staticTexts["1 de 2"].waitForExistence(timeout: 10))
+        capture("live-done")
+        discard(in: app)
+    }
+
     @MainActor func testEditsRoutinesAndShowsSettings() {
         let app = launch()
         tap(app.buttons["Adicionar"].firstMatch)

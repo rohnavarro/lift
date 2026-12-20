@@ -32,6 +32,7 @@ struct ActiveWorkoutView: View {
                 }
                 ExerciseCards(
                     log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
+                    movement: countedSet == nil ? active.movement : counter.movement,
                     onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting
                 )
                 Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }

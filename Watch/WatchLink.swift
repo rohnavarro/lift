@@ -69,6 +69,10 @@ final class WatchLink: NSObject {
 
     /// Only worth something right now.
     func sendLive(reps: Int) { sendLive(["reps": reps]) }
+    func sendLive(_ movement: SetDetector.Movement) {
+        guard let data = try? JSONEncoder().encode(movement.compact) else { return }
+        sendLive(["movement": data])
+    }
     func sendLive(bpm: Double) { sendLive(["bpm": bpm]) }
 
     private func sendLive(_ message: [String: Any]) {

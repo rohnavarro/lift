@@ -18,8 +18,8 @@ struct MovementChart: View {
         let rate = movement.samplesPerSecond
         let first = Int(start * rate)
         Chart {
-            // Every third sample is plenty for movements this slow.
-            ForEach(Array(stride(from: first, to: movement.curve.count, by: 3)), id: \.self) { i in
+            // About 8 points a second are plenty for movements this slow.
+            ForEach(Array(stride(from: first, to: movement.curve.count, by: max(1, Int(rate / 8)))), id: \.self) { i in
                 LineMark(x: .value("Time", Double(i) / rate), y: .value("Movement", movement.curve[i]))
             }
             ForEach(Array(movement.reps.enumerated()).filter { $0.element >= first }, id: \.element) { number, i in

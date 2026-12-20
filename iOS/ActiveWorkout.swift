@@ -11,6 +11,8 @@ final class ActiveWorkout {
     /// Reps of the set being counted on the watch.
     private(set) var liveReps: Int?
     private(set) var bpm: Int?
+    /// Why a workout finished on the watch did not reach Hevy.
+    var message: LocalizedStringKey?
 
     @ObservationIgnored private let library: Library
     private static let file = URL.documentsDirectory.appending(path: "active-log.json")
@@ -59,6 +61,20 @@ final class ActiveWorkout {
             liveReps = nil
             log.apply(result)
             change(to: log)
+        }
+        if news.finish == log.startedAt { finishFromWatch(log) }
+    }
+
+    /// The same as saving on the iPhone with its usual choices.
+    private func finishFromWatch(_ log: WorkoutLog) {
+        guard let workout = log.finished(), library.save(workout) else { return }
+        finish()
+        guard Keychain.read() != nil else { return }
+        // The message may have woken the app in the background, which gives it little time.
+        let task = UIApplication.shared.beginBackgroundTask()
+        Task {
+            message = await library.sendToHevy(workout)
+            UIApplication.shared.endBackgroundTask(task)
         }
     }
 

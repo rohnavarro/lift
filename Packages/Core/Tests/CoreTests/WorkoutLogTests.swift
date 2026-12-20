@@ -136,3 +136,13 @@ private let history = [
     #expect(plan().keepingWarmupRest(of: saved).exercises.map(\.warmupRestSeconds) == [30, nil])
     #expect(plan().keepingWarmupRest(of: nil) == plan())
 }
+
+@Test func devicesWithDifferentVersionsStillUnderstandEachOther() throws {
+    var log = WorkoutLog(plan: plan(), startedAt: day(5))
+    log.setDone(log.exercises[0].sets[0].id, true, at: day(5))
+    #expect(log.remote.doneSets == 1)
+    var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(log.remote)) as? [String: Any])
+    json["doneSets"] = nil  // build 11 did not send it
+    let old = try JSONDecoder().decode(RemoteWorkout.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(old.doneSets == nil && old.sets == log.remote.sets)
+}

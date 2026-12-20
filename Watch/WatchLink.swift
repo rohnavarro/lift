@@ -9,6 +9,9 @@ final class WatchLink: NSObject {
     private(set) var payload = WatchPayload.load()
     /// The workout led by the iPhone, while there is one.
     private(set) var workout: RemoteWorkout?
+    /// Version of Lift on the iPhone, when it isn't the one on the watch.
+    private(set) var otherVersion: String?
+    @ObservationIgnored private var finishedHere: Date?
     @ObservationIgnored var onWorkoutEnded: ((_ save: Bool) -> Void)?
     @ObservationIgnored var onPhoneReps: ((_ reps: Int, _ done: Bool) -> Void)?
 
@@ -24,7 +27,36 @@ final class WatchLink: NSObject {
     /// Queued while the iPhone is out of reach: a counted set must not get lost.
     func send(_ result: SetResult) {
         guard let data = try? JSONEncoder().encode(result) else { return }
-        let message = ["result": data]
+        send(["result": data])
+    }
+
+    /// The iPhone saves it, after the sets that are still on their way.
+    func finishWorkout() {
+        guard let workout else { return }
+        send(["finish": workout.startedAt])
+        finishedHere = workout.startedAt
+        self.workout = nil
+        onWorkoutEnded?(true)
+    }
+
+    /// The iPhone also sends every change by itself, but only to a watch it can find at that moment.
+    func askForWorkout() {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(["ask": true], replyHandler: { @Sendable reply in
+            self.receiveWorkout(in: reply)
+            let version = reply["version"] as? String, hasWorkout = reply["workout"] != nil
+            Task { @MainActor in
+                self.otherVersion = version == Bundle.main.version ? nil : version
+                if !hasWorkout, self.workout != nil {  // it ended while the watch was out of reach
+                    self.workout = nil
+                    self.onWorkoutEnded?(true)
+                }
+            }
+        }, errorHandler: { @Sendable _ in })  // asked again the next time the iPhone is in reach
+    }
+
+    private func send(_ message: [String: Any]) {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         // A correction must not overtake the count it corrects, still waiting in the queue.
@@ -32,7 +64,7 @@ final class WatchLink: NSObject {
             session.transferUserInfo(message)
             return
         }
-        session.sendMessage(message, replyHandler: nil) { _ in WCSession.default.transferUserInfo(["result": data]) }
+        session.sendMessage(message, replyHandler: nil) { _ in WCSession.default.transferUserInfo(message) }
     }
 
     /// Only worth something right now.
@@ -50,7 +82,8 @@ final class WatchLink: NSObject {
             workout = nil
             return
         }
-        if new != workout { workout = new }
+        // Sent before the iPhone heard that it was finished here.
+        if new != workout, new.startedAt != finishedHere { workout = new }
     }
 
     private nonisolated func receiveWorkout(in message: [String: Any]) {
@@ -75,6 +108,11 @@ extension WatchLink: WCSessionDelegate {
     ) {
         sendPending()
         receiveWorkout(in: session.receivedApplicationContext)
+        Task { @MainActor in self.askForWorkout() }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        Task { @MainActor in self.askForWorkout() }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {

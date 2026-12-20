@@ -143,6 +143,12 @@ final class Library: NSObject {
         if session.isReachable { session.sendMessage(["workout": data], replyHandler: nil) }
     }
 
+    /// The watch may have been out of reach, or still installing Lift, when the workout started.
+    private func sendAgain() {
+        sendPayload()
+        if let remote { send(remote) }
+    }
+
     /// Live count for the watch. Dropped when the watch is unreachable; the user can still confirm there by hand.
     func sendReps(_ reps: Int, done: Bool) {
         guard WCSession.isSupported(), WCSession.default.isReachable else { return }
@@ -155,11 +161,14 @@ struct WatchNews: Sendable {
     var result: SetResult?
     var reps: Int?
     var bpm: Double?
+    /// When the workout to finish started.
+    var finish: Date?
 
     init(_ message: [String: Any]) {
         result = (message["result"] as? Data).flatMap { try? JSONDecoder().decode(SetResult.self, from: $0) }
         reps = message["reps"] as? Int
         bpm = message["bpm"] as? Double
+        finish = message["finish"] as? Date
     }
 }
 
@@ -173,6 +182,17 @@ extension Library: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         let news = WatchNews(message)
         Task { @MainActor in self.onWatchNews?(news) }
+    }
+
+    /// The watch asks for the workout in progress whenever Lift opens there.
+    nonisolated func session(
+        _ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void
+    ) {
+        Task { @MainActor in
+            var reply: [String: Any] = ["version": Bundle.main.version]
+            if let remote = self.remote { reply["workout"] = try? JSONEncoder().encode(remote) }
+            replyHandler(reply)
+        }
     }
 
     /// A set counted while the iPhone was out of reach.
@@ -202,14 +222,11 @@ extension Library: WCSessionDelegate {
     nonisolated func session(
         _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?
     ) {
-        Task { @MainActor in
-            self.sendPayload()
-            if let remote = self.remote { self.send(remote) }
-        }
+        Task { @MainActor in self.sendAgain() }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        Task { @MainActor in self.sendPayload() }
+        Task { @MainActor in self.sendAgain() }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

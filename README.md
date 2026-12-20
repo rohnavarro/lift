@@ -22,7 +22,7 @@ O app já registra um treino completo, mas a contagem foi ajustada com poucas gr
 
 ## Treinos
 
-Comece um treino vazio ou a partir de uma rotina. O iPhone mostra cada série com a carga da última vez, e o relógio conta as repetições e marca a série na tabela. Dá para corrigir tudo nos dois. As séries de aquecimento têm um descanso próprio.
+Comece um treino vazio ou a partir de uma rotina. O iPhone mostra cada série com a carga da última vez, e o relógio conta as repetições e marca a série na tabela. Dá para corrigir tudo nos dois. Dá para concluir o treino em qualquer um dos dois. As séries de aquecimento têm um descanso próprio.
 
 Crie rotinas no app, importe as suas do Hevy (exige Hevy Pro) ou use um arquivo JSON como [este exemplo](Packages/Core/Tests/CoreTests/plan-example.json). Elas também aparecem no relógio, para treinar sem o iPhone.
 

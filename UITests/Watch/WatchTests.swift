@@ -57,6 +57,8 @@ final class WatchTests: XCTestCase {
         scrollAndTap(app.buttons["Pronto"], in: app)
         XCTAssertTrue(app.staticTexts["Todas as séries feitas"].waitForExistence(timeout: 10))
         capture("follow-3-done")
+        scrollAndTap(app.buttons["Concluir treino"], in: app)
+        XCTAssertTrue(app.buttons["Iniciar gravação"].waitForExistence(timeout: 10))
     }
 
     @MainActor private func scrollAndTap(_ element: XCUIElement, in app: XCUIApplication) {

@@ -61,7 +61,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
     }
 
     public var remote: RemoteWorkout {
-        RemoteWorkout(startedAt: startedAt, status: .active, sets: upcoming, restEndsAt: restEndsAt)
+        RemoteWorkout(startedAt: startedAt, status: .active, sets: upcoming, restEndsAt: restEndsAt, doneSets: doneSets)
     }
 
     /// Ignored when the set has no reps yet.
@@ -224,12 +224,15 @@ public struct RemoteWorkout: Codable, Equatable, Sendable {
     public var status: Status
     public var sets: [NextSet]
     public var restEndsAt: Date?
+    /// Finishing needs at least one. Optional so that an older Lift on the other device is still understood.
+    public var doneSets: Int?
 
-    public init(startedAt: Date, status: Status, sets: [NextSet] = [], restEndsAt: Date? = nil) {
+    public init(startedAt: Date, status: Status, sets: [NextSet] = [], restEndsAt: Date? = nil, doneSets: Int? = nil) {
         self.startedAt = startedAt
         self.status = status
         self.sets = sets
         self.restEndsAt = restEndsAt
+        self.doneSets = doneSets
     }
 }
 

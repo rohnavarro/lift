@@ -1135,13 +1135,13 @@
         }
       }
     },
-    "Add more or finish on the iPhone.": {
+    "You can still add more on the iPhone.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adicione mais ou conclua no iPhone."
+            "value": "Ainda dá para adicionar mais no iPhone."
           }
         }
       }
@@ -1813,6 +1813,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descanso do aquecimento"
+          }
+        }
+      }
+    },
+    "The iPhone has version %@. Update both in TestFlight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O iPhone está na versão %@. Atualize os dois no TestFlight."
           }
         }
       }

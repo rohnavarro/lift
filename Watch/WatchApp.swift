@@ -44,6 +44,7 @@ struct HomeView: View {
     @Environment(WatchLink.self) private var link
     @State private var path: [Route] = []
     @State private var saved = WorkoutModel.saved()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -54,7 +55,12 @@ struct HomeView: View {
                 Section {
                     NavigationLink(value: Route.quickRecording) { Label("Start recording", systemImage: "record.circle") }
                 } footer: {
-                    Text("Version \(Bundle.main.version)")
+                    VStack(alignment: .leading) {
+                        Text("Version \(Bundle.main.version)")
+                        if let other = link.otherVersion {
+                            Text("The iPhone has version \(other). Update both in TestFlight.").foregroundStyle(.orange)
+                        }
+                    }
                 }
                 if let saved {
                     Section("Unfinished workout") {
@@ -113,6 +119,7 @@ struct HomeView: View {
             .onAppear {
                 link.onWorkoutEnded = { save in Task { await sensors.endWorkout(save: save) } }
             }
+            .onChange(of: scenePhase) { if scenePhase == .active { link.askForWorkout() } }
             .onChange(of: path) { if path.isEmpty { saved = WorkoutModel.saved() } }
         }
     }

@@ -6,6 +6,7 @@ struct FollowView: View {
     @Environment(LiveCounter.self) private var counter
     @Environment(Sensors.self) private var sensors
     @Environment(WatchLink.self) private var link
+    @State private var confirmsFinish = false
 
     var body: some View {
         ScrollView {
@@ -16,7 +17,13 @@ struct FollowView: View {
                 case .allDone:
                     Text("All sets done").font(.headline)
                     correction
-                    Text("Add more or finish on the iPhone.").font(.footnote).multilineTextAlignment(.center)
+                    Text("You can still add more on the iPhone.").font(.footnote).multilineTextAlignment(.center)
+                }
+                if let workout = link.workout, (workout.doneSets ?? 0) > 0 || model.counted != nil {
+                    Button("Finish workout") {
+                        if model.sets.isEmpty { link.finishWorkout() } else { confirmsFinish = true }
+                    }
+                    .padding(.top, 12)
                 }
                 if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(.orange) }
             }
@@ -28,6 +35,9 @@ struct FollowView: View {
                     Label(String(Int(bpm)), systemImage: "heart.fill").labelStyle(.titleAndIcon).font(.footnote).foregroundStyle(.red)
                 }
             }
+        }
+        .confirmationDialog("\(model.sets.count) sets not done will be left out.", isPresented: $confirmsFinish, titleVisibility: .visible) {
+            Button("Finish workout") { link.finishWorkout() }
         }
         .task { await model.begin() }
         .onDisappear { model.pause() }

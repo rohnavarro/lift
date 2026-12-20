@@ -25,6 +25,7 @@ struct PhoneApp: App {
                 Tab("Training", systemImage: "dumbbell") { TrainingView() }
                 Tab("History", systemImage: "calendar") { HistoryView() }
             }
+            .messageAlert($active.message)
             .alert("Data from the watch could not be saved.", isPresented: $library.failedToReceive) {}
             .alert("Could not save. Free up some space and try again.", isPresented: $library.failedToSave) {}
             .tint(.plate)

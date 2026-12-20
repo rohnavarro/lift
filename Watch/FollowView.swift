@@ -81,6 +81,7 @@ struct FollowView: View {
         correction
         Button("Start now") { Task { await model.endRest() } }.tint(.green)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
+        NextFigure(exercise: model.current?.exercise)
         next
         notASet
     }

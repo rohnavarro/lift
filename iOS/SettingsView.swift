@@ -50,6 +50,8 @@ struct SettingsView: View {
                 }
                 Section {
                     Text("Version \(Bundle.main.version)").foregroundStyle(.secondary)
+                } footer: {
+                    Text("The exercise pictures were made with AI and may be wrong in details. Don't learn an exercise from them.")
                 }
             }
             .navigationTitle("Settings")

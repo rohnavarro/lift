@@ -111,6 +111,18 @@ struct RepQuality: View {
     private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 }
 
+/// Small picture of an exercise for a list. Nothing for those without one.
+struct FigureThumbnail: View {
+    let exercise: String
+
+    var body: some View {
+        let images = ExerciseFigures.images(for: exercise)
+        if !images.isEmpty {
+            FigureView(images: images, size: .small, moves: false).frame(width: 64, height: 48).clipShape(.rect(cornerRadius: 10))
+        }
+    }
+}
+
 /// Swiping the row to the left uncovers a button that removes it, as in a list, which the cards are not.
 struct SwipeToRemove<Row: View>: View {
     let label: Text

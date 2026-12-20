@@ -2278,6 +2278,17 @@
           }
         }
       }
+    },
+    "The exercise pictures were made with AI and may be wrong in details. Don't learn an exercise from them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As imagens dos exercícios foram feitas com IA e podem ter detalhes errados. Não aprenda um exercício por elas."
+          }
+        }
+      }
     }
   }
 }

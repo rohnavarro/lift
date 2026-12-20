@@ -19,6 +19,15 @@ public struct SetDetector: Sendable {
         /// How far each rep went up and down. Only for a finished set, and nil when it can't be measured.
         public var ranges: [RepRange]?
 
+        /// Whether the device is now nearer to where the reps are marked than to where they turn back.
+        /// nil before there is a whole rep to compare with.
+        public var isFar: Bool? {
+            guard reps.count > 0, let last = curve.last else { return nil }
+            let recent = curve.suffix(Int(8 * samplesPerSecond))
+            guard let low = recent.min(), let high = recent.max(), high > low else { return nil }
+            return last > (low + high) / 2
+        }
+
         /// A third of the samples, rounded: enough to draw movements this slow, and small enough to send twice a second.
         public var compact: Movement {
             Movement(

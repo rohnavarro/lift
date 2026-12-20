@@ -76,6 +76,7 @@ struct WorkoutView: View {
         RestRing(end: end)
         Button("Start now") { Task { await model.endRest() } }.tint(.green)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
+        NextFigure(exercise: model.run.exercise?.name)
         header
     }
 

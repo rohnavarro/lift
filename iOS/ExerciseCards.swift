@@ -37,8 +37,12 @@ struct ExerciseCards: View {
     private func card(_ exercise: Binding<LoggedExercise>) -> some View {
         let value = exercise.wrappedValue
         let last = history?.lastTime(value)?.sets ?? []
+        let images = ExerciseFigures.images(for: value.name)
+        let isCurrent = history != nil && !images.isEmpty && value.id == current
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            if isCurrent { hero(images, isLive: value.sets.contains { $0.id == liveSet }) }
+            HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
+                if !isCurrent { FigureThumbnail(exercise: value.name) }
                 Text(value.name).font(.title3.bold())
                 Spacer()
                 options(exercise)
@@ -82,8 +86,28 @@ struct ExerciseCards: View {
             }
             .padding(.horizontal, 16)
         }
-        .padding(.vertical, 16)
-        .background(Color.card, in: .rect(cornerRadius: 20))
+        .padding(.top, isCurrent ? 0 : 16)
+        .padding(.bottom, 16)
+        .background(Color.card)
+        .clipShape(.rect(cornerRadius: 20))
+    }
+
+    /// The exercise to do now.
+    private var current: UUID? {
+        let next = liveSet ?? log.upcoming.first?.id
+        return log.exercises.first { $0.sets.contains { $0.id == next } }?.id
+    }
+
+    /// Large, and moving with the user while a set is counted.
+    private func hero(_ images: [String], isLive: Bool) -> some View {
+        FigureView(images: images, size: .large, isFar: isLive ? movement?.isFar : nil)
+            .frame(maxWidth: .infinity)
+            .frame(height: 220)
+            .mask(LinearGradient(
+                stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.25),
+                        .init(color: .black, location: 0.75), .init(color: .clear, location: 0.9)],
+                startPoint: .leading, endPoint: .trailing))
+            .background(.black)
     }
 
     private func options(_ exercise: Binding<LoggedExercise>) -> some View {

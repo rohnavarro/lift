@@ -80,6 +80,18 @@ struct RestRing: View {
     }
 }
 
+/// The exercise after the rest. Nothing for those without a picture.
+struct NextFigure: View {
+    let exercise: String?
+
+    var body: some View {
+        let images = exercise.map(ExerciseFigures.images(for:)) ?? []
+        if !images.isEmpty {
+            FigureView(images: images, size: .small).frame(maxWidth: .infinity).clipShape(.rect(cornerRadius: 14))
+        }
+    }
+}
+
 /// Only needed when Lift missed the set or its end.
 struct FinishSetButton: View {
     let isCounting: Bool

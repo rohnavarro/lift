@@ -71,10 +71,13 @@ struct ExercisePicker: View {
 
     private func row(_ exercise: CatalogExercise) -> some View {
         Button { pick(exercise) } label: {
-            VStack(alignment: .leading) {
-                Text(exercise.title)
-                if let muscle = exercise.muscle.flatMap(muscleName) {
-                    Text(muscle).font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                FigureThumbnail(exercise: exercise.title)
+                VStack(alignment: .leading) {
+                    Text(exercise.title)
+                    if let muscle = exercise.muscle.flatMap(muscleName) {
+                        Text(muscle).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             }
         }

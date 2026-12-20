@@ -169,8 +169,21 @@ public struct SetDetector: Sendable {
             found.ignored += 1
         }
         var ranges = repRanges(Array(world.prefix(set.count / 3)), rate: rate, period: found.period, count: found.peaks.count)
-        if let moves = ranges, found.peaks.count >= 4, RepRange.startWithSetup(moves.map(\.range)),
-           2 * abs(found.peaks[0] - moves[0].turn) < found.period {
+        let rows = set.count / 9
+        if let moves = ranges, found.peaks.count >= 4, let whole = RepRange.wholeReps(moves.map(\.range)), found.peaks.count - whole == 1 {
+            // A rep's top at either end of the set can peak once more as the set starts or stops, while the position
+            // goes out and back one time less: the mark nearer the edge of the set is the extra one.
+            // A mark at the very end can also be the next rep just starting, as when the set stopped on a rep's top.
+            let toEnd = rows - 1 - found.peaks[found.peaks.count - 1]
+            if found.peaks[0] < toEnd {
+                found.peaks.removeFirst()
+                found.ignored += 1
+            } else if Double(toEnd) >= 0.1 * Double(found.period) {
+                found.peaks.removeLast()
+                found.ignored += 1
+            }
+        } else if let moves = ranges, found.peaks.count >= 4, RepRange.startWithSetup(moves.map(\.range)),
+           2 * abs(found.peaks[0] - moves[0].turn) < found.period, startsIrregularly(found.peaks, period: found.period) {
             setup = found.peaks[0]
             ranges?.removeFirst()
         }
@@ -179,6 +192,13 @@ public struct SetDetector: Sendable {
             found.ignored += 1
         }
         return (found.peaks, found.period, found.curve, found.ignored, ranges?.map(\.range), all)
+    }
+
+    /// Whether the first rep came at another pace than the others: getting into position isn't paced like a rep.
+    private func startsIrregularly(_ peaks: [Int], period: Int) -> Bool {
+        let gaps = zip(peaks, peaks.dropFirst()).map { Double($1 - $0) }
+        let usual = percentile(gaps, 0.5)
+        return abs(gaps[0] - usual) > 0.15 * usual
     }
 
     /// A peak is only trusted once the signal has been falling for a quarter period.

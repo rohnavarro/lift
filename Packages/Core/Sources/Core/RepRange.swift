@@ -28,6 +28,16 @@ public struct RepRange: Codable, Equatable, Sendable {
         RepRange(out: min(out / max(full.out, 1), 1), back: back.map { min($0 / max(full.back ?? 1, 1), 1) })
     }
 
+    /// How many are whole reps. Putting the weight down goes out and barely comes back, so the last ones are left out
+    /// when their way back was far shorter than usual. nil for short movements, which aren't measured well enough.
+    static func wholeReps(_ ranges: [RepRange]) -> Int? {
+        guard percentile(ranges.map(\.out), 0.5) >= 20 else { return nil }
+        let usual = percentile(ranges.map { $0.back ?? 0 }, 0.5)
+        var count = ranges.count
+        while count > ranges.count - 2, count > 0, (ranges[count - 1].back ?? 0) < 0.6 * usual { count -= 1 }
+        return count
+    }
+
     /// Whether the first one is only the weight getting to where the set starts: its way out was far shorter than usual.
     /// Short movements, like curls, aren't measured well enough to tell.
     static func startWithSetup(_ ranges: [RepRange]) -> Bool {

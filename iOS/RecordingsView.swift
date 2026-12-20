@@ -14,7 +14,7 @@ struct RecordingsView: View {
                 ShareLink(item: item.url) {
                     VStack(alignment: .leading) {
                         HStack {
-                            Text(item.info.exercise.name).font(.headline)
+                            (item.info.exercise.map { Text($0.name) } ?? Text(item.info.name ?? "–")).font(.headline)
                             Spacer()
                             Text("\(item.info.reps) reps").monospacedDigit()
                         }

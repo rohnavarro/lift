@@ -61,7 +61,7 @@ struct Stat: View {
 /// One bar per rep, as tall as the movement was. A rep cut short is lower and orange.
 struct RepBars: View {
     let sizes: [Double]
-    var short = 0.8
+    let short: Double
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 3) {
@@ -78,10 +78,9 @@ struct RepBars: View {
     }
 }
 
-/// How complete each rep was. Compared to the longest the user goes, out and back, when that could be measured.
+/// How complete each rep was, compared to the longest the user goes, out and back. Nothing when that can't be measured.
 struct RepQuality: View {
     let reps: Int
-    let sizes: [Double]?
     let ranges: [RepRange]?
     /// The user's full movement, if known.
     let full: RepRange?
@@ -106,8 +105,6 @@ struct RepQuality: View {
                 }
             }
             .font(.footnote).foregroundStyle(.secondary)
-        } else if let sizes, sizes.count == reps {
-            RepBars(sizes: sizes)
         }
     }
 

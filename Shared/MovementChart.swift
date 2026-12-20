@@ -2,8 +2,7 @@ import Charts
 import Core
 import SwiftUI
 
-/// The movement as the detector sees it: one curve, with a number on every rep it counted
-/// and its size compared to the first rep.
+/// The movement as the detector sees it: one curve, with a number on every rep it counted.
 struct MovementChart: View {
     let movement: SetDetector.Movement
     /// Follows the last seconds; otherwise the whole set can be scrolled.
@@ -26,15 +25,7 @@ struct MovementChart: View {
                 PointMark(x: .value("Time", Double(i) / rate), y: .value("Movement", movement.curve[i]))
                     .foregroundStyle(.orange)
                     .annotation(position: .top, spacing: 1) {
-                        VStack(spacing: 0) {
-                            Text(String(number + 1)).font(.caption2.bold())
-                            if movement.sizes.indices.contains(number) {
-                                let size = movement.sizes[number]
-                                Text(size, format: .percent.precision(.fractionLength(0)))
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(size < 0.8 ? .red : .secondary)
-                            }
-                        }
+                        Text(String(number + 1)).font(.caption2.bold())
                     }
             }
         }

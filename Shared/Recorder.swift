@@ -86,20 +86,13 @@ final class Recorder {
             sensors.warning = "No motion data was recorded."
             return false
         }
-        var info = SetRecording.Info(
-            exercise: exercise, reps: reps, placement: placement, startedAt: startedAt, device: "iPhone"
-        )
-        #if os(watchOS)
-        info.device = "Watch"
-        info.wrist = WKInterfaceDevice.current().wristLocation == .left ? "left" : "right"
-        #endif
         let recording = SetRecording(
-            info: info,
+            info: .here(exercise: exercise, reps: reps, placement: placement, startedAt: startedAt),
             motion: motion,
             heartRate: heartRate.map { HeartRateSample(t: $0.date.timeIntervalSince(startedAt), bpm: $0.bpm) }
         )
         do {
-            try LocalFiles.write(Data(recording.csv().utf8), name: recording.fileName)
+            try LocalFiles.write(recording)
             discard()
             return true
         } catch {
@@ -140,5 +133,18 @@ final class Recorder {
             if reps >= SetDetector.fewestReps { stop() }
         case .started, nil: break
         }
+    }
+}
+
+extension SetRecording.Info {
+    /// Recorded by this device.
+    @MainActor
+    static func here(exercise: Exercise? = nil, name: String? = nil, reps: Int, placement: Placement, startedAt: Date) -> Self {
+        #if os(watchOS)
+        let wrist = WKInterfaceDevice.current().wristLocation == .left ? "left" : "right"
+        return Self(exercise: exercise, name: name, reps: reps, placement: placement, startedAt: startedAt, device: "Watch", wrist: wrist)
+        #else
+        return Self(exercise: exercise, name: name, reps: reps, placement: placement, startedAt: startedAt, device: "iPhone")
+        #endif
     }
 }

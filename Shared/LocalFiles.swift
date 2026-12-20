@@ -14,6 +14,10 @@ enum LocalFiles {
         try write(JSONEncoder().encode(workout), name: "\(workout.id.uuidString).json")
     }
 
+    static func write(_ recording: SetRecording) throws {
+        try write(Data(recording.csv().utf8), name: recording.fileName)
+    }
+
     /// Recordings are `csv`; completed workouts are `json`.
     static func all(_ type: String? = nil) -> [URL] {
         let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)

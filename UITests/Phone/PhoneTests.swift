@@ -48,6 +48,7 @@ final class PhoneTests: XCTestCase {
         tap(any("2 × Supino reto (barra)", in: app))
         XCTAssertTrue(app.staticTexts["A rep 4 foi só 55%"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["A rep 7 voltou só 53%"].exists)
+        XCTAssertTrue(app.buttons["Exportar gravações"].exists)
         capture("7-quality")
     }
 

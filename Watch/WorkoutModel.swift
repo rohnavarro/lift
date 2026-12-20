@@ -81,7 +81,11 @@ final class WorkoutModel {
     }
 
     func accept() {
-        guard step == .confirming, let rest = run.exercise?.rest(after: run.plannedSet?.type) else { return }
+        guard step == .confirming, let exercise = run.exercise else { return }
+        let rest = exercise.rest(after: run.plannedSet?.type)
+        if exercise.placement == .wrist {
+            link.deliver(counter.takeRecording(name: exercise.name, placement: .wrist, reps: reps))
+        }
         run.complete(reps: reps, weightKg: weightKg > 0 ? weightKg : nil)
         persist()
         guard run.exercise != nil else {

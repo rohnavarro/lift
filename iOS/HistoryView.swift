@@ -83,7 +83,7 @@ private struct CompletedWorkoutView: View {
                                     if let weight = set.weightKg { Text(weight.kilograms) }
                                 }
                                 .font(.number(.body))
-                                RepQuality(reps: set.reps, sizes: set.repSizes, ranges: set.ranges, full: full)
+                                RepQuality(reps: set.reps, ranges: set.ranges, full: full)
                             }
                         }
                     }
@@ -94,6 +94,10 @@ private struct CompletedWorkoutView: View {
                 } else {
                     Button("Send to Hevy") { Task { await send() } }
                         .buttonStyle(PillButtonStyle(fills: true)).disabled(isSending)
+                }
+                let recordings = library.recordings(of: workout)
+                if !recordings.isEmpty {
+                    ShareLink("Export recordings", items: recordings).buttonStyle(PillButtonStyle(fills: true))
                 }
                 Button("Delete workout", role: .destructive) { confirmsDelete = true }.frame(maxWidth: .infinity)
             }

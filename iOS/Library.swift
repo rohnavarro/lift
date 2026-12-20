@@ -39,9 +39,26 @@ final class Library: NSObject {
         recordings = LocalFiles.all("csv")
             .compactMap { url in (try? SetRecording.info(ofFileAt: url)).map { Item(url: url, info: $0) } }
             .sorted { $0.info.startedAt > $1.info.startedAt }
+        // Every set of every workout would fill the iPhone, so only the newest stay: about 60 MB.
+        let old = Set(recordings.filter { $0.info.exercise == nil }.dropFirst(100).map(\.url))
+        for url in old { try? FileManager.default.removeItem(at: url) }
+        recordings.removeAll { old.contains($0.url) }
         workouts = LocalFiles.all("json")
             .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
             .sorted { $0.startedAt > $1.startedAt }
+    }
+
+    /// The movement of a set counted by this iPhone during a workout.
+    func keep(_ recording: SetRecording?) {
+        guard let recording else { return }
+        Task {
+            await Task.detached { try? LocalFiles.write(recording) }.value
+            reload()
+        }
+    }
+
+    func recordings(of workout: CompletedWorkout) -> [URL] {
+        recordings.filter { workout.startedAt <= $0.info.startedAt && $0.info.startedAt <= workout.endedAt }.map(\.url)
     }
 
     func deleteRecordings(at offsets: IndexSet) {
@@ -99,7 +116,9 @@ final class Library: NSObject {
         let parameters = await Task.detached {
             let all = urls.compactMap { try? SetRecording(csv: String(contentsOf: $0, encoding: .utf8)) }
             var result: [MovementPattern: DetectorParameters] = [:]
-            for (pattern, recordings) in Dictionary(grouping: all, by: \.info.exercise.pattern) {
+            // Those made during workouts are left out: the app would learn from its own count.
+            let confirmed = all.filter { $0.info.exercise != nil }
+            for (pattern, recordings) in Dictionary(grouping: confirmed, by: { $0.info.exercise!.pattern }) {
                 let defaults = DetectorParameters.defaults(for: pattern)
                 let calibrated = defaults.calibrated(with: recordings)
                 if calibrated != defaults { result[pattern] = calibrated }

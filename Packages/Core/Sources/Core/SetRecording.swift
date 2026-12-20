@@ -28,7 +28,10 @@ public struct SetRecording: Sendable {
     public struct Info: Codable, Equatable, Sendable {
         public var schema = 1
         public var id: UUID
-        public var exercise: Exercise
+        /// nil when recorded during a workout, where an exercise only has a name.
+        public var exercise: Exercise?
+        public var name: String?
+        /// Confirmed by the user, except during a workout: there it is the count of the app.
         public var reps: Int
         public var placement: Placement
         public var startedAt: Date
@@ -37,11 +40,12 @@ public struct SetRecording: Sendable {
         public var wrist: String?
 
         public init(
-            id: UUID = UUID(), exercise: Exercise, reps: Int, placement: Placement,
+            id: UUID = UUID(), exercise: Exercise?, name: String? = nil, reps: Int, placement: Placement,
             startedAt: Date, device: String, wrist: String? = nil
         ) {
             self.id = id
             self.exercise = exercise
+            self.name = name
             self.reps = reps
             self.placement = placement
             self.startedAt = startedAt
@@ -63,7 +67,10 @@ public struct SetRecording: Sendable {
     }
 
     public var fileName: String {
-        "\(info.exercise.rawValue)_\(info.reps)reps_\(info.placement.rawValue)_\(info.id.uuidString.prefix(8)).csv"
+        let words = (info.name ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+        let exercise = info.exercise?.rawValue ?? (words.isEmpty ? "set" : words.joined(separator: "_"))
+        return "\(exercise)_\(info.reps)reps_\(info.placement.rawValue)_\(info.id.uuidString.prefix(8)).csv"
     }
 
     /// `hr` is filled only on the first row at or after each heart rate reading.

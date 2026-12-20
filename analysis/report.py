@@ -31,7 +31,7 @@ def plot(rec, peaks, span, path):
     axes[3].plot(*rec.hr.T, "o-")
     axes[3].set(ylabel="heart rate (bpm)", xlabel="seconds")
     info = rec.info
-    fig.suptitle(f"{info['exercise']} ({info['placement']}): {len(peaks)} counted, {info['reps']} real")
+    fig.suptitle(f"{info.get('exercise') or info['name']} ({info['placement']}): {len(peaks)} counted, {info['reps']} real")
     fig.savefig(path, dpi=110)
     plt.close(fig)
 
@@ -56,7 +56,7 @@ def main():
             print(f"{file.name}: skipped ({error})")
             continue
         peaks, span = count_reps(rec.x, rec.rate)
-        errors[rec.info["exercise"], rec.info["placement"]].append(len(peaks) - rec.info["reps"])
+        errors[rec.info.get("exercise") or rec.info["name"], rec.info["placement"]].append(len(peaks) - rec.info["reps"])
         print(f"{file.name:<58}{rec.rate:>5.0f}{rec.info['reps']:>6}{len(peaks):>7}")
         if args.plot:
             plot(rec, peaks, span, args.plot / f"{file.stem}.png")

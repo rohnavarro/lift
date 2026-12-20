@@ -151,7 +151,7 @@ struct ExerciseCards: View {
                 .accessibilityAddTraits(set.isDone ? .isSelected : [])
             )
             if set.isDone, let reps = set.reps {
-                RepQuality(reps: reps, sizes: set.repSizes, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
+                RepQuality(reps: reps, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
             }
         }
         .padding(.horizontal, 12)

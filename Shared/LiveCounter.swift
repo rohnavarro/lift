@@ -1,4 +1,5 @@
 import Core
+import Foundation
 import Observation
 
 /// Feeds the sensors into the detector, set after set, until stopped.
@@ -15,6 +16,8 @@ final class LiveCounter {
     /// The set in progress, refreshed twice a second. nil between sets.
     private(set) var movement: SetDetector.Movement?
     @ObservationIgnored private var samples = 0
+    /// The set in progress or just finished, with a few seconds before it.
+    @ObservationIgnored private var motion: [MotionSample] = []
     /// How complete each rep of the last finished set was, compared to its first.
     @ObservationIgnored private(set) var sizes: [Double] = []
     /// How far each of its reps went. nil when that can't be measured.
@@ -29,6 +32,7 @@ final class LiveCounter {
     func start(_ parameters: DetectorParameters) async {
         detector = SetDetector(parameters: parameters.endingByPattern, rate: Sensors.sampleRate)
         phase = .waiting
+        motion = []
         guard await sensors.start(onMotion: { [weak self] in self?.append($0) }) else {
             stop()
             return
@@ -53,7 +57,20 @@ final class LiveCounter {
         return reps
     }
 
+    /// The movement of the set just finished, to be looked at later. Only once for each set.
+    func takeRecording(name: String, placement: Placement, reps: Int) -> SetRecording? {
+        guard let first = motion.first?.t else { return nil }
+        defer { motion = [] }
+        // Motion timestamps count from boot.
+        let startedAt = Date(timeIntervalSinceNow: first - ProcessInfo.processInfo.systemUptime)
+        return SetRecording(
+            info: .here(name: name, reps: reps, placement: placement, startedAt: startedAt),
+            motion: motion.map { MotionSample(t: $0.t - first, values: $0.values) }, heartRate: [])
+    }
+
     private func append(_ sample: MotionSample) {
+        if phase == .waiting, motion.count >= 2000 { motion.removeFirst(1000) }
+        if motion.count < 60_000 { motion.append(sample) }  // ten minutes
         switch detector?.append(sample) {
         case .started: phase = .counting(0)
         case .rep(let count): phase = .counting(count)

@@ -117,6 +117,9 @@ final class FollowModel {
         counter.stop()
         WKInterfaceDevice.current().play(.stop)
         link.send(SetResult(setID: set.id, reps: reps, sizes: sizes, ranges: counter.ranges))
+        if set.placement == .wrist {
+            link.deliver(counter.takeRecording(name: set.exercise, placement: .wrist, reps: reps))
+        }
         finished.insert(set.id)
         sets.removeFirst()
         counted = (set, reps)

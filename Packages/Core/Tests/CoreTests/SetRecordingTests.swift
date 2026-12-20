@@ -20,3 +20,12 @@ import Testing
     #expect(try SetRecording.info(ofFileAt: url) == info)
     #expect(recording.fileName == "bench_press_8reps_wrist_00000000.csv")
 }
+
+@Test func setsOfAWorkoutAreNamedAfterTheirExercise() throws {
+    let info = SetRecording.Info(
+        id: try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001")), exercise: nil, name: "Elevação lateral (máquina)",
+        reps: 12, placement: .wrist, startedAt: try Date("2026-01-02T03:04:05Z", strategy: .iso8601), device: "Watch", wrist: "left")
+    let recording = SetRecording(info: info, motion: [MotionSample(t: 0, values: Array(repeating: 0, count: 13))], heartRate: [])
+    #expect(recording.fileName == "elevacao_lateral_maquina_12reps_wrist_00000000.csv")
+    #expect(try SetRecording(csv: recording.csv()).info == info)
+}

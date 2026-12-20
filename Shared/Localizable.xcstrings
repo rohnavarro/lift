@@ -288,6 +288,17 @@
         }
       }
     },
+    "Export recordings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar gravações"
+          }
+        }
+      }
+    },
     "Finish workout": {
       "extractionState": "manual",
       "localizations": {

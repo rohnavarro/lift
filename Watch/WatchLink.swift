@@ -96,6 +96,15 @@ final class WatchLink: NSObject {
         Task { @MainActor in self.follow(new) }
     }
 
+    /// Without space for it only the recording is lost: the reps were already sent.
+    func deliver(_ recording: SetRecording?) {
+        guard let recording else { return }
+        Task.detached {  // long enough to make the screen stutter
+            try? LocalFiles.write(recording)
+            self.sendPending()
+        }
+    }
+
     nonisolated func sendPending() {
         let session = WCSession.default
         guard session.activationState == .activated else { return }

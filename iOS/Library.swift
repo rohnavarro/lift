@@ -16,9 +16,15 @@ final class Library: NSObject {
     private(set) var recordings: [Item] = []
     private(set) var workouts: [CompletedWorkout] = []
     private(set) var payload = WatchPayload.load()
+    /// Hevy's exercises, kept for choosing one without a connection.
+    private(set) var catalog: [CatalogExercise] = (try? JSONDecoder().decode([CatalogExercise].self, from: Data(contentsOf: catalogFile))) ?? []
     private(set) var sentToHevy = Set(UserDefaults.standard.stringArray(forKey: "sentToHevy") ?? [])
     var failedToReceive = false
     var failedToSave = false
+    @ObservationIgnored var onWatchNews: ((WatchNews) -> Void)?
+    @ObservationIgnored private var remote: RemoteWorkout?
+
+    private static let catalogFile = URL.documentsDirectory.appending(path: "catalog.json")
 
     override init() {
         super.init()
@@ -43,6 +49,22 @@ final class Library: NSObject {
         reload()
     }
 
+    /// Returns false, and tells the user, when there is no space.
+    func save(_ workout: CompletedWorkout) -> Bool {
+        do { try LocalFiles.write(workout) } catch {
+            failedToSave = true
+            return false
+        }
+        reload()
+        return true
+    }
+
+    func save(catalog new: [CatalogExercise]) {
+        catalog = new
+        // Only a copy of what Hevy has, so losing it is fine.
+        try? JSONEncoder().encode(new).write(to: Self.catalogFile, options: .atomic)
+    }
+
     func delete(_ workout: CompletedWorkout) {
         try? FileManager.default.removeItem(at: LocalFiles.directory.appending(path: "\(workout.id.uuidString).json"))
         reload()
@@ -55,14 +77,20 @@ final class Library: NSObject {
 
     // MARK: Plans
 
-    /// Replaces plans with the same id and keeps the others.
-    func add(_ plans: [Plan]) {
-        let ids = Set(plans.map(\.id))
-        update { $0.plans = $0.plans.filter { !ids.contains($0.id) } + plans }
+    /// Replaces plans with the same id, except those changed here after they were changed in Hevy. Returns how many were kept.
+    func add(_ plans: [Plan]) -> Int {
+        let mine = Dictionary(payload.plans.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let newer = plans.filter { (mine[$0.id]?.updatedAt ?? .distantPast) <= ($0.updatedAt ?? .distantFuture) }
+        update { for plan in newer { $0.plans.replace(plan) } }
+        return plans.count - newer.count
     }
 
-    func deletePlans(at offsets: IndexSet) {
-        update { $0.plans.remove(atOffsets: offsets) }
+    func save(_ plan: Plan) {
+        update { $0.plans.replace(plan) }
+    }
+
+    func delete(_ plan: Plan) {
+        update { $0.plans.removeAll { $0.id == plan.id } }
     }
 
     /// Returns how many movement patterns improved.
@@ -103,6 +131,18 @@ final class Library: NSObject {
         session.transferFile(url, metadata: nil)
     }
 
+    var hasWatchApp: Bool { WCSession.isSupported() && WCSession.default.isWatchAppInstalled }
+
+    /// The context reaches the watch whenever it wakes up; the message, right now.
+    func send(_ new: RemoteWorkout) {
+        remote = new
+        let session = WCSession.default
+        guard WCSession.isSupported(), session.activationState == .activated, session.isWatchAppInstalled,
+              let data = try? JSONEncoder().encode(new) else { return }
+        try? session.updateApplicationContext(["workout": data])
+        if session.isReachable { session.sendMessage(["workout": data], replyHandler: nil) }
+    }
+
     /// Live count for the watch. Dropped when the watch is unreachable; the user can still confirm there by hand.
     func sendReps(_ reps: Int, done: Bool) {
         guard WCSession.isSupported(), WCSession.default.isReachable else { return }
@@ -110,7 +150,37 @@ final class Library: NSObject {
     }
 }
 
+/// Something the watch saw during a workout led by the iPhone.
+struct WatchNews: Sendable {
+    var result: SetResult?
+    var reps: Int?
+    var bpm: Double?
+
+    init(_ message: [String: Any]) {
+        result = (message["result"] as? Data).flatMap { try? JSONDecoder().decode(SetResult.self, from: $0) }
+        reps = message["reps"] as? Int
+        bpm = message["bpm"] as? Double
+    }
+}
+
+private extension [Plan] {
+    mutating func replace(_ plan: Plan) {
+        if let i = firstIndex(where: { $0.id == plan.id }) { self[i] = plan } else { append(plan) }
+    }
+}
+
 extension Library: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        let news = WatchNews(message)
+        Task { @MainActor in self.onWatchNews?(news) }
+    }
+
+    /// A set counted while the iPhone was out of reach.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        let news = WatchNews(userInfo)
+        Task { @MainActor in self.onWatchNews?(news) }
+    }
+
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
         // The system deletes the incoming file when this method returns, so move it right here.
         let target = LocalFiles.directory.appending(path: file.fileURL.lastPathComponent)
@@ -132,7 +202,10 @@ extension Library: WCSessionDelegate {
     nonisolated func session(
         _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?
     ) {
-        Task { @MainActor in self.sendPayload() }
+        Task { @MainActor in
+            self.sendPayload()
+            if let remote = self.remote { self.send(remote) }
+        }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {

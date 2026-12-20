@@ -1,0 +1,120 @@
+import Foundation
+import Testing
+@testable import Core
+
+private func planned(_ id: String, _ sets: [PlannedSet], rest: Int = 60) -> PlannedExercise {
+    PlannedExercise(id: id, name: id, pattern: nil, placement: .wrist, hevyTemplateID: "T-\(id)", restSeconds: rest, sets: sets)
+}
+
+private func day(_ n: Double) -> Date { Date(timeIntervalSince1970: n * 86400) }
+
+private func plan(updatedAt: Date? = nil) -> Plan {
+    Plan(id: "p", name: "Day", exercises: [
+        planned("bench", [
+            PlannedSet(reps: 12, weightKg: 20, type: .warmup), PlannedSet(reps: 8, weightKg: 60), PlannedSet(reps: nil, weightKg: 60),
+        ]),
+        planned("row", [PlannedSet(reps: 10, weightKg: 40)], rest: 0),
+    ], updatedAt: updatedAt)
+}
+
+private func workout(on date: Date, bench sets: [CompletedSet]) -> CompletedWorkout {
+    CompletedWorkout(title: "Day", startedAt: date, endedAt: date, exercises: [
+        CompletedExercise(name: "Renamed in Hevy", hevyTemplateID: "T-bench", sets: sets),
+    ])
+}
+
+private let history = [
+    workout(on: day(1), bench: [CompletedSet(reps: 5, weightKg: 50)]),
+    // No warm-up: the working sets must not shift.
+    workout(on: day(3), bench: [CompletedSet(reps: 9, weightKg: 62.5), CompletedSet(reps: 7, weightKg: 65)]),
+]
+
+@Test func startsWithTheLoadsOfTheLastTime() {
+    let sets = WorkoutLog(plan: plan(updatedAt: day(2)), history: history).exercises[0].sets
+    #expect(sets.map(\.weightKg) == [20, 62.5, 65])
+    #expect(sets.map(\.reps) == [12, 8, 7])
+}
+
+@Test func aRoutineChangedLaterWins() {
+    let log = WorkoutLog(plan: plan(updatedAt: day(4)), history: history)
+    #expect(log.exercises[0].sets.map(\.weightKg) == [20, 60, 60])
+    let last = history.lastTime(log.exercises[0])
+    #expect(log.exercises[0].previous(0, in: last?.sets ?? []) == nil)
+    #expect(log.exercises[0].previous(1, in: last?.sets ?? [])?.weightKg == 62.5)
+    #expect(history.lastTime(log.exercises[1]) == nil)
+}
+
+@Test func checkingASetStartsTheRestAndMovesOn() throws {
+    var log = WorkoutLog(plan: plan(), startedAt: day(5))
+    let row = log.exercises[1].sets[0].id, bench = log.exercises[0].sets.map(\.id)
+    #expect(log.upcoming.map(\.id) == bench + [row])
+
+    log.setDone(bench[1], true, at: day(5))
+    #expect(log.restEndsAt == day(5).addingTimeInterval(60))
+    #expect(log.upcoming.map(\.number) == [1, 3, 1])
+    #expect((log.doneSets, log.totalSets, log.volumeKg) == (1, 4, 480))
+
+    // No reps yet, so it can't be done.
+    log.setDone(bench[2], true)
+    #expect(log.doneSets == 1)
+
+    log.focus = log.exercises[1].id
+    #expect(log.upcoming.map(\.id) == [row, bench[0], bench[2]])
+    log.setDone(row, true)
+    #expect(log.restEndsAt == nil, "this exercise has no rest")
+
+    log = try JSONDecoder().decode(WorkoutLog.self, from: JSONEncoder().encode(log))
+    let done = try #require(log.finished(at: day(6)))
+    #expect(done.exercises.map(\.name) == ["bench", "row"])
+    #expect(done.exercises[0].sets == [CompletedSet(reps: 8, weightKg: 60)])
+    #expect((done.setCount, done.volumeKg) == (2, 880))
+    #expect(WorkoutLog(plan: plan()).finished() == nil)
+}
+
+@Test func setsCountedByTheWatchCanBeCorrected() {
+    var log = WorkoutLog(plan: plan())
+    let set = log.exercises[0].sets[0].id, other = log.exercises[0].sets[1].id
+    log.apply(SetResult(setID: set, reps: 11, sizes: [1, 0.7], endedAt: day(1)), at: day(2))
+    #expect(log.exercises[0].sets[0].reps == 11)
+    #expect(log.restEndsAt == day(1).addingTimeInterval(60), "counted from the end of the set")
+
+    log.apply(SetResult(setID: set, reps: 12, sizes: []))
+    #expect(log.exercises[0].sets[0].reps == 12)
+    #expect(log.exercises[0].sets[0].repSizes == [1, 0.7])
+    #expect(log.restEndsAt == day(1).addingTimeInterval(60), "a correction does not restart the rest")
+
+    log.apply(SetResult(setID: set, reps: 0, sizes: []))
+    #expect(log.doneSets == 0)
+
+    // Checked by hand before the watch's count arrived.
+    log.setDone(other, true)
+    log.apply(SetResult(setID: other, reps: 3, sizes: []))
+    #expect(log.exercises[0].sets[1].reps == 8)
+    log.apply(SetResult(setID: UUID(), reps: 3, sizes: []))
+    #expect(log.doneSets == 1)
+}
+
+@Test func addsExercisesAndSets() {
+    let bench = CatalogExercise(title: "Bench", pattern: .push, hevyTemplateID: "T-bench")
+    var exercise = LoggedExercise(bench, history: history)
+    #expect(exercise.sets.map(\.weightKg) == [62.5, 65])
+    exercise.addSet()
+    #expect(exercise.sets.last?.weightKg == 65)
+    #expect(exercise.sets.last?.reps == 7)
+    let new = LoggedExercise(CatalogExercise(title: "Squat", pattern: .squat), history: history)
+    #expect(new.sets.count == 1)
+    #expect(new.placement == .phonePocket)
+}
+
+@Test func editsARoutine() {
+    let original = plan()
+    var draft = WorkoutLog(plan: original)
+    draft.title = "New"
+    draft.exercises.swapAt(0, 1)
+    let edited = draft.plan(id: original.id, unsupported: ["Treadmill"], updatedAt: day(9))
+    #expect(edited.name == "New")
+    #expect(edited.exercises.map(\.name) == ["row", "bench"])
+    #expect(edited.exercises[1].sets == original.exercises[0].sets)
+    #expect(edited.unsupported == ["Treadmill"])
+    #expect(edited.updatedAt == day(9))
+}

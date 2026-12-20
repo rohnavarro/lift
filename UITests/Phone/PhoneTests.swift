@@ -1,32 +1,79 @@
 import XCTest
 
 final class PhoneTests: XCTestCase {
-    @MainActor func testEveryScreen() {
+    @MainActor func testWholeWorkout() {
         let app = launch()
-        let plan = app.buttons["Superiores A"].firstMatch
-        XCTAssertTrue(plan.waitForExistence(timeout: 30))
-        capture("1-workouts")
-        plan.tap()
-        XCTAssertTrue(app.staticTexts["Esteira"].waitForExistence(timeout: 10))
-        capture("2-plan")
-        tap(app.navigationBars.buttons.firstMatch)
+        XCTAssertTrue(app.staticTexts["Superiores A"].firstMatch.waitForExistence(timeout: 30))
+        // Left over when a previous attempt failed halfway.
+        let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
+        if running.exists {
+            running.tap()
+            discard(in: app)
+        }
+        capture("1-training")
+        tap(app.buttons["Iniciar Superiores A"])
 
-        tap(app.buttons["Contar exercícios de perna com este iPhone"].firstMatch)
-        XCTAssertTrue(app.buttons["Iniciar"].waitForExistence(timeout: 10))
-        capture("3-live-sensor")
-        tap(app.navigationBars.buttons.firstMatch)
+        // Last time it was 10 reps of 60 kg, and the routine asks for the same.
+        XCTAssertTrue(app.staticTexts["60 × 10"].waitForExistence(timeout: 10))
+        let weight = app.textFields["Peso em kg, série 1"].firstMatch
+        tap(weight)
+        weight.typeText("62,5")
+        capture("2-typing")
+        tap(app.buttons["Série 1 feita"].firstMatch)
+        XCTAssertTrue(app.staticTexts["625 kg"].waitForExistence(timeout: 10), "the new weight counts right away")
+        XCTAssertTrue(app.staticTexts["1 de 2"].exists)
+        if app.buttons["OK"].exists { app.buttons["OK"].tap() }
+        capture("3-resting")
 
-        tap(app.buttons["Gravações"].firstMatch)
-        XCTAssertTrue(app.staticTexts["8 reps"].firstMatch.waitForExistence(timeout: 10))
-        capture("4-recordings")
+        tap(app.buttons["Adicionar série"].firstMatch)
+        tap(app.buttons["Adicionar exercício"])
+        tap(app.staticTexts["Rosca direta"].firstMatch)
+        XCTAssertTrue(app.staticTexts["1 de 4"].waitForExistence(timeout: 10))
+        capture("4-added")
+
+        tap(app.buttons["Concluir"])
+        XCTAssertTrue(app.staticTexts["3 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
+        capture("5-finish")
+        tap(app.buttons["Salvar treino"])
+        tap(app.buttons["Histórico"].firstMatch)
+        XCTAssertTrue(app.staticTexts["1 × Supino reto (barra)"].waitForExistence(timeout: 10))
+        capture("6-history")
+        app.staticTexts["1 × Supino reto (barra)"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
+        capture("7-detail")
+    }
+
+    @MainActor func testEditsRoutinesAndShowsSettings() {
+        let app = launch()
+        tap(app.buttons["Adicionar"].firstMatch)
+        tap(app.buttons["Nova rotina"])
+        let name = app.textFields["Nome da rotina"]
+        tap(name)
+        name.typeText("Braços")
+        tap(app.buttons["Adicionar exercício"])
+        tap(app.staticTexts["Rosca direta"].firstMatch)
+        XCTAssertTrue(app.textFields["Reps, série 1"].waitForExistence(timeout: 10))
+        capture("8-routine")
+        tap(app.buttons["Salvar"])
+        XCTAssertTrue(app.staticTexts["Braços"].waitForExistence(timeout: 10))
 
         tap(app.buttons["Ajustes"].firstMatch)
         XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
-        capture("5-settings")
+        capture("9-settings")
+        tap(app.buttons["Gravações"].firstMatch)
+        XCTAssertTrue(app.staticTexts["8 reps"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    @MainActor private func discard(in app: XCUIApplication) {
+        let button = app.buttons["Descartar treino"]
+        for _ in 0..<5 where !button.isHittable { app.swipeUp() }
+        tap(button)
+        tap(app.buttons.matching(identifier: "Descartar treino").element(boundBy: app.buttons.matching(identifier: "Descartar treino").count - 1))
     }
 
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
+        tap(app.buttons["Ajustes"].firstMatch)
         tap(app.buttons["Gravações"].firstMatch)
         tap(app.buttons["Usar iPhone como sensor"].firstMatch)
         tap(app.buttons["Continuar"].firstMatch)

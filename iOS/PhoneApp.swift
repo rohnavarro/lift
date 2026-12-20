@@ -3,13 +3,17 @@ import SwiftUI
 
 @main
 struct PhoneApp: App {
-    @State private var library = Library()
+    @State private var library: Library
+    @State private var active: ActiveWorkout
     @State private var sensors: Sensors
     @State private var recorder: Recorder
     @State private var counter: LiveCounter
 
     init() {
         let sensors = Sensors()
+        let library = Library()
+        _library = State(initialValue: library)
+        _active = State(initialValue: ActiveWorkout(library: library))
         _sensors = State(initialValue: sensors)
         _recorder = State(initialValue: Recorder(sensors: sensors))
         _counter = State(initialValue: LiveCounter(sensors: sensors))
@@ -18,13 +22,15 @@ struct PhoneApp: App {
     var body: some Scene {
         WindowGroup {
             TabView {
-                Tab("Workouts", systemImage: "dumbbell") { WorkoutsView() }
-                Tab("Recordings", systemImage: "waveform.path") { RecordingsView() }
-                Tab("Settings", systemImage: "gear") { SettingsView() }
+                Tab("Training", systemImage: "dumbbell") { TrainingView() }
+                Tab("History", systemImage: "calendar") { HistoryView() }
             }
             .alert("Data from the watch could not be saved.", isPresented: $library.failedToReceive) {}
             .alert("Could not save. Free up some space and try again.", isPresented: $library.failedToSave) {}
+            .tint(.plate)
+            .preferredColorScheme(.dark)
             .environment(library)
+            .environment(active)
             .environment(sensors)
             .environment(recorder)
             .environment(counter)

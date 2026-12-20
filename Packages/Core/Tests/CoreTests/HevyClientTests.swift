@@ -62,6 +62,7 @@ private func template(_ id: String, _ muscle: String, _ equipment: String, type:
     let plans = try await hevy.client.routines()
 
     #expect(plans.map(\.name) == ["Day a", "Day b"])
+    #expect(plans[0].updatedAt == Date(timeIntervalSince1970: 1_631_620_800))
     let exercises = plans[0].exercises
     #expect(plans[0].unsupported == ["Treadmill"])
     #expect(exercises.map(\.pattern) == [.push, .legMachine, .squat, nil, nil])
@@ -110,6 +111,38 @@ private func workout(template: String?) -> CompletedWorkout {
      "exercises":[{"exercise_template_id":"D04AC939","sets":[{"type":"warmup","weight_kg":20,"reps":12},{"type":"normal","reps":8}]}]}}
     """#
     #expect(body == (try JSONSerialization.jsonObject(with: Data(expected.utf8)) as? NSDictionary))
+}
+
+private let routinePlan = Plan(id: "local", name: "Push", exercises: [
+    PlannedExercise(id: "1", name: "Bench", pattern: .push, placement: .wrist, hevyTemplateID: "T1", restSeconds: 90, sets: [
+        PlannedSet(reps: 12, weightKg: 20, type: .warmup), PlannedSet(reps: nil, weightKg: 62.5),
+    ]),
+])
+
+@Test(arguments: [#"{"routine":{"id":"new"}}"#, #"{"routine":[{"id":"new"}]}"#])
+func createsRoutine(reply: String) async throws {
+    let hevy = FakeHevy { _ in (201, reply) }
+    #expect(try await hevy.client.create(routinePlan) == "new")
+    let request = try #require(await hevy.requests.first)
+    #expect(request.httpMethod == "POST")
+    #expect(request.url?.absoluteString == "https://api.hevyapp.com/v1/routines")
+    let body = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? NSDictionary
+    let expected = #"""
+    {"routine":{"title":"Push","exercises":[{"exercise_template_id":"T1","rest_seconds":90,
+     "sets":[{"type":"warmup","weight_kg":20,"reps":12},{"type":"normal","weight_kg":62.5}]}]}}
+    """#
+    #expect(body == (try JSONSerialization.jsonObject(with: Data(expected.utf8)) as? NSDictionary))
+}
+
+@Test func tellsTheRoutineLimitFromAWrongKey() async {
+    let hevy = FakeHevy { _ in (403, #"{"error":"routine-limit-exceeded","message":"x"}"#) }
+    await #expect(throws: HevyError.routineLimit) { try await hevy.client.create(routinePlan) }
+}
+
+@Test func listsExercisesWithReps() async throws {
+    let templates = [template("T1", "chest", "barbell"), template("T4", "cardio", "machine", type: "distance_duration")]
+    let hevy = FakeHevy { _ in (200, #"{"page":1,"page_count":1,"exercise_templates":[\#(templates.joined(separator: ","))]}"#) }
+    #expect(try await hevy.client.exercises() == [CatalogExercise(title: "x", muscle: "chest", pattern: .push, hevyTemplateID: "T1")])
 }
 
 @Test func refusesToSendUnlinkedExercises() async {

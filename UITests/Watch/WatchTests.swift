@@ -42,6 +42,23 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(app.buttons["Iniciar gravação"].waitForExistence(timeout: 10))
     }
 
+    /// A workout led by the iPhone. The demo movement never stops, so the set is finished by hand.
+    @MainActor func testFollowsTheIPhone() {
+        let app = launch("-demoMotion", "-demoFollow")
+        XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 30))
+        let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "([4-9]|[1-9][0-9]) reps")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 60))
+        capture("follow-1-counting")
+        scrollAndTap(app.buttons["Pronto"], in: app)
+        XCTAssertTrue(app.buttons["Não foi uma série"].waitForExistence(timeout: 10))
+        capture("follow-2-rest")
+        scrollAndTap(app.buttons["Pular descanso"], in: app)
+        XCTAssertTrue(app.staticTexts["Série 2 de 2"].waitForExistence(timeout: 10))
+        scrollAndTap(app.buttons["Pronto"], in: app)
+        XCTAssertTrue(app.staticTexts["Todas as séries feitas"].waitForExistence(timeout: 10))
+        capture("follow-3-done")
+    }
+
     @MainActor private func scrollAndTap(_ element: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         for _ in 0..<5 where !element.isHittable { app.swipeUp(velocity: .slow) }

@@ -1,0 +1,260 @@
+import Foundation
+
+/// A workout being done on the iPhone. Unlike `WorkoutRun`, every set can be edited, added or done in any order.
+/// Also the draft of a routine while it is edited.
+public struct WorkoutLog: Codable, Equatable, Sendable {
+    /// Also the id of the finished workout, so that saving twice does not duplicate it.
+    public private(set) var id = UUID()
+    public var title: String
+    public let startedAt: Date
+    public var exercises: [LoggedExercise]
+    public var restEndsAt: Date?
+    /// The exercise whose sets come next.
+    public var focus: UUID?
+
+    public init(title: String, startedAt: Date = Date(), exercises: [LoggedExercise] = []) {
+        self.title = title
+        self.startedAt = startedAt
+        self.exercises = exercises
+    }
+
+    /// Loads come from the last time each exercise was done, unless the routine was changed after that.
+    public init(plan: Plan, history: [CompletedWorkout] = [], startedAt: Date = Date()) {
+        self.init(title: plan.name, startedAt: startedAt, exercises: plan.exercises.map { planned in
+            var exercise = LoggedExercise(
+                name: planned.name, pattern: planned.pattern, placement: planned.placement,
+                hevyTemplateID: planned.hevyTemplateID, restSeconds: planned.restSeconds,
+                sets: planned.sets.map { LoggedSet(type: $0.type, weightKg: $0.weightKg, reps: $0.reps) }
+            )
+            guard let last = history.lastTime(exercise) else { return exercise }
+            let planIsNewer = (plan.updatedAt ?? .distantPast) > last.date
+            for i in exercise.sets.indices {
+                guard let previous = exercise.previous(i, in: last.sets) else { continue }
+                if !planIsNewer || exercise.sets[i].weightKg == nil {
+                    exercise.sets[i].weightKg = previous.weightKg ?? exercise.sets[i].weightKg
+                }
+                exercise.sets[i].reps = exercise.sets[i].reps ?? previous.reps
+            }
+            return exercise
+        })
+    }
+
+    public var doneSets: Int { exercises.reduce(0) { $0 + $1.sets.filter(\.isDone).count } }
+    public var totalSets: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+    public var volumeKg: Double {
+        exercises.flatMap(\.sets).filter(\.isDone).reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps ?? 0) }
+    }
+
+    /// Sets still to do, starting with the exercise in focus.
+    public var upcoming: [RemoteWorkout.NextSet] {
+        let start = exercises.firstIndex { $0.id == focus } ?? 0
+        return (exercises[start...] + exercises[..<start]).flatMap { exercise in
+            exercise.sets.enumerated().filter { !$1.isDone }.map { index, set in
+                RemoteWorkout.NextSet(
+                    id: set.id, exercise: exercise.name, pattern: exercise.pattern, placement: exercise.placement,
+                    number: index + 1, count: exercise.sets.count, reps: set.reps, weightKg: set.weightKg,
+                    restSeconds: exercise.restSeconds
+                )
+            }
+        }
+    }
+
+    public var remote: RemoteWorkout {
+        RemoteWorkout(startedAt: startedAt, status: .active, sets: upcoming, restEndsAt: restEndsAt)
+    }
+
+    /// Ignored when the set has no reps yet.
+    public mutating func setDone(_ id: UUID, _ isDone: Bool, at now: Date = Date()) {
+        guard let (e, s) = find(id), !isDone || (exercises[e].sets[s].reps ?? 0) > 0 else { return }
+        exercises[e].sets[s].isDone = isDone
+        if !isDone { exercises[e].sets[s].repSizes = nil }
+        focus = exercises[e].id
+        let rest = exercises[e].restSeconds
+        restEndsAt = isDone && rest > 0 && !upcoming.isEmpty ? now.addingTimeInterval(Double(rest)) : nil
+    }
+
+    /// A set counted by a sensor, or a correction of one. A set checked by hand is left alone.
+    public mutating func apply(_ result: SetResult, at now: Date = Date()) {
+        guard let (e, s) = find(result.setID) else { return }
+        let set = exercises[e].sets[s]
+        if set.isDone {
+            guard set.repSizes != nil else { return }
+            if result.reps > 0 { exercises[e].sets[s].reps = result.reps } else { setDone(result.setID, false, at: now) }
+        } else if result.reps > 0 {
+            exercises[e].sets[s].reps = result.reps
+            exercises[e].sets[s].repSizes = result.sizes
+            // Rest started when the set ended, even when the news arrived later.
+            setDone(result.setID, true, at: min(now, result.endedAt))
+        }
+    }
+
+    /// Only what was done. nil when nothing was.
+    public func finished(at date: Date = Date()) -> CompletedWorkout? {
+        let done = exercises.compactMap { exercise -> CompletedExercise? in
+            let sets = exercise.sets.filter(\.isDone).map {
+                CompletedSet(reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes)
+            }
+            return sets.isEmpty ? nil : CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
+        }
+        return done.isEmpty ? nil : CompletedWorkout(
+            id: id, title: title, startedAt: startedAt, endedAt: date, exercises: done
+        )
+    }
+
+    /// The routine being edited, as a plan.
+    public func plan(id: String, unsupported: [String]?, updatedAt: Date = Date()) -> Plan {
+        Plan(id: id, name: title, exercises: exercises.map { exercise in
+            PlannedExercise(
+                id: exercise.id.uuidString, name: exercise.name, pattern: exercise.pattern, placement: exercise.placement,
+                hevyTemplateID: exercise.hevyTemplateID, restSeconds: exercise.restSeconds,
+                sets: exercise.sets.map { PlannedSet(reps: $0.reps, weightKg: $0.weightKg, type: $0.type) }
+            )
+        }, unsupported: unsupported, updatedAt: updatedAt)
+    }
+
+    private func find(_ id: UUID) -> (Int, Int)? {
+        for (e, exercise) in exercises.enumerated() {
+            if let s = exercise.sets.firstIndex(where: { $0.id == id }) { return (e, s) }
+        }
+        return nil
+    }
+}
+
+public struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
+    public var id = UUID()
+    public var name: String
+    public var pattern: MovementPattern?
+    public var placement: Placement
+    public var hevyTemplateID: String?
+    public var restSeconds: Int
+    public var sets: [LoggedSet]
+
+    public init(
+        name: String, pattern: MovementPattern?, placement: Placement, hevyTemplateID: String?,
+        restSeconds: Int = 90, sets: [LoggedSet]
+    ) {
+        self.name = name
+        self.pattern = pattern
+        self.placement = placement
+        self.hevyTemplateID = hevyTemplateID
+        self.restSeconds = restSeconds
+        self.sets = sets
+    }
+
+    /// An exercise added during a workout, with the same sets as the last time.
+    public init(_ exercise: CatalogExercise, history: [CompletedWorkout]) {
+        self.init(
+            name: exercise.title, pattern: exercise.pattern, placement: Placement(for: exercise.pattern),
+            hevyTemplateID: exercise.hevyTemplateID, sets: [LoggedSet()]
+        )
+        if let last = history.lastTime(self) {
+            sets = last.sets.map { LoggedSet(type: $0.type, weightKg: $0.weightKg, reps: $0.reps) }
+        }
+    }
+
+    /// The same set the last time: the second warm-up is compared to the second warm-up.
+    public func previous(_ index: Int, in last: [CompletedSet]) -> CompletedSet? {
+        let type = sets[index].type ?? .normal
+        let position = sets[..<index].filter { ($0.type ?? .normal) == type }.count
+        let same = last.filter { ($0.type ?? .normal) == type }
+        return same.indices.contains(position) ? same[position] : nil
+    }
+
+    /// Copies the last set, which is what the next one usually is.
+    public mutating func addSet() {
+        let last = sets.last
+        sets.append(LoggedSet(type: last?.type == .warmup ? nil : last?.type, weightKg: last?.weightKg, reps: last?.reps))
+    }
+}
+
+public struct LoggedSet: Codable, Equatable, Identifiable, Sendable {
+    public var id = UUID()
+    /// nil means a normal set.
+    public var type: SetType?
+    public var weightKg: Double?
+    public var reps: Int?
+    public var isDone = false
+    /// Size of each rep compared to the first. nil when no sensor counted the set.
+    public var repSizes: [Double]?
+
+    public init(type: SetType? = nil, weightKg: Double? = nil, reps: Int? = nil) {
+        self.type = type
+        self.weightKg = weightKg
+        self.reps = reps
+    }
+}
+
+extension [CompletedWorkout] {
+    /// The sets of this exercise the last time it was done.
+    public func lastTime(_ exercise: LoggedExercise) -> (date: Date, sets: [CompletedSet])? {
+        for workout in sorted(by: { $0.startedAt > $1.startedAt }) {
+            let match = workout.exercises.first {
+                if let id = $0.hevyTemplateID, let other = exercise.hevyTemplateID { id == other } else { $0.name == exercise.name }
+            }
+            if let match { return (workout.startedAt, match.sets) }
+        }
+        return nil
+    }
+}
+
+/// What the watch needs to follow a workout led by the iPhone. It has every set left, so it can go on while out of reach.
+public struct RemoteWorkout: Codable, Equatable, Sendable {
+    public enum Status: String, Codable, Sendable { case active, saved, discarded }
+
+    public struct NextSet: Codable, Equatable, Identifiable, Sendable {
+        public var id: UUID
+        public var exercise: String
+        public var pattern: MovementPattern?
+        public var placement: Placement
+        public var number: Int
+        public var count: Int
+        public var reps: Int?
+        public var weightKg: Double?
+        public var restSeconds: Int
+    }
+
+    public var startedAt: Date
+    public var status: Status
+    public var sets: [NextSet]
+    public var restEndsAt: Date?
+
+    public init(startedAt: Date, status: Status, sets: [NextSet] = [], restEndsAt: Date? = nil) {
+        self.startedAt = startedAt
+        self.status = status
+        self.sets = sets
+        self.restEndsAt = restEndsAt
+    }
+}
+
+/// A set counted by a sensor. Sent again with other reps to correct it, or with zero when it was not a set.
+public struct SetResult: Codable, Equatable, Sendable {
+    public var setID: UUID
+    public var reps: Int
+    public var sizes: [Double]
+    public var endedAt: Date
+
+    public init(setID: UUID, reps: Int, sizes: [Double], endedAt: Date = Date()) {
+        self.setID = setID
+        self.reps = reps
+        self.sizes = sizes
+        self.endedAt = endedAt
+    }
+}
+
+/// An exercise that can be added to a workout.
+public struct CatalogExercise: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public var title: String
+    /// Hevy's name for the main muscle, such as "upper_back".
+    public var muscle: String?
+    public var pattern: MovementPattern?
+    public var hevyTemplateID: String?
+
+    public var id: String { hevyTemplateID ?? title }
+
+    public init(title: String, muscle: String? = nil, pattern: MovementPattern?, hevyTemplateID: String? = nil) {
+        self.title = title
+        self.muscle = muscle
+        self.pattern = pattern
+        self.hevyTemplateID = hevyTemplateID
+    }
+}

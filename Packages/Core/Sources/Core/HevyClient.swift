@@ -7,6 +7,8 @@ public enum HevyError: Error, Equatable, Sendable {
     /// Wrong api key, or the account has no Hevy Pro.
     case unauthorized
     case rateLimited
+    /// Free accounts can only have a few routines.
+    case routineLimit
     case server(Int)
     case invalidResponse
     /// These exercises are not linked to Hevy, so the workout was not sent.
@@ -38,18 +40,43 @@ public struct HevyClient: Sendable {
         return routines.map { $0.plan(templates: byID) }
     }
 
+    /// Exercises with reps, sorted by name.
+    public func exercises() async throws -> [CatalogExercise] {
+        try await allPages("exercise_templates", size: 100) { (page: TemplatesPage) in (page.exercise_templates, page.page_count) }
+            .filter(\.hasReps)
+            .map {
+                CatalogExercise(
+                    title: $0.title, muscle: $0.primary_muscle_group, pattern: $0.pattern(title: $0.title), hevyTemplateID: $0.id
+                )
+            }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    /// Creates the routine and returns its id there. Never retried, like `send`.
+    public func create(_ plan: Plan) async throws -> String {
+        let missing = plan.exercises.filter { $0.hevyTemplateID == nil }.map(\.name)
+        guard missing.isEmpty else { throw HevyError.missingTemplate(missing) }
+        let data = try await load(post("routines", RoutineBody(plan)))
+        guard let created = try? JSONDecoder().decode(CreatedRoutine.self, from: data) else { throw HevyError.invalidResponse }
+        return created.id
+    }
+
     /// Never retried here: if the connection drops after Hevy saved the workout, a retry would duplicate it.
     public func send(_ workout: CompletedWorkout) async throws {
         let missing = workout.exercises.filter { $0.hevyTemplateID == nil }.map(\.name)
         guard missing.isEmpty else { throw HevyError.missingTemplate(missing) }
 
+        _ = try await load(post("workouts", WorkoutBody(workout)))
+    }
+
+    private func post(_ path: String, _ body: some Encodable) throws -> URLRequest {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        var request = request("workouts")
+        var request = request(path)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try encoder.encode(WorkoutBody(workout))
-        _ = try await load(request)
+        request.httpBody = try encoder.encode(body)
+        return request
     }
 
     private func request(_ path: String, query: [URLQueryItem] = []) -> URLRequest {
@@ -69,6 +96,7 @@ public struct HevyClient: Sendable {
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw HevyError.invalidResponse }
         switch status {
         case 200..<300: return data
+        case 403 where String(decoding: data, as: UTF8.self).contains("routine-limit-exceeded"): throw HevyError.routineLimit
         case 401, 403: throw HevyError.unauthorized
         case 429: throw HevyError.rateLimited
         default: throw HevyError.server(status)
@@ -106,6 +134,7 @@ private struct TemplatesPage: Decodable {
 
 private struct Template: Decodable {
     let id: String
+    let title: String
     let type: String?
     let primary_muscle_group: String?
     let equipment: String?
@@ -144,6 +173,7 @@ private struct Routine: Decodable {
 
     let id: String
     let title: String
+    let updated_at: String?
     let exercises: [Exercise]
 
     func plan(templates: [String: Template]) -> Plan {
@@ -156,13 +186,8 @@ private struct Routine: Decodable {
                 continue
             }
             let pattern = template?.pattern(title: exercise.title)
-            let placement: Placement = switch pattern {
-            case .legMachine: .phoneMachine
-            case .squat: .phonePocket
-            default: .wrist
-            }
             planned.append(PlannedExercise(
-                id: "\(id)-\(index)", name: exercise.title, pattern: pattern, placement: placement,
+                id: "\(id)-\(index)", name: exercise.title, pattern: pattern, placement: Placement(for: pattern),
                 hevyTemplateID: exercise.exercise_template_id, restSeconds: exercise.rest_seconds ?? 90,
                 sets: exercise.sets.map { set in
                     PlannedSet(
@@ -172,7 +197,63 @@ private struct Routine: Decodable {
                 }
             ))
         }
-        return Plan(id: id, name: title, exercises: planned, unsupported: unsupported.isEmpty ? nil : unsupported)
+        return Plan(
+            id: id, name: title, exercises: planned, unsupported: unsupported.isEmpty ? nil : unsupported,
+            updatedAt: updated_at.flatMap(date)
+        )
+    }
+}
+
+/// With or without fractions of a second: the documentation shows none, but says only "ISO 8601".
+private func date(_ text: String) -> Date? {
+    (try? Date(text, strategy: .iso8601)) ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+}
+
+private struct RoutineBody: Encodable {
+    struct Routine: Encodable {
+        let title: String
+        let exercises: [Exercise]
+    }
+
+    struct Exercise: Encodable {
+        let exercise_template_id: String?
+        let rest_seconds: Int
+        let sets: [Set]
+    }
+
+    struct Set: Encodable {
+        let type: SetType
+        let weight_kg: Double?
+        let reps: Int?
+    }
+
+    let routine: Routine
+
+    init(_ plan: Plan) {
+        routine = Routine(title: plan.name, exercises: plan.exercises.map { exercise in
+            Exercise(exercise_template_id: exercise.hevyTemplateID, rest_seconds: exercise.restSeconds, sets: exercise.sets.map {
+                Set(type: $0.type ?? .normal, weight_kg: $0.weightKg, reps: $0.reps)
+            })
+        })
+    }
+}
+
+/// Documented as an object, but workouts come back inside an array, so both are accepted.
+private struct CreatedRoutine: Decodable {
+    private enum Key: String, CodingKey { case routine }
+    private struct Routine: Decodable { let id: String }
+
+    let id: String
+
+    init(from decoder: Decoder) throws {
+        let body = try decoder.container(keyedBy: Key.self)
+        if let one = try? body.decode(Routine.self, forKey: .routine) {
+            id = one.id
+        } else if let first = try body.decode([Routine].self, forKey: .routine).first {
+            id = first.id
+        } else {
+            throw DecodingError.valueNotFound(String.self, .init(codingPath: body.codingPath, debugDescription: "no routine"))
+        }
     }
 }
 

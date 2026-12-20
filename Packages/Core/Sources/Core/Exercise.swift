@@ -35,4 +35,13 @@ public enum Placement: String, Codable, CaseIterable, Sendable {
     case wrist
     case phoneMachine = "phone_machine"
     case phonePocket = "phone_pocket"
+
+    /// The wrist barely moves on leg machines and squats.
+    public init(for pattern: MovementPattern?) {
+        self = switch pattern {
+        case .legMachine: .phoneMachine
+        case .squat: .phonePocket
+        case .push, .pull, nil: .wrist
+        }
+    }
 }

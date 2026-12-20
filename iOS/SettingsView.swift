@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(Library.self) private var library
+    @Environment(\.dismiss) private var dismiss
     @State private var key = ""
     @State private var hasKey = Keychain.read() != nil
     @State private var keyFailed = false
@@ -28,6 +29,7 @@ struct SettingsView: View {
                     Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain, and workouts are only sent when you ask.")
                 }
                 Section {
+                    NavigationLink("Recordings") { RecordingsView() }
                     Button("Calibrate with my recordings") {
                         Task {
                             isCalibrating = true
@@ -51,6 +53,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 

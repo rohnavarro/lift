@@ -1,0 +1,234 @@
+import Core
+import SwiftUI
+
+/// The table of every exercise: in a workout, or in a routine being edited.
+struct ExerciseCards: View {
+    @Binding var log: WorkoutLog
+    /// nil in a routine, which has nothing to compare or check.
+    var history: [CompletedWorkout]?
+    var liveSet: UUID?
+    var liveReps: Int?
+    var onCount: (UUID) -> Void = { _ in }
+    var onStopCounting: () -> Void = {}
+
+    @State private var replaced: UUID?
+
+    var body: some View {
+        ForEach(log.exercises) { exercise in
+            // Looked up by id: a text field can still write after its row is gone.
+            card(Binding {
+                log.exercises.first { $0.id == exercise.id } ?? exercise
+            } set: { new in
+                if let i = log.exercises.firstIndex(where: { $0.id == exercise.id }) { log.exercises[i] = new }
+            })
+        }
+        .sheet(isPresented: Binding { replaced != nil } set: { if !$0 { replaced = nil } }) {
+            ExercisePicker { new in
+                guard let i = log.exercises.firstIndex(where: { $0.id == replaced }) else { return }
+                log.exercises[i].name = new.title
+                log.exercises[i].pattern = new.pattern
+                log.exercises[i].placement = Placement(for: new.pattern)
+                log.exercises[i].hevyTemplateID = new.hevyTemplateID
+            }
+        }
+    }
+
+    private func card(_ exercise: Binding<LoggedExercise>) -> some View {
+        let value = exercise.wrappedValue
+        let last = history?.lastTime(value)?.sets ?? []
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(value.name).font(.title3.bold())
+                Spacer()
+                options(exercise)
+            }
+            .padding(.horizontal, 16)
+            Text("Rest of \(clock(Double(value.restSeconds)))").font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 16)
+            columns(
+                Text("Set"), Text("Previous"), Text(verbatim: "kg"), Text("Reps"), Text(verbatim: "")
+            )
+            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 12)
+            VStack(spacing: 0) {
+                ForEach(Array(value.sets.enumerated()), id: \.element.id) { index, set in
+                    if set.id == liveSet, let liveReps {
+                        liveRow(number: index + 1, reps: liveReps, isPhone: value.placement != .wrist)
+                    } else {
+                        row(index, set, exercise, previous: value.previous(index, in: last))
+                    }
+                }
+            }
+            HStack {
+                Button { exercise.wrappedValue.addSet() } label: { Label("Set", systemImage: "plus") }
+                    .buttonStyle(PillButtonStyle(fills: true))
+                    .accessibilityLabel(Text("Add set"))
+                if history != nil, value.placement != .wrist, liveSet == nil, let next = value.sets.first(where: { !$0.isDone }) {
+                    Button { onCount(next.id) } label: { Label("Count here", systemImage: "iphone.radiowaves.left.and.right") }
+                        .buttonStyle(PillButtonStyle(fills: true))
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.vertical, 16)
+        .background(Color.card, in: .rect(cornerRadius: 20))
+    }
+
+    private func options(_ exercise: Binding<LoggedExercise>) -> some View {
+        let id = exercise.wrappedValue.id
+        let index = log.exercises.firstIndex { $0.id == id } ?? 0
+        return Menu {
+            if history != nil { Button("Do it now", systemImage: "play") { log.focus = id } }
+            Picker("Rest", systemImage: "timer", selection: exercise.restSeconds) {
+                // The current value may not be one of the usual ones.
+                ForEach(Set([0, 30, 45, 60, 90, 120, 150, 180, 240, 300, exercise.wrappedValue.restSeconds]).sorted(), id: \.self) {
+                    Text(clock(Double($0))).tag($0)
+                }
+            }
+            .pickerStyle(.menu)
+            if index > 0 { Button("Move up", systemImage: "arrow.up") { log.exercises.swapAt(index, index - 1) } }
+            if index + 1 < log.exercises.count {
+                Button("Move down", systemImage: "arrow.down") { log.exercises.swapAt(index, index + 1) }
+            }
+            Button("Replace exercise", systemImage: "arrow.triangle.2.circlepath") { replaced = id }
+            Button("Remove exercise", systemImage: "trash", role: .destructive) { log.exercises.removeAll { $0.id == id } }
+        } label: {
+            Label("Options", systemImage: "ellipsis").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 32)
+        }
+        .foregroundStyle(.secondary)
+    }
+
+    private func columns(_ set: some View, _ previous: some View, _ kg: some View, _ reps: some View, _ check: some View) -> some View {
+        HStack(spacing: 8) {
+            set.frame(width: 40)
+            if history != nil { previous.frame(maxWidth: .infinity) }
+            kg.frame(maxWidth: history == nil ? .infinity : 76)
+            reps.frame(maxWidth: history == nil ? .infinity : 60)
+            if history != nil { check.frame(width: 44) }
+        }
+    }
+
+    private func row(_ index: Int, _ set: LoggedSet, _ exercise: Binding<LoggedExercise>, previous: CompletedSet?) -> some View {
+        func field(_ path: WritableKeyPath<LoggedSet, Double?>) -> Binding<Double?> {
+            Binding {
+                exercise.wrappedValue.sets.first { $0.id == set.id }?[keyPath: path]
+            } set: { new in
+                if let i = exercise.wrappedValue.sets.firstIndex(where: { $0.id == set.id }) {
+                    exercise.wrappedValue.sets[i][keyPath: path] = new
+                }
+            }
+        }
+        return VStack(alignment: .leading, spacing: 4) {
+            columns(
+                typeMenu(index, set, exercise),
+                Text(previous.map { "\(($0.weightKg ?? 0).formatted()) × \($0.reps)" } ?? "–")
+                    .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7),
+                NumberField(title: "Weight in kg, set \(index + 1)", value: field(\.weightKg), allowsDecimals: true),
+                NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
+                Button { log.setDone(set.id, !set.isDone) } label: {
+                    Image(systemName: "checkmark").font(.headline)
+                        .foregroundStyle(set.isDone ? Color.black : .secondary)
+                        .frame(width: 44, height: 40)
+                        .background(set.isDone ? Color.done : .raised, in: .rect(cornerRadius: 10))
+                }
+                .disabled((set.reps ?? 0) == 0)
+                .accessibilityLabel(Text("Set \(index + 1) done"))
+                .accessibilityAddTraits(set.isDone ? .isSelected : [])
+            )
+            if let sizes = set.repSizes, sizes.count == set.reps { RepBars(sizes: sizes).padding(.leading, 48) }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(set.isDone ? Color.doneRow : .clear)
+        .sensoryFeedback(.success, trigger: set.isDone) { _, isDone in isDone }
+    }
+
+    private func typeMenu(_ index: Int, _ set: LoggedSet, _ exercise: Binding<LoggedExercise>) -> some View {
+        let type = Binding { set.type ?? .normal } set: { exercise.wrappedValue.sets[index].type = $0 == .normal ? nil : $0 }
+        return Menu {
+            Picker("Set type", selection: type) {
+                Text("Normal").tag(SetType.normal)
+                Text("Warm-up").tag(SetType.warmup)
+                Text("Failure").tag(SetType.failure)
+                Text("Drop set").tag(SetType.dropset)
+            }
+            Button("Remove set", systemImage: "trash", role: .destructive) {
+                exercise.wrappedValue.sets.removeAll { $0.id == set.id }
+            }
+        } label: {
+            Group {
+                switch set.type ?? .normal {
+                case .normal: Text(String(index + 1))
+                case .warmup: Text("W").foregroundStyle(Color.plate)
+                case .failure: Text("F").foregroundStyle(Color.partial)
+                case .dropset: Text("D").foregroundStyle(Color.plate)
+                }
+            }
+            .font(.number(.title3)).frame(width: 40, height: 40)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Options for set \(index + 1)"))
+    }
+
+    private func liveRow(number: Int, reps: Int, isPhone: Bool) -> some View {
+        HStack(spacing: 16) {
+            Text(String(reps)).font(.system(size: 56, weight: .bold).width(.condensed)).contentTransition(.numericText())
+            VStack(alignment: .leading) {
+                Text("Set \(number)").font(.headline)
+                if isPhone { Text("This iPhone is counting") } else { Text("The watch is counting") }
+            }
+            Spacer()
+            if isPhone { Button("Done", action: onStopCounting).buttonStyle(PillButtonStyle()).foregroundStyle(.white) }
+        }
+        .foregroundStyle(Color.onPlate)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(Color.plate, in: .rect(cornerRadius: 14))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+}
+
+private extension LoggedSet {
+    var repsValue: Double? {
+        get { reps.map(Double.init) }
+        set { reps = newValue.map { Int(min($0, 999)) } }
+    }
+}
+
+/// Tapping clears the field to type a new number; leaving it empty keeps the old one.
+/// Every digit counts, so a set can be checked with the keyboard still open.
+private struct NumberField: View {
+    let title: LocalizedStringKey
+    @Binding var value: Double?
+    let allowsDecimals: Bool
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    private var shown: String { value.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...2))) } ?? "" }
+
+    var body: some View {
+        TextField(title, text: $text, prompt: Text(shown.isEmpty ? "–" : shown))
+            .labelsHidden()
+            .accessibilityLabel(Text(title))
+            .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
+            .multilineTextAlignment(.center)
+            .font(.number(.title3))
+            .focused($isFocused)
+            .frame(height: 40)
+            .background(Color.raised, in: .rect(cornerRadius: 10))
+            .onAppear { text = shown }
+            .onChange(of: isFocused) { text = isFocused ? "" : shown }
+            .onChange(of: value) { if !isFocused { text = shown } }
+            .onChange(of: text) {
+                guard isFocused, let number = Double(text.replacing(",", with: ".")), number.isFinite, number >= 0 else { return }
+                value = min(number, 9999)
+            }
+            .toolbar {
+                if isFocused {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("OK") { isFocused = false }
+                    }
+                }
+            }
+    }
+}

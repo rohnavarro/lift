@@ -6,12 +6,17 @@ public struct Plan: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var exercises: [PlannedExercise]
     /// Names of imported exercises left out because they have no reps to count, such as cardio.
     public var unsupported: [String]?
+    /// When it was last changed, here or in Hevy. nil when unknown.
+    public var updatedAt: Date?
 
-    public init(id: String, name: String, exercises: [PlannedExercise], unsupported: [String]? = nil) {
+    public init(
+        id: String, name: String, exercises: [PlannedExercise], unsupported: [String]? = nil, updatedAt: Date? = nil
+    ) {
         self.id = id
         self.name = name
         self.exercises = exercises
         self.unsupported = unsupported
+        self.updatedAt = updatedAt
     }
 }
 
@@ -64,6 +69,9 @@ public struct CompletedWorkout: Codable, Equatable, Identifiable, Sendable {
     public var endedAt: Date
     public var exercises: [CompletedExercise]
 
+    public var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+    public var volumeKg: Double { exercises.flatMap(\.sets).reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) } }
+
     public init(id: UUID = UUID(), title: String, startedAt: Date, endedAt: Date, exercises: [CompletedExercise]) {
         self.id = id
         self.title = title
@@ -89,10 +97,13 @@ public struct CompletedSet: Codable, Equatable, Sendable {
     public var reps: Int
     public var weightKg: Double?
     public var type: SetType?
+    /// Size of each rep compared to the first. nil when no sensor counted the set.
+    public var repSizes: [Double]?
 
-    public init(reps: Int, weightKg: Double?, type: SetType? = nil) {
+    public init(reps: Int, weightKg: Double?, type: SetType? = nil, repSizes: [Double]? = nil) {
         self.reps = reps
         self.weightKg = weightKg
         self.type = type
+        self.repSizes = repSizes
     }
 }

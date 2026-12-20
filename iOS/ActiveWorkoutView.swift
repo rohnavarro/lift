@@ -1,0 +1,136 @@
+import Core
+import SwiftUI
+
+struct ActiveWorkoutView: View {
+    @Environment(Library.self) private var library
+    @Environment(ActiveWorkout.self) private var active
+    @Environment(LiveCounter.self) private var counter
+    @Environment(Sensors.self) private var sensors
+    @Environment(\.dismiss) private var dismiss
+    @State private var addsExercise = false
+    @State private var showsFinish = false
+    @State private var confirmsDiscard = false
+    /// The set this iPhone is counting, strapped to the machine or in the pocket.
+    @State private var countedSet: UUID?
+
+    var body: some View {
+        NavigationStack {
+            if let log = active.log { content(log) }
+        }
+        .onChange(of: active.log == nil) { if active.log == nil { dismiss() } }
+        .onChange(of: counter.phase) { if case .done(let reps) = counter.phase { counted(reps) } }
+        .onDisappear { stopCounting() }
+    }
+
+    private func content(_ log: WorkoutLog) -> some View {
+        let binding = Binding { active.log ?? log } set: { active.change(to: $0) }
+        return ScrollView {
+            VStack(spacing: 12) {
+                if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
+                if log.exercises.isEmpty {
+                    Text("Add the first exercise to start logging.").foregroundStyle(.secondary).padding(.vertical, 32)
+                }
+                ExerciseCards(
+                    log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
+                    onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting
+                )
+                Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
+                    .buttonStyle(PillButtonStyle(fills: true))
+                Button("Discard workout", role: .destructive) { confirmsDiscard = true }.padding(.top, 12)
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 32)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: binding, bpm: active.bpm) }
+        .screen()
+        .navigationTitle(log.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: { Label("Minimize", systemImage: "chevron.down") }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Finish") { showsFinish = true }.disabled(log.doneSets == 0)
+            }
+        }
+        .navigationDestination(isPresented: $showsFinish) { FinishView(log: log) }
+        .sheet(isPresented: $addsExercise) {
+            ExercisePicker { binding.wrappedValue.exercises.append(LoggedExercise($0, history: library.workouts)) }
+        }
+        .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+            Button("Discard workout", role: .destructive) { active.discard() }
+        }
+        // Restarted whenever the end of the rest changes.
+        .task(id: log.restEndsAt) {
+            guard let end = log.restEndsAt, end > .now else { return }
+            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
+            if !Task.isCancelled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        }
+    }
+
+    private func live(_ log: WorkoutLog) -> (set: UUID, reps: Int)? {
+        if let countedSet {
+            if case .counting(let reps) = counter.phase { return (countedSet, reps) }
+            return (countedSet, 0)
+        }
+        guard let reps = active.liveReps, let next = log.upcoming.first else { return nil }
+        return (next.id, reps)
+    }
+
+    private func count(_ id: UUID, in log: WorkoutLog) async {
+        guard countedSet == nil, let set = log.upcoming.first(where: { $0.id == id }) else { return }
+        countedSet = id
+        await counter.start(library.payload.parameters(for: set.pattern))
+        if counter.phase == .off { countedSet = nil }
+    }
+
+    private func finishCounting() {
+        if let reps = counter.finishSet() { counted(reps) } else { stopCounting() }
+    }
+
+    private func counted(_ reps: Int) {
+        guard let id = countedSet, var log = active.log else { return }
+        let sizes = counter.sizes
+        stopCounting()
+        log.apply(SetResult(setID: id, reps: reps, sizes: sizes))
+        active.change(to: log)
+    }
+
+    private func stopCounting() {
+        guard countedSet != nil else { return }
+        countedSet = nil
+        counter.stop()
+        Task { await sensors.endWorkout(save: false) }
+    }
+}
+
+/// Always on screen. The rest takes the place of the duration while it runs.
+private struct WorkoutStats: View {
+    @Binding var log: WorkoutLog
+    let bpm: Int?
+
+    var body: some View {
+        TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
+            HStack(alignment: .top) {
+                if let end = log.restEndsAt, end > context.date {
+                    Menu {
+                        Button("Skip rest", systemImage: "forward.end") { log.restEndsAt = nil }
+                        Button("Add 30 seconds", systemImage: "goforward.30") { log.restEndsAt = end.addingTimeInterval(30) }
+                    } label: {
+                        Stat(title: "Rest", value: Text(clock(end.timeIntervalSince(context.date))), color: .plate)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Stat(title: "Duration", value: Text(clock(context.date.timeIntervalSince(log.startedAt))))
+                }
+                Stat(title: "Volume", value: Text(log.volumeKg.kilograms))
+                Stat(title: "Sets", value: Text("\(log.doneSets) of \(log.totalSets)"))
+                if let bpm { Stat(title: "Heart rate", value: Text(String(bpm))) }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color.black)
+    }
+}

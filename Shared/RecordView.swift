@@ -129,7 +129,7 @@ struct RecordView: View {
 }
 
 extension Exercise {
-    var name: LocalizedStringKey {
+    var name: LocalizedStringResource {
         switch self {
         case .benchPress: "Bench press"
         case .overheadPress: "Overhead press"

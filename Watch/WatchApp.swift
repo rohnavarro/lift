@@ -1,4 +1,5 @@
 import Core
+import HealthKit
 import SwiftUI
 
 @main
@@ -7,6 +8,7 @@ struct WatchApp: App {
     @State private var recorder: Recorder
     @State private var counter: LiveCounter
     @State private var link = WatchLink()
+    @WKApplicationDelegateAdaptor private var delegate: Delegate
 
     init() {
         let sensors = Sensors()
@@ -26,9 +28,14 @@ struct WatchApp: App {
     }
 }
 
+/// The iPhone opens this app when a workout starts there; `WatchLink` then receives which one.
+private final class Delegate: NSObject, WKApplicationDelegate {
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {}
+}
+
 struct HomeView: View {
     private enum Route: Hashable {
-        case plan(Plan), resume, recordings, quickRecording
+        case plan(Plan), resume, recordings, quickRecording, follow
         case record(Exercise)
     }
 
@@ -41,6 +48,9 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                if link.workout != nil {
+                    NavigationLink(value: Route.follow) { Label("Workout on the iPhone", systemImage: "iphone") }
+                }
                 Section {
                     NavigationLink(value: Route.quickRecording) { Label("Start recording", systemImage: "record.circle") }
                 } footer: {
@@ -75,6 +85,7 @@ struct HomeView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .plan(let plan): workout(WorkoutRun(plan: plan))
+                case .follow: FollowView(model: FollowModel(counter: counter, link: link))
                 case .resume: if let saved { workout(saved) }
                 case .recordings:
                     List(Exercise.allCases) { exercise in
@@ -91,6 +102,16 @@ struct HomeView: View {
                         parameters: link.payload.parameters(for: exercise.pattern)
                     ) { link.sendPending() }
                 }
+            }
+            .onChange(of: link.workout?.startedAt, initial: true) {
+                if link.workout == nil {
+                    path.removeAll { $0 == .follow }
+                } else if path.isEmpty {
+                    path = [.follow]
+                }
+            }
+            .onAppear {
+                link.onWorkoutEnded = { save in Task { await sensors.endWorkout(save: save) } }
             }
             .onChange(of: path) { if path.isEmpty { saved = WorkoutModel.saved() } }
         }

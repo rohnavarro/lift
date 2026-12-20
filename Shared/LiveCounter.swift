@@ -12,6 +12,8 @@ final class LiveCounter {
     }
 
     private(set) var phase = Phase.off
+    /// How complete each rep of the last finished set was, compared to its first.
+    @ObservationIgnored private(set) var sizes: [Double] = []
     @ObservationIgnored private let sensors: Sensors
     @ObservationIgnored private var detector: SetDetector?
 
@@ -45,6 +47,7 @@ final class LiveCounter {
     func finishSet() -> Int? {
         defer { stop() }
         guard case .ended(let reps) = detector?.end(), reps > 0 else { return nil }
+        sizes = detector?.movement?.sizes ?? []
         return reps
     }
 
@@ -53,7 +56,9 @@ final class LiveCounter {
         case .started: phase = .counting(0)
         case .rep(let count): phase = .counting(count)
         // Fidgeting can look like a set without reps.
-        case .ended(let reps): phase = reps > 0 ? .done(reps) : .waiting
+        case .ended(let reps):
+            sizes = detector?.movement?.sizes ?? []
+            phase = reps > 0 ? .done(reps) : .waiting
         case nil: break
         }
     }

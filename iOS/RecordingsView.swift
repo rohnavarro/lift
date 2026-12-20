@@ -6,48 +6,46 @@ struct RecordingsView: View {
     @Environment(Sensors.self) private var sensors
 
     var body: some View {
-        NavigationStack {
-            List {
-                if sensors.isWorkoutActive {
-                    Button("End workout", role: .destructive) { Task { await sensors.endWorkout(save: false) } }
-                }
-                ForEach(library.recordings) { item in
-                    ShareLink(item: item.url) {
-                        VStack(alignment: .leading) {
-                            HStack {
-                                Text(item.info.exercise.name).font(.headline)
-                                Spacer()
-                                Text("\(item.info.reps) reps").monospacedDigit()
-                            }
-                            HStack {
-                                Text(item.info.placement.name)
-                                Spacer()
-                                Text(item.info.startedAt, format: .dateTime.day().month().hour().minute())
-                            }
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+        List {
+            if sensors.isWorkoutActive {
+                Button("End workout", role: .destructive) { Task { await sensors.endWorkout(save: false) } }
+            }
+            ForEach(library.recordings) { item in
+                ShareLink(item: item.url) {
+                    VStack(alignment: .leading) {
+                        HStack {
+                            Text(item.info.exercise.name).font(.headline)
+                            Spacer()
+                            Text("\(item.info.reps) reps").monospacedDigit()
                         }
+                        HStack {
+                            Text(item.info.placement.name)
+                            Spacer()
+                            Text(item.info.startedAt, format: .dateTime.day().month().hour().minute())
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     }
-                    .tint(.primary)
                 }
-                .onDelete { library.deleteRecordings(at: $0) }
+                .tint(.primary)
             }
-            .overlay {
-                if library.recordings.isEmpty {
-                    ContentUnavailableView(
-                        "No recordings yet", systemImage: "waveform.path",
-                        description: Text("Record a set on your watch, or use this iPhone as the sensor.")
-                    )
-                }
+            .onDelete { library.deleteRecordings(at: $0) }
+        }
+        .overlay {
+            if library.recordings.isEmpty {
+                ContentUnavailableView(
+                    "No recordings yet", systemImage: "waveform.path",
+                    description: Text("Record a set on your watch, or use this iPhone as the sensor.")
+                )
             }
-            .navigationTitle("Recordings")
-            .toolbar {
-                if !library.recordings.isEmpty {
-                    ShareLink("Export all", items: library.recordings.map(\.url))
-                }
-                NavigationLink { PhoneRecordSetup() } label: {
-                    Label("Use iPhone as sensor", systemImage: "iphone.radiowaves.left.and.right")
-                }
+        }
+        .navigationTitle("Recordings")
+        .toolbar {
+            if !library.recordings.isEmpty {
+                ShareLink("Export all", items: library.recordings.map(\.url))
+            }
+            NavigationLink { PhoneRecordSetup() } label: {
+                Label("Use iPhone as sensor", systemImage: "iphone.radiowaves.left.and.right")
             }
         }
     }

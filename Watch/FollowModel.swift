@@ -1,0 +1,153 @@
+import Core
+import Observation
+import SwiftUI
+import WatchKit
+
+/// Counts the sets of a workout led by the iPhone. It knows every set left, so it goes on while the iPhone is out of reach.
+@MainActor
+@Observable
+final class FollowModel {
+    enum Step: Equatable {
+        case lifting
+        case resting(until: Date)
+        case allDone
+    }
+
+    private(set) var step = Step.lifting
+    private(set) var liveReps: Int?
+    /// The set just counted, which can still be corrected.
+    private(set) var counted: (set: RemoteWorkout.NextSet, reps: Int)?
+    private(set) var sets: [RemoteWorkout.NextSet] = []
+
+    @ObservationIgnored private let counter: LiveCounter
+    @ObservationIgnored private let link: WatchLink
+    @ObservationIgnored private var finished: Set<UUID> = []
+    @ObservationIgnored private var restTimer: Task<Void, Never>?
+
+    var set: RemoteWorkout.NextSet? { sets.first }
+
+    init(counter: LiveCounter, link: WatchLink) {
+        self.counter = counter
+        self.link = link
+    }
+
+    func begin() async {
+        guard let workout = link.workout else { return }
+        sets = workout.sets
+        if let end = workout.restEndsAt, end > .now { rest(until: end) } else { await lift() }
+    }
+
+    /// Called when the screen goes away. Opening it again goes on from what the iPhone knows.
+    func pause() {
+        restTimer?.cancel()
+        counter.stop()
+        link.sendLive(reps: 0)
+    }
+
+    func workoutChanged(_ workout: RemoteWorkout) async {
+        let counting = set?.id
+        let knowsCounted = counted.map { last in !workout.sets.contains { $0.id == last.set.id } } ?? true
+        // Sent before the iPhone heard about the last sets counted here.
+        sets = workout.sets.filter { !finished.contains($0.id) }
+        if let end = workout.restEndsAt, end > .now {
+            // A set checked by hand on the iPhone, or a longer rest.
+            if step != .resting(until: end), liveReps == nil { rest(until: end) }
+        } else if case .resting = step {
+            if knowsCounted { await lift() }
+        } else if set?.id != counting || step == .allDone {
+            await lift()
+        }
+    }
+
+    func counterChanged(_ phase: LiveCounter.Phase) {
+        guard step == .lifting else { return }
+        switch phase {
+        case .counting(let reps): show(reps)
+        case .done(let reps): complete(reps)
+        case .off, .waiting:
+            if liveReps != nil {
+                liveReps = nil
+                link.sendLive(reps: 0)
+            }
+        }
+    }
+
+    /// Reps counted by the iPhone on the machine: the iPhone logs them itself.
+    var iPhoneCounts: Bool { set.map { $0.placement != .wrist } ?? false }
+
+    /// When detection missed the end of the set.
+    func done() {
+        guard step == .lifting, let set else { return }
+        complete(counter.finishSet() ?? liveReps ?? set.reps ?? 1)
+    }
+
+    func correct(by change: Int) {
+        guard let counted else { return }
+        let reps = min(max(counted.reps + change, 1), 100)
+        self.counted = (counted.set, reps)
+        link.send(SetResult(setID: counted.set.id, reps: reps, sizes: []))
+    }
+
+    func notASet() async {
+        guard let counted else { return }
+        link.send(SetResult(setID: counted.set.id, reps: 0, sizes: []))
+        finished.remove(counted.set.id)
+        sets.insert(counted.set, at: 0)
+        self.counted = nil
+        await lift()
+    }
+
+    func endRest() async {
+        guard case .resting = step else { return }
+        await lift()
+    }
+
+    private func show(_ reps: Int) {
+        if reps > (liveReps ?? 0) { WKInterfaceDevice.current().play(.click) }
+        guard reps != liveReps else { return }
+        liveReps = reps
+        link.sendLive(reps: reps)
+    }
+
+    private func complete(_ reps: Int) {
+        guard let set else { return }
+        let sizes = counter.sizes.count == reps ? counter.sizes : []
+        counter.stop()
+        WKInterfaceDevice.current().play(.stop)
+        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes))
+        finished.insert(set.id)
+        sets.removeFirst()
+        counted = (set, reps)
+        liveReps = nil
+        rest(until: Date(timeIntervalSinceNow: Double(sets.isEmpty ? 0 : set.restSeconds)))
+    }
+
+    private func rest(until end: Date) {
+        counter.stop()
+        restTimer?.cancel()
+        guard !sets.isEmpty else {
+            step = .allDone
+            return
+        }
+        step = .resting(until: end)
+        restTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            WKInterfaceDevice.current().play(.notification)
+            await self?.lift()
+        }
+    }
+
+    private func lift() async {
+        restTimer?.cancel()
+        counter.stop()
+        liveReps = nil
+        guard let set else {
+            step = .allDone
+            return
+        }
+        step = .lifting
+        counted = nil
+        if !iPhoneCounts { await counter.start(link.payload.parameters(for: set.pattern)) }
+    }
+}

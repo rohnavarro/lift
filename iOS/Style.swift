@@ -1,0 +1,81 @@
+import SwiftUI
+
+/// The plate colors of a gym, on black.
+extension Color {
+    static let card = Color(red: 0.090, green: 0.094, blue: 0.106)
+    static let raised = Color(red: 0.141, green: 0.149, blue: 0.169)
+    static let plate = Color(red: 1, green: 0.776, blue: 0.102)
+    static let onPlate = Color(red: 0.11, green: 0.09, blue: 0)
+    static let done = Color(red: 0.208, green: 0.769, blue: 0.416)
+    static let doneRow = Color(red: 0.059, green: 0.165, blue: 0.102)
+    static let partial = Color(red: 1, green: 0.478, blue: 0.349)
+}
+
+extension Font {
+    /// Numbers are read from a distance, in the middle of a set.
+    static func number(_ style: Font.TextStyle) -> Font { .system(style).weight(.bold).width(.condensed).monospacedDigit() }
+}
+
+extension View {
+    func card() -> some View {
+        padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: .rect(cornerRadius: 20))
+    }
+
+    func screen() -> some View { background(Color.black) }
+}
+
+struct PillButtonStyle: ButtonStyle {
+    var isPrimary = false
+    var fills = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .padding(.horizontal, 18)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 44)
+            .foregroundStyle(isPrimary ? Color.onPlate : .primary)
+            .background(isPrimary ? Color.plate : .raised, in: .capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+struct Stat: View {
+    let title: LocalizedStringKey
+    let value: Text
+    var font = Font.number(.title3)
+    var color = Color.primary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.footnote).foregroundStyle(.secondary)
+            value.font(font).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One bar per rep, as tall as the movement was. A rep cut short is lower and orange.
+struct RepBars: View {
+    let sizes: [Double]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 3) {
+            ForEach(Array(sizes.enumerated()), id: \.offset) { _, size in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(size < 0.8 ? Color.partial : .done)
+                    .frame(maxWidth: 18)
+                    .frame(height: 14 * min(max(size, 0.2), 1.1))
+            }
+        }
+        .frame(height: 16, alignment: .bottom)
+        .accessibilityElement()
+        .accessibilityLabel(Text("\(sizes.filter { $0 < 0.8 }.count) incomplete reps"))
+    }
+}
+
+/// "24:10", or "1:24:10" after an hour.
+func clock(_ seconds: TimeInterval) -> String {
+    let duration = Duration.seconds(max(0, seconds.rounded()))
+    return duration.formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
+}

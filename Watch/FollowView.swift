@@ -17,6 +17,7 @@ struct FollowView: View {
                 case .allDone:
                     Text("All sets done").font(.headline)
                     correction
+                    notASet
                     Text("You can still add more on the iPhone.").font(.footnote).multilineTextAlignment(.center)
                 }
                 if let workout = link.workout, (workout.doneSets ?? 0) > 0 || model.counted != nil {
@@ -51,13 +52,7 @@ struct FollowView: View {
 
     @ViewBuilder private var next: some View {
         if let set = model.current {
-            Text(set.exercise).font(.headline).multilineTextAlignment(.center)
-            HStack {
-                Text("Set \(set.number) of \(set.count)")
-                if let weight = set.weightKg { Text(weight.kilograms) }
-                if let reps = set.reps { Text("\(reps) reps") }
-            }
-            .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            SetHeader(exercise: set.exercise, number: set.number, count: set.count, reps: set.reps, weightKg: set.weightKg)
         }
     }
 
@@ -65,26 +60,29 @@ struct FollowView: View {
         next
         if model.iPhoneCounts {
             Label("Tap Count here on the iPhone and place it", systemImage: "iphone").font(.footnote)
-        } else if let reps = model.liveReps {
-            Text(String(reps)).font(.system(size: 72, weight: .bold).width(.condensed)).contentTransition(.numericText())
-                .accessibilityLabel(Text("\(reps) reps"))
         } else {
-            Text("Start when you're ready").font(.footnote)
+            LiftingStatus(reps: model.liveReps, isListening: counter.phase != .off)
         }
-        Button("Done") { model.done() }
+        FinishSetButton(isCounting: model.liveReps != nil) { model.done() }
     }
 
     @ViewBuilder private var correction: some View {
         if let counted = model.counted {
             Adjuster(Text("\(counted.reps) reps").font(.title3.bold())) { model.correct(by: $0) }
-            Button("Not a set") { Task { await model.notASet() } }.font(.footnote)
         }
     }
 
+    @ViewBuilder private var notASet: some View {
+        if model.counted != nil { Button("Not a set") { Task { await model.notASet() } }.font(.footnote) }
+    }
+
     @ViewBuilder private func resting(until end: Date) -> some View {
+        Text("Rest").font(.footnote.bold()).foregroundStyle(.yellow)
         Text(timerInterval: Date()...max(Date(), end)).font(.largeTitle.bold().monospacedDigit())
         correction
+        Button("Start now") { Task { await model.endRest() } }.tint(.green)
+        Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         next
-        Button("Skip rest") { Task { await model.endRest() } }
+        notASet
     }
 }

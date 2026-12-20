@@ -30,15 +30,15 @@ final class LiveCounter {
     }
 
     func start(_ parameters: DetectorParameters) async {
+        guard detector == nil else { return }  // tapped twice while the sensors start
         detector = SetDetector(parameters: parameters.endingByPattern, rate: Sensors.sampleRate)
-        phase = .waiting
         motion = []
         guard await sensors.start(onMotion: { [weak self] in self?.append($0) }) else {
             stop()
             return
         }
         // stop() may have been called while the workout session was starting.
-        if detector == nil { sensors.stop() }
+        if detector == nil { sensors.stop() } else if phase == .off { phase = .waiting }
     }
 
     func stop() {
@@ -69,7 +69,7 @@ final class LiveCounter {
     }
 
     private func append(_ sample: MotionSample) {
-        if phase == .waiting, motion.count >= 2000 { motion.removeFirst(1000) }
+        if phase == .off || phase == .waiting, motion.count >= 2000 { motion.removeFirst(1000) }
         if motion.count < 60_000 { motion.append(sample) }  // ten minutes
         switch detector?.append(sample) {
         case .started: phase = .counting(0)

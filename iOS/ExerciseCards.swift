@@ -63,7 +63,11 @@ struct ExerciseCards: View {
                         liveRow(number: index + 1, reps: liveReps, isPhone: value.placement != .wrist)
                         if let movement { MovementChart(movement: movement, isLive: true).padding(.horizontal, 12).padding(.vertical, 8) }
                     } else {
-                        row(index, set, exercise, previous: value.previous(index, in: last))
+                        SwipeToRemove(label: Text("Remove set \(index + 1)")) {
+                            withAnimation { exercise.wrappedValue.sets.removeAll { $0.id == set.id } }
+                        } row: {
+                            row(index, set, exercise, previous: value.previous(index, in: last))
+                        }
                     }
                 }
             }

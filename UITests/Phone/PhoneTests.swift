@@ -26,13 +26,19 @@ final class PhoneTests: XCTestCase {
         capture("3-resting")
 
         tap(app.buttons["Adicionar série"].firstMatch)
+        let added = app.textFields["Peso em kg, série 2"].firstMatch
+        XCTAssertTrue(added.waitForExistence(timeout: 10))
+        added.swipeLeft()
+        capture("4-swiped")
+        tap(app.buttons["Remover série 2"].firstMatch)
+        XCTAssertTrue(added.waitForNonExistence(timeout: 10))
         tap(app.buttons["Adicionar exercício"])
         tap(app.buttons["Rosca direta"].firstMatch)
-        XCTAssertTrue(app.staticTexts["1 de 4"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["1 de 3"].waitForExistence(timeout: 10))
         capture("4-added")
 
         tap(app.buttons["Concluir"])
-        XCTAssertTrue(app.staticTexts["3 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["2 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
         tap(app.buttons["Histórico"].firstMatch)

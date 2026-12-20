@@ -138,7 +138,7 @@ final class FollowModel {
         restTimer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }
-            WKInterfaceDevice.current().play(.notification)
+            if self?.iPhoneCounts == true { WKInterfaceDevice.current().play(.notification) }
             await self?.lift()
         }
     }
@@ -153,6 +153,9 @@ final class FollowModel {
         }
         step = .lifting
         counted = nil
-        if !iPhoneCounts { await counter.start(link.payload.parameters(for: set.pattern)) }
+        guard !iPhoneCounts else { return }
+        await counter.start(link.payload.parameters(for: set.pattern))
+        // Only now is a set counted, so this is the sign to start.
+        if counter.phase == .waiting { WKInterfaceDevice.current().play(.notification) }
     }
 }

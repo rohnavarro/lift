@@ -111,6 +111,41 @@ struct RepQuality: View {
     private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 }
 
+/// Swiping the row to the left uncovers a button that removes it, as in a list, which the cards are not.
+struct SwipeToRemove<Row: View>: View {
+    let label: Text
+    let remove: () -> Void
+    @ViewBuilder let row: Row
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            row
+                .containerRelativeFrame(.horizontal)
+                .padding(.trailing, SwipeStop.width)
+                .overlay(alignment: .trailing) {
+                    Button(role: .destructive, action: remove) {
+                        Image(systemName: "trash").font(.headline).foregroundStyle(.white)
+                            .frame(width: SwipeStop.width).frame(maxHeight: .infinity)
+                            .background(.red)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(label)
+                }
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(SwipeStop())
+    }
+}
+
+/// Rests either closed or with the whole button showing.
+private struct SwipeStop: ScrollTargetBehavior {
+    static let width: CGFloat = 76
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        target.rect.origin.x = target.rect.origin.x > Self.width / 2 ? Self.width : 0
+    }
+}
+
 /// "24:10", or "1:24:10" after an hour.
 func clock(_ seconds: TimeInterval) -> String {
     let duration = Duration.seconds(max(0, seconds.rounded()))

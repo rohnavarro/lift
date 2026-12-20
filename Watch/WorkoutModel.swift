@@ -96,7 +96,7 @@ final class WorkoutModel {
         restTimer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(rest))
             guard !Task.isCancelled else { return }
-            WKInterfaceDevice.current().play(.notification)
+            if self?.run.exercise?.placement != .wrist { WKInterfaceDevice.current().play(.notification) }
             await self?.lift()
         }
     }
@@ -141,6 +141,8 @@ final class WorkoutModel {
         // On the machine or in the pocket, the iPhone counts and sends the reps here.
         guard let exercise = run.exercise, exercise.placement == .wrist else { return }
         await counter.start(link.payload.parameters(for: exercise.pattern))
+        // Only now is a set counted, so this is the sign to start.
+        if counter.phase == .waiting { WKInterfaceDevice.current().play(.notification) }
     }
 
     private func persist() {

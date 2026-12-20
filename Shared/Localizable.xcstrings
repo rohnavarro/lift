@@ -849,17 +849,6 @@
         }
       }
     },
-    "Start when you're ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comece quando quiser"
-          }
-        }
-      }
-    },
     "Stay still for 3 seconds before and after the set.": {
       "extractionState": "manual",
       "localizations": {
@@ -2198,6 +2187,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sua conta do Hevy chegou ao limite de rotinas."
+          }
+        }
+      }
+    },
+    "Remove set %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover série %lld"
+          }
+        }
+      }
+    },
+    "Go!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pode ir!"
+          }
+        }
+      }
+    },
+    "Lift counts by itself": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lift conta sozinho"
+          }
+        }
+      }
+    },
+    "Wait…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espere…"
+          }
+        }
+      }
+    },
+    "End set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encerrar série"
+          }
+        }
+      }
+    },
+    "Mark as done": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como feita"
+          }
+        }
+      }
+    },
+    "Start now": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começar agora"
+          }
+        }
+      }
+    },
+    "Counting your reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contando"
           }
         }
       }

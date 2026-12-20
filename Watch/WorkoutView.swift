@@ -49,27 +49,20 @@ struct WorkoutView: View {
 
     @ViewBuilder private var header: some View {
         if let exercise = model.run.exercise {
-            Text(exercise.name).font(.headline).multilineTextAlignment(.center)
-            Text("Set \(model.run.setIndex + 1) of \(exercise.sets.count)").font(.footnote).foregroundStyle(.secondary)
-            HStack {
-                if let reps = model.run.plannedSet?.reps { Text("\(reps) reps") }
-                if let weight = model.run.suggestedWeightKg { Text(weight.kilograms) }
-            }
-            .font(.footnote)
+            SetHeader(
+                exercise: exercise.name, number: model.run.setIndex + 1, count: exercise.sets.count,
+                reps: model.run.plannedSet?.reps, weightKg: model.run.suggestedWeightKg)
         }
     }
 
     @ViewBuilder private var lifting: some View {
         header
-        if let reps = model.liveReps {
-            Text(String(reps)).font(.system(size: 64, weight: .bold, design: .rounded)).contentTransition(.numericText())
-                .accessibilityLabel(Text("\(reps) reps"))
-        } else if model.run.exercise?.placement == .wrist {
-            Text("Start when you're ready").font(.footnote)
+        if model.liveReps != nil || model.run.exercise?.placement == .wrist {
+            LiftingStatus(reps: model.liveReps, isListening: counter.phase != .off)
         } else {
             Label("Start live counting on the iPhone and place it", systemImage: "iphone").font(.footnote)
         }
-        Button("Done") { model.confirm() }
+        FinishSetButton(isCounting: model.liveReps != nil) { model.confirm() }
     }
 
     @ViewBuilder private var confirming: some View {
@@ -80,11 +73,11 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {
-        Text("Rest").font(.headline)
-        Text(timerInterval: Date()...max(Date(), end)).font(.largeTitle.monospacedDigit())
-        Text("Next").font(.footnote).foregroundStyle(.secondary)
+        Text("Rest").font(.footnote.bold()).foregroundStyle(.yellow)
+        Text(timerInterval: Date()...max(Date(), end)).font(.largeTitle.bold().monospacedDigit())
+        Button("Start now") { Task { await model.endRest() } }.tint(.green)
+        Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         header
-        Button("Skip rest") { Task { await model.endRest() } }
     }
 
     @ViewBuilder private var finished: some View {

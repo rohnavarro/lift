@@ -37,13 +37,13 @@ struct WorkoutView: View {
 
     private func page(@ViewBuilder content: () -> some View) -> some View {
         ScrollView {
-            VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 6) {
                 content()
                 if let warning = sensors.warning {
                     Text(warning).font(.footnote).foregroundStyle(.orange)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -58,7 +58,7 @@ struct WorkoutView: View {
     @ViewBuilder private var lifting: some View {
         header
         if model.liveReps != nil || model.run.exercise?.placement == .wrist {
-            LiftingStatus(reps: model.liveReps, isListening: counter.phase != .off)
+            LiftingStatus(reps: model.liveReps, target: model.run.plannedSet?.reps)
         } else {
             Label("Start live counting on the iPhone and place it", systemImage: "iphone").font(.footnote)
         }
@@ -73,8 +73,7 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {
-        Text("Rest").font(.footnote.bold()).foregroundStyle(.yellow)
-        Text(timerInterval: Date()...max(Date(), end)).font(.largeTitle.bold().monospacedDigit())
+        RestRing(end: end)
         Button("Start now") { Task { await model.endRest() } }.tint(.green)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         header

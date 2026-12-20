@@ -2268,13 +2268,13 @@
         }
       }
     },
-    "Counting your reps": {
+    "of %lld": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contando"
+            "value": "de %lld"
           }
         }
       }

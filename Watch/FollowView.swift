@@ -10,7 +10,7 @@ struct FollowView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 6) {
                 switch model.step {
                 case .lifting: lifting
                 case .resting(let end): resting(until: end)
@@ -18,7 +18,7 @@ struct FollowView: View {
                     Text("All sets done").font(.headline)
                     correction
                     notASet
-                    Text("You can still add more on the iPhone.").font(.footnote).multilineTextAlignment(.center)
+                    Text("You can still add more on the iPhone.").font(.footnote)
                 }
                 if let workout = link.workout, (workout.doneSets ?? 0) > 0 || model.counted != nil {
                     Button("Finish workout") {
@@ -28,7 +28,7 @@ struct FollowView: View {
                 }
                 if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(.orange) }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toolbar {
             if let bpm = sensors.bpm {
@@ -61,7 +61,7 @@ struct FollowView: View {
         if model.iPhoneCounts {
             Label("Tap Count here on the iPhone and place it", systemImage: "iphone").font(.footnote)
         } else {
-            LiftingStatus(reps: model.liveReps, isListening: counter.phase != .off)
+            LiftingStatus(reps: model.liveReps, target: model.current?.reps)
         }
         FinishSetButton(isCounting: model.liveReps != nil) { model.done() }
     }
@@ -77,8 +77,7 @@ struct FollowView: View {
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {
-        Text("Rest").font(.footnote.bold()).foregroundStyle(.yellow)
-        Text(timerInterval: Date()...max(Date(), end)).font(.largeTitle.bold().monospacedDigit())
+        RestRing(end: end)
         correction
         Button("Start now") { Task { await model.endRest() } }.tint(.green)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)

@@ -9,6 +9,7 @@ struct MovementChart: View {
     let isLive: Bool
 
     private static let visibleSeconds = 12.0
+    private static let fill = LinearGradient(colors: [.green.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
 
     private var duration: Double { Double(movement.curve.count) / movement.samplesPerSecond }
     private var start: Double { isLive ? max(0, duration - Self.visibleSeconds) : 0 }
@@ -16,14 +17,21 @@ struct MovementChart: View {
     var body: some View {
         let rate = movement.samplesPerSecond
         let first = Int(start * rate)
+        let lowest = movement.curve.dropFirst(first).min() ?? 0
         Chart {
             // About 8 points a second are plenty for movements this slow.
             ForEach(Array(stride(from: first, to: movement.curve.count, by: max(1, Int(rate / 8)))), id: \.self) { i in
-                LineMark(x: .value("Time", Double(i) / rate), y: .value("Movement", movement.curve[i]))
+                let time = Double(i) / rate, value = movement.curve[i]
+                AreaMark(x: .value("Time", time), yStart: .value("Movement", lowest), yEnd: .value("Movement", value))
+                    .foregroundStyle(Self.fill)
+                LineMark(x: .value("Time", time), y: .value("Movement", value))
+                    .foregroundStyle(.green)
+                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
             ForEach(Array(movement.reps.enumerated()).filter { $0.element >= first }, id: \.element) { number, i in
                 PointMark(x: .value("Time", Double(i) / rate), y: .value("Movement", movement.curve[i]))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.white)
+                    .symbolSize(24)
                     .annotation(position: .top, spacing: 1) {
                         Text(String(number + 1)).font(.caption2.bold())
                     }
@@ -36,7 +44,7 @@ struct MovementChart: View {
         .chartScrollableAxes(isLive ? [] : .horizontal)
         .chartXVisibleDomain(length: Self.visibleSeconds)
         #if os(watchOS)
-        .frame(height: 72)
+        .frame(height: 64)
         #else
         .frame(minHeight: 60, maxHeight: 160)
         #endif

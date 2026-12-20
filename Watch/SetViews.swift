@@ -10,7 +10,7 @@ struct SetHeader: View {
     let weightKg: Double?
 
     var body: some View {
-        Text(exercise).font(.headline).multilineTextAlignment(.center).lineLimit(2)
+        Text(exercise).font(.headline).lineLimit(2)
         HStack {
             Text("Set \(number) of \(count)")
             if let weightKg { Text(weightKg.kilograms) }
@@ -24,21 +24,59 @@ struct SetHeader: View {
 struct LiftingStatus: View {
     /// nil until the set starts.
     let reps: Int?
-    /// The watch also vibrates when it becomes true.
-    let isListening: Bool
+    let target: Int?
+    @Environment(LiveCounter.self) private var counter
     @Environment(Sensors.self) private var sensors
 
     var body: some View {
         if let reps {
-            Text(String(reps)).font(.system(size: 64, weight: .bold).width(.condensed)).contentTransition(.numericText())
-                .accessibilityLabel(Text("\(reps) reps"))
-            Text("Counting your reps").font(.footnote.bold()).foregroundStyle(.green)
-        } else if isListening {
-            Text("Go!").font(.system(size: 40, weight: .bold)).foregroundStyle(.green)
-            Text("Lift counts by itself").font(.footnote)
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(reps)).font(.system(size: 60, weight: .bold, design: .rounded)).contentTransition(.numericText())
+                    .accessibilityLabel(Text("\(reps) reps"))
+                    .accessibilityIdentifier("live-reps")
+                if let target { Text("of \(target)").font(.title3).foregroundStyle(.secondary) }
+            }
+            if let movement = counter.movement { MovementChart(movement: movement, isLive: true) }
+        } else if counter.phase != .off {
+            // The watch also vibrates at this moment.
+            Text("Go!").font(.system(size: 44, weight: .bold, design: .rounded)).foregroundStyle(.green)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text("Lift counts by itself").font(.footnote).foregroundStyle(.secondary)
         } else if sensors.warning == nil {
-            Text("Wait…").font(.title2.bold()).foregroundStyle(.yellow)
+            Text("Wait…").font(.system(.title, design: .rounded).bold()).foregroundStyle(.yellow)
         }
+    }
+}
+
+/// The rest running out, as a ring.
+struct RestRing: View {
+    let end: Date
+    @State private var total = 1.0
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = max(0, end.timeIntervalSince(context.date))
+                ZStack {
+                    Circle().stroke(Color.yellow.opacity(0.2), lineWidth: 8)
+                    Circle().trim(from: 0, to: min(1, left / total))
+                        .stroke(Color.yellow, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: 1), value: left)
+                }
+            }
+            .overlay {
+                Text(timerInterval: Date()...max(Date(), end))
+                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
+                    .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, 10)
+            }
+            .frame(width: 84, height: 84)
+            Text("Rest").font(.system(.title3, design: .rounded).bold()).foregroundStyle(.yellow)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(4)
+        .onChange(of: end, initial: true) { total = max(1, end.timeIntervalSinceNow) }
     }
 }
 

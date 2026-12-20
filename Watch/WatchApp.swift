@@ -50,10 +50,10 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             List {
                 if link.workout != nil {
-                    NavigationLink(value: Route.follow) { Label("Workout on the iPhone", systemImage: "iphone") }
+                    NavigationLink(value: Route.follow) { row("Workout on the iPhone", "iphone", .green) }
                 }
                 Section {
-                    NavigationLink(value: Route.quickRecording) { Label("Start recording", systemImage: "record.circle") }
+                    NavigationLink(value: Route.quickRecording) { row("Start recording", "record.circle", .red) }
                 } footer: {
                     VStack(alignment: .leading) {
                         Text("Version \(Bundle.main.version)")
@@ -64,7 +64,7 @@ struct HomeView: View {
                 }
                 if let saved {
                     Section("Unfinished workout") {
-                        NavigationLink(value: Route.resume) { Text(saved.plan.name) }
+                        NavigationLink(value: Route.resume) { row("\(saved.plan.name)", "pause.circle.fill", .orange) }
                         Button("Discard", role: .destructive) {
                             WorkoutModel.deleteSaved()
                             self.saved = nil
@@ -78,14 +78,14 @@ struct HomeView: View {
                     // One at a time: starting another would overwrite the unfinished one.
                     if saved == nil {
                         ForEach(link.payload.plans) { plan in
-                            NavigationLink(value: Route.plan(plan)) { Text(plan.name) }
+                            NavigationLink(value: Route.plan(plan)) { row("\(plan.name)", "dumbbell.fill", .yellow) }
                         }
                     }
                     if link.payload.plans.isEmpty {
                         Text("Add a workout on the iPhone.").font(.footnote)
                     }
                 }
-                NavigationLink(value: Route.recordings) { Label("Record a set", systemImage: "waveform.path") }
+                NavigationLink(value: Route.recordings) { row("Record a set", "waveform.path", .cyan) }
             }
             .navigationTitle("Lift")
             .navigationDestination(for: Route.self) { route in
@@ -122,6 +122,10 @@ struct HomeView: View {
             .onChange(of: scenePhase) { if scenePhase == .active { link.askForWorkout() } }
             .onChange(of: path) { if path.isEmpty { saved = WorkoutModel.saved() } }
         }
+    }
+
+    private func row(_ title: LocalizedStringKey, _ image: String, _ color: Color) -> some View {
+        Label { Text(title) } icon: { Image(systemName: image).foregroundStyle(color) }
     }
 
     private func workout(_ run: WorkoutRun) -> some View {

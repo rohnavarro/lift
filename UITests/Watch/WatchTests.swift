@@ -49,7 +49,7 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Pode ir!"].waitForExistence(timeout: 10))
         capture("follow-0-go")
-        let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "([4-9]|[1-9][0-9]) reps")).firstMatch
+        let count = app.staticTexts.matching(NSPredicate(format: "identifier == 'live-reps' AND label MATCHES %@", "([4-9]|[1-9][0-9]) reps")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 60))
         capture("follow-1-counting")
         scrollAndTap(app.buttons["finish-set"], in: app)

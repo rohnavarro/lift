@@ -18,6 +18,16 @@ public struct Plan: Codable, Equatable, Hashable, Identifiable, Sendable {
         self.unsupported = unsupported
         self.updatedAt = updatedAt
     }
+
+    /// Hevy has no separate rest for warm-ups, so importing a routine again must not lose the one set here.
+    public func keepingWarmupRest(of old: Plan?) -> Plan {
+        var new = self
+        for i in new.exercises.indices where new.exercises[i].warmupRestSeconds == nil {
+            let id = new.exercises[i].hevyTemplateID
+            new.exercises[i].warmupRestSeconds = old?.exercises.first { $0.hevyTemplateID == id }?.warmupRestSeconds
+        }
+        return new
+    }
 }
 
 public struct PlannedExercise: Codable, Equatable, Hashable, Identifiable, Sendable {
@@ -28,11 +38,13 @@ public struct PlannedExercise: Codable, Equatable, Hashable, Identifiable, Senda
     public var placement: Placement
     public var hevyTemplateID: String?
     public var restSeconds: Int
+    /// nil until chosen: see `warmupRest`.
+    public var warmupRestSeconds: Int?
     public var sets: [PlannedSet]
 
     public init(
         id: String, name: String, pattern: MovementPattern?, placement: Placement,
-        hevyTemplateID: String? = nil, restSeconds: Int, sets: [PlannedSet]
+        hevyTemplateID: String? = nil, restSeconds: Int, warmupRestSeconds: Int? = nil, sets: [PlannedSet]
     ) {
         self.id = id
         self.name = name
@@ -40,9 +52,15 @@ public struct PlannedExercise: Codable, Equatable, Hashable, Identifiable, Senda
         self.placement = placement
         self.hevyTemplateID = hevyTemplateID
         self.restSeconds = restSeconds
+        self.warmupRestSeconds = warmupRestSeconds
         self.sets = sets
     }
+
+    public func rest(after type: SetType?) -> Int { type == .warmup ? warmupRest(warmupRestSeconds, normal: restSeconds) : restSeconds }
 }
+
+/// Warm-ups are light: a minute, or less when the exercise itself has less.
+func warmupRest(_ chosen: Int?, normal: Int) -> Int { chosen ?? min(60, normal) }
 
 /// Raw values match the Hevy API.
 public enum SetType: String, Codable, Sendable {

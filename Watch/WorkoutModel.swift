@@ -81,7 +81,7 @@ final class WorkoutModel {
     }
 
     func accept() {
-        guard step == .confirming, let rest = run.exercise?.restSeconds else { return }
+        guard step == .confirming, let rest = run.exercise?.rest(after: run.plannedSet?.type) else { return }
         run.complete(reps: reps, weightKg: weightKg > 0 ? weightKg : nil)
         persist()
         guard run.exercise != nil else {

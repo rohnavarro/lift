@@ -24,6 +24,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             var exercise = LoggedExercise(
                 name: planned.name, pattern: planned.pattern, placement: planned.placement,
                 hevyTemplateID: planned.hevyTemplateID, restSeconds: planned.restSeconds,
+                warmupRestSeconds: planned.warmupRestSeconds,
                 sets: planned.sets.map { LoggedSet(type: $0.type, weightKg: $0.weightKg, reps: $0.reps) }
             )
             guard let last = history.lastTime(exercise) else { return exercise }
@@ -53,7 +54,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
                 RemoteWorkout.NextSet(
                     id: set.id, exercise: exercise.name, pattern: exercise.pattern, placement: exercise.placement,
                     number: index + 1, count: exercise.sets.count, reps: set.reps, weightKg: set.weightKg,
-                    restSeconds: exercise.restSeconds
+                    restSeconds: exercise.rest(after: set.type)
                 )
             }
         }
@@ -69,7 +70,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         exercises[e].sets[s].isDone = isDone
         if !isDone { exercises[e].sets[s].repSizes = nil }
         focus = exercises[e].id
-        let rest = exercises[e].restSeconds
+        let rest = exercises[e].rest(after: exercises[e].sets[s].type)
         restEndsAt = isDone && rest > 0 && !upcoming.isEmpty ? now.addingTimeInterval(Double(rest)) : nil
     }
 
@@ -107,6 +108,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             PlannedExercise(
                 id: exercise.id.uuidString, name: exercise.name, pattern: exercise.pattern, placement: exercise.placement,
                 hevyTemplateID: exercise.hevyTemplateID, restSeconds: exercise.restSeconds,
+                warmupRestSeconds: exercise.warmupRestSeconds,
                 sets: exercise.sets.map { PlannedSet(reps: $0.reps, weightKg: $0.weightKg, type: $0.type) }
             )
         }, unsupported: unsupported, updatedAt: updatedAt)
@@ -127,19 +129,24 @@ public struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
     public var placement: Placement
     public var hevyTemplateID: String?
     public var restSeconds: Int
+    /// nil until chosen.
+    public var warmupRestSeconds: Int?
     public var sets: [LoggedSet]
 
     public init(
         name: String, pattern: MovementPattern?, placement: Placement, hevyTemplateID: String?,
-        restSeconds: Int = 90, sets: [LoggedSet]
+        restSeconds: Int = 90, warmupRestSeconds: Int? = nil, sets: [LoggedSet]
     ) {
         self.name = name
         self.pattern = pattern
         self.placement = placement
         self.hevyTemplateID = hevyTemplateID
         self.restSeconds = restSeconds
+        self.warmupRestSeconds = warmupRestSeconds
         self.sets = sets
     }
+
+    public func rest(after type: SetType?) -> Int { type == .warmup ? warmupRest(warmupRestSeconds, normal: restSeconds) : restSeconds }
 
     /// An exercise added during a workout, with the same sets as the last time.
     public init(_ exercise: CatalogExercise, history: [CompletedWorkout]) {

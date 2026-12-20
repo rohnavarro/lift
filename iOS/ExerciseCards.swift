@@ -43,7 +43,15 @@ struct ExerciseCards: View {
                 options(exercise)
             }
             .padding(.horizontal, 16)
-            Text("Rest of \(clock(Double(value.restSeconds)))").font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 16)
+            Group {
+                let rest = clock(Double(value.restSeconds)), warmup = clock(Double(value.rest(after: .warmup)))
+                if value.sets.contains(where: { $0.type == .warmup }) {
+                    Text("Rest of \(rest), \(warmup) after warm-ups")
+                } else {
+                    Text("Rest of \(rest)")
+                }
+            }
+            .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 16)
             columns(
                 Text("Set"), Text("Previous"), Text(verbatim: "kg"), Text("Reps"), Text(verbatim: "")
             )
@@ -77,13 +85,10 @@ struct ExerciseCards: View {
         let index = log.exercises.firstIndex { $0.id == id } ?? 0
         return Menu {
             if history != nil { Button("Do it now", systemImage: "play") { log.focus = id } }
-            Picker("Rest", systemImage: "timer", selection: exercise.restSeconds) {
-                // The current value may not be one of the usual ones.
-                ForEach(Set([0, 30, 45, 60, 90, 120, 150, 180, 240, 300, exercise.wrappedValue.restSeconds]).sorted(), id: \.self) {
-                    Text(clock(Double($0))).tag($0)
-                }
-            }
-            .pickerStyle(.menu)
+            restPicker("Rest", exercise.restSeconds)
+            restPicker("Rest after warm-ups", Binding { exercise.wrappedValue.rest(after: .warmup) } set: {
+                exercise.wrappedValue.warmupRestSeconds = $0
+            })
             if index > 0 { Button("Move up", systemImage: "arrow.up") { log.exercises.swapAt(index, index - 1) } }
             if index + 1 < log.exercises.count {
                 Button("Move down", systemImage: "arrow.down") { log.exercises.swapAt(index, index + 1) }
@@ -94,6 +99,16 @@ struct ExerciseCards: View {
             Label("Options", systemImage: "ellipsis").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 32)
         }
         .foregroundStyle(.secondary)
+    }
+
+    private func restPicker(_ title: LocalizedStringKey, _ seconds: Binding<Int>) -> some View {
+        Picker(title, systemImage: "timer", selection: seconds) {
+            // The current value may not be one of the usual ones.
+            ForEach(Set([0, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, seconds.wrappedValue]).sorted(), id: \.self) {
+                Text(clock(Double($0))).tag($0)
+            }
+        }
+        .pickerStyle(.menu)
     }
 
     private func columns(_ set: some View, _ previous: some View, _ kg: some View, _ reps: some View, _ check: some View) -> some View {

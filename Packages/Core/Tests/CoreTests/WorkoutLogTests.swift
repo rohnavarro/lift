@@ -118,3 +118,21 @@ private let history = [
     #expect(edited.unsupported == ["Treadmill"])
     #expect(edited.updatedAt == day(9))
 }
+
+@Test func warmupsHaveTheirOwnRest() throws {
+    var log = WorkoutLog(plan: plan(), startedAt: day(5))
+    log.exercises[0].restSeconds = 180
+    let sets = log.exercises[0].sets.map(\.id)
+    #expect(log.upcoming.map(\.restSeconds) == [60, 180, 180, 0], "a minute until another is chosen")
+
+    log.exercises[0].warmupRestSeconds = 30
+    log.setDone(sets[0], true, at: day(5))
+    #expect(log.restEndsAt == day(5).addingTimeInterval(30))
+    log.setDone(sets[1], true, at: day(5))
+    #expect(log.restEndsAt == day(5).addingTimeInterval(180))
+
+    let saved = log.plan(id: "p", unsupported: nil)
+    #expect(WorkoutLog(plan: saved).exercises[0].warmupRestSeconds == 30)
+    #expect(plan().keepingWarmupRest(of: saved).exercises.map(\.warmupRestSeconds) == [30, nil])
+    #expect(plan().keepingWarmupRest(of: nil) == plan())
+}

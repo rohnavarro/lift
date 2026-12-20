@@ -22,7 +22,7 @@ The app already logs a whole workout, but counting was tuned on a few real recor
 
 ## Workouts
 
-Start an empty workout or one from a routine. The iPhone shows each set with the load of the last time, and the watch counts the reps and checks the set in the table. Both let you correct it.
+Start an empty workout or one from a routine. The iPhone shows each set with the load of the last time, and the watch counts the reps and checks the set in the table. Both let you correct it. Warm-up sets have their own rest.
 
 Create routines in the app, import yours from Hevy (requires Hevy Pro) or use a JSON file like [this example](Packages/Core/Tests/CoreTests/plan-example.json). They also show up on the watch, to train without the iPhone.
 

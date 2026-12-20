@@ -1795,6 +1795,28 @@
         }
       }
     },
+    "Rest of %@, %@ after warm-ups": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso de %1$@, %2$@ no aquecimento"
+          }
+        }
+      }
+    },
+    "Rest after warm-ups": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso do aquecimento"
+          }
+        }
+      }
+    },
     "Routine name": {
       "extractionState": "manual",
       "localizations": {

@@ -91,6 +91,12 @@ struct ExerciseCards: View {
         .padding(.bottom, 16)
         .background(Color.card)
         .clipShape(.rect(cornerRadius: 20))
+        // A bar with a button over the keyboard would cover the checks, and the number pad has no key for it.
+        .onTapGesture { closeKeyboard() }
+    }
+
+    private func closeKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     /// The exercise to do now.
@@ -169,7 +175,7 @@ struct ExerciseCards: View {
                     .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7),
                 NumberField(title: "Weight in kg, set \(index + 1)", value: field(\.weightKg), allowsDecimals: true),
                 NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
-                Button { log.setDone(set.id, !set.isDone) } label: {
+                Button { closeKeyboard(); log.setDone(set.id, !set.isDone) } label: {
                     Image(systemName: "checkmark").font(.headline)
                         .foregroundStyle(set.isDone ? Color.black : .secondary)
                         .frame(width: 44, height: 40)
@@ -275,15 +281,6 @@ private struct NumberField: View {
             .onChange(of: text) {
                 guard isFocused, let number = Double(text.replacing(",", with: ".")), number.isFinite, number >= 0 else { return }
                 value = min(number, 9999)
-            }
-            .toolbar {
-                if isFocused {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        // On this side it doesn't cover the check of the row above it.
-                        Button("OK") { isFocused = false }
-                        Spacer()
-                    }
-                }
             }
     }
 }

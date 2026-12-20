@@ -22,7 +22,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Série 1 feita"].firstMatch)
         XCTAssertTrue(app.staticTexts["625 kg"].waitForExistence(timeout: 10), "the new weight counts right away")
         XCTAssertTrue(app.staticTexts["1 de 2"].exists)
-        if app.buttons["OK"].exists { app.buttons["OK"].tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "checking a set closes the keyboard")
         capture("3-resting")
 
         tap(app.buttons["Adicionar série"].firstMatch)

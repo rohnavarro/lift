@@ -29,6 +29,7 @@ struct FollowView: View {
                 if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(.orange) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
         }
         .toolbar {
             if let bpm = sensors.bpm {
@@ -52,7 +53,9 @@ struct FollowView: View {
 
     @ViewBuilder private var next: some View {
         if let set = model.current {
-            SetHeader(exercise: set.exercise, number: set.number, count: set.count, reps: set.reps, weightKg: set.weightKg)
+            SetHeader(
+                exercise: set.exercise, number: set.number, count: set.count, reps: set.reps, weightKg: set.weightKg,
+                isCounting: model.liveReps != nil)
         }
     }
 
@@ -79,7 +82,7 @@ struct FollowView: View {
     @ViewBuilder private func resting(until end: Date) -> some View {
         RestRing(end: end)
         correction
-        Button("Start now") { Task { await model.endRest() } }.tint(.green)
+        Button("Start now") { Task { await model.endRest() } }.tint(.green).frame(maxWidth: .infinity)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         NextFigure(exercise: model.current?.exercise)
         next

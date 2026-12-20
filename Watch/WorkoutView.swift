@@ -44,6 +44,7 @@ struct WorkoutView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
         }
     }
 
@@ -51,7 +52,8 @@ struct WorkoutView: View {
         if let exercise = model.run.exercise {
             SetHeader(
                 exercise: exercise.name, number: model.run.setIndex + 1, count: exercise.sets.count,
-                reps: model.run.plannedSet?.reps, weightKg: model.run.suggestedWeightKg)
+                reps: model.run.plannedSet?.reps, weightKg: model.run.suggestedWeightKg,
+                isCounting: model.step == .lifting && model.liveReps != nil)
         }
     }
 
@@ -74,7 +76,7 @@ struct WorkoutView: View {
 
     @ViewBuilder private func resting(until end: Date) -> some View {
         RestRing(end: end)
-        Button("Start now") { Task { await model.endRest() } }.tint(.green)
+        Button("Start now") { Task { await model.endRest() } }.tint(.green).frame(maxWidth: .infinity)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         NextFigure(exercise: model.run.exercise?.name)
         header

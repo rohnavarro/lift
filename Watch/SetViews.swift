@@ -1,22 +1,25 @@
 import Core
 import SwiftUI
 
-/// Which set it is, in two lines.
+/// Which set it is, in two lines. Only the name while counting, to leave the screen to the count and the curve.
 struct SetHeader: View {
     let exercise: String
     let number: Int
     let count: Int
     let reps: Int?
     let weightKg: Double?
+    var isCounting = false
 
     var body: some View {
-        Text(exercise).font(.headline).lineLimit(2)
-        HStack {
-            Text("Set \(number) of \(count)")
-            if let weightKg { Text(weightKg.kilograms) }
-            if let reps { Text("\(reps) reps") }
+        Text(exercise).font(isCounting ? .footnote : .headline).lineLimit(isCounting ? 1 : 2)
+        if !isCounting {
+            HStack {
+                Text("Set \(number) of \(count)")
+                if let weightKg { Text(weightKg.kilograms) }
+                if let reps { Text("\(reps) reps") }
+            }
+            .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
     }
 }
 
@@ -31,7 +34,7 @@ struct LiftingStatus: View {
     var body: some View {
         if let reps {
             HStack(alignment: .firstTextBaseline) {
-                Text(String(reps)).font(.system(size: 60, weight: .bold, design: .rounded)).contentTransition(.numericText())
+                Text(String(reps)).font(.system(size: 52, weight: .bold, design: .rounded)).contentTransition(.numericText())
                     .accessibilityLabel(Text("\(reps) reps"))
                     .accessibilityIdentifier("live-reps")
                 if let target { Text("of \(target)").font(.title3).foregroundStyle(.secondary) }
@@ -100,6 +103,7 @@ struct FinishSetButton: View {
     var body: some View {
         Button(action: action) { if isCounting { Text("End set") } else { Text("Mark as done") } }
             .accessibilityIdentifier("finish-set")
+            .frame(maxWidth: .infinity)
             .padding(.top, 4)
     }
 }

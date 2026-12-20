@@ -62,6 +62,16 @@ private func sideways(_ motion: [MotionSample], attitude: [Double]) -> [MotionSa
     #expect(shares.indices.filter { (shares[$0].back ?? 1) < RepRange.short } == [3, 6], "\(shares)")
 }
 
+/// Measured in real sets, except the curl: simulated sets don't start with the weight halfway up.
+@Test(arguments: [
+    ([14.0, 58, 56, 59, 58, 57, 54, 49, 68], true),  // got the weight down to the shoulders first
+    ([23, 43, 39, 42, 42, 42, 43, 43, 42, 40, 33], false),
+    ([45, 47, 49, 45, 52, 53, 49, 48, 49, 59], false),
+    ([6, 20, 9, 16], false),  // too short to measure well
+]) func gettingToTheStartIsNotARep(outs: [Double], isSetup: Bool) {
+    #expect(RepRange.startWithSetup(outs.map { RepRange(out: $0, back: $0) }) == isSetup)
+}
+
 @Test func movementWithoutAKnownDirectionIsNotMeasured() {
     let row = sideways(press(tops: Array(repeating: 1, count: 8), bottoms: Array(repeating: 0, count: 8)), attitude: [])
     #expect(ranges(row) == nil)

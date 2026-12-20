@@ -28,6 +28,14 @@ public struct RepRange: Codable, Equatable, Sendable {
         RepRange(out: min(out / max(full.out, 1), 1), back: back.map { min($0 / max(full.back ?? 1, 1), 1) })
     }
 
+    /// Whether the first one is only the weight getting to where the set starts: its way out was far shorter than usual.
+    /// Short movements, like curls, aren't measured well enough to tell.
+    static func startWithSetup(_ ranges: [RepRange]) -> Bool {
+        guard ranges.count >= 4 else { return false }
+        let usual = percentile(ranges.map(\.out), 0.5)
+        return usual >= 30 && ranges[0].out < 0.4 * usual
+    }
+
     /// Raising the arm and putting the weight down look like a short rep at either end. Once the number of reps is
     /// known, those are left out. nil when the two numbers are too far apart to match.
     public static func fitted(_ ranges: [RepRange], to reps: Int) -> [RepRange]? {
@@ -56,7 +64,7 @@ extension [CompletedWorkout] {
     }
 }
 
-/// One range per rep of a set, or nil when the device barely moved from its place.
+/// One range per rep of a set with the row where it turned back, or nil when the device barely moved from its place.
 ///
 /// Acceleration integrated twice drifts, but the arm stands still at both ends of every rep, so each half is
 /// integrated alone and corrected to start and end at rest. Averaged with the filtered position, which is wrong in
@@ -64,7 +72,7 @@ extension [CompletedWorkout] {
 ///
 /// `world` has the acceleration of each row in g as x, y, z, with z along gravity and x and y level. The marks that
 /// gave `count` can include a move before or after the set, and so can these.
-func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [RepRange]? {
+func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [(turn: Int, range: RepRange)]? {
     let n = world.count / 3
     guard count > 0, n > period, period >= 4 else { return nil }
     let beat = rate / Double(period)  // reps per second
@@ -109,7 +117,7 @@ func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [Rep
         return abs(sum / rate)
     }
     // Each rep goes to a far point and back. Which side is far depends on the exercise: it is the one reached first.
-    var best: (first: Int, ranges: [RepRange])?
+    var best: [(turn: Int, range: RepRange)]?
     for sign in [1.0, -1.0] {
         let s: [Double] = position.map { $0 * sign }
         let floor = percentile(s, 0.5) + 0.1 * amplitude
@@ -118,21 +126,20 @@ func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [Rep
         for i in candidates.sorted(by: { s[$0] > s[$1] }) where far.allSatisfy({ 5 * abs(i - $0) >= 3 * period }) { far.append(i) }
         // Standing still before the first rep is not a turning point.
         far = far.sorted().filter { i in s[i] - s[max(0, i - period)...i].min()! > 0.3 * amplitude }
-        guard !far.isEmpty, abs(far.count - count) <= 2, best == nil || far[0] < best!.first else { continue }
-        let ranges = far.indices.map { k -> RepRange in
+        guard !far.isEmpty, abs(far.count - count) <= 2, best == nil || far[0] < best![0].turn else { continue }
+        best = far.indices.map { k in
             let from = k > 0 ? far[k - 1] : max(0, far[k] - period)
             let to = k + 1 < far.count ? far[k + 1] : min(n - 1, far[k] + period)
             let start = (from...far[k]).min { s[$0] < s[$1] }!, end = (far[k]...to).min { s[$0] < s[$1] }!
             let turn = quietest(near: far[k])
             // The filter takes about 6% off the distance.
-            return RepRange(
+            return (far[k], RepRange(
                 out: (distance(quietest(near: start), turn) + 1.06 * (s[far[k]] - s[start])) / 2,
-                back: (distance(turn, quietest(near: end)) + 1.06 * (s[far[k]] - s[end])) / 2)
+                back: (distance(turn, quietest(near: end)) + 1.06 * (s[far[k]] - s[end])) / 2))
         }
-        best = (far[0], ranges)
     }
-    guard let ranges = best?.ranges, percentile(ranges.map { max($0.out, $0.back ?? 0) }, 0.5) >= 15 else { return nil }
-    return ranges
+    guard let best, percentile(best.map { max($0.range.out, $0.range.back ?? 0) }, 0.5) >= 15 else { return nil }
+    return best
 }
 
 private func integral(_ x: [Double], rate: Double) -> [Double] {

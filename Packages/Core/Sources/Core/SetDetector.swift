@@ -65,6 +65,8 @@ public struct SetDetector: Sendable {
     private var untilAnalysis = 0
     private var reported = 0
     private var ignored = 0
+    /// The peak before the first rep. Remembered because the rep in progress can make it look like a rep again.
+    private var setup: Int?
     private var queue: [Event] = []
 
     private static let maxSetSeconds = 300.0
@@ -155,11 +157,27 @@ public struct SetDetector: Sendable {
         }
     }
 
+    /// The peaks, without the first when it was only the weight getting to where the set starts.
+    private mutating func reps(in set: [Double]) -> (peaks: [Int], period: Int, curve: [Double], ignored: Int, ranges: [RepRange]?)? {
+        guard var found = repPeaks(set, rate: rate, p) else { return nil }
+        var ranges = repRanges(Array(world.prefix(set.count / 3)), rate: rate, period: found.period, count: found.peaks.count)
+        if let all = ranges, found.peaks.count >= 4, RepRange.startWithSetup(all.map(\.range)),
+           2 * abs(found.peaks[0] - all[0].turn) < found.period {
+            setup = found.peaks[0]
+            ranges?.removeFirst()
+        }
+        if let setup, let first = found.peaks.first, 2 * abs(first - setup) < found.period {
+            found.peaks.removeFirst()
+            found.ignored += 1
+        }
+        return (found.peaks, found.period, found.curve, found.ignored, ranges?.map(\.range))
+    }
+
     /// A peak is only trusted once the signal has been falling for a quarter period.
     private mutating func confirmReps(rows: Int) {
         // Like finish(), leave out the stillness after the last movement.
         let set = lastActive < rows - 1 ? Array(buffer.prefix(max(1, lastActive + 1 - preroll) * 9)) : buffer
-        guard let found = repPeaks(set, rate: rate, p) else { return }
+        guard let found = reps(in: set) else { return }
         let confirmed = found.peaks.filter { $0 < rows - found.period / 4 }
         movement = Movement(
             curve: found.curve, samplesPerSecond: rate, reps: confirmed,
@@ -196,13 +214,14 @@ public struct SetDetector: Sendable {
 
     private mutating func finish() {
         if started {
+            setup = nil  // judged anew with the whole set
             let set = Array(buffer.prefix(max(1, lastActive + 1 - preroll) * 9))
-            let found = repPeaks(set, rate: rate, p)
+            let found = reps(in: set)
             movement = found.map {
                 Movement(
                     curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks,
                     sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period, p),
-                    ranges: repRanges(Array(world.prefix(set.count / 3)), rate: rate, period: $0.period, count: $0.peaks.count))
+                    ranges: $0.ranges)
             }
             queue.append(.ended(reps: found?.peaks.count ?? 0))
         }
@@ -212,6 +231,7 @@ public struct SetDetector: Sendable {
         started = false
         reported = 0
         ignored = 0
+        setup = nil
     }
 }
 

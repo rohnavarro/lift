@@ -16,6 +16,8 @@ public struct SetDetector: Sendable {
         public var reps: [Int]
         /// How far the device turned in each rep, as a share of the first one. Empty when the first barely turned.
         public var sizes: [Double]
+        /// How far each rep went up and down. Only for a finished set, and nil when it can't be measured.
+        public var ranges: [RepRange]?
 
         /// A third of the samples, rounded: enough to draw movements this slow, and small enough to send twice a second.
         public var compact: Movement {
@@ -44,6 +46,10 @@ public struct SetDetector: Sendable {
     private var windowSum = 0.0
     private var head = 0
     private var buffer: [Double] = []  // 9 channels per grid row; only the preroll while idle
+    /// Acceleration along gravity, one value per grid row: the mean of all its samples, as `repRanges` needs little noise.
+    private var lift: [Double] = []
+    private var liftSum = 0.0
+    private var liftCount = 0.0
     private var active = false
     private var started = false
     private var lastActive = 0
@@ -82,7 +88,9 @@ public struct SetDetector: Sendable {
     }
 
     private mutating func resample(_ sample: MotionSample) {
-        let step = 1 / rate
+        let step = 1 / rate, v = sample.values
+        liftSum += v[0] * v[6] + v[1] * v[7] + v[2] * v[8]
+        liftCount += 1
         guard let a = previous, sample.t - a.t <= Self.maxGapSeconds else {
             finish()  // a gap this long loses the set
             previous = sample
@@ -107,10 +115,13 @@ public struct SetDetector: Sendable {
         let level = (max(windowSum, 0) / Double(window.count)).squareRoot()
 
         buffer += row
+        lift.append(liftCount > 0 ? liftSum / liftCount : lift.last ?? 0)
+        (liftSum, liftCount) = (0, 0)
         let rows = buffer.count / 9
         if !active {
             guard level > p.enter else {
                 buffer.removeFirst(max(0, rows - preroll - 1) * 9)
+                lift.removeFirst(max(0, rows - preroll - 1))
                 return
             }
             active = true
@@ -181,11 +192,13 @@ public struct SetDetector: Sendable {
             movement = found.map {
                 Movement(
                     curve: $0.curve, samplesPerSecond: rate, reps: $0.peaks,
-                    sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period, p))
+                    sizes: repSizes(set, rate: rate, peaks: $0.peaks, period: $0.period, p),
+                    ranges: repRanges(Array(lift.prefix(set.count / 9)), rate: rate, period: $0.period, count: $0.peaks.count))
             }
             queue.append(.ended(reps: found?.peaks.count ?? 0))
         }
         buffer.removeFirst(max(0, buffer.count / 9 - preroll - 1) * 9)
+        lift.removeFirst(max(0, lift.count - preroll - 1))
         active = false
         started = false
         reported = 0
@@ -373,7 +386,7 @@ private func dominantAxis(_ c: [[Double]]) -> [Double] {
     return v
 }
 
-private func percentile(_ x: [Double], _ q: Double) -> Double {
+func percentile(_ x: [Double], _ q: Double) -> Double {
     let sorted = x.sorted()
     let position = q * Double(sorted.count - 1)
     let i = Int(position)

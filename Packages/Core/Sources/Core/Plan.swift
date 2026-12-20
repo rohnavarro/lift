@@ -117,11 +117,15 @@ public struct CompletedSet: Codable, Equatable, Sendable {
     public var type: SetType?
     /// Size of each rep compared to the first. nil when no sensor counted the set.
     public var repSizes: [Double]?
+    public var ranges: [RepRange]?
 
-    public init(reps: Int, weightKg: Double?, type: SetType? = nil, repSizes: [Double]? = nil) {
+    public init(
+        reps: Int, weightKg: Double?, type: SetType? = nil, repSizes: [Double]? = nil, ranges: [RepRange]? = nil
+    ) {
         self.reps = reps
         self.weightKg = weightKg
         self.type = type
         self.repSizes = repSizes
+        self.ranges = ranges
     }
 }

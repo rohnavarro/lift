@@ -92,9 +92,9 @@ struct ActiveWorkoutView: View {
 
     private func counted(_ reps: Int) {
         guard let id = countedSet, var log = active.log else { return }
-        let sizes = counter.sizes
+        let sizes = counter.sizes, ranges = counter.ranges
         stopCounting()
-        log.apply(SetResult(setID: id, reps: reps, sizes: sizes))
+        log.apply(SetResult(setID: id, reps: reps, sizes: sizes, ranges: ranges))
         active.change(to: log)
     }
 

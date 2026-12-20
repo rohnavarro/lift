@@ -72,6 +72,7 @@ private struct CompletedWorkoutView: View {
                 Text(workout.startedAt, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute()).foregroundStyle(.secondary)
                 WorkoutNumbers(workout: workout)
                 ForEach(Array(workout.exercises.enumerated()), id: \.offset) { _, exercise in
+                    let full = RepRange.full(library.workouts.ranges(of: exercise.name, hevyTemplateID: exercise.hevyTemplateID))
                     VStack(alignment: .leading, spacing: 10) {
                         Text(exercise.name).font(.headline)
                         ForEach(Array(exercise.sets.enumerated()), id: \.offset) { _, set in
@@ -82,7 +83,7 @@ private struct CompletedWorkoutView: View {
                                     if let weight = set.weightKg { Text(weight.kilograms) }
                                 }
                                 .font(.number(.body))
-                                if let sizes = set.repSizes, sizes.count == set.reps { RepBars(sizes: sizes) }
+                                RepQuality(reps: set.reps, sizes: set.repSizes, ranges: set.ranges, full: full)
                             }
                         }
                     }

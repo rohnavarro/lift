@@ -116,7 +116,7 @@ final class FollowModel {
         let sizes = counter.sizes.count == reps ? counter.sizes : []
         counter.stop()
         WKInterfaceDevice.current().play(.stop)
-        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes))
+        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes, ranges: counter.ranges))
         finished.insert(set.id)
         sets.removeFirst()
         counted = (set, reps)

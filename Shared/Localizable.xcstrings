@@ -1828,6 +1828,50 @@
         }
       }
     },
+    "Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subida"
+          }
+        }
+      }
+    },
+    "Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volta"
+          }
+        }
+      }
+    },
+    "Rep %@ went up only %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rep %1$@ subiu só %2$@"
+          }
+        }
+      }
+    },
+    "Rep %@ came down only %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rep %1$@ voltou só %2$@"
+          }
+        }
+      }
+    },
     "Routine name": {
       "extractionState": "manual",
       "localizations": {

@@ -150,12 +150,20 @@ struct ExerciseCards: View {
                 .accessibilityLabel(Text("Set \(index + 1) done"))
                 .accessibilityAddTraits(set.isDone ? .isSelected : [])
             )
-            if let sizes = set.repSizes, sizes.count == set.reps { RepBars(sizes: sizes).padding(.leading, 48) }
+            if set.isDone, let reps = set.reps {
+                RepQuality(reps: reps, sizes: set.repSizes, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(set.isDone ? Color.doneRow : .clear)
         .sensoryFeedback(.success, trigger: set.isDone) { _, isDone in isDone }
+    }
+
+    /// From this workout and the last ones, so a day that is shorter than usual shows too.
+    private func full(_ exercise: LoggedExercise) -> RepRange? {
+        let before = history?.ranges(of: exercise.name, hevyTemplateID: exercise.hevyTemplateID) ?? []
+        return .full(before + exercise.sets.flatMap { $0.ranges ?? [] })
     }
 
     private func typeMenu(_ index: Int, _ set: LoggedSet, _ exercise: Binding<LoggedExercise>) -> some View {

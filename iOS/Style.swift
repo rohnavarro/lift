@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// The plate colors of a gym, on black.
@@ -60,20 +61,57 @@ struct Stat: View {
 /// One bar per rep, as tall as the movement was. A rep cut short is lower and orange.
 struct RepBars: View {
     let sizes: [Double]
+    var short = 0.8
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 3) {
             ForEach(Array(sizes.enumerated()), id: \.offset) { _, size in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(size < 0.8 ? Color.partial : .done)
+                    .fill(size < short ? Color.partial : .done)
                     .frame(maxWidth: 18)
                     .frame(height: 14 * min(max(size, 0.2), 1.1))
             }
         }
         .frame(height: 16, alignment: .bottom)
         .accessibilityElement()
-        .accessibilityLabel(Text("\(sizes.filter { $0 < 0.8 }.count) incomplete reps"))
+        .accessibilityLabel(Text("\(sizes.filter { $0 < short }.count) incomplete reps"))
     }
+}
+
+/// How complete each rep was. Compared to the longest the user goes, up and down, when that could be measured.
+struct RepQuality: View {
+    let reps: Int
+    let sizes: [Double]?
+    let ranges: [RepRange]?
+    /// The user's full movement, if known.
+    let full: RepRange?
+
+    var body: some View {
+        if let ranges, let full, ranges.count == reps {
+            let shares = ranges.map { $0.share(of: full) }
+            VStack(alignment: .leading, spacing: 4) {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                    GridRow {
+                        Text("Up")
+                        RepBars(sizes: shares.map(\.up), short: RepRange.short)
+                    }
+                    GridRow {
+                        Text("Down")
+                        RepBars(sizes: shares.map(\.down), short: RepRange.short)
+                    }
+                }
+                ForEach(Array(shares.enumerated()), id: \.offset) { index, share in
+                    if share.up < RepRange.short { Text("Rep \(String(index + 1)) went up only \(percent(share.up))") }
+                    if share.down < RepRange.short { Text("Rep \(String(index + 1)) came down only \(percent(share.down))") }
+                }
+            }
+            .font(.footnote).foregroundStyle(.secondary)
+        } else if let sizes, sizes.count == reps {
+            RepBars(sizes: sizes)
+        }
+    }
+
+    private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 }
 
 /// "24:10", or "1:24:10" after an hour.

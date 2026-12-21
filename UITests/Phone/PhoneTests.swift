@@ -245,12 +245,13 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Juramento da manhã"].waitForExistence(timeout: 20))
         XCTAssertTrue(any("Seu plano: Deixar o celular", in: app).exists)
         XCTAssertTrue(any("A câmera vê você lendo", in: app).exists)
+        // The way out of the lock is on the oath itself.
+        XCTAssertTrue(app.buttons["Não vou hoje"].exists)
         sleep(8)
         capture("wake-1-oath")
-        // The oath closes itself once read to the end, about 20 s.
+        // The oath closes itself once read to the end, about 20 s; the lock strip is under it.
+        XCTAssertTrue(app.staticTexts["Bloqueado até você sair de casa"].waitForExistence(timeout: 90))
         let notGoing = app.buttons["Não vou hoje"]
-        XCTAssertTrue(notGoing.waitForExistence(timeout: 90))
-        XCTAssertTrue(app.staticTexts["Bloqueado até você sair de casa"].exists)
         capture("wake-2-locked")
 
         tap(notGoing)
@@ -293,9 +294,8 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(any("Duas faltas seguidas.", in: app).exists)
         sleep(8)
         capture("penalty-1-oath")
+        XCTAssertTrue(app.staticTexts["Bloqueado até você chegar na academia"].waitForExistence(timeout: 90))
         let notGoing = app.buttons["Não vou hoje"]
-        XCTAssertTrue(notGoing.waitForExistence(timeout: 90))
-        XCTAssertTrue(app.staticTexts["Bloqueado até você chegar na academia"].exists)
         capture("penalty-2-locked")
 
         tap(notGoing)

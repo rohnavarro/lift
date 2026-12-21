@@ -27,7 +27,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ✅ | [#17](https://github.com/rohnavarro/lift/pull/17) |
 | 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | ✅ | [#18](https://github.com/rohnavarro/lift/pull/18) |
 | 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ✅ | [#16](https://github.com/rohnavarro/lift/pull/16) |
-| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | 🔄 📱 | |
+| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | 👀 📱 | [#47](https://github.com/rohnavarro/lift/pull/47) |
 
 ## Onda 2: o que trava ou contradiz
 
@@ -155,3 +155,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: a `main` tem o sono e a `next` não (11 arquivos em conflito). Um Sonnet está juntando a `main` na `next`; só depois disso dá para levar a `next` para a `main` e fazer o redeploy.
 - 2026-12-21: 3.5 abriu o #46 (Ajustes em cinco linhas com o estado de cada uma, sem "Avançado", engrenagem também no Kilo). Falta o CI e olhar as telas.
 - 2026-12-21: 5.2 abriu o #49: página `/data` no servidor, com calendário de 12 semanas, peso, gordura, volume, séries, 1RM por exercício e acerto da contagem.
+- 2026-12-21: 1.4 abriu o #47: dias e mudanças de lugar assinados com uma chave do Secure Enclave; depois da primeira chave, o servidor recusa o que vier sem assinatura. Testar um dia de verdade no iPhone logo depois do deploy.

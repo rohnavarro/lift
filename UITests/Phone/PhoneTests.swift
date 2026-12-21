@@ -153,6 +153,9 @@ final class PhoneTests: XCTestCase {
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
         tap(app.buttons["Ajustes"].firstMatch)
+        // Rows below the fold of a Form don't exist until they are scrolled to.
+        XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
+        for _ in 0..<5 where !app.buttons["Gravações"].exists { app.swipeUp() }
         tap(app.buttons["Gravações"].firstMatch)
         tap(app.buttons["Usar iPhone como sensor"].firstMatch)
         tap(app.buttons["Continuar"].firstMatch)

@@ -69,7 +69,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Quem | Estado | PR |
 |---|---|---|---|---|
 | 5.1 | Sono (PR #14): revisar, testar no aparelho, mergear | Opus revisa, Rodrigo testa | ✅ 📱 | [#14](https://github.com/rohnavarro/lift/pull/14) |
-| 5.2 | Painel dos seus dados: página de gráficos no próprio servidor do Kilo (sem Datasette nem Metabase) | Sonnet + deploy do Rodrigo | 🔄 | |
+| 5.2 | Painel dos seus dados: página de gráficos no próprio servidor do Kilo (sem Datasette nem Metabase) | Sonnet + deploy do Rodrigo | 👀 | [#49](https://github.com/rohnavarro/lift/pull/49) |
 | 5.3 | Programa do PC (Arch) que lê o comprovante | Rodrigo, ou Sonnet se pedir | ⬜ | |
 | 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
 | 5.5 | TestFlight e App Store | Rodrigo | ⬜ | |
@@ -154,3 +154,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: corrigido: o #14 (5.1, sono) já estava mergeado na `main`. O servidor no ar roda essa `main`, então as mudanças de servidor da `next` só chegam depois do merge `next` → `main` e de um redeploy.
 - 2026-12-21: a `main` tem o sono e a `next` não (11 arquivos em conflito). Um Sonnet está juntando a `main` na `next`; só depois disso dá para levar a `next` para a `main` e fazer o redeploy.
 - 2026-12-21: 3.5 abriu o #46 (Ajustes em cinco linhas com o estado de cada uma, sem "Avançado", engrenagem também no Kilo). Falta o CI e olhar as telas.
+- 2026-12-21: 5.2 abriu o #49: página `/data` no servidor, com calendário de 12 semanas, peso, gordura, volume, séries, 1RM por exercício e acerto da contagem.

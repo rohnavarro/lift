@@ -51,6 +51,8 @@ docker compose exec lift-server python /lift_server.py forget-device
 
 On Coolify, run `python /lift_server.py forget-device` in the container's terminal.
 
+If the same iPhone was erased and restored, its old key no longer opens and its days are refused: remove the server address in the app, run `forget-device`, and connect again. The app makes a new key.
+
 **What this doesn't stop.** The first key is trusted: whoever has the password before your iPhone enrols can enrol their own, and days stored before that stay as they are. Root on the server can change the database or the code. A modified app, built with your own certificate, could sign anything (App Attest is out of scope). `signing.key` and the database are still the server's secrets.
 
 ## Claude

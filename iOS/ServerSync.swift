@@ -43,6 +43,7 @@ final class ServerSync {
             guard ServerUpload.isUsable(address: new) else { return false }
         }
         guard Keychain.write(new, to: .serverAddress) else { return false }
+        if new == nil { DeviceKey.discardIfBroken() }
         hasAddress = new != nil
         failed = false
         tiedToAnotherPhone = false
@@ -166,6 +167,13 @@ private enum DeviceKey {
               let key = try? SecureEnclave.P256.Signing.PrivateKey(accessControl: access),
               Keychain.write(key.dataRepresentation.base64EncodedString(), to: .deviceKey) else { return nil }
         return key
+    }
+
+    /// A stored key the Secure Enclave no longer opens (an erased and restored iPhone) would leave every day unsigned.
+    /// Only when the user removes the address: a passing failure must not cost a good key.
+    static func discardIfBroken() {
+        guard SecureEnclave.isAvailable, Keychain.read(.deviceKey) != nil, load() == nil else { return }
+        _ = Keychain.write(nil, to: .deviceKey)
     }
 }
 

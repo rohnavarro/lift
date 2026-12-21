@@ -50,7 +50,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ✅ | [#37](https://github.com/rohnavarro/lift/pull/37) |
-| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | 👀 📱 | [#46](https://github.com/rohnavarro/lift/pull/46) |
+| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ✅ 📱 | [#46](https://github.com/rohnavarro/lift/pull/46) |
 | 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 4: código e testes
@@ -61,7 +61,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ✅ | [#39](https://github.com/rohnavarro/lift/pull/39) |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ✅ 📱 | [#44](https://github.com/rohnavarro/lift/pull/44) |
-| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ (depois de 1.4 e 3.5) | |
+| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | 🔄 📱 | |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
 ## Onda 5: produto
@@ -156,3 +156,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: 3.5 abriu o #46 (Ajustes em cinco linhas com o estado de cada uma, sem "Avançado", engrenagem também no Kilo). Falta o CI e olhar as telas.
 - 2026-12-21: 5.2 abriu o #49: página `/data` no servidor, com calendário de 12 semanas, peso, gordura, volume, séries, 1RM por exercício e acerto da contagem.
 - 2026-12-21: 1.4 abriu o #47: dias e mudanças de lugar assinados com uma chave do Secure Enclave; depois da primeira chave, o servidor recusa o que vier sem assinatura. Testar um dia de verdade no iPhone logo depois do deploy.
+- 2026-12-21: #46 (3.5, Ajustes) mergeado na `next`, telas conferidas. 4.5 começou em cima do #47: dias de treino valem a partir da segunda seguinte, férias a partir de amanhã, a meta da semana passa a ser o número de dias de treino e o passado não muda.

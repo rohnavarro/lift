@@ -15,6 +15,8 @@
   - Sem rede, o relatório libera em 3 h num dia normal; num dia de punição, sem rede não libera.
   - Mudar casa ou academia só vale a partir do dia seguinte, fica registrado e vai para o servidor.
   - Os 42 alimentos pessoais do MyFitnessPal saem do repositório público e passam a morar no servidor do Kilo.
+  - O dia passa a ser assinado no iPhone (1.4), os Ajustes ficam mais simples (3.5), férias e dias de treino ficam configuráveis (4.5) e o painel de dados sai (5.2).
+  - 2.7 fica como está: o Rodrigo quase nunca fica sem rede.
 
 Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado · 📱 precisa de teste no aparelho · ❓ precisa de decisão
 
@@ -25,7 +27,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ✅ | [#17](https://github.com/rohnavarro/lift/pull/17) |
 | 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | ✅ | [#18](https://github.com/rohnavarro/lift/pull/18) |
 | 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ✅ | [#16](https://github.com/rohnavarro/lift/pull/16) |
-| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ⬜ ❓ | |
+| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | 🔄 📱 | |
 
 ## Onda 2: o que trava ou contradiz
 
@@ -37,7 +39,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ✅ 📱 | [#36](https://github.com/rohnavarro/lift/pull/36) |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
-| 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
+| 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ✅ fica como está | |
 | 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 3: experiência de uso
@@ -48,7 +50,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ✅ | [#37](https://github.com/rohnavarro/lift/pull/37) |
-| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
+| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | 🔄 📱 | |
 | 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 4: código e testes
@@ -59,7 +61,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ✅ | [#39](https://github.com/rohnavarro/lift/pull/39) |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ✅ 📱 | [#44](https://github.com/rohnavarro/lift/pull/44) |
-| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
+| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ (depois de 1.4 e 3.5) | |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
 ## Onda 5: produto
@@ -67,7 +69,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Quem | Estado | PR |
 |---|---|---|---|---|
 | 5.1 | Sono (PR #14): revisar, testar no aparelho, mergear | Opus revisa, Rodrigo testa | ⬜ 📱 | [#14](https://github.com/rohnavarro/lift/pull/14) |
-| 5.2 | Painel dos seus dados (Datasette ou Metabase) | Sonnet + deploy do Rodrigo | ⬜ ❓ | |
+| 5.2 | Painel dos seus dados: página de gráficos no próprio servidor do Kilo (sem Datasette nem Metabase) | Sonnet + deploy do Rodrigo | 🔄 | |
 | 5.3 | Programa do PC (Arch) que lê o comprovante | Rodrigo, ou Sonnet se pedir | ⬜ | |
 | 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
 | 5.5 | TestFlight e App Store | Rodrigo | ⬜ | |
@@ -148,3 +150,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: 4.4 abriu o #44: treino sem sessão no relógio vai ao Apple Saúde pelo iPhone (só início e fim). O relógio avisa quando ele mesmo grava, para não duplicar; relógio e iPhone precisam estar na mesma versão.
 - 2026-12-21: #43 (4.1) mergeado na `next`, com a correção da hora do relatório aceito na punição.
 - 2026-12-21: #44 (4.4) mergeado na `next`. Fechado o pedido "faça todos": 2.1, 2.5, 2.8, 3.1, 3.4, 3.6, 4.1, 4.3 e 4.4 na `next`. Sobram 4.2 e 5.1, e os que esperam decisão (1.4, 2.7, 3.5, 4.5, 5.2).
+- 2026-12-21: Rodrigo decidiu 1.4, 2.7, 3.5, 4.5 e 5.2. Começaram 1.4, 3.5 e 5.2. O 4.5 espera os dois primeiros, porque mexe nos mesmos arquivos.

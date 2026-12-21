@@ -104,5 +104,11 @@ O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`
 | Dias (prova, hora que saiu, relatórios), casa, academia e o histórico das mudanças | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
 | Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, horário sugerido, juramento) | UserDefaults do App Group, chaves `wake.*`, `suggestedWakeTime`, `oath` |
 | Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults |
-| Chaves: Claude, servidor (com a senha), Hevy | Keychain, só neste aparelho e com ele desbloqueado |
+| Chaves: Claude, servidor (com a senha), Hevy | Keychain, só neste aparelho, legíveis depois do primeiro desbloqueio |
 | Cópia de tudo | Servidor: SQLite em `/data`, chave de assinatura em `/data/signing.key` |
+
+### Com o celular bloqueado
+
+- Sair de casa com o celular no bolso acorda o app, que lê o endereço do servidor e manda o dia na hora. Chaves salvas por versões antigas passam para a nova proteção na primeira vez que o app as lê desbloqueado, então abra o app uma vez depois de atualizar.
+- Entre reiniciar o celular e o primeiro desbloqueio o iOS não deixa abrir o `commitment.json`, e o app nunca o sobrescreve nesse estado. A prova do dia (hora e tipo, sem local) fica em `commitment.json.queue`, sem proteção de arquivo, e entra no arquivo na próxima leitura que der certo (ao desbloquear, se o app estiver vivo); aí vai para o servidor no envio seguinte.
+- Nessa janela a visita à academia pode não contar, porque a hora de entrada fica em UserDefaults, também protegido.

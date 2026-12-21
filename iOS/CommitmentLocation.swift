@@ -1,5 +1,6 @@
 import CoreLocation
 import Core
+import UIKit
 import WidgetKit
 
 /// Records leaving home and reaching the gym, from region monitoring and from a check when the app opens.
@@ -27,6 +28,10 @@ final class CommitmentLocation {
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
             Task { @MainActor in await CommitmentLocation.shared.applyConditions() }
         }
+        // What was queued before the first unlock reaches the file, and so the server, at once.
+        NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await CommitmentLocation.shared.applyConditions() }
+        }
         Task {
             // The same name every launch: when the system wakes the app for an event, the conditions are already there.
             let monitor = await CLMonitor("commitment")
@@ -50,7 +55,8 @@ final class CommitmentLocation {
     /// Moves the circles to the places in effect today. One that didn't move is left alone:
     /// replacing it would drop the event that woke the app.
     func applyConditions() async {
-        guard let monitor else { return }
+        // Without the file the places look unset, which would drop the circles.
+        guard store.reload(), let monitor else { return }
         let armed = await monitor.identifiers
         for old in armed where old != homeIdentifier && old != gymIdentifier {
             // A visit to the gym that no longer counts.
@@ -69,7 +75,9 @@ final class CommitmentLocation {
 
     private func handle(_ event: CLMonitor.Event) {
         let day = Days.key(event.date)
-        if event.identifier == homeIdentifier, event.state == .unsatisfied {
+        // Before the first unlock the home can't be read, so any home circle is taken as the one in effect.
+        let isHome = store.reload() ? event.identifier == homeIdentifier : event.identifier.hasPrefix("home ")
+        if isHome, event.state == .unsatisfied {
             store.record(.leftHome, on: day, at: event.date)
         } else if event.identifier == gymIdentifier, event.state == .satisfied {
             enteredGym(at: event.date)

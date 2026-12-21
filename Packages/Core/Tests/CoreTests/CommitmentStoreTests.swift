@@ -215,3 +215,29 @@ private func at(_ day: String, _ hour: Int) -> Date {
     // Past midnight, it still counts for the day you arrived.
     #expect(visit.countedDay(at: entered.addingTimeInterval(20 * 60), in: zone) == "2026-12-14")
 }
+
+@Test func aProofRecordedWhileTheFileCannotBeReadIsQueuedAndMergedLater() throws {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    store.record(.leftHome, on: "2026-12-14", at: at)
+    let saved = try Data(contentsOf: store.url)
+    // Unreadable, as before the first unlock.
+    let locked = Data("locked".utf8)
+    try locked.write(to: store.url)
+    let woken = CommitmentStore(url: store.url)
+    woken.record(.leftHome, on: "2026-12-15", at: at)
+    woken.record(.atGym, on: "2026-12-15", at: at.addingTimeInterval(600))
+    #expect(!woken.reload())
+    #expect(try Data(contentsOf: store.url) == locked)
+    // What was read before stays in memory.
+    #expect(!store.reload())
+    #expect(store.proof(on: "2026-12-14") == .leftHome)
+
+    try saved.write(to: store.url)
+    #expect(woken.reload())
+    #expect(woken.proof(on: "2026-12-14") == .leftHome)
+    #expect(woken.proof(on: "2026-12-15") == .atGym)
+    #expect(woken.days["2026-12-15"]?.leftHomeAt == at)
+    #expect(CommitmentStore(url: store.url).days == woken.days)
+    #expect(!FileManager.default.fileExists(atPath: store.url.appendingPathExtension("queue").path))
+}

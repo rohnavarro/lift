@@ -55,7 +55,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | 🔄 | |
+| 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | 👀 | [#43](https://github.com/rohnavarro/lift/pull/43) |
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ✅ | [#39](https://github.com/rohnavarro/lift/pull/39) |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
@@ -140,3 +140,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: 2.5 abriu o #36: Keychain legível com o celular bloqueado (abrir o app uma vez depois de atualizar) e saída de casa antes do primeiro desbloqueio vai para uma fila. Não testado no aparelho.
 - 2026-12-21: #35 (2.8 e 3.6) mergeado na `next`. Conferir no iPhone se a frase mais longa cabe no widget da tela bloqueada.
 - 2026-12-21: #36 (2.5) e #39 (4.3) mergeados na `next`. Os dois pedem deploy do servidor (o #39) e abrir o app uma vez depois de atualizar (o #36). 4.1 começou.
+- 2026-12-21: 4.1 abriu o #43 (regras da manhã no Core, 251 testes). O agente achou um bug: relatório aceito num dia de punição era datado 2 h antes do aceite (depois da meia-noite caía no dia anterior); o Opus corrigiu no mesmo PR guardando a hora do envio.

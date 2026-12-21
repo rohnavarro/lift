@@ -83,6 +83,10 @@ private let elsewhere = Place(latitude: -23.6, longitude: -46.6)
     #expect(store.gym(on: tomorrow) == .redFitVilaMatilde)
     #expect(store.pendingChange(.home, on: tomorrow) == nil)
     #expect(CommitmentStore(url: store.url).placeChanges.count == 4)
+    // The day after the home was first set, a gym change waits too.
+    let later = now.addingTimeInterval(86_400)
+    store.setGym(elsewhere, at: later)
+    #expect(store.gym(on: Days.key(later)) == .redFitVilaMatilde)
 }
 
 @Test func aPendingChangeCanBeCancelled() {
@@ -110,6 +114,10 @@ private let elsewhere = Place(latitude: -23.6, longitude: -46.6)
     let now = Date()
     store.setHome(elsewhere, at: now)
     #expect(store.home(on: Days.key(now)) == home)
+    // The home was set long ago, so even the first gym other than the default waits a day.
+    store.setGym(elsewhere, at: now)
+    #expect(store.gym(on: Days.key(now)) == .redFitVilaMatilde)
+    #expect(store.pendingChange(.gym, on: Days.key(now))?.place == elsewhere)
     #expect(CommitmentStore(url: store.url).days.count == 1)
 }
 

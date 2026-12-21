@@ -207,11 +207,10 @@ public final class CommitmentStore: @unchecked Sendable {
             let unset: Place? = kind == .gym ? .redFitVilaMatilde : nil
             let current = contents.place(kind, on: today) ?? unset
             guard place != contents.pending(kind, on: today)?.place ?? current else { return }
-            // First-time setup counts at once, or a new user could not start: until now there was no home,
-            // or no gym other than the default.
-            let everSet = [kind == .home ? contents.home : contents.gym]
-                + (contents.changes ?? []).filter { $0.kind == kind }.map { Optional($0.place) }
-            let now = place == current || everSet.allSatisfy { $0 == nil || $0 == unset }
+            // Setting up counts at once, or a new user could not start, only for a place not set yet and only on the day the home is first set:
+            // after that, even leaving the default gym waits a day, or it could be moved to where you are.
+            let firstHome = contents.home != nil ? "" : (contents.changes ?? []).first { $0.kind == .home }?.day
+            let now = place == current || current == unset && (firstHome == nil || firstHome == today)
             contents.changes = (contents.changes ?? []) + [PlaceChange(
                 kind: kind, place: place, at: at, day: now ? today : Days.adding(1, to: today), cancel: place == current)]
         }

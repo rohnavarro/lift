@@ -19,6 +19,17 @@ public struct Weighing: Codable, Equatable, Sendable {
     }
 }
 
+public extension [Weighing] {
+    /// Kilograms gained (or lost, negative) from the first weighing in the `days` before the last one, to the last.
+    /// nil without an earlier weighing in that window. Weighings are in the order they were taken.
+    func change(days: Int = 30) -> Double? {
+        guard let last else { return nil }
+        let start = last.date.addingTimeInterval(-Double(days) * 86_400)
+        guard let first = first(where: { $0.date >= start && $0.date < last.date }) else { return nil }
+        return ((last.weightKg - first.weightKg) * 10).rounded() / 10
+    }
+}
+
 /// What the scale's own app (Fitdays) shows, computed from weight, height and impedances.
 public struct BodyComposition: Codable, Equatable, Sendable {
     public var bmi: Double

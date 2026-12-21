@@ -17,8 +17,13 @@ final class BathroomScale: NSObject {
     private static let scaleKey = "scaleIdentifier"
     static let url = URL.documentsDirectory.appending(path: "weighings.json")
 
-    private(set) var status = Status.off
-    private(set) var weighings = (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: url))) ?? []
+    /// UI tests: a few weighings over the last weeks, and no Bluetooth.
+    private static let isSample = CommandLine.arguments.contains("-scaleSample")
+
+    private(set) var status = isSample ? Status.waiting : .off
+    private(set) var weighings = isSample ? sample : (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: url))) ?? []
+    /// Turned on, whether or not the scale was found yet.
+    var isOn: Bool { if case .off = status { false } else { true } }
     /// Sends the new weighing to the server.
     @ObservationIgnored var onWeighing: () -> Void = {}
 
@@ -30,7 +35,7 @@ final class BathroomScale: NSObject {
     override init() {
         super.init()
         // Here at launch: iOS relaunches Lift in the background for the scale and hands it back only to this identifier.
-        if UserDefaults.standard.bool(forKey: Self.enabledKey) { start() }
+        if !Self.isSample, UserDefaults.standard.bool(forKey: Self.enabledKey) { start() }
     }
 
     func setEnabled(_ on: Bool) {
@@ -106,6 +111,17 @@ final class BathroomScale: NSObject {
             content.body = weighing.weightKg.kilograms
         }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "scale.weighing", content: content, trigger: nil))
+    }
+}
+
+extension BathroomScale {
+    private static var sample: [Weighing] {
+        let imps: [Double] = [20, 300, 320, 310, 305, 18, 300, 315, 308, 302]
+        return [(34, 83.1), (24, 82.6), (17, 82.2), (9, 81.7), (2, 81.4), (0, 81.2)].map { daysAgo, kg in
+            Weighing(
+                date: .now.addingTimeInterval(-Double(daysAgo) * 86_400 - 3600), weightKg: kg, impedances: imps,
+                composition: Wla25.compute(heightCm: 178, weightKg: kg, impedances: imps, age: 32, male: true))
+        }
     }
 }
 

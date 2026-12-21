@@ -8,6 +8,12 @@ struct HistoryView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 12) {
+                    BodyCard()
+                    if library.workouts.isEmpty {
+                        ContentUnavailableView(
+                            "No workouts yet", systemImage: "calendar", description: Text("What you finish shows up here.")
+                        )
+                    }
                     ForEach(library.workouts) { workout in
                         NavigationLink { CompletedWorkoutView(workout: workout) } label: {
                             WorkoutCard(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
@@ -16,13 +22,6 @@ struct HistoryView: View {
                     }
                 }
                 .padding()
-            }
-            .overlay {
-                if library.workouts.isEmpty {
-                    ContentUnavailableView(
-                        "No workouts yet", systemImage: "calendar", description: Text("What you finish shows up here.")
-                    )
-                }
             }
             .screen()
             .navigationTitle("History")

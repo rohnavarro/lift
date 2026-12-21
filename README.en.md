@@ -79,4 +79,4 @@ Lift is and will remain free. There are no donation links inside the app.
 
 ## License
 
-[MIT](LICENSE)
+[GPL-3.0](LICENSE). Reading the scale comes from [openScale](https://github.com/oliexdev/openScale), also GPL.

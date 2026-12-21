@@ -13,6 +13,8 @@ The whole address is a secret. Query the `workouts`, `sets` and `recordings` vie
 
 The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json`: the best proof of the day, when you left home, the emergency requests and the review written after a miss. Query the `commitment_days`, `emergencies` and `reviews` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
 
+With the bathroom scale on, the app sends `weighings.json`, every weighing so far. Query the `weighings` view: weight, body fat, muscle, water, visceral fat, bone, BMR, metabolic age and the raw impedances.
+
 - `https://YOUR-SERVER/PASSWORD/` is a web page with today, the week, the streak of weeks that met the goal, this week's miss reviews, the triggers that repeat across reviews and the emergencies.
 - `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
 - `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.

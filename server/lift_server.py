@@ -76,6 +76,14 @@ SELECT substr(name, 12, 10) AS day, info ->> 'proof' AS proof,
        coalesce(json_array_length(info, '$.emergencies'), 0) AS emergencies,
        EXISTS (SELECT 1 FROM json_each(info, '$.emergencies') e WHERE e.value ->> 'approved') AS approved_emergency
 FROM files WHERE name GLOB 'commitment-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json';
+DROP VIEW IF EXISTS weighings;
+CREATE VIEW weighings AS
+SELECT datetime((w.value ->> 'date') + 978307200, 'unixepoch') AS at, w.value ->> 'weightKg' AS weight_kg,
+       w.value ->> '$.composition.fatPercent' AS fat_percent, w.value ->> '$.composition.musclePercent' AS muscle_percent,
+       w.value ->> '$.composition.waterPercent' AS water_percent, w.value ->> '$.composition.visceralFat' AS visceral_fat,
+       w.value ->> '$.composition.boneKg' AS bone_kg, w.value ->> '$.composition.bmrKcal' AS bmr_kcal,
+       w.value ->> '$.composition.metabolicAge' AS metabolic_age, w.value -> 'impedances' AS impedances
+FROM files f, json_each(f.info) w WHERE f.name = 'weighings.json';
 DROP VIEW IF EXISTS emergencies;
 CREATE VIEW emergencies AS
 SELECT substr(f.name, 12, 10) AS day, datetime((e.value ->> 'at') + 978307200, 'unixepoch') AS at,
@@ -117,7 +125,8 @@ def describe(name, body):
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
-        if not isinstance(info, dict):
+        # The scale's weighings are the one list the app sends.
+        if not isinstance(info, list if name == "weighings.json" else dict):
             raise ValueError("not an object")
         if DAY_NAME.fullmatch(name):
             check_day(name, info)

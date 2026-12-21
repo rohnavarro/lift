@@ -37,6 +37,7 @@ struct SettingsView: View {
                 WakeSection()
                 ClaudeSection()
                 ServerSection(server: library.server)
+                ScaleSection()
                 Section {
                     NavigationLink("Recordings") { RecordingsView() }
                     Button("Calibrate with my recordings") {
@@ -196,6 +197,54 @@ private struct ServerSection: View {
         } footer: {
             Text("Optional. Sends a copy of your workouts, routines and the movement of each set to a server of your own, without you asking each time.")
         }
+    }
+}
+
+private struct ScaleSection: View {
+    @Environment(BathroomScale.self) private var scale
+    @AppStorage(BathroomScale.enabledKey) private var enabled = false
+    @AppStorage(ScaleProfile.heightKey) private var height = 0
+    @AppStorage(ScaleProfile.birthYearKey) private var birthYear = 0
+    @AppStorage(ScaleProfile.maleKey) private var male = true
+
+    var body: some View {
+        Section {
+            Toggle("Read my scale", isOn: Binding { enabled } set: { scale.setEnabled($0) })
+            if enabled {
+                TextField("Height (cm)", value: $height, format: .number.grouping(.never)).keyboardType(.numberPad)
+                TextField("Year of birth", value: $birthYear, format: .number.grouping(.never)).keyboardType(.numberPad)
+                Picker("Sex", selection: $male) {
+                    Text("Male").tag(true)
+                    Text("Female").tag(false)
+                }
+                switch scale.status {
+                case .off: EmptyView()
+                case .noBluetooth: Text("Bluetooth is off or not allowed for Lift.").foregroundStyle(.orange)
+                case .searching: Label("Step on the scale to find it", systemImage: "magnifyingglass")
+                case .waiting: Label("Waiting for you to step on it", systemImage: "checkmark")
+                case .measuring(let kg): Label(kg > 0 ? kg.kilograms : String(localized: "Measuring…"), systemImage: "scalemass")
+                }
+                if let last = scale.weighings.last {
+                    LabeledContent("Last weighing") { Text(last.date, format: .dateTime.day().month().hour().minute()) }
+                    LabeledContent("Weight") { Text(last.weightKg.kilograms) }
+                    if let composition = last.composition {
+                        LabeledContent("Body fat") { Text(percent(composition.fatPercent)) }
+                        LabeledContent("Muscle") { Text(percent(composition.musclePercent)) }
+                        LabeledContent("Water") { Text(percent(composition.waterPercent)) }
+                        LabeledContent("Visceral fat") { Text(composition.visceralFat, format: .number) }
+                    }
+                }
+                Button("Find another scale") { scale.forget() }
+            }
+        } header: {
+            Text("Scale")
+        } footer: {
+            Text("Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Lift reads it in the background, but not after being closed from the app switcher.")
+        }
+    }
+
+    private func percent(_ value: Double) -> String {
+        (value / 100).formatted(.percent.precision(.fractionLength(1)))
     }
 }
 

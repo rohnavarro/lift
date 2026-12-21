@@ -54,7 +54,8 @@ targets:
         NSAlarmKitUsageDescription: The morning alarm wakes you inside your window so you get up and leave home to train.
         NSCameraUsageDescription: The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved.
         BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake, dev.rodrigonava.lift.coach]
-        UIBackgroundModes: [fetch]
+        UIBackgroundModes: [fetch, bluetooth-central]
+        NSBluetoothAlwaysUsageDescription: Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed.
         NSLocationWhenInUseUsageDescription: Your location tells whether you left home and reached the gym.
         NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone.
         UILaunchScreen: {}

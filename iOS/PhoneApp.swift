@@ -9,6 +9,7 @@ struct PhoneApp: App {
     @State private var recorder: Recorder
     @State private var counter: LiveCounter
     @State private var coach: CoachSession
+    @State private var scale: BathroomScale
 
     @State private var wake = Date.now
     @State private var justifies = false
@@ -36,6 +37,9 @@ struct PhoneApp: App {
         }
         CommitmentLocation.shared.start()
         _coach = State(initialValue: CoachSession(library: library))
+        let scale = BathroomScale()
+        scale.onWeighing = { Task { await library.server.sync() } }
+        _scale = State(initialValue: scale)
         CoachNotifications.start(library: library)
     }
 
@@ -104,6 +108,7 @@ struct PhoneApp: App {
             .environment(recorder)
             .environment(counter)
             .environment(coach)
+            .environment(scale)
         }
         .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
             await WakeAlarm.reschedule()

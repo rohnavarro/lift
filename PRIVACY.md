@@ -14,6 +14,8 @@ O Lift não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Localização:** o iPhone avisa o app, mesmo fechado, quando você sai de um círculo de 200 m em volta da sua casa ou entra num de 100 m em volta da academia. Ao abrir, o app também confere onde você está. Ele guarda só a casa e a academia (latitude e longitude) e, de cada dia, se você saiu, o horário da primeira saída e se chegou à academia. O caminho que você faz não é gravado. Tudo fica no iPhone, numa pasta que o app divide com os widgets dele.
 
+**Balança:** se você ligar **Ler minha balança** em Ajustes, o app conversa pelo Bluetooth com a balança Relaxmedic quando você sobe nela, mesmo fechado. Ele manda à balança a sua altura, idade, sexo e último peso, porque ela só mede com isso, e guarda no iPhone cada pesagem: peso, impedâncias e a composição corporal calculada a partir delas. Com um servidor seu, as pesagens vão para lá junto com o resto.
+
 **Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ao salvar um treino, ele grava no Apple Health uma sessão de musculação com os dados coletados durante ela, como a frequência cardíaca.
 
 **Despertar e bloqueio:** o app lê o seu sono no Apple Health para marcar o alarme da manhã no fim de um ciclo; o sono não sai do iPhone. Com o Tempo de Uso, ele bloqueia os apps que você não escolheu, desde o alarme até você sair de casa. O iOS não mostra ao Lift quais apps você tem nem quais escolheu: o app só guarda códigos opacos, no iPhone.
@@ -47,6 +49,8 @@ Lift has no account, ads, analytics or tracking. The developer has no server and
 **Your server:** if you enter the address of a server of your own in Settings, the app sends it, without asking each time, a copy of each workout, the movement of each set, the heart rate recorded with it, your routines and the counting adjustments. It also sends each day of the commitment: the day's proof (left home, reached the gym or worked out), when you left home the emergency exit requests, with their reasons, and the review written after a miss. The server shows a signed summary of today to anyone with the read address it makes, such as a program on your computer. Without an address, nothing is sent. The address stays in the iPhone's keychain. Deleting something in the app does not delete the copy on the server.
 
 **Location:** the iPhone tells the app, even when it is closed, when you leave a 200 m circle around your home or enter a 100 m one around the gym. When you open it, the app also checks where you are. It keeps only your home and gym (latitude and longitude) and, for each day, whether you left, the time you first left and whether you reached the gym. The route you take is not recorded. Everything stays on the iPhone, in a folder the app shares with its widgets.
+
+**Scale:** if you turn on **Read my scale** in Settings, the app talks over Bluetooth to the Relaxmedic scale when you step on it, even when closed. It sends the scale your height, age, sex and last weight, because it only measures with them, and keeps each weighing on the iPhone: weight, impedances and the body composition computed from them. With a server of yours, weighings go there with the rest.
 
 **Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. When you save a workout, it writes a strength training session to Apple Health with the data collected during it, such as heart rate.
 

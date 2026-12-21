@@ -79,4 +79,4 @@ O Lift é e continuará gratuito. Não há links de doação dentro do app.
 
 ## Licença
 
-[MIT](LICENSE)
+[GPL-3.0](LICENSE). A leitura da balança vem do [openScale](https://github.com/oliexdev/openScale), que também é GPL.

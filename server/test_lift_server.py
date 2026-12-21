@@ -89,6 +89,17 @@ class ServerTest(unittest.TestCase):
                          [("Press", 8, 0, "2026-12-20 18:05:01", 35.2)])
         self.assertEqual(self.query("SELECT body FROM files WHERE name = 'press_8reps.csv'"), [(RECORDING.encode(),)])
 
+    def test_weighings(self):
+        composition = {"fatPercent": 18.5, "musclePercent": 76.2, "waterPercent": 59.8, "visceralFat": 7, "boneKg": 3.4,
+                       "bmrKcal": 1790, "metabolicAge": 29, "bmi": 25.1, "muscleKg": 61.2, "subcutaneousFatPercent": 13.2,
+                       "proteinPercent": 16.4, "skeletalMusclePercent": 48.1, "leanMassKg": 65.4}
+        body = [{"date": 788000000, "weightKg": 80.3, "impedances": [20, 300], "composition": composition},
+                {"date": 788086400, "weightKg": 80.1, "impedances": [0]}]
+        self.assertEqual(self.put("weighings.json", json.dumps(body)), 204)
+        self.assertEqual(self.query("SELECT at, weight_kg, fat_percent, visceral_fat, metabolic_age, impedances FROM weighings"),
+                         [("2025-12-21 08:53:20", 80.3, 18.5, 7, 29, "[20,300]"), ("2025-12-22 08:53:20", 80.1, None, None, None, "[0]")])
+        self.assertEqual(self.put("other.json", json.dumps(body)), 422)
+
     def test_sending_again_replaces(self):
         self.put("A.json", json.dumps(WORKOUT))
         self.put("A.json", json.dumps(WORKOUT | {"title": "Changed"}))

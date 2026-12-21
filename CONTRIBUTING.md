@@ -8,7 +8,7 @@ Para bugs e ideias, abra uma [issue](https://github.com/rohnavarro/lift/issues).
 
 - Edite o `project.yml`, nunca o `.xcodeproj`: ele é gerado e não vai para o repositório.
 - Código, comentários e commits em inglês. Commits pequenos e descritivos.
-- A detecção de séries e repetições não usa bibliotecas de terceiros. No resto, evite dependências novas; a licença precisa ser compatível com MIT.
+- A detecção de séries e repetições não usa bibliotecas de terceiros. No resto, evite dependências novas; a licença precisa ser compatível com GPL-3.0.
 - Lógica sem interface fica em `Packages/Core`, com teste, para rodar também no Linux.
 - Todo texto do app entra em `Shared/Localizable.xcstrings`, em inglês e português.
 - Antes do pull request, rode os testes do [README](README.md#como-compilar). O CI roda os mesmos testes e compila os apps.
@@ -32,7 +32,7 @@ For bugs and ideas, open an [issue](https://github.com/rohnavarro/lift/issues). 
 
 - Edit `project.yml`, never the `.xcodeproj`: it is generated and not committed.
 - Code, comments and commits in English. Small, descriptive commits.
-- Set and rep detection uses no third-party libraries. Elsewhere, avoid new dependencies; licenses must be compatible with MIT.
+- Set and rep detection uses no third-party libraries. Elsewhere, avoid new dependencies; licenses must be compatible with GPL-3.0.
 - Logic without UI goes in `Packages/Core`, with a test, so it also runs on Linux.
 - Every string in the app goes in `Shared/Localizable.xcstrings`, in English and Portuguese.
 - Before a pull request, run the tests in the [README](README.en.md#building). CI runs the same tests and builds the apps.

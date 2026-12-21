@@ -31,7 +31,7 @@ flowchart TD
 | Bloqueio | Todos os apps menos os escolhidos. Faixa no app: "Bloqueado até você sair de casa / chegar na academia" e o botão "Não vou hoje". | `WakeShared.swift`, `PhoneApp.swift`, `Extensions/WakeShield` |
 | Sair de casa | Cerca de 200 m em volta de casa (`CLMonitor`). Abrir o app também confere a distância. | `iOS/CommitmentLocation.swift` |
 | Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `CommitmentStore.swift` |
-| Treino | Salvo no iPhone (também o finalizado pelo relógio) ou recebido do relógio, com pelo menos 3 séries contadas pelo sensor (3 reps ou mais). Vale para o dia em que começou; o Kilo comemora se for hoje. | `Core/Plan.swift` (`isProof`), `iOS/Library.swift` |
+| Treino | Salvo no iPhone (também o finalizado pelo relógio) ou recebido do relógio, com pelo menos 3 séries contadas pelo sensor (3 reps ou mais), num dia em que você já saiu de casa (em dia de punição, já foi à academia). Vale para o dia em que começou; o Kilo comemora se for hoje. | `Core/Plan.swift` (`isProof`), `iOS/Library.swift` |
 | Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
 | Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
 | 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. | `CoachSession.swift`, `CoachView.swift` |

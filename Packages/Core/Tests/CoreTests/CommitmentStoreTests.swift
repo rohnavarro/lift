@@ -29,6 +29,10 @@ private func temporaryStore() -> CommitmentStore {
     // By hand, too few counted sets, and sets too short to be more than fidgeting.
     for counted in [[nil, nil, nil, nil], [10, 10, nil], [10, 10, 2]] as [[Int?]] { store.record(workout(counted)) }
     #expect(store.proof(on: Days.key(at)) == .none)
+    // A real workout at home, before leaving, doesn't count: it strengthens a day that already got out.
+    store.record(workout([10, nil, 3, 8]))
+    #expect(store.proof(on: Days.key(at)) == .none)
+    store.record(.leftHome, on: Days.key(at), at: at)
     store.record(workout([10, nil, 3, 8]))
     #expect(store.proof(on: Days.key(at)) == .workout)
 }

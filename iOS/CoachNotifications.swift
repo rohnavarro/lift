@@ -157,7 +157,7 @@ import UserNotifications
                 String(localized: "You left home. Today already counts!"),
                 String(localized: "Out the door. That's the hardest part done."),
             ]
-        case .review:
+        case .checkIn:
             lines = [
                 String(localized: "Not out yet? What's going on?"),
                 String(localized: "It's 3 p.m. and you're still home. Tell me what's happening."),

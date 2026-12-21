@@ -59,6 +59,7 @@ struct PhoneApp: App {
                 OathView { wake = .now }
             }
             .sheet(isPresented: $asksEmergency, onDismiss: { wake = .now }) { EmergencyView() }
+            .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in asksEmergency = true }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))
@@ -72,8 +73,8 @@ struct PhoneApp: App {
             .onChange(of: scenePhase) {
                 guard scenePhase == .active else { return }
                 wake = .now
-                // A missed day waits for its review: Kilo's chat opens on it.
-                if coach.reviewDay != nil, !CommandLine.arguments.contains("-uiTest") { tab = 2 }
+                // 15h and still home on a training day: Kilo's chat opens to start the talk.
+                if coach.checkInPending, !CommandLine.arguments.contains("-uiTest") { tab = 2 }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }

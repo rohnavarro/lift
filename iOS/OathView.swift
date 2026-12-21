@@ -1,0 +1,111 @@
+import ARKit
+import AVFoundation
+import Core
+import SwiftUI
+
+/// Where the user is looking, from the front camera. Delegate callbacks arrive on the main queue.
+@MainActor
+final class GazeTracker: NSObject, ARSessionDelegate {
+    private let session = ARSession()
+    private(set) var isLooking = false
+
+    var isSupported: Bool { ARFaceTrackingConfiguration.isSupported }
+
+    func start() {
+        guard isSupported else { return }
+        session.delegate = self
+        session.run(ARFaceTrackingConfiguration(), options: [.resetTracking, .removeExistingAnchors])
+    }
+
+    func stop() { session.pause() }
+
+    nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        let anchor = frame.anchors.compactMap { $0 as? ARFaceAnchor }.first
+        var head = (yaw: Float(0), pitch: Float(0))
+        var eyes = (yaw: Float(0), pitch: Float(0))
+        if let anchor {
+            // The face looks along its +z; in camera space that is +z too when it faces the screen.
+            let z = (frame.camera.transform.inverse * anchor.transform).columns.2
+            head = (atan2(z.x, z.z), asin(max(-1, min(1, z.y))))
+            let p = anchor.lookAtPoint
+            eyes = (atan2(p.x, p.z), atan2(p.y, p.z))
+        }
+        let looking = Gaze.isLooking(
+            faceFound: anchor?.isTracked ?? false, headYaw: head.yaw, headPitch: head.pitch,
+            eyeYaw: eyes.yaw, eyePitch: eyes.pitch)
+        MainActor.assumeIsolated { isLooking = looking }
+    }
+}
+
+/// The morning oath: it only moves while the camera sees you looking at it. No way out but to finish.
+struct OathView: View {
+    let onDone: () -> Void
+
+    @State private var reader = OathReader(text: WakeShared.oath ?? Self.provisional)
+    @State private var tracker = GazeTracker()
+    @State private var denied = false
+    @State private var looking = false
+    @State private var last = Date.now
+    @State private var finished = false
+
+    private let tick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    /// Until the coach writes one, in Oath.txt of the user's language.
+    private static let provisional = Bundle.main.url(forResource: "Oath", withExtension: "txt")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if denied {
+                Spacer()
+                Text("Lift needs the camera to check you're reading. Allow it in Settings.").font(.title3)
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+                Spacer()
+            } else {
+                ScrollView {
+                    Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .defaultScrollAnchor(.bottom)
+                ProgressView(value: reader.progress).tint(.plate)
+                    .accessibilityLabel(Text("Oath progress"))
+                Text("Look at the screen to continue").font(.footnote).foregroundStyle(.secondary)
+                    .opacity(looking ? 0 : 1).frame(maxWidth: .infinity)
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.ignoresSafeArea())
+        .interactiveDismissDisabled()
+        .task { await begin() }
+        .onDisappear { tracker.stop() }
+        .onReceive(tick) { now in
+            let dt = now.timeIntervalSince(last)
+            last = now
+            guard !denied, !finished else { return }
+            // shortcut: no face tracking on this device (TrueDepth only), so it just counts time; revisit if an iPad without it matters.
+            looking = tracker.isSupported ? tracker.isLooking : true
+            reader.advance(by: dt, looking: looking)
+            if reader.isDone { finish() }
+        }
+    }
+
+    private func begin() async {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .denied, .restricted: denied = true; return
+        case .notDetermined: if !(await AVCaptureDevice.requestAccess(for: .video)) { denied = true; return }
+        default: break
+        }
+        last = .now
+        tracker.start()
+    }
+
+    private func finish() {
+        finished = true
+        WakeShared.oathDay = WakeShared.today()
+        tracker.stop()
+        onDone()
+    }
+}

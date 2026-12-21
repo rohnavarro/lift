@@ -31,7 +31,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | 🔄 📱 | |
+| 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ✅ 📱 | [#34](https://github.com/rohnavarro/lift/pull/34) |
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ✅ | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
@@ -121,3 +121,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #32 (2.4 e 2.6) refeito sobre os avisos novos da onda 6 e mergeado na `next`: depois do relatório nenhum aviso pede para sair de casa (os de água, comida, peso e sono continuam), e o aviso das 21h30 olha o status real de amanhã.
 - 2026-12-21: Rodrigo pediu "faça todos": 2.1, 2.5, 2.8 (+3.6, escudo na punição) com Sonnet e 3.4 com Haiku, em paralelo. 3.1 (balança) entra quando um terminar.
 - 2026-12-21: 3.4 abriu o #37 (o Opus trocou também o nome no prompt do Kilo). Peso da balança não ia ao Apple Saúde: entra no 3.1, que começou.
+- 2026-12-21: #34 (2.1, câmera negada) mergeado na `next`. Testar no iPhone: negar a câmera uma vez e ver o juramento passar pelo tempo.

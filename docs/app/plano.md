@@ -81,7 +81,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 6.4 | Fim do treino como Hevy/Fitfolio (músculos, volume, duração, recordes); motor de recordes no Core; importar histórico do Hevy para os recordes; tela de consistência (frequência, duração média, séries, músculos mais treinados) | Sonnet, em cima do #24 | 👀 📱 | [#27](https://github.com/rohnavarro/lift/pull/27) |
 | 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 👀 📱 | [#25](https://github.com/rohnavarro/lift/pull/25) |
 | 6.6 | Água por garrafa de 2 L (não ml): botão de +1 garrafa em Refeições, aviso às 13h se não tiver 2 garrafas e às 18h se faltar a meta; sem integração com o PC | Sonnet | 👀 📱 | [#28](https://github.com/rohnavarro/lift/pull/28) |
-| 6.7 | Rotina com dias fixos da semana (seg Upper 1, ter Lower 1, qui Upper 2, sex Lower 2): o Kilo cobra o treino certo e a aba Treino mostra o de hoje | Sonnet | 🔄 | |
+| 6.7 | Rotina com dias fixos da semana (seg Upper 1, ter Lower 1, qui Upper 2, sex Lower 2): o Kilo cobra o treino certo e a aba Treino mostra o de hoje | Sonnet | 👀 📱 | [#29](https://github.com/rohnavarro/lift/pull/29) |
 
 ## Histórico
 
@@ -103,3 +103,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: Rodrigo decidiu a água: garrafa de 2 L, cobrar se até o meio do dia não registrou 2 garrafas; PC fica de fora. 6.6 começou em cima do #25.
 - 2026-12-21: Rodrigo aprovou apagar com arrasto inteiro + Desfazer de 6 s. 6.7 (dias fixos da rotina) começou em cima do #25.
 - 2026-12-21: 6.6 abriu o #28. Em dia de treino o aviso das 18h da água não cabe no limite de 4. Furo do #25: aviso que já tocou e sai do plano libera a vaga, então o dia pode passar de 4.
+- 2026-12-21: 6.7 abriu o #29. ❓ Os dias do compromisso (seg, ter, qua, sex, sáb) não batem com os das rotinas (seg, ter, qui, sex).

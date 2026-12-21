@@ -2,19 +2,53 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "NSAlarmKitUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The morning alarm wakes you inside your window so you get up and leave home to train."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O alarme da manhã te acorda dentro da sua janela para você levantar e sair de casa para treinar."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A câmera frontal confere que você está lendo o juramento da manhã. A imagem fica neste iPhone e nunca é salva."
+          }
+        }
+      }
+    },
     "NSHealthShareUsageDescription": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart rate is recorded together with your sets."
+            "value": "Heart rate is recorded together with your sets, and your sleep sets the morning alarm at the end of a cycle."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A frequência cardíaca é gravada junto com as suas séries."
+            "value": "A frequência cardíaca é gravada junto com as suas séries, e o seu sono define o alarme da manhã no fim de um ciclo."
           }
         }
       }

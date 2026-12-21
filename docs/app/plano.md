@@ -50,7 +50,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ✅ | [#37](https://github.com/rohnavarro/lift/pull/37) |
-| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | 🔄 📱 | |
+| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | 👀 📱 | [#46](https://github.com/rohnavarro/lift/pull/46) |
 | 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 4: código e testes
@@ -153,3 +153,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: Rodrigo decidiu 1.4, 2.7, 3.5, 4.5 e 5.2. Começaram 1.4, 3.5 e 5.2. O 4.5 espera os dois primeiros, porque mexe nos mesmos arquivos.
 - 2026-12-21: corrigido: o #14 (5.1, sono) já estava mergeado na `main`. O servidor no ar roda essa `main`, então as mudanças de servidor da `next` só chegam depois do merge `next` → `main` e de um redeploy.
 - 2026-12-21: a `main` tem o sono e a `next` não (11 arquivos em conflito). Um Sonnet está juntando a `main` na `next`; só depois disso dá para levar a `next` para a `main` e fazer o redeploy.
+- 2026-12-21: 3.5 abriu o #46 (Ajustes em cinco linhas com o estado de cada uma, sem "Avançado", engrenagem também no Kilo). Falta o CI e olhar as telas.

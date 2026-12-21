@@ -46,3 +46,10 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
     #expect(nudges("2027-01-09", [:]).isEmpty)
     #expect(nudges("2027-01-10", ["2027-01-10": .leftHome]) == [.eve])
 }
+
+@Test func aPenaltyDayStartsWithWhy() {
+    // Wednesday missed, then Thursday, which had become a must: Friday is a penalty day.
+    let proofs: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none]
+    #expect(nudges("2026-12-18", proofs) == [.penalty, .morning, .mustGo, .lastCall, .checkIn, .eve])
+    #expect(rules.nudges(on: "2026-12-18", status: rules.status(today: "2026-12-18", proofs: proofs)).first?.hour == 9)
+}

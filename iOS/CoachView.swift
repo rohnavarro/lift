@@ -124,7 +124,7 @@ struct CoachView: View {
             // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
             guard !CommandLine.arguments.contains("-uiTest") else { return }
             await CoachNotifications.askPermissions()
-            if let error = await session.checkInIfDue() { message = error; return }
+            if let error = await session.speakUpIfDue() { message = error; return }
             message = await session.commentOnNewReport()
         }
     }

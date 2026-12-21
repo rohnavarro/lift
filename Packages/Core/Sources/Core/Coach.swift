@@ -4,7 +4,7 @@ import Foundation
 public enum Coach {
     public static let name = "Kilo"
 
-    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("morning", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "checkIn"); `detail` adds facts such as tomorrow's best time.
+    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("morning", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "checkIn", "penalty"); `detail` adds facts such as tomorrow's best time.
     public static func nudgeRequest(_ kind: String, detail: String? = nil) -> String {
         let meanings = [
             "morning": "a \"let's go\" in the morning, to leave home before noon",
@@ -13,6 +13,7 @@ public enum Coach {
             "leftHome": "the user just left home; cheer",
             "workoutDone": "a workout was just recorded; cheer",
             "eve": "tomorrow's best time to train and when to go to bed",
+            "penalty": "today is a penalty day: only the gym unlocks the apps and the PC; say why plainly, without shaming and without softening, and point to the gym",
             "checkIn": "it is 15:00 and the user is still home on a training day: ask what is going on",
         ]
         var lines = [
@@ -48,6 +49,20 @@ public enum Coach {
         [
             "It is past 15:00 on a training day and I have not left home yet. Open with a short \"not out yet, what's going on?\".",
             "Leaving later still counts: if I'm leaving now, cheer. If I'm not going today, tell me the miss report (the button below the chat) is the only way to unlock the apps without leaving home, and that it asks for the triggers, what happened and a concrete plan for tomorrow. Don't write the report with me here.",
+        ].joined(separator: "\n")
+    }
+
+    /// The morning of a penalty day: why, and the way out.
+    public static func penaltyRequest() -> String {
+        "Today is a penalty day (the reason is in the data). Tell me why in a few words, without shaming me and without softening it, and show me the way: only the gym unlocks the apps and the PC today. Propose a time this morning to go."
+    }
+
+    /// Too many training days missed lately: what keeps getting in the way, and whether the routine should change.
+    public static func routineRequest() -> String {
+        [
+            "I have missed too many training days in the last three weeks (the count and my miss reports are in the data).",
+            "Ask me what keeps getting in the way, naming the triggers that repeat in my reports, and whether the routine should change.",
+            "You may propose a different routine (which weekdays to train, still mornings), written plainly as a proposal; you change nothing yourself, I decide.",
         ].joined(separator: "\n")
     }
 
@@ -124,7 +139,7 @@ public struct CoachBrief: Sendable {
         The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. At \(rules.checkInHour):00 on a training day still at home, you know they have not left, so you start the conversation; leaving later still counts, so a late exit is still welcome. Miss reports are written in the app's form, judged apart, and are the only way to unlock the apps without leaving home: point to the form, never write a report in the chat. Read the past ones to name the triggers that repeat.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
         On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly.
-        When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules, grant emergencies or unlock anything.
+        When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules or the routine, grant emergencies or unlock anything: you may only propose, and the user decides.
         Write like a text message: one to four short sentences, no lists or headings unless asked, at most one emoji. Never invent facts that are not in the data. Reply in \(language).
 
         ## Data
@@ -142,12 +157,11 @@ public struct CoachBrief: Sendable {
             "This week: \(status.done) of \(status.goal) done. Today: \(todayLine). Today cannot be skipped: \(status.mustGoToday ? "yes (\(reason))" : "no").",
             "Routine: training on \(names(true)); rest on \(names(false)). Today is a \(rules.isTrainingDay(today) ? "training" : "rest") day.",
             "Streak: \(rules.streak(today: today, proofs: proofs)) days.",
-            "Training days missed in the last 3 full weeks: \(routineMisses)."
-                + (routineMisses >= CommitmentStore.routineMissLimit ? " That is too many: ask what keeps getting in the way and whether the routine should change." : ""),
+            "Training days missed in the last 3 full weeks: \(routineMisses) (from \(CommitmentStore.routineMissLimit) on, the routine itself is in question).",
             "Last 28 days, newest first:",
         ]
         if !penalties.isEmpty {
-            lines.insert("Today is a penalty day (\(penalties.joined(separator: "; "))): only reaching the gym counts and unlocks the apps; tell why in the morning.", at: 2)
+            lines.insert("Today is a penalty day (\(penalties.joined(separator: "; "))): only reaching the gym unlocks the apps and the PC today.", at: 2)
         }
         let first = proofs.keys.min() ?? today
         for offset in 0..<28 {

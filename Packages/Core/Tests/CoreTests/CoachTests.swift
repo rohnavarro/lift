@@ -119,8 +119,15 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     coach.routineMisses = 4
     let system = coach.system
     #expect(system.contains("never after 15:00, and never trains in the afternoon or evening"))
-    #expect(system.contains("Today is a penalty day (two misses in a row): only reaching the gym counts"))
-    #expect(system.contains("Training days missed in the last 3 full weeks: 4. That is too many"))
+    #expect(system.contains("Today is a penalty day (two misses in a row): only reaching the gym unlocks"))
+    #expect(system.contains("Training days missed in the last 3 full weeks: 4 (from 4 on"))
+    #expect(system.contains("you may only propose, and the user decides"))
     #expect(!brief().system.contains("penalty day"))
-    #expect(!brief().system.contains("That is too many"))
+}
+
+@Test func penaltyAndRoutineRequests() {
+    #expect(Coach.penaltyRequest().contains("without shaming me and without softening it"))
+    #expect(Coach.penaltyRequest().contains("only the gym unlocks"))
+    #expect(Coach.routineRequest().contains("triggers that repeat in my reports"))
+    #expect(Coach.routineRequest().contains("you change nothing yourself, I decide"))
 }

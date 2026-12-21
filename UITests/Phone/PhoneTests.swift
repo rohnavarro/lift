@@ -103,7 +103,6 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Conectar"])
         XCTAssertTrue(any("Este endereço não funciona", in: app).waitForExistence(timeout: 10))
         capture("9-settings")
-        for _ in 0..<5 where !app.buttons["Gravações"].isHittable { app.swipeUp() }
         tap(app.buttons["Gravações"].firstMatch)
         XCTAssertTrue(any("8 reps", in: app).waitForExistence(timeout: 10))
     }

@@ -37,7 +37,6 @@ struct SettingsView: View {
                 WakeSection()
                 ClaudeSection()
                 ServerSection(server: library.server)
-                ScaleSection()
                 Section {
                     NavigationLink("Recordings") { RecordingsView() }
                     Button("Calibrate with my recordings") {
@@ -100,6 +99,7 @@ struct SettingsView: View {
                     Text("Leaving home counts as going out. Location stays on this iPhone.")
                 }
                 .disabled(isLocating)
+                ScaleSection()
                 Section {
                     Text("Version \(Bundle.main.version)").foregroundStyle(.secondary)
                 } footer: {

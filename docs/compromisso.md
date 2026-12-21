@@ -45,13 +45,13 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
 - **Casa:** é o primeiro lugar onde o app te encontra com o GPS bom. Corrija em Ajustes → Compromisso → "Marcar casa aqui".
 - **Academia:** a RedFit Vila Matilde (Av. Waldemar Carlos Pereira, 1435: -23.5458, -46.5132) vem marcada. Em Ajustes dá para marcar outra no lugar onde você está.
 - **Como grava:** um `CLMonitor` com dois círculos. Sair do círculo de 200 m da casa grava `leftHome`, com o horário do evento. Entrar no de 100 m da academia grava `atGym`. O iOS acorda o app para isso mesmo com ele fechado, se a permissão for "Sempre".
-- **Widgets:** placar da semana (3/5) com os sete dias (cheio = contou, anel = dia de treino, traço = descanso) e uma linha sobre hoje: "Hoje é obrigatório", "Hoje é dia de treino", "Hoje é descanso", "Feito hoje" ou "Férias". Depois de uma falta, enquanto o relatório não for escrito, aparece "Relatório pendente". Aparecem na tela inicial e na de bloqueio, e o mesmo placar fica no topo da tela Treino do app. O app recarrega os widgets a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
+- **Widgets:** placar da semana (3/5) com os sete dias (cheio = contou, anel = dia de treino, traço = descanso) e uma linha sobre hoje: "Hoje é obrigatório", "Hoje é dia de treino", "Hoje é descanso", "Feito hoje" ou "Férias". Depois de uma falta, enquanto o relatório não for escrito, aparece "Relatório pendente". Num dia de treino ainda não cumprido, até as 15h, aparece "Sair até 15:00". Os widgets se atualizam também às 15h. Aparecem na tela inicial e na de bloqueio, e o mesmo placar fica no topo da tela Treino do app. O app recarrega os widgets a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
 
 **Quando algo falha:**
 
 | Situação | O que acontece |
 |---|---|
-| GPS ruim | O iOS só avisa de uma saída depois de ter certeza (usa Wi-Fi e celular, e espera passar da borda). O aviso pode atrasar alguns minutos; o horário gravado é o do evento. Ao abrir o app, ele confere a posição e só conta a saída se a distância passar de 200 m mais a margem de erro do GPS. |
+| GPS ruim | O iOS só avisa de uma saída depois de ter certeza (usa Wi-Fi e celular, e espera passar da borda). O aviso pode atrasar alguns minutos; o horário gravado é o do evento, então uma saída às 14h55 avisada às 15h05 ainda conta. Ao abrir o app, ele confere a posição e só conta a saída se a distância passar de 200 m mais a margem de erro do GPS. |
 | App fechado ou morto | O `CLMonitor` acorda o app sozinho. Depois de reiniciar o iPhone, o app só lê o store depois do primeiro desbloqueio; um arquivo que não pode ser lido nunca é sobrescrito. |
 | Permissão só "Durante o uso" ou negada | Não há aviso em segundo plano. O dia só conta quando você abre o app fora de casa. Sem permissão nenhuma, nada é gravado e o bloqueio (B) continua até a saída de emergência. |
 | Sem rede | Nada muda: localização e store são locais. A sincronização (D) manda os dias quando a rede volta. |

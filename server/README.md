@@ -8,3 +8,12 @@ Optional. Keeps a copy of your workouts and of the movement of every set in SQLi
 4. In Lift, open **Settings** and enter `https://YOUR-SERVER/PASSWORD` as the server address.
 
 The whole address is a secret. Query the `workouts`, `sets` and `recordings` views; the original files are in `files`.
+
+## Commitment
+
+The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json`: the best proof of the day, when you left home and the emergency requests. Query the `commitment_days` and `emergencies` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
+
+- `https://YOUR-SERVER/PASSWORD/` is a web page with today, the week, the streak of weeks that met the goal and the emergencies.
+- `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
+- `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.
+- Days follow the `TZ` time zone, `America/Sao_Paulo` in `docker-compose.yml`.

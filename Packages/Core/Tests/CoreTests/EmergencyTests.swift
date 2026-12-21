@@ -39,6 +39,15 @@ private let status = CommitmentRules().status(today: "2026-12-20", proofs: [:])
     #expect(!miss.contains("unlock today"))
 }
 
+@Test func messageSaysWhenItIsAPenaltyDay() {
+    let new = report("new", "2026-12-17")
+    #expect(!ReviewJudge.message(new, day: "2026-12-17", purpose: .unlockToday, status: status, reviews: [:], emergencies: [], rules: rules)
+        .contains("Penalty day"))
+    let penalty = CommitmentRules().status(today: "2026-12-17", proofs: ["2026-12-14": .workout])
+    let text = ReviewJudge.message(new, day: "2026-12-17", purpose: .unlockToday, status: penalty, reviews: [:], emergencies: [], rules: rules)
+    #expect(text.contains("Penalty day (twoInARow): only the gym unlocks; an accepted report unlocks after 60 minutes."))
+}
+
 @Test func messageListsOnlyReportsAndEmergenciesInTheWindow() {
     let reviews = ["2026-12-01": report("recent"), "2026-09-01": report("ancient"), "2026-12-20": report("sameday")]
     let emergencies = [record("2026-12-05", "recent flu", approved: true), record("2026-09-01", "ancient excuse", approved: false)]

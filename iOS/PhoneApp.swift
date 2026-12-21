@@ -49,7 +49,14 @@ struct PhoneApp: App {
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
                     HStack {
-                        Text("Locked until you leave home").font(.subheadline.weight(.semibold))
+                        Group {
+                            if WakeShared.penalty().isEmpty {
+                                Text("Locked until you leave home")
+                            } else {
+                                Text("Locked until you get to the gym")
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
                         Spacer()
                         Button("Not going today") { justifies = true }
                             .buttonStyle(PillButtonStyle())

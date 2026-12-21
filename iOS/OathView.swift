@@ -69,6 +69,22 @@ struct OathView: View {
                     Text("Morning oath").font(.largeTitle.bold())
                     Text("Read it to the end. It only moves while you look at the screen.").foregroundStyle(.secondary)
                 }
+                let penalty = WakeShared.penalty()
+                if !penalty.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Penalty day", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(.orange)
+                        ForEach(penalty, id: \.self) { reason in
+                            switch reason {
+                            case .twoInARow: Text("Two misses in a row.")
+                            case .weekLost: Text("The week can no longer reach its goal.")
+                            }
+                        }
+                        Text("Only the gym unlocks the apps today. An accepted report unlocks them 60 minutes later.")
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                }
                 if let plan = WakeShared.store.lastPlan(before: WakeShared.today()) {
                     Text("Your plan: \(plan)").font(.headline).card()
                 }

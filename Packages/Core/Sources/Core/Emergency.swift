@@ -6,6 +6,8 @@ public struct EmergencyRules: Equatable, Sendable {
     public var minimumWords = 10
     /// Without Claude (no network, no key, an error), the lock lifts only after this wait.
     public var offlineWait: TimeInterval = 60 * 60
+    /// On a penalty day an accepted report still lifts the lock only after this wait.
+    public var penaltyWait: TimeInterval = 60 * 60
     public var historyWeeks = 8
     public init() {}
 
@@ -60,9 +62,13 @@ public enum ReviewJudge {
         case .unlockToday: "Report to unlock today (\(day)): the user is not going to train."
         case .yesterdaysMiss: "Overdue review of yesterday's miss (\(day))."
         }
+        let penalty = status.penalty.isEmpty ? "" : """
+            \nPenalty day (\(status.penalty.map(\.rawValue).joined(separator: ", "))): only the gym unlocks; \
+            an accepted report unlocks after \(Int(rules.penaltyWait / 60)) minutes.
+            """
         return """
         \(what)
-        This week: \(status.done) of \(status.goal) training days done. Must go today: \(status.mustGoToday ? "yes" : "no").
+        This week: \(status.done) of \(status.goal) training days done. Must go today: \(status.mustGoToday ? "yes" : "no").\(penalty)
         Past reports (last \(rules.historyWeeks) weeks):
         \(pastReviews.isEmpty ? "none" : pastReviews.joined(separator: "\n"))
         Past emergencies (last \(rules.historyWeeks) weeks):

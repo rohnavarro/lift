@@ -61,6 +61,15 @@ private func alarm(asleep: Date? = nil, suggested: Date? = nil, day: String = "2
     #expect(Wake.expectedSleep(before: "2026-12-17", recent: recent, in: zone) == at("2026-12-16", 23))
 }
 
+@Test func onlyTheGymUnlocksAPenaltyDay() {
+    let rules = CommitmentRules()
+    // Started Monday, then Tuesday and Wednesday missed: Thursday is a penalty day.
+    let penalty = rules.status(today: "2026-12-17", proofs: ["2026-12-14": .workout]).penalty
+    #expect(penalty == [.twoInARow])
+    #expect(Wake.unlockingProof(penalty: penalty, rules: rules) == .atGym)
+    #expect(Wake.unlockingProof(penalty: [], rules: rules) == .leftHome)
+}
+
 @Test func blocksFromTheAlarmUntilReleased() {
     let ring = at("2026-12-17", 8)
     func block(_ now: Date, alarm: Date? = ring, done: Bool = false, vacation: Bool = false, released: Bool = false) -> Bool {

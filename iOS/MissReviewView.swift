@@ -20,7 +20,9 @@ enum EmergencyExit {
         WakeShared.pending = nil
         guard let review = WakeShared.draft(p.day) else { return }
         // The time it was sent, so an emergency sent near midnight stays on its day.
-        accept(review, day: p.day, unlock: p.unlock, at: p.releaseAt - WakeShared.emergencyRules.offlineWait)
+        // Reached the place in the meantime: the day counts, so no emergency turns it into a miss.
+        let done = p.day == WakeShared.today(now) && WakeShared.doneToday(now)
+        accept(review, day: p.day, unlock: p.unlock && !done, at: p.releaseAt - WakeShared.emergencyRules.offlineWait)
     }
 }
 
@@ -68,7 +70,14 @@ struct MissReviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-                if case .accepted(let answer) = phase { accepted(answer) } else { form }
+                if case .accepted(let answer) = phase {
+                    accepted(answer)
+                } else if let waiting, waiting.accepted {
+                    countdown(waiting)
+                    Button("Close", action: onDone).buttonStyle(PillButtonStyle(fills: true))
+                } else {
+                    form
+                }
             }
             .padding()
         }
@@ -139,7 +148,11 @@ struct MissReviewView: View {
             case .yesterdaysMiss:
                 Button("Continue", action: onDone).buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
             case .unlockToday:
-                Text("Unlocked. The day counts as missed.").foregroundStyle(.secondary)
+                if let waiting {
+                    countdown(waiting)
+                } else {
+                    Text("Unlocked. The day counts as missed.").foregroundStyle(.secondary)
+                }
                 Button("Close", action: onDone).buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
             }
         }
@@ -147,7 +160,11 @@ struct MissReviewView: View {
 
     private func countdown(_ pending: WakeShared.Pending) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Couldn't reach Claude. The long wait applies: 60 minutes.").font(.headline)
+            if pending.accepted {
+                Text("Penalty day: the apps unlock 60 minutes after the report is accepted.").font(.headline)
+            } else {
+                Text("Couldn't reach Claude. The long wait applies: 60 minutes.").font(.headline)
+            }
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(pending.releaseAt.timeIntervalSince(context.date).rounded(.up)))
                 Text(String(format: "%d:%02d", left / 60, left % 60))
@@ -155,7 +172,9 @@ struct MissReviewView: View {
                     .frame(maxWidth: .infinity).minimumScaleFactor(0.5).lineLimit(1)
                     .accessibilityLabel(Text(Duration.seconds(left), format: .units(allowed: [.minutes, .seconds], width: .wide)))
             }
-            Text("Send again once online: accepted, it unlocks right away.").foregroundStyle(.secondary)
+            if !pending.accepted {
+                Text("Send again once online: accepted, it unlocks right away.").foregroundStyle(.secondary)
+            }
             let week = WakeShared.store.status
             Text("This week: \(week.done) of \(week.goal) days").font(.subheadline)
         }
@@ -180,8 +199,18 @@ struct MissReviewView: View {
             }
             guard let verdict = ReviewJudge.verdict(from: reply) else { throw URLError(.cannotParseResponse) }
             if verdict.approved {
-                EmergencyExit.accept(review, day: day, unlock: purpose == .unlockToday)
-                pending = nil
+                if purpose == .unlockToday && !WakeShared.penalty().isEmpty {
+                    // A penalty day: the report is kept now, and the apps unlock only after the wait.
+                    WakeShared.store.recordReview(review, on: day)
+                    let p = WakeShared.Pending(
+                        day: day, unlock: true, releaseAt: min(waiting?.releaseAt ?? .distantFuture, .now + rules.penaltyWait),
+                        accepted: true)
+                    WakeShared.pending = p
+                    pending = p
+                } else {
+                    EmergencyExit.accept(review, day: day, unlock: purpose == .unlockToday)
+                    pending = nil
+                }
                 phase = .accepted(verdict.answer)
             } else {
                 self.verdict = verdict

@@ -68,6 +68,8 @@ enum WakeShared {
         /// Lifts today's block too, not only the morning's lock.
         var unlock: Bool
         var releaseAt: Date
+        /// Claude accepted it, but it is a penalty day: the wait still applies.
+        var accepted = false
     }
 
     static var pending: Pending? {
@@ -98,10 +100,17 @@ enum WakeShared {
 
     static func today(_ now: Date = .now) -> String { Days.key(now) }
 
-    /// Whether today counts already. Reads the file again, since an extension's process may outlive many changes.
+    /// Why today is a penalty day, empty on a normal day. The demo makes one with -demoPenalty.
+    static func penalty(_ now: Date = .now) -> [PenaltyReason] {
+        if isDemo && CommandLine.arguments.contains("-demoPenalty") { return [.twoInARow] }
+        return store.status(today: today(now)).penalty
+    }
+
+    /// Whether today lifts the block already: leaving home, or only the gym on a penalty day.
+    /// Reads the file again, since an extension's process may outlive many changes.
     static func doneToday(_ now: Date = .now) -> Bool {
         store.reload()
-        return store.proof(on: today(now)) >= rules.minimumProof
+        return store.proof(on: today(now)) >= Wake.unlockingProof(penalty: penalty(now), rules: rules)
     }
 
     /// An approved one makes the day a miss and goes to the server with the store.

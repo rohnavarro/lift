@@ -14,7 +14,8 @@
    "missedYesterday": true,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -31,7 +32,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": true
+   "plannedToday": true,
+   "penalty": []
   }
  },
  {
@@ -45,7 +47,8 @@
    "missedYesterday": false,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": true
+   "plannedToday": true,
+   "penalty": []
   }
  },
  {
@@ -61,7 +64,8 @@
    "missedYesterday": false,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": true
+   "plannedToday": true,
+   "penalty": []
   }
  },
  {
@@ -77,7 +81,8 @@
    "missedYesterday": false,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -94,7 +99,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -111,7 +117,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -127,7 +134,8 @@
    "missedYesterday": false,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -148,7 +156,8 @@
    "missedYesterday": false,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -164,7 +173,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -178,7 +188,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -194,7 +205,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": true,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -211,7 +223,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": true,
-   "plannedToday": true
+   "plannedToday": true,
+   "penalty": []
   }
  },
  {
@@ -230,7 +243,8 @@
    "missedYesterday": true,
    "mustGoToday": false,
    "doneToday": true,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
   }
  },
  {
@@ -251,7 +265,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": true
+   "plannedToday": true,
+   "penalty": []
   }
  },
  {
@@ -270,7 +285,8 @@
    "missedYesterday": false,
    "mustGoToday": false,
    "doneToday": false,
-   "plannedToday": true
+   "plannedToday": true,
+   "penalty": []
   }
  },
  {
@@ -288,7 +304,113 @@
    "missedYesterday": true,
    "mustGoToday": true,
    "doneToday": false,
-   "plannedToday": false
+   "plannedToday": false,
+   "penalty": []
+  }
+ },
+ {
+  "name": "two misses in a row: a training day, then the must rest day",
+  "today": "2026-12-18",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 0,
+   "2026-12-17": 0
+  },
+  "expect": {
+   "done": 2,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "twoInARow"
+   ]
+  }
+ },
+ {
+  "name": "two training days missed in a row",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 0,
+   "2026-12-16": 0
+  },
+  "expect": {
+   "done": 1,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": [
+    "twoInARow"
+   ]
+  }
+ },
+ {
+  "name": "the day after the week is lost",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-14": 0,
+   "2026-12-15": 0,
+   "2026-12-16": 0
+  },
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": [
+    "twoInARow",
+    "weekLost"
+   ]
+  }
+ },
+ {
+  "name": "a lost week is punished once",
+  "today": "2026-12-18",
+  "proofs": {
+   "2026-12-14": 0,
+   "2026-12-15": 0,
+   "2026-12-16": 0,
+   "2026-12-17": 1
+  },
+  "expect": {
+   "done": 1,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a miss made up the next day is no penalty",
+  "today": "2026-12-18",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 0,
+   "2026-12-17": 1
+  },
+  "expect": {
+   "done": 3,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": []
   }
  }
 ]

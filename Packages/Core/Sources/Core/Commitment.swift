@@ -30,6 +30,14 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     public func isTrainingDay(_ day: String) -> Bool { !isVacation(day) && trainingDays.contains(Days.weekday(day)) }
 }
 
+/// Why today is a penalty day.
+public enum PenaltyReason: String, Codable, Sendable {
+    /// Yesterday and the day before were both missed: a training day, then the day that had become a must.
+    case twoInARow
+    /// Yesterday the week's goal became out of reach.
+    case weekLost
+}
+
 public struct WeekStatus: Equatable, Sendable {
     /// Days done this week, Monday first, today included.
     public let done: Int
@@ -42,6 +50,8 @@ public struct WeekStatus: Equatable, Sendable {
     public let mustGoToday: Bool
     public let doneToday: Bool
     public let plannedToday: Bool
+    /// Empty on a normal day. On a penalty day only the gym counts and the review no longer unlocks anything.
+    public let penalty: [PenaltyReason]
 }
 
 extension CommitmentRules {
@@ -49,20 +59,29 @@ extension CommitmentRules {
     /// Days before the first one in `proofs` are not counted as missed.
     public func status(today: String, proofs: [String: Proof]) -> WeekStatus {
         let counts = { (day: String) in (proofs[day] ?? .none) >= minimumProof }
-        let week = Days.week(of: today)
-        let open = week.filter { !isVacation($0) }
-        let goal = Int((Double(weeklyGoal * open.count) / 7).rounded(.up))
-        let done = open.filter { $0 <= today && counts($0) }.count
-        let yesterday = Days.adding(-1, to: today)
-        let started = proofs.keys.min().map { yesterday >= $0 } ?? false
-        let missed = started && isTrainingDay(yesterday) && !counts(yesterday)
-        let left = open.filter { $0 >= today }.count
+        let started = { (day: String) in proofs.keys.min().map { day >= $0 } ?? false }
+        let open = { (day: String) in Days.week(of: day).filter { !self.isVacation($0) } }
+        let goal = { (day: String) in Int((Double(self.weeklyGoal * open(day).count) / 7).rounded(.up)) }
+        let done = { (day: String) in open(day).filter { $0 <= day && counts($0) }.count }
+        /// As of the end of `day`, the days left in its week cannot reach the goal.
+        let lost = { (day: String) in goal(day) - done(day) > open(day).filter { $0 > day }.count }
+        let yesterday = Days.adding(-1, to: today), before = Days.adding(-2, to: today)
+        let missed = started(yesterday) && isTrainingDay(yesterday) && !counts(yesterday)
+        let left = open(today).filter { $0 >= today }.count
         let vacation = isVacation(today)
         let doneToday = counts(today)
+        var penalty: [PenaltyReason] = []
+        // A missed training day makes the next day a must, rest day or not.
+        if started(before) && isTrainingDay(before) && !counts(before) && !isVacation(yesterday) && !counts(yesterday) {
+            penalty.append(.twoInARow)
+        }
+        if started(yesterday) && lost(yesterday) && !(Days.week(of: before) == Days.week(of: yesterday) && lost(before)) {
+            penalty.append(.weekLost)
+        }
         return WeekStatus(
-            done: done, goal: goal, isVacation: vacation, missedYesterday: missed,
-            mustGoToday: !vacation && !doneToday && (missed || goal - done >= left),
-            doneToday: doneToday, plannedToday: isTrainingDay(today)
+            done: done(today), goal: goal(today), isVacation: vacation, missedYesterday: missed,
+            mustGoToday: !vacation && !doneToday && (missed || goal(today) - done(today) >= left),
+            doneToday: doneToday, plannedToday: isTrainingDay(today), penalty: vacation ? [] : penalty
         )
     }
 }

@@ -102,3 +102,15 @@ private func at(_ day: String, _ hour: Int) -> Date {
     #expect(store.lastPlan(before: "2026-12-16") == "phone charges in the kitchen")
     #expect(store.lastPlan(before: "2026-12-15") == nil)
 }
+
+@Test func countsPlannedDaysMissedInTheLastWeeks() {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_000)
+    // Weeks of 2026-11-30, 12-07 and 12-14; tracking starts on 2026-12-07.
+    store.record(.leftHome, on: "2026-12-07", at: at)
+    store.record(.leftHome, on: "2026-12-10", at: at) // Thursday, a rest day: doesn't make up a planned one.
+    store.record(.leftHome, on: "2026-12-14", at: at)
+    // Missed planned days: 08, 09, 11, 12 and 15, 16, 18, 19.
+    #expect(store.routineMisses(today: "2026-12-21") == 8)
+    #expect(store.routineMisses(today: "2026-12-14") == 4)
+}

@@ -31,17 +31,34 @@ def status(today, proofs):
     def counts(day):
         return proofs.get(day, 0) >= MINIMUM_PROOF
 
-    open_days = [d for d in week(today) if not is_vacation(d)]
-    goal = -(-WEEKLY_GOAL * len(open_days) // 7)
-    done = sum(1 for d in open_days if d <= today and counts(d))
-    yesterday = add_days(-1, today)
-    started = bool(proofs) and yesterday >= min(proofs)
-    missed = started and is_training_day(yesterday) and not counts(yesterday)
-    left = sum(1 for d in open_days if d >= today)
+    def started(day):
+        return bool(proofs) and day >= min(proofs)
+
+    def open_days(day):
+        return [d for d in week(day) if not is_vacation(d)]
+
+    def goal(day):
+        return -(-WEEKLY_GOAL * len(open_days(day)) // 7)
+
+    def done(day):
+        return sum(1 for d in open_days(day) if d <= day and counts(d))
+
+    def lost(day):
+        """As of the end of `day`, the days left in its week cannot reach the goal."""
+        return goal(day) - done(day) > sum(1 for d in open_days(day) if d > day)
+
+    yesterday, before = add_days(-1, today), add_days(-2, today)
+    missed = started(yesterday) and is_training_day(yesterday) and not counts(yesterday)
+    left = sum(1 for d in open_days(today) if d >= today)
     vacation = is_vacation(today)
     done_today = counts(today)
+    penalty = []
+    if started(before) and is_training_day(before) and not counts(before) and not is_vacation(yesterday) and not counts(yesterday):
+        penalty.append("twoInARow")
+    if started(yesterday) and lost(yesterday) and not (week(before) == week(yesterday) and lost(before)):
+        penalty.append("weekLost")
     return {
-        "done": done, "goal": goal, "isVacation": vacation, "missedYesterday": missed,
-        "mustGoToday": not vacation and not done_today and (missed or goal - done >= left),
-        "doneToday": done_today, "plannedToday": is_training_day(today),
+        "done": done(today), "goal": goal(today), "isVacation": vacation, "missedYesterday": missed,
+        "mustGoToday": not vacation and not done_today and (missed or goal(today) - done(today) >= left),
+        "doneToday": done_today, "plannedToday": is_training_day(today), "penalty": [] if vacation else penalty,
     }

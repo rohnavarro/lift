@@ -11,6 +11,12 @@ O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa
 - **Rotina:** treino segunda, terça, quarta, sexta e sábado; quinta e domingo são descanso (`trainingDays`). O alarme só toca em dia de treino, ou num descanso que virou obrigatório.
 - **Nunca 2 faltas seguidas:** falta é um dia de treino sem sair de casa. Depois de uma falta, o dia seguinte é obrigatório (`mustGoToday`), mesmo que seja descanso. Pular um descanso não é falta.
 - **15h:** normalmente sai antes das 12h e nunca depois das 15h. Às 15h de um dia de treino ainda em casa, o Kilo sabe que você não saiu e começa a conversa (`checkInHour`, `checkInDue`). Sair depois ainda conta.
+- **Dia de punição** (`WeekStatus.penalty`): no dia seguinte a (1) duas faltas seguidas (um dia de treino perdido e o dia seguinte, que tinha virado obrigatório, também), ou (2) a semana ficar perdida (não dá mais para chegar a 5). Nesse dia:
+  - só a **academia** (`atGym`) libera os apps e o PC; sair de casa não basta;
+  - o formulário de justificativa ainda existe, mas aceito só libera depois de **60 minutos**;
+  - o PC fica travado o dia inteiro até a academia;
+  - o Kilo avisa de manhã por que é dia de punição.
+- **Semanas fora da rotina** (`routineMisses`): 4 ou mais dias de treino perdidos nas últimas 3 semanas fazem o Kilo perguntar o que está atrapalhando e se a rotina deve mudar.
 - **Liberar os apps:** só de dois jeitos. (1) Sair de casa / ir à academia. (2) Justificar por que não foi num formulário com três caixas de texto (gatilhos, o que aconteceu, plano para amanhã) que a Claude precisa aceitar como completo e sincero; se recusar, diz o que falta e você corrige. Aceito, o dia continua sendo falta, mas os apps liberam. Isso substitui a saída de emergência.
 - **Relatório da falta:** no dia em que você faltar, o Kilo puxa o relatório já nessa conversa das 15h: os gatilhos que te puxaram, o que aconteceu e o plano para amanhã não repetir. Se o dia acabar sem saída e sem relatório, ele vira obrigatório na manhã seguinte: nada desbloqueia (nem o celular, nem o PC) até ele existir. O plano aparece na manhã seguinte junto com o juramento (`MissReview`, `reviewDue`, `lastPlan`).
 - **Mínimo do dia:** num dia ruim, o mínimo é sair de casa. O coach propõe esse mínimo em vez de zerar a semana.

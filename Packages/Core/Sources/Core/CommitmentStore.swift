@@ -142,6 +142,17 @@ public final class CommitmentStore: @unchecked Sendable {
         return status(today: today).missedYesterday && days[yesterday]?.review == nil ? yesterday : nil
     }
 
+    /// Planned training days missed in the last `weeks` full weeks before this one. From `limit` on the coach asks
+    /// what keeps getting in the way and whether the routine should change.
+    public func routineMisses(today: String = Days.key(Date()), weeks: Int = 3) -> Int {
+        let monday = Days.week(of: today)[0]
+        let first = days.keys.min() ?? monday
+        return (1...weeks * 7).map { Days.adding(-$0, to: monday) }
+            .filter { $0 >= first && rules.isTrainingDay($0) && proof(on: $0) < rules.minimumProof }.count
+    }
+
+    public static let routineMissLimit = 4
+
     /// The plan written after the last miss before `today`, to read in the morning.
     public func lastPlan(before today: String = Days.key(Date())) -> String? {
         days.filter { $0.key < today && $0.value.review != nil }.max { $0.key < $1.key }?.value.review?.plan

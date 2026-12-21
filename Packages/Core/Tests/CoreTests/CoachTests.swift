@@ -27,7 +27,7 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 
 @Test func systemHasThePersonaAndTheData() {
     let system = brief().system
-    #expect(system.hasPrefix("You are Kilo, the coach inside Lift"))
+    #expect(system.hasPrefix("You are Kilo, the coach inside the Kilo iPhone app"))
     #expect(system.contains("on 5 days of every Monday-to-Sunday week"))
     #expect(system.contains("(more than 200 m)"))
     #expect(system.contains("Reply in pt-BR."))

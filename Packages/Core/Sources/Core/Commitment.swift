@@ -52,6 +52,10 @@ public struct WeekStatus: Equatable, Sendable {
     public let plannedToday: Bool
     /// Empty on a normal day. On a penalty day only the gym counts and the review no longer unlocks anything.
     public let penalty: [PenaltyReason]
+    /// Today's proof already lifts the lock: leaving home, or only the gym on a penalty day.
+    public let unlockedToday: Bool
+    /// Left home on a penalty day: the day counts, but only the gym unlocks it.
+    public var gymDue: Bool { doneToday && !unlockedToday }
 }
 
 extension CommitmentRules {
@@ -78,10 +82,12 @@ extension CommitmentRules {
         if started(yesterday) && lost(yesterday) && !(Days.week(of: before) == Days.week(of: yesterday) && lost(before)) {
             penalty.append(.weekLost)
         }
+        let active = vacation ? [] : penalty
         return WeekStatus(
             done: done(today), goal: goal(today), isVacation: vacation, missedYesterday: missed,
             mustGoToday: !vacation && !doneToday && (missed || goal(today) - done(today) >= left),
-            doneToday: doneToday, plannedToday: isTrainingDay(today), penalty: vacation ? [] : penalty
+            doneToday: doneToday, plannedToday: isTrainingDay(today), penalty: active,
+            unlockedToday: (proofs[today] ?? .none) >= Wake.unlockingProof(penalty: active, rules: self)
         )
     }
 }

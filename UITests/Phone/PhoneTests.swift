@@ -43,20 +43,15 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
-        tap(app.buttons["Histórico"].firstMatch)
+
+        // History is a row at the bottom of Training.
+        let history = app.buttons["Histórico"].firstMatch
+        XCTAssertTrue(app.buttons["Ajustes"].firstMatch.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !history.isHittable { app.swipeUp(velocity: .slow) }
+        tap(history)
         let saved = any("1 × Supino reto (barra)", in: app)
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         capture("6-history")
-
-        // The body: weight, its trend and the scale, from the top of History. A swipe from the edge goes back.
-        tap(any("Corpo", in: app))
-        let findScale = app.buttons["Procurar outra balança"]
-        XCTAssertTrue(findScale.waitForExistence(timeout: 10))
-        XCTAssertTrue(any("Últimos 30 dias", in: app).exists)
-        capture("6-body")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-        XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
         tap(saved)
         XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
         capture("7-detail")
@@ -68,6 +63,17 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["A rep 7 voltou só 53%"].exists)
         XCTAssertTrue(app.buttons["Exportar gravações"].exists)
         capture("7-quality")
+
+        // The body: weight, its trend and the scale, from the top of Meals. A swipe from the edge goes back.
+        tap(app.buttons["Refeições"].firstMatch)
+        tap(any("Corpo", in: app))
+        let findScale = app.buttons["Procurar outra balança"]
+        XCTAssertTrue(findScale.waitForExistence(timeout: 10))
+        XCTAssertTrue(any("Últimos 30 dias", in: app).exists)
+        capture("7-body")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
     }
 
     /// The set is drawn in the workout while it is counted, here by the iPhone itself.

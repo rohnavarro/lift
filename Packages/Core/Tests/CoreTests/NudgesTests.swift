@@ -53,3 +53,16 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
     #expect(nudges("2026-12-18", proofs) == [.penalty, .morning, .mustGo, .lastCall, .checkIn, .eve])
     #expect(rules.nudges(on: "2026-12-18", status: rules.status(today: "2026-12-18", proofs: proofs)).first?.hour == 9)
 }
+
+@Test func leavingHomeKeepsPushingToTheGymOnAPenaltyDay() {
+    var proofs: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none, "2026-12-18": .leftHome]
+    let status = rules.status(today: "2026-12-18", proofs: proofs)
+    #expect(status.doneToday && status.gymDue && !status.unlockedToday)
+    // No check-in: they are out of the house.
+    #expect(nudges("2026-12-18", proofs) == [.penalty, .morning, .mustGo, .lastCall, .eve])
+    proofs["2026-12-18"] = .atGym
+    #expect(rules.status(today: "2026-12-18", proofs: proofs).unlockedToday)
+    #expect(nudges("2026-12-18", proofs) == [.eve])
+    // A rest day can be a penalty day too: Tuesday and Wednesday missed, Thursday left home.
+    #expect(nudges("2026-12-17", ["2026-12-14": .leftHome, "2026-12-17": .leftHome]) == [.penalty, .morning, .mustGo, .lastCall, .eve])
+}

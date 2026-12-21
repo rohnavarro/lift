@@ -94,7 +94,10 @@ import UserNotifications
     }
 
     private static func text(_ kind: NudgeKind, day: String, detail: String?, library: Library) async -> String {
-        let fallback = detail ?? line(kind, day: day)
+        // A penalty day before the gym: no text may say that leaving home is enough.
+        let status = CommitmentStore.shared.status(today: day)
+        let gymOnly = !status.penalty.isEmpty && !status.unlockedToday && [.morning, .mustGo, .lastCall, .leftHome].contains(kind)
+        let fallback = detail ?? line(kind, day: day, gymOnly: gymOnly)
         let today = Days.key(Date())
         // Short timeout: the app may be woken in the background for only a few seconds.
         guard day == today, let client = ClaudeClient.configured(transport: {
@@ -120,7 +123,7 @@ import UserNotifications
             reviews: store.days.compactMapValues(\.review),
             routineMisses: store.routineMisses())
         guard let reply = try? await client.send(
-            system: brief.system, context: brief.now, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail))], maxTokens: 300)
+            system: brief.system, context: brief.now, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail, gymOnly: gymOnly))], maxTokens: 300)
         else { return fallback }
         let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count <= 160 else { return fallback }
@@ -133,7 +136,12 @@ import UserNotifications
     }
 
     /// Ready lines for when there is no key or no network. The day of the month picks one, so it changes daily but not on every launch.
-    private static func line(_ kind: NudgeKind, day: String) -> String {
+    private static func line(_ kind: NudgeKind, day: String, gymOnly: Bool) -> String {
+        if gymOnly {
+            return kind == .leftHome
+                ? String(localized: "You left home. Today only the gym unlocks: go!")
+                : String(localized: "Only the gym unlocks today. Bag on, go.")
+        }
         let lines: [String]
         switch kind {
         case .morning, .eve:

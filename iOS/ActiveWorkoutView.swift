@@ -37,7 +37,12 @@ struct ActiveWorkoutView: View {
                 )
                 Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
                     .buttonStyle(PillButtonStyle(fills: true))
-                Button("Discard workout", role: .destructive) { confirmsDiscard = true }.padding(.top, 12)
+                Button("Discard workout", role: .destructive) { confirmsDiscard = true }
+                    // On the button: iOS 26 draws the dialog as a balloon pointing at the view that carries it.
+                    .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                        Button("Discard workout", role: .destructive) { active.discard() }
+                    }
+                    .padding(.top, 12)
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 32)
@@ -63,9 +68,6 @@ struct ActiveWorkoutView: View {
         .navigationDestination(isPresented: $showsFinish) { FinishView(log: log) }
         .sheet(isPresented: $addsExercise) {
             ExercisePicker { binding.wrappedValue.exercises.append(LoggedExercise($0, history: library.workouts)) }
-        }
-        .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
-            Button("Discard workout", role: .destructive) { active.discard() }
         }
         // Restarted whenever the end of the rest changes.
         .task(id: log.restEndsAt) {

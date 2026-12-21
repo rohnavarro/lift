@@ -12,6 +12,11 @@ struct ActiveWorkoutView: View {
     @State private var confirmsDiscard = false
     /// The set this iPhone is counting, strapped to the machine or in the pocket.
     @State private var countedSet: UUID?
+    /// The whole workout in one list, instead of one exercise at a time.
+    @AppStorage("workoutShowsList") private var showsList = false
+    /// The exercise on screen, when there is only one.
+    @State private var page: UUID?
+    @State private var isTyping = false
 
     var body: some View {
         NavigationStack {
@@ -23,21 +28,64 @@ struct ActiveWorkoutView: View {
 
     private func content(_ log: WorkoutLog) -> some View {
         let binding = Binding { active.log ?? log } set: { active.change(to: $0) }
-        let liveExercise = live(log).flatMap { live in log.exercises.first { $0.sets.contains { $0.id == live.set } }?.id }
-        return ScrollViewReader { scroll in ScrollView {
+        let liveExercise = live(log).flatMap { log.current(live: $0.set) }
+        return Group {
+            if showsList || log.exercises.isEmpty {
+                list(log, binding, liveExercise: liveExercise)
+            } else {
+                pages(log, binding, liveExercise: liveExercise)
+            }
+        }
+        .screen()
+        .navigationTitle(log.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isTyping = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isTyping = false }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: { Label("Minimize", systemImage: "chevron.down") }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showsList.toggle(); page = nil } label: {
+                    if showsList {
+                        Label("One exercise at a time", systemImage: "rectangle.portrait")
+                    } else {
+                        Label("All exercises", systemImage: "list.bullet")
+                    }
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Finish") { showsFinish = true }.disabled(log.doneSets == 0)
+            }
+        }
+        .navigationDestination(isPresented: $showsFinish) { FinishView(log: log) }
+        .sheet(isPresented: $addsExercise) {
+            ExercisePicker {
+                let new = LoggedExercise($0, history: library.workouts)
+                binding.wrappedValue.exercises.append(new)
+                page = new.id
+            }
+        }
+        .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+            Button("Discard workout", role: .destructive) { active.discard() }
+        }
+        // Restarted whenever the end of the rest changes.
+        .task(id: log.restEndsAt) {
+            guard let end = log.restEndsAt, end > .now else { return }
+            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
+            if !Task.isCancelled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        }
+    }
+
+    private func list(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, liveExercise: UUID?) -> some View {
+        ScrollViewReader { scroll in ScrollView {
             VStack(spacing: 12) {
-                if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
+                warning
                 if log.exercises.isEmpty {
                     Text("Add the first exercise to start logging.").foregroundStyle(.secondary).padding(.vertical, 32)
                 }
-                ExerciseCards(
-                    log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
-                    movement: countedSet == nil ? active.movement : counter.movement,
-                    onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting
-                )
-                Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
-                    .buttonStyle(PillButtonStyle(fills: true))
-                Button("Discard workout", role: .destructive) { confirmsDiscard = true }.padding(.top, 12)
+                cards(log, binding)
+                actions
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 32)
@@ -49,30 +97,94 @@ struct ActiveWorkoutView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: binding, bpm: active.bpm) }
-        .screen()
-        .navigationTitle(log.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: { Label("Minimize", systemImage: "chevron.down") }
+    }
+
+    /// One exercise at a time. Swiping, or the row at the bottom, goes to the others.
+    private func pages(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, liveExercise: UUID?) -> some View {
+        let exercises = log.exercises
+        let current = log.current()
+        let index = exercises.firstIndex { $0.id == page } ?? exercises.firstIndex { $0.id == current } ?? exercises.count - 1
+        let shown = exercises[index].id
+        return VStack(spacing: 8) {
+            WorkoutStats(log: binding, bpm: active.bpm)
+            TabView(selection: Binding { shown } set: { page = $0 }) {
+                ForEach(exercises) { exercise in
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            warning
+                            cards(log, binding, only: exercise.id)
+                            actions
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 16)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .tag(exercise.id)
+                }
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Finish") { showsFinish = true }.disabled(log.doneSets == 0)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            // It would take the room of the sets while a number is typed.
+            if !isTyping { pager(exercises, at: index) }
+        }
+        // Kept even when nothing was swiped, so finishing an exercise does not change the screen by itself.
+        .onChange(of: shown, initial: true) {
+            if !exercises.contains(where: { $0.id == page }) { page = shown }
+        }
+        // A set being counted is always on screen.
+        .onChange(of: liveExercise, initial: true) {
+            if let liveExercise { withAnimation { page = liveExercise } }
+        }
+        // On to the next one after the last set. A sensor's count stays until the user has seen it.
+        .onChange(of: exercises.filter(\.isSettled).map(\.id)) { old, new in
+            guard !isTyping, let page, new.contains(page), !old.contains(page), let next = active.log?.current() else { return }
+            withAnimation { self.page = next }
+        }
+    }
+
+    private func pager(_ exercises: [LoggedExercise], at index: Int) -> some View {
+        HStack(spacing: 8) {
+            if index > 0 {
+                Button { withAnimation { page = exercises[index - 1].id } } label: {
+                    Label("Previous exercise", systemImage: "chevron.left").labelStyle(.iconOnly)
+                }
+                .buttonStyle(PillButtonStyle())
+            }
+            if index + 1 < exercises.count {
+                Button { withAnimation { page = exercises[index + 1].id } } label: {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text("Next").font(.footnote).opacity(0.7)
+                            Text(exercises[index + 1].name)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                }
+                .buttonStyle(PillButtonStyle(isPrimary: exercises[index].isDone, fills: true))
+            } else {
+                Spacer()
             }
         }
-        .navigationDestination(isPresented: $showsFinish) { FinishView(log: log) }
-        .sheet(isPresented: $addsExercise) {
-            ExercisePicker { binding.wrappedValue.exercises.append(LoggedExercise($0, history: library.workouts)) }
-        }
-        .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
-            Button("Discard workout", role: .destructive) { active.discard() }
-        }
-        // Restarted whenever the end of the rest changes.
-        .task(id: log.restEndsAt) {
-            guard let end = log.restEndsAt, end > .now else { return }
-            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
-            if !Task.isCancelled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder private var warning: some View {
+        if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
+    }
+
+    private func cards(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, only: UUID? = nil) -> some View {
+        ExerciseCards(
+            log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
+            movement: countedSet == nil ? active.movement : counter.movement,
+            onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting, only: only
+        )
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
+            .buttonStyle(PillButtonStyle(fills: true))
+        Button("Discard workout", role: .destructive) { confirmsDiscard = true }.padding(.top, 12)
     }
 
     private func live(_ log: WorkoutLog) -> (set: UUID, reps: Int)? {

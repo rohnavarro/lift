@@ -2,7 +2,7 @@ import XCTest
 
 final class PhoneTests: XCTestCase {
     @MainActor func testWholeWorkout() {
-        let app = launch("-scaleSample")
+        let app = launch("-scaleSample", "-workoutShowsList", "YES")
         XCTAssertTrue(app.staticTexts["Superiores A"].firstMatch.waitForExistence(timeout: 30))
         // Left over when a previous attempt failed halfway.
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
@@ -70,7 +70,7 @@ final class PhoneTests: XCTestCase {
 
     /// The set is drawn in the workout while it is counted, here by the iPhone itself.
     @MainActor func testShowsTheSetWhileItIsCounted() {
-        let app = launch("-demoMotion")
+        let app = launch("-demoMotion", "-workoutShowsList", "YES")
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
         tap(app.staticTexts["Treino"].firstMatch)
         if running.exists {
@@ -85,6 +85,32 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Pronto"].firstMatch)
         XCTAssertTrue(app.staticTexts["1 de 2"].waitForExistence(timeout: 10))
         capture("live-done")
+        discard(in: app)
+    }
+
+    /// The workout as it opens: one exercise, and the last set of it moves on to the next.
+    @MainActor func testOneExerciseAtATime() {
+        let app = launch()
+        let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
+        tap(app.staticTexts["Treino"].firstMatch)
+        if running.exists {
+            running.tap()
+        } else {
+            tap(app.buttons["Iniciar Superiores A"])
+        }
+        // Left in the list when a previous attempt failed halfway.
+        let single = app.buttons["Um exercício por vez"]
+        if single.waitForExistence(timeout: 5) { single.tap() }
+        XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 10))
+        capture("focus-1")
+        tap(app.buttons["Série 1 feita"].firstMatch)
+        XCTAssertTrue(app.buttons["Contar aqui"].waitForExistence(timeout: 10), "the next exercise comes by itself")
+        capture("focus-2")
+        tap(app.buttons["Exercício anterior"])
+        XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 10))
+        capture("focus-3-back")
+        tap(app.buttons["Todos os exercícios"])
+        capture("focus-4-list")
         discard(in: app)
     }
 

@@ -36,6 +36,7 @@ final class WorkoutModel {
     }
 
     func begin() async {
+        counter.onPhase = { [weak self] in self?.counterChanged($0) }
         link.onPhoneReps = { [weak self] reps, done in
             guard self?.run.exercise?.placement != .wrist else { return }
             self?.detected(reps, done: done)

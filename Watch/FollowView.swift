@@ -43,7 +43,6 @@ struct FollowView: View {
         }
         .task { await model.begin() }
         .onDisappear { model.pause() }
-        .onChange(of: counter.phase) { model.counterChanged(counter.phase) }
         .onChange(of: counter.movement) { if let movement = counter.movement { link.sendLive(movement) } }
         .onChange(of: sensors.bpm) { if let bpm = sensors.bpm { link.sendLive(bpm: bpm) } }
         .onChange(of: link.workout) {

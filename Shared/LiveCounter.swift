@@ -24,6 +24,9 @@ final class LiveCounter {
     @ObservationIgnored private(set) var ranges: [RepRange]?
     @ObservationIgnored private let sensors: Sensors
     @ObservationIgnored private var detector: SetDetector?
+    /// Told of every change as it happens. Views miss changes while the screen is off,
+    /// and the end of a set must not be overwritten by the next movement before anyone sees it.
+    @ObservationIgnored var onPhase: ((Phase) -> Void)?
 
     init(sensors: Sensors) {
         self.sensors = sensors
@@ -71,7 +74,8 @@ final class LiveCounter {
     private func append(_ sample: MotionSample) {
         if phase == .off || phase == .waiting, motion.count >= 2000 { motion.removeFirst(1000) }
         if motion.count < 60_000 { motion.append(sample) }  // ten minutes
-        switch detector?.append(sample) {
+        let event = detector?.append(sample)
+        switch event {
         case .started: phase = .counting(0)
         case .rep(let count): phase = .counting(count)
         // Fidgeting can look like a rep or two, so a set that short is finished by hand.
@@ -80,6 +84,7 @@ final class LiveCounter {
             phase = reps >= SetDetector.fewestReps ? .done(reps) : .waiting
         case nil: break
         }
+        if event != nil { onPhase?(phase) }
         samples += 1
         if samples % 50 == 0, let detector {
             if case .counting = phase { movement = detector.movement } else { movement = nil }

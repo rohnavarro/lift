@@ -103,6 +103,7 @@ Widget "Esta semana": tela inicial e tela de bloqueio
 | Documento | Conteúdo |
 |---|---|
 | [treino.md](treino.md) | Rotinas, treino, relógio, contagem de reps passo a passo, dados |
+| [esforco.md](esforco.md) | Plano: medir o esforço da série, perguntar quantas sobravam e sugerir a carga |
 | [compromisso-e-kilo.md](compromisso-e-kilo.md) | O dia do alarme ao PC, regras, bloqueio, Kilo, servidor |
 | [refeicoes.md](refeicoes.md) | Refeições, estimativa por foto, meta, lista de alimentos |
 | [corpo-e-sono.md](corpo-e-sono.md) | Balança Bluetooth, sono, janela do alarme e prontidão |

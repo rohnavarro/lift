@@ -145,6 +145,17 @@
         }
       }
     },
+    "How many more could you do?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dava mais quantas?"
+          }
+        }
+      }
+    },
     "It's 6 p.m. and the water isn't done. Drink now.": {
       "extractionState": "manual",
       "localizations": {
@@ -1384,6 +1395,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renovar meu juramento"
+          }
+        }
+      }
+    },
+    "Reps left: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dava mais %lld"
+          }
+        }
+      }
+    },
+    "Reps left: 4 or more": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dava mais 4 ou mais"
           }
         }
       }

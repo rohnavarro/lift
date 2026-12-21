@@ -46,13 +46,19 @@ class Set:
     start: float
     end: float  # of the data that was counted
     ended_at: float  # when the detector noticed
+    ranges: list = None  # `rep_ranges` rows as the app keeps them, before `fitted`
 
 
 def load(path):
     with open(path) as f:
-        info = json.loads(f.readline().removeprefix("# "))
-        columns = f.readline().strip().split(",")
-        raw = np.genfromtxt(f, delimiter=",", ndmin=2)
+        return parse(f, path)
+
+
+def parse(f, path):
+    """A recording from an open file; `path` only names it in errors."""
+    info = json.loads(f.readline().removeprefix("# "))
+    columns = f.readline().strip().split(",")
+    raw = np.genfromtxt(f, delimiter=",", ndmin=2)
     if info["schema"] != 1 or columns[0] != "t" or columns[-1] != "hr":
         raise ValueError(f"{path}: unknown format")
     if len(raw) < 2:
@@ -203,7 +209,7 @@ def drop_release(x, rate, peaks, period):
 
 
 def rep_ranges(world, rate, period, count):
-    """Rows of (turning row, cm out, cm back), one per rep, or None when the device barely moved from its place.
+    """Rows of (turning row, cm out, cm back, peak cm/s out, peak cm/s back), one per rep, or None when the device barely moved from its place.
 
     See `repRanges` in RepRange.swift. `world` has the acceleration of each row in g, z along gravity.
     """
@@ -235,6 +241,9 @@ def rep_ranges(world, rate, period, count):
         start = max(0, i - reach)
         return start + int(np.argmin(np.abs(speed[start : i + reach + 1])))
 
+    def peak_speed(start, end):
+        return np.abs(speed[min(start, end) : max(start, end) + 1]).max()
+
     def distance(start, end):
         if end - start < 3:
             return 0.0
@@ -255,35 +264,67 @@ def rep_ranges(world, rate, period, count):
             after = far[k + 1] if k + 1 < len(far) else min(n - 1, peak + period)
             start, end = before + int(np.argmin(s[before : peak + 1])), peak + int(np.argmin(s[peak : after + 1]))
             turn = quietest(peak)
+            first, last = quietest(start), quietest(end)
             # The filter takes about 6% off the distance.
-            out = (distance(quietest(start), turn) + 1.06 * (s[peak] - s[start])) / 2
-            back = (distance(turn, quietest(end)) + 1.06 * (s[peak] - s[end])) / 2
-            best.append((peak, out, back))
-    if best is None or np.median([max(out, back) for _, out, back in best]) < 15:
+            out = (distance(first, turn) + 1.06 * (s[peak] - s[start])) / 2
+            back = (distance(turn, last) + 1.06 * (s[peak] - s[end])) / 2
+            best.append((peak, out, back, peak_speed(first, turn), peak_speed(turn, last)))
+    if best is None or np.median([max(row[1], row[2]) for row in best]) < 15:
         return None
     return best
 
 
 def whole_reps(ranges):
     """Putting the weight down goes out and barely comes back. None for movements too short to tell."""
-    if np.median([out for _, out, _ in ranges]) < 20:
+    if np.median([row[1] for row in ranges]) < 20:
         return None
-    usual = np.median([back for *_, back in ranges])
+    usual = np.median([row[2] for row in ranges])
     count = len(ranges)
     while count > max(0, len(ranges) - 2) and ranges[count - 1][2] < 0.6 * usual:
         count -= 1
     return count
 
 
+def fitted(ranges, reps):
+    """`RepRange.fitted`: `rep_ranges` rows cut down to the real number of reps, or None when too far from it."""
+    if ranges is None or reps <= 0 or not 0 <= len(ranges) - reps <= 2:
+        return None
+    kept = list(ranges)
+    while len(kept) > reps:
+        kept.pop(0 if min(kept[0][1], kept[0][2] or 0) < min(kept[-1][1], kept[-1][2] or 0) else -1)
+    turn, out, back, out_speed, _ = kept[-1]
+    backs = [row[2] for row in kept if row[2] is not None]
+    if back is not None and len(kept) >= 5 and back < 0.75 * np.percentile(backs, 80):
+        kept[-1] = turn, out, None, out_speed, None
+    return kept
+
+
+def slowdown(ranges, reps):
+    """(out, back), as `RepRange.slowdown`."""
+    kept = fitted(ranges, reps)
+    if kept is None:
+        return None
+
+    def drop(speeds):
+        speeds = [v for v in speeds if v is not None]
+        if len(speeds) < 5:
+            return None
+        start = np.median(speeds[:3])
+        return 1 - np.mean(speeds[-2:]) / start if start > 0 else None
+
+    out, back = drop([row[3] for row in kept]), drop([row[4] for row in kept])
+    return None if out is None or back is None else (out, back)
+
+
 def clean_ends(peaks, period, world, rate):
-    """The peaks of a whole set, without those of getting the weight into place or of stopping."""
+    """(peaks of a whole set without those of getting the weight into place or of stopping, its `rep_ranges`)."""
     # Grabbing the weight, when no rep followed it for the time of two.
     while len(peaks) >= 4 and peaks[1] - peaks[0] > LONGEST_FIRST_PAUSE * period:
         peaks = peaks[1:]
     moves = rep_ranges(world, rate, period, len(peaks))
     if moves is None:
-        return peaks
-    outs = [out for _, out, _ in moves]
+        return peaks, None
+    outs = [row[1] for row in moves]
     setup_allowed = True
     whole = whole_reps(moves) if len(peaks) >= 4 else None
     if whole is not None and len(peaks) - whole == 1:
@@ -307,8 +348,8 @@ def clean_ends(peaks, period, world, rate):
             and 2 * abs(peaks[0] - moves[0][0]) < period
             and abs(gaps[0] - pace) > 0.15 * pace
         ):
-            peaks = peaks[1:]
-    return peaks
+            peaks, moves = peaks[1:], moves[1:]
+    return peaks, moves
 
 
 def left_posture(x, rate, peaks):
@@ -442,8 +483,8 @@ class Detector:
         if self.started:
             n = self.set_rows()
             found = rep_peaks(np.array(self.rows[:n]), self.rate)
-            peaks = clean_ends(*found, np.array(self.world[:n]), self.rate) if found else []
-            self.sets.append(Set([self.times[i] for i in peaks], self.times[0], self.times[n - 1], self.times[-1]))
+            peaks, ranges = clean_ends(*found, np.array(self.world[:n]), self.rate) if found else ([], None)
+            self.sets.append(Set([self.times[i] for i in peaks], self.times[0], self.times[n - 1], self.times[-1], ranges))
         self.keep_preroll()
         self.active = self.started = False
 

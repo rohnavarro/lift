@@ -23,7 +23,7 @@ final class ActiveWorkout {
     init(library: Library) {
         self.library = library
         log = try? JSONDecoder().decode(WorkoutLog.self, from: Data(contentsOf: Self.file))
-        if let log { library.send(log.remote) }
+        if let log { library.send(log.remote(history: library.workouts)) }
         library.onWatchNews = { [weak self] in self?.receive($0) }
     }
 
@@ -36,10 +36,11 @@ final class ActiveWorkout {
     /// For the screens that edit the workout. Ignored once it has ended.
     func change(to new: WorkoutLog) {
         guard log == nil || log?.startedAt == new.startedAt else { return }
-        let oldRemote = log?.remote
+        let oldRemote = log?.remote(history: library.workouts)
         log = new
         do { try JSONEncoder().encode(new).write(to: Self.file, options: .atomic) } catch { library.failedToSave = true }
-        if new.remote != oldRemote { library.send(new.remote) }
+        let remote = new.remote(history: library.workouts)
+        if remote != oldRemote { library.send(remote) }
     }
 
     /// Once the workout is stored.

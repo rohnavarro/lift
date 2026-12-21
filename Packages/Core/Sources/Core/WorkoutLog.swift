@@ -68,8 +68,14 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         return exercises.first { $0.sets.contains { $0.id == next } }?.id
     }
 
-    public var remote: RemoteWorkout {
-        RemoteWorkout(startedAt: startedAt, status: .active, sets: upcoming, restEndsAt: restEndsAt, doneSets: doneSets)
+    /// What the watch gets. `history` says which sets ask how many reps were left.
+    public func remote(history: [CompletedWorkout] = []) -> RemoteWorkout {
+        var sets = upcoming
+        for i in sets.indices {
+            guard let (e, s) = find(sets[i].id), history.asksReserve(s, of: exercises[e]) else { continue }
+            sets[i].asksReserve = true
+        }
+        return RemoteWorkout(startedAt: startedAt, status: .active, sets: sets, restEndsAt: restEndsAt, doneSets: doneSets)
     }
 
     /// Ignored when the set has no reps yet.
@@ -79,6 +85,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         if !isDone {
             (exercises[e].sets[s].repSizes, exercises[e].sets[s].ranges) = (nil, nil)
             (exercises[e].sets[s].counted, exercises[e].sets[s].confirmed) = (nil, nil)
+            exercises[e].sets[s].reserve = nil
         }
         focus = exercises[e].id
         let rest = exercises[e].rest(after: exercises[e].sets[s].type)
@@ -94,6 +101,8 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             guard result.reps > 0 else { return setDone(result.setID, false, at: now) }
             exercises[e].sets[s].reps = result.reps
             if result.confirmed == true { exercises[e].sets[s].confirmed = true }
+            // A late copy of the count has no answer, and must not erase the one given since.
+            if let reserve = result.reserve { exercises[e].sets[s].reserve = reserve }
         } else if result.reps > 0 {
             exercises[e].sets[s].reps = result.reps
             // Reps the user confirmed were not counted by a sensor: the watch's Done with nothing detected.
@@ -111,13 +120,20 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         exercises[e].sets[s].confirmed = true
     }
 
+    /// The user says how many more reps they could have done, 4 meaning 4 or more. It confirms the count too.
+    public mutating func answer(_ id: UUID, reserve: Int) {
+        guard let (e, s) = find(id), exercises[e].sets[s].counted != nil else { return }
+        exercises[e].sets[s].confirmed = true
+        exercises[e].sets[s].reserve = reserve
+    }
+
     /// Only what was done. nil when nothing was.
     public func finished(at date: Date = Date()) -> CompletedWorkout? {
         let done = exercises.compactMap { exercise -> CompletedExercise? in
             let sets = exercise.sets.filter(\.isDone).map {
                 CompletedSet(
                     reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes, ranges: $0.ranges,
-                    counted: $0.counted, confirmed: $0.confirmed, id: $0.id)
+                    counted: $0.counted, confirmed: $0.confirmed, reserve: $0.reserve, id: $0.id)
             }
             return sets.isEmpty ? nil : CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
         }
@@ -218,6 +234,8 @@ public struct LoggedSet: Codable, Equatable, Identifiable, Sendable {
     public var counted: Int?
     /// The user said the reps are right, or corrected them.
     public var confirmed: Bool?
+    /// How many more reps the user says they could have done, 0 to 4; 4 is 4 or more. nil when not answered.
+    public var reserve: Int?
 
     public init(type: SetType? = nil, weightKg: Double? = nil, reps: Int? = nil) {
         self.type = type
@@ -261,6 +279,31 @@ extension [CompletedWorkout] {
     }
 }
 
+extension [CompletedWorkout] {
+    /// Whether to ask how many reps were left after this set, if a sensor counts it. While learning, after the first
+    /// and the last normal set, which leave different amounts; later only after the last, so it is still checked.
+    /// See docs/app/esforco.md.
+    public func asksReserve(_ index: Int, of exercise: LoggedExercise) -> Bool {
+        let normal = exercise.sets.indices.filter { (exercise.sets[$0].type ?? .normal) == .normal }
+        guard index == normal.first || index == normal.last else { return false }
+        let times = sorted { $0.startedAt > $1.startedAt }.compactMap { workout -> [CompletedSet]? in
+            let same = workout.exercises.filter { $0.isSame(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID) }
+            return same.isEmpty ? nil : same.flatMap(\.sets)
+        }
+        if times.joined().filter(\.teachesEffort).count < 20 { return true }
+        return index == normal.last && !times.prefix(3).joined().contains { $0.answer != nil }
+    }
+}
+
+private extension CompletedSet {
+    /// A confirmed set to failure had nothing left, without asking.
+    var answer: Int? { reserve ?? (type == .failure && confirmed == true ? 0 : nil) }
+    /// An answer about a set the sensor counted right and measured.
+    var teachesEffort: Bool {
+        answer != nil && confirmed == true && counted == reps && RepRange.slowdown(ranges, reps: reps) != nil
+    }
+}
+
 /// What the watch needs to follow a workout led by the iPhone. It has every set left, so it can go on while out of reach.
 public struct RemoteWorkout: Codable, Equatable, Sendable {
     public enum Status: String, Codable, Sendable { case active, saved, discarded }
@@ -275,6 +318,8 @@ public struct RemoteWorkout: Codable, Equatable, Sendable {
         public var reps: Int?
         public var weightKg: Double?
         public var restSeconds: Int
+        /// Ask how many reps were left. nil from an older iPhone.
+        public var asksReserve: Bool?
     }
 
     public var startedAt: Date
@@ -302,11 +347,15 @@ public struct SetResult: Codable, Equatable, Sendable {
     public var endedAt: Date
     /// The user set or confirmed these reps, instead of the sensor.
     public var confirmed: Bool?
+    /// The answer to how many reps were left.
+    public var reserve: Int?
 
     public init(
-        setID: UUID, reps: Int, sizes: [Double], ranges: [RepRange]? = nil, endedAt: Date = Date(), confirmed: Bool? = nil
+        setID: UUID, reps: Int, sizes: [Double], ranges: [RepRange]? = nil, endedAt: Date = Date(), confirmed: Bool? = nil,
+        reserve: Int? = nil
     ) {
         self.confirmed = confirmed
+        self.reserve = reserve
         self.setID = setID
         self.reps = reps
         self.sizes = sizes

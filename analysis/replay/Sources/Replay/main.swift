@@ -17,6 +17,9 @@ for path in CommandLine.arguments.dropFirst() {
             guard let movement = detector.movement else { return }
             print("    marks (s):", movement.reps.map { String(format: "%.1f", Double($0) / movement.samplesPerSecond) }.joined(separator: " "))
             print("    out/back (cm):", (movement.ranges ?? []).map { String(format: "%.0f/%.0f", $0.out, $0.back ?? .nan) }.joined(separator: " "))
+            print("    out/back peak (cm/s):", (movement.ranges ?? []).map {
+                String(format: "%.0f/%.0f", $0.outSpeed ?? .nan, $0.backSpeed ?? .nan)
+            }.joined(separator: " "))
         }
     }
     for sample in recording.motion { show(detector.append(sample), at: sample.t) }

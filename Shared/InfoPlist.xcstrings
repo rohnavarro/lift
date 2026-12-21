@@ -93,13 +93,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone."
+            "value": "With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone and on a server of yours, if you set one."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Com Sempre, sair de casa conta mesmo com o app fechado. Só a casa, a academia e o horário em que você saiu ficam guardados, neste iPhone."
+            "value": "Com Sempre, sair de casa conta mesmo com o app fechado. Só a casa, a academia e o horário em que você saiu ficam guardados, neste iPhone e num servidor seu, se você configurar um."
           }
         }
       }

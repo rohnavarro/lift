@@ -22,9 +22,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | 👀 | [#17](https://github.com/rohnavarro/lift/pull/17) |
-| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | 🔄 | |
-| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | 👀 | [#16](https://github.com/rohnavarro/lift/pull/16) |
+| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ✅ | [#17](https://github.com/rohnavarro/lift/pull/17) |
+| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | ✅ | [#18](https://github.com/rohnavarro/lift/pull/18) |
+| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ✅ | [#16](https://github.com/rohnavarro/lift/pull/16) |
 | 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ⬜ ❓ | |
 
 ## Onda 2: o que trava ou contradiz
@@ -32,8 +32,8 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
-| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ⬜ | |
-| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ⬜ | |
+| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
+| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | 👀 | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ⬜ | |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ⬜ | |
@@ -44,7 +44,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
-| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ⬜ | |
+| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ⬜ | |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ⬜ | |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
@@ -59,7 +59,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ⬜ | |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
-| 4.6 | Análise em Python alcança a versão Swift | Sonnet | ⬜ | |
+| 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
 ## Onda 5: produto
 
@@ -71,7 +71,38 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
 | 5.5 | TestFlight e App Store | Rodrigo | ⬜ | |
 
+## Onda 6: repaginada (feedback do Rodrigo usando o app, 2026-12-21)
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 6.1 | Casca: abas só com ícone, Kilo como ícone da aba, sem aba Histórico, sem títulos grandes, Kilo animado, treino em andamento fixo embaixo, balão do "descartar treino" no lugar certo, balança dentro de Refeições | Sonnet | 👀 📱 | [#22](https://github.com/rohnavarro/lift/pull/22) |
+| 6.2 | Aba Treino: semana colorida (treinou, faltou, descanso, punição) com sequência, resumo do dia (calorias e passos do Saúde, volume, séries, recordes), histórico dentro do treino, prévia da rotina com músculos antes de começar, apagar com arrasto inteiro | Sonnet | 👀 📱 | [#24](https://github.com/rohnavarro/lift/pull/24) |
+| 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | 👀 📱 | [#23](https://github.com/rohnavarro/lift/pull/23) |
+| 6.4 | Fim do treino como Hevy/Fitfolio (músculos, volume, duração, recordes); motor de recordes no Core; importar histórico do Hevy para os recordes; tela de consistência (frequência, duração média, séries, músculos mais treinados) | Sonnet, em cima do #24 | 👀 📱 | [#27](https://github.com/rohnavarro/lift/pull/27) |
+| 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 👀 📱 | [#25](https://github.com/rohnavarro/lift/pull/25) |
+| 6.6 | Água por garrafa de 2 L (não ml): botão de +1 garrafa em Refeições, aviso às 13h se não tiver 2 garrafas e às 18h se faltar a meta; sem integração com o PC | Sonnet | 👀 📱 | [#28](https://github.com/rohnavarro/lift/pull/28) |
+| 6.7 | Rotina com dias fixos da semana (seg Upper 1, ter Lower 1, qui Upper 2, sex Lower 2): o Kilo cobra o treino certo e a aba Treino mostra o de hoje | Sonnet | 👀 📱 | [#29](https://github.com/rohnavarro/lift/pull/29) |
+
 ## Histórico
 
 - 2026-12-21: plano criado; documentação em `docs/app/` (PR #15).
 - 2026-12-21: onda 1 começou: 1.1, 1.2 e 1.3 com o Sonnet.
+- 2026-12-21: 1.3 (#16) e 1.1 (#17) revisados, esperando CI; 2.2 e 2.3 começaram.
+- 2026-12-21: #18, #19 e #20 revisados. No #18 o Opus fechou o furo da RedFit padrão (só no dia em que a casa é marcada a primeira vez um lugar novo vale na hora). No #20, o treino só vira prova se o dia já tem saída de casa (academia em dia de punição).
+- 2026-12-21: 3.2 (refeições) e 4.6 (análise em Python) começaram; o resto do compromisso espera os PRs da onda 1 entrarem, para não dar conflito.
+- 2026-12-21: onda 6 (repaginada) criada a partir do feedback ao vivo; 6.1, 6.2 e 6.3 começaram em paralelo, cada um em arquivos diferentes para não dar conflito.
+- 2026-12-21: #16 (1.3) e #17 (1.1) mergeados na `next`. O servidor precisa de deploy no Coolify para o #16 valer.
+- 2026-12-21: 6.1 abriu o #22; 6.5 (Kilo que puxa a conversa) começou em cima do #22.
+- 2026-12-21: 6.3 abriu o #23 (um exercício por vez; a última série leva ao próximo). Conferir no aparelho se arrastar numa série apaga em vez de trocar de exercício.
+- 2026-12-21: 6.2 abriu o #24 (apagar com arrasto inteiro desfaz em 6 s em vez de perguntar). 6.4 começou em cima do #24. O #22 já compila no CI.
+- 2026-12-21: #19 (2.2) mergeado na `next`.
+- 2026-12-21: 6.5 abriu o #25 (em cima do #22). ❓ Rotina não tem dia da semana, então o "hoje é Push" é palpite: a rotina feita há mais tempo.
+- 2026-12-21: 4.6 em revisão (#26): o Python conta igual ao Swift nos 29 fixtures; os números de acerto ainda são de dados sintéticos (falta 5.4).
+- 2026-12-21: 6.4 abriu o #27 (o Hevy traz só os recordes, não os treinos). Os PRs da onda 6 conflitam entre si e com a `next`; um Sonnet está empilhando: #22 → #23 → #24 → #27 → #25.
+- 2026-12-21: #21 (3.2, refeições) mergeado na `next`.
+- 2026-12-21: Rodrigo decidiu a água: garrafa de 2 L, cobrar se até o meio do dia não registrou 2 garrafas; PC fica de fora. 6.6 começou em cima do #25.
+- 2026-12-21: Rodrigo aprovou apagar com arrasto inteiro + Desfazer de 6 s. 6.7 (dias fixos da rotina) começou em cima do #25.
+- 2026-12-21: 6.6 abriu o #28. Em dia de treino o aviso das 18h da água não cabe no limite de 4. Furo do #25: aviso que já tocou e sai do plano libera a vaga, então o dia pode passar de 4.
+- 2026-12-21: 6.7 abriu o #29. ❓ Os dias do compromisso (seg, ter, qua, sex, sáb) não batem com os das rotinas (seg, ter, qui, sex).
+- 2026-12-21: #26 (4.6, análise em Python) mergeado na `next`.
+- 2026-12-21: #18 (1.2, casa e academia) mergeado na `next`. O servidor precisa de deploy para guardar as mudanças de lugar.

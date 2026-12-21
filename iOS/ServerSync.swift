@@ -15,7 +15,7 @@ final class ServerSync {
     @ObservationIgnored private var sent = UserDefaults.standard.dictionary(forKey: "sentToServer") as? [String: Date] ?? [:] {
         didSet { UserDefaults.standard.set(sent, forKey: "sentToServer") }
     }
-    /// The body last sent for each commitment day, so a day that changes is sent again.
+    /// The body last sent for each commitment day and change of place, so one that changes is sent again.
     @ObservationIgnored private var sentDays = UserDefaults.standard.dictionary(forKey: "sentDaysToServer") as? [String: Data] ?? [:] {
         didSet { UserDefaults.standard.set(sentDays, forKey: "sentDaysToServer") }
     }
@@ -91,14 +91,19 @@ final class ServerSync {
         background = .invalid
     }
 
-    /// Each day as `commitment-yyyy-MM-dd.json`, the way the server reads it (server/lift_server.py).
+    /// Each day as `commitment-yyyy-MM-dd.json` and each change of home or gym as `place-<milliseconds>.json`,
+    /// the way the server reads them (server/lift_server.py). One file per change, so none is ever overwritten.
     private func unsentDays() -> [(key: String, name: String, body: Data)] {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        return CommitmentStore.shared.days.sorted { $0.key > $1.key }.compactMap { key, day in
-            guard let body = try? encoder.encode(day), sentDays[key] != body else { return nil }
-            return (key, "commitment-\(key).json", body)
+        let days = CommitmentStore.shared.days.sorted { $0.key > $1.key }.compactMap { key, day in
+            (try? encoder.encode(day)).map { (key: key, name: "commitment-\(key).json", body: $0) }
         }
+        let places = CommitmentStore.shared.placeChanges.compactMap { change in
+            let name = "place-\(Int(change.at.timeIntervalSince1970 * 1000)).json"
+            return (try? encoder.encode(change)).map { (key: name, name: name, body: $0) }
+        }
+        return (days + places).filter { sentDays[$0.key] != $0.body }
     }
 
     private func unsent() -> [(url: URL, changed: Date)] {

@@ -1,4 +1,4 @@
-/// Mirrors the constants of analysis/reps.py.
+/// analysis/reps.py mirrors the defaults and `endingByPattern`, and how finished sets are counted: change both.
 public struct DetectorParameters: Codable, Equatable, Sendable {
     /// Reps are slower than this (Hz).
     public var cutoffHz = 1.2

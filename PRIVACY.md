@@ -4,7 +4,7 @@
 
 O Kilo não tem conta, anúncios, análise de uso nem rastreamento. O desenvolvedor não tem servidor e não recebe nenhum dado seu.
 
-**O que o app grava:** movimento (aceleração, rotação, gravidade e orientação), frequência cardíaca, exercício, repetições, carga, data e hora, e o pulso em que você usa o relógio. Também guarda um resumo das noites de sono lidas do Apple Health e o registro de cada manhã do relógio (veja Sono).
+**O que o app grava:** movimento (aceleração, rotação, gravidade e orientação), frequência cardíaca, exercício, repetições, carga, data e hora, e o pulso em que você usa o relógio; e, quando você responde, quantas repetições ainda daria numa série (vai dentro do treino para o seu servidor, se tiver um, e não para a Claude). Também guarda um resumo das noites de sono lidas do Apple Health e o registro de cada manhã do relógio (veja Sono).
 
 **Onde fica:** no seu Apple Watch e no seu iPhone. Gravações, treinos e registros da manhã são apagados do relógio depois que chegam ao iPhone. O movimento de cada série contada num treino também é guardado, e só as 100 mais recentes ficam no iPhone. A chave de API do Hevy, se você usar, fica nas chaves do iPhone. Se você usa o backup do iPhone, ela pode fazer parte dele.
 
@@ -47,7 +47,7 @@ Dúvidas: [abra uma issue](https://github.com/rohnavarro/lift/issues). Issues s�
 
 Kilo has no account, ads, analytics or tracking. The developer has no server and receives none of your data.
 
-**What the app records:** motion (acceleration, rotation, gravity and orientation), heart rate, exercise, reps, load, date and time, and which wrist you wear the watch on. It also keeps a summary of the nights of sleep read from Apple Health and the watch's log of each morning (see Sleep).
+**What the app records:** motion (acceleration, rotation, gravity and orientation), heart rate, exercise, reps, load, date and time, and which wrist you wear the watch on; and, when you answer, how many more reps you could have done in a set (it goes inside the workout to your server, if you have one, and not to Claude). It also keeps a summary of the nights of sleep read from Apple Health and the watch's log of each morning (see Sleep).
 
 **Where it stays:** on your Apple Watch and iPhone. Recordings, workouts and morning logs are deleted from the watch after they reach the iPhone. The movement of every set counted during a workout is kept too, and only the newest 100 stay on the iPhone. Your Hevy API key, if you use one, stays in the iPhone's keychain. If you back up your iPhone, it may be part of the backup.
 

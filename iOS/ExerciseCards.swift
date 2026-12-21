@@ -196,6 +196,11 @@ struct ExerciseCards: View {
                 }
                 .font(.footnote)
                 .padding(.leading, 48)
+                if set.reps == counted, set.confirmed != true || set.reserve != nil,
+                   RepRange.slowdown(set.ranges, reps: counted) != nil,
+                   history?.asksReserve(index, of: exercise.wrappedValue) == true {
+                    ReserveButtons(chosen: set.reserve) { log.answer(set.id, reserve: $0) }.padding(.leading, 48)
+                }
             }
         }
         .padding(.horizontal, 12)

@@ -385,6 +385,19 @@ def enrolled(db):
     return device_key(json.loads(row[0])) if row else None
 
 
+def with_older(name, new, old):
+    """`new` after the items of `old` from before its first one. The app keeps only the latest lines of the chat and the
+    last nights, and here none is lost. What it changed or removed within its own reach is as it says.
+    """
+    def when(item):
+        return item["at"] if name == "coach.json" else item["night"]["day"]
+
+    if not new:
+        return old
+    first = min(map(when, new))
+    return [item for item in old if when(item) < first] + new
+
+
 def store(db, name, body, info, app, at, signature, now):
     """Keeps a file and returns the HTTP status. `at` and `signature` are the request's headers, `now` the time."""
     # The write lock comes before the checks, so two requests can't both pass them.
@@ -406,6 +419,14 @@ def store(db, name, body, info, app, at, signature, now):
             if last and int(at) <= last[0]:
                 return 403
             db.execute("INSERT OR REPLACE INTO signed VALUES (?, ?)", (name, int(at)))
+        if name in ("coach.json", "sleep.json"):
+            row = db.execute("SELECT info FROM files WHERE name = ?", (name,)).fetchone()
+            if row:
+                try:
+                    info = json.dumps(with_older(name, json.loads(info), json.loads(row[0])), ensure_ascii=False)
+                except (KeyError, TypeError):
+                    return 422  # not as the app writes it: what is here stays
+                body = info.encode()
         db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)",
                    (name, now.isoformat(timespec="seconds"), app, info, body))
     return 204

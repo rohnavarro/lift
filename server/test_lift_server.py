@@ -565,6 +565,22 @@ class ServerTest(unittest.TestCase):
                            ("coach.json", '[{"role": "system", "text": "x", "at": 1}]')]:
             self.assertEqual(self.put(name, body), 422, body)
 
+    def test_what_the_app_no_longer_keeps_stays_here(self):
+        def line(at, text):
+            return {"role": "user", "text": text, "at": at}
+
+        def night(day, score):
+            return {"night": {"day": day}, "score": score}
+
+        for lines in ([line(1, "a"), line(2, "b"), line(3, "c")], [line(2, "B"), line(4, "d")], []):
+            self.assertEqual(self.put("coach.json", json.dumps(lines)), 204)
+        self.assertEqual(self.query("SELECT text FROM coach_messages"), [("a",), ("B",), ("d",)])
+        for nights in ([night("2026-12-01", 70), night("2026-12-02", 71)], [night("2026-12-02", 80), night("2026-12-03", 90)]):
+            self.assertEqual(self.put("sleep.json", json.dumps(nights)), 204)
+        self.assertEqual(self.query("SELECT day, score FROM nights"), [("2026-12-01", 70), ("2026-12-02", 80), ("2026-12-03", 90)])
+        self.assertEqual(self.put("sleep.json", "[{}]"), 422)
+        self.assertEqual(len(self.query("SELECT day FROM nights")), 3)
+
     def test_a_database_from_before_the_meals_still_opens(self):
         db = sqlite3.connect(self.path)
         db.executescript("CREATE TABLE files (name TEXT PRIMARY KEY, received_at TEXT NOT NULL, app TEXT, info TEXT NOT NULL,"

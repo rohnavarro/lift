@@ -109,7 +109,7 @@ O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`
 |---|---|
 | Dias (prova, hora que saiu, relatórios), casa, academia e o histórico das mudanças | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
 | Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, janela do alarme, juramento) | UserDefaults do App Group, chaves `wake.*`, `oath` |
-| Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults. Com servidor, vão cópias: a conversa (`coach.json`, view `coach_messages`; são as 200 linhas mais recentes) e, em `profile.json`, a memória, o juramento e os dados do corpo usados na meta e na balança |
+| Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults. Com servidor, vão cópias: a conversa (`coach.json`, view `coach_messages`; o iPhone guarda as 200 linhas mais recentes, o servidor mantém também as antigas) e, em `profile.json`, a memória, o juramento e os dados do corpo usados na meta e na balança |
 | Chaves: Claude, servidor (com a senha), Hevy, assinatura dos dias (só a referência à chave do Secure Enclave) | Keychain, só neste aparelho, legíveis depois do primeiro desbloqueio |
 | Cópia do que é seu (treinos, refeições, conversa, corpo, sono, compromisso; nunca fotos nem chaves; nada volta para o celular) | Servidor: SQLite em `/data`, chave de assinatura em `/data/signing.key` |
 

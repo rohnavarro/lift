@@ -32,7 +32,7 @@ With sleep on, the app sends `sleep.json` (the last 30 nights with their stages,
 
 ## Meals, chat and the rest
 
-The app also sends `food-log.json` (meals, water, the goal and your foods; query the `meals` and `water` views), `coach.json` (the conversation with Kilo; the `coach_messages` view), `profile.json` (your oath, Kilo's summary of older talk, and the body numbers behind the goal and the scale) and `records.json` (records imported from Hevy). No photos or keys. Like every file, each replaces its earlier copy and nothing comes back to the phone; the app keeps the latest 200 lines of the chat, so that is what the file holds. `food-log.json` only grows, a few MB a year, under the 20 MB limit for years.
+The app also sends `food-log.json` (meals, water, the goal and your foods; query the `meals` and `water` views), `coach.json` (the conversation with Kilo; the `coach_messages` view), `profile.json` (your oath, Kilo's summary of older talk, and the body numbers behind the goal and the scale) and `records.json` (records imported from Hevy). No photos or keys. Like every file, each replaces its earlier copy and nothing comes back to the phone. The app keeps only the latest 200 lines of the chat and the last 30 nights, so for `coach.json` and `sleep.json` the server also keeps the older ones it already had. `food-log.json` only grows, a few MB a year, under the 20 MB limit for years.
 
 A server from before these answers 422 to `coach.json`; the app keeps it for later without a warning, and sends it once the server is redeployed.
 

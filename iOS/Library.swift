@@ -106,7 +106,7 @@ final class Library: NSObject {
         for var workout in workouts where workout.startedAt == startedAt && workout.writesHealth == true {
             workout.writesHealth = nil
             try? LocalFiles.write(workout)
-            Task { await HealthFood.delete(workout) }
+            Task { [workout] in await HealthFood.delete(workout) }
             reload()
         }
     }

@@ -75,7 +75,7 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
   6. **Manhã depois de uma falta sem relatório** (`reviewDue`): o mesmo formulário aparece antes do juramento, com o mesmo julgamento, e o bloqueio fica até ele ser aceito (ou até o fim da espera longa, sem Claude).
   7. **Dia de punição** (`penalty` não vazio): só a academia (`atGym`) libera, sair de casa não basta (`Wake.unlockingProof`); o aviso diz "Bloqueado até você chegar na academia". O relatório aceito fica gravado na hora, mas os apps só liberam **60 minutos depois** (`penaltyWait`); se ele chegar na academia antes, nenhuma emergência é gravada e o dia conta. O alarme toca mesmo em descanso, e o juramento mostra por que é dia de punição (duas faltas seguidas, ou a semana que não chega mais à meta). A Claude também sabe que é dia de punição.
   8. **Descanso que não é obrigatório:** o alarme não toca, então não há bloqueio nem formulário.
-  9. Até a frente C juntar o `ClaudeClient`, o julgamento sempre cai no caminho sem Claude. Nos testes de UI (`-demoWake`), uma Claude de mentira recusa o plano sem horário e aceita o resto.
+  9. A Claude é chamada pelo `ClaudeClient` da frente C, com a chave dos Ajustes (Keychain `claude-api-key`). Nos testes de UI (`-demoWake`), uma Claude de mentira recusa o plano sem horário e aceita o resto.
 
 ## Coach (C)
 

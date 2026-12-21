@@ -139,6 +139,9 @@ final class PhoneTests: XCTestCase {
         let home = app.buttons["Marcar casa aqui"]
         for _ in 0..<6 where !home.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(home.isHittable)
+        // Up to the widget preview, below the buttons.
+        let footer = app.staticTexts["Sair de casa já conta o dia. A localização fica só neste iPhone."]
+        for _ in 0..<4 where !footer.isHittable { app.swipeUp(velocity: .slow) }
         capture("commitment-settings")
     }
 }

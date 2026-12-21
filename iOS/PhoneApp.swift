@@ -12,6 +12,7 @@ struct PhoneApp: App {
 
     @State private var wake = Date.now
     @State private var asksEmergency = false
+    @State private var tab = 0
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -38,10 +39,10 @@ struct PhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                Tab("Training", systemImage: "dumbbell") { TrainingView() }
-                Tab("History", systemImage: "calendar") { HistoryView() }
-                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right") { CoachView() }
+            TabView(selection: $tab) {
+                Tab("Training", systemImage: "dumbbell", value: 0) { TrainingView() }
+                Tab("History", systemImage: "calendar", value: 1) { HistoryView() }
+                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right", value: 2) { CoachView() }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
@@ -71,6 +72,8 @@ struct PhoneApp: App {
             .onChange(of: scenePhase) {
                 guard scenePhase == .active else { return }
                 wake = .now
+                // A missed day waits for its review: Kilo's chat opens on it.
+                if coach.reviewDay != nil, !CommandLine.arguments.contains("-uiTest") { tab = 2 }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }

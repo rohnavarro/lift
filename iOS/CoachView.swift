@@ -78,6 +78,7 @@ struct CoachView: View {
                         ForEach(session.lines) { line in
                             Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
                             if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
+                            if line.role == .assistant, let review = Coach.review(in: line.text, at: line.at) { ReviewCard(review: review) }
                         }
                         if session.isSending {
                             Bubble(text: Text("\(Coach.name) is typing…"), isUser: false)
@@ -110,8 +111,12 @@ struct CoachView: View {
             status = CommitmentStore.shared.status
             hasKey = session.hasKey
         }
-        // The UI tests take screenshots here, which the system prompts would cover.
-        .task { if !CommandLine.arguments.contains("-noPermissions") { await CoachNotifications.askPermissions() } }
+        .task {
+            // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
+            guard !CommandLine.arguments.contains("-uiTest") else { return }
+            await CoachNotifications.askPermissions()
+            message = await session.startReviewIfDue()
+        }
     }
 
     private var header: some View {
@@ -208,6 +213,30 @@ private struct Bubble: View {
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             .padding(isUser ? .leading : .trailing, 48)
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
+    }
+}
+
+/// The miss review Kilo summed up, as it is saved for the day.
+private struct ReviewCard: View {
+    let review: MissReview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Miss review", systemImage: "list.bullet.clipboard").font(.headline)
+            row("Triggers", review.triggers)
+            row("What happened", review.whatHappened)
+            row("Plan for tomorrow", review.plan)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Color.plate, lineWidth: 2) }
+    }
+
+    private func row(_ title: LocalizedStringKey, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption.bold()).foregroundStyle(.secondary)
+            Text(verbatim: text)
+        }
     }
 }
 

@@ -109,7 +109,7 @@ final class PhoneTests: XCTestCase {
 
     /// Without a network: the chat comes from UITests/Seed/coach.json and nothing is sent to Claude.
     @MainActor func testCoachChatOathAndKey() {
-        let app = launch("-noPermissions")
+        let app = launch()
         tap(app.buttons["Ajustes"].firstMatch)
         let key = app.secureTextFields["claude-key"]
         if key.waitForExistence(timeout: 10) {
@@ -136,6 +136,11 @@ final class PhoneTests: XCTestCase {
         notes.typeText("1. Por que eu quero treinar: ter energia o dia todo.\n4. Desculpas que se repetem: cansaço, amanhã eu vou.")
         capture("14-coach-oath-notes")
         tap(app.buttons["Cancelar"])
+
+        // The miss review is at the top of the seeded chat.
+        for _ in 0..<15 where !any("Relatório da falta", in: app).exists { app.swipeDown() }
+        XCTAssertTrue(any("Relatório da falta", in: app).waitForExistence(timeout: 10))
+        capture("15-coach-miss-review")
     }
 
     /// A row that opens something is one button, labelled with all of its texts.

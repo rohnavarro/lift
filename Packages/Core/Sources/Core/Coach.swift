@@ -4,7 +4,7 @@ import Foundation
 public enum Coach {
     public static let name = "Kilo"
 
-    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("midday", "mustGo", "lastCall", "leftHome", "workoutDone", "eve"); `detail` adds facts such as tomorrow's best time.
+    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("midday", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "review"); `detail` adds facts such as tomorrow's best time.
     public static func nudgeRequest(_ kind: String, detail: String? = nil) -> String {
         let meanings = [
             "midday": "a \"let's go\" in the middle of the day",
@@ -13,6 +13,7 @@ public enum Coach {
             "leftHome": "the user just left home; cheer",
             "workoutDone": "a workout was just recorded; cheer",
             "eve": "tomorrow's best time to train and when to go to bed",
+            "review": "today's training is not done yet: is there still time? If not, let's understand what happened",
         ]
         var lines = [
             "Write the \"\(kind)\" notification now: one sentence of at most 110 characters, in the coach's voice, no quotes, no emoji at the start.",
@@ -40,16 +41,42 @@ public enum Coach {
     }
 
     /// The oath inside <oath>…</oath> in a reply, trimmed; nil when there is none.
-    public static func oath(in reply: String) -> String? {
-        guard let open = reply.range(of: "<oath>"),
-              let close = reply.range(of: "</oath>", range: open.upperBound..<reply.endIndex) else { return nil }
-        return String(reply[open.upperBound..<close.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+    public static func oath(in reply: String) -> String? { tag("oath", in: reply) }
+
+    /// Asks the coach to lead the review of a missed training day, as a conversation.
+    public static func reviewRequest(day: String, today: String) -> String {
+        let when = day == today ? "today" : "yesterday (\(day))"
+        return [
+            "I missed my training \(when). Lead my miss review as a conversation, not a form, one short question at a time.",
+            day == today ? "First ask whether I can still leave home today; only if not, go on." : "",
+            "Ask, in this order: the triggers that pulled me away, then what happened, then a concrete plan so tomorrow goes differently: the time I leave home and what I prepare tonight.",
+            "If a trigger repeats one from my past reviews in the data, point it out.",
+            "Refuse a vague plan such as \"I'll try harder\" and ask for something that can be checked.",
+            "When the three are clear, sum them up in my words inside <review><triggers>…</triggers><what>…</what><plan>…</plan></review>.",
+        ].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
-    /// The reply without the <oath> tags, to show in the chat.
+    /// The review summed up in a reply, or nil while the conversation goes on.
+    public static func review(in reply: String, at: Date) -> MissReview? {
+        guard let block = tag("review", in: reply), let triggers = tag("triggers", in: block),
+              let what = tag("what", in: block), let plan = tag("plan", in: block) else { return nil }
+        return MissReview(triggers: triggers, whatHappened: what, plan: plan, at: at)
+    }
+
+    /// The reply to show in the chat: without the tags, and without the review, which has its own card.
     public static func shown(_ reply: String) -> String {
-        reply.replacingOccurrences(of: "<oath>", with: "").replacingOccurrences(of: "</oath>", with: "")
+        var text = reply
+        if let open = text.range(of: "<review>"), let close = text.range(of: "</review>", range: open.upperBound..<text.endIndex) {
+            text.removeSubrange(open.lowerBound..<close.upperBound)
+        }
+        return text.replacingOccurrences(of: "<oath>", with: "").replacingOccurrences(of: "</oath>", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func tag(_ name: String, in text: String) -> String? {
+        guard let open = text.range(of: "<\(name)>"),
+              let close = text.range(of: "</\(name)>", range: open.upperBound..<text.endIndex) else { return nil }
+        return String(text[open.upperBound..<close.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
@@ -68,11 +95,15 @@ public struct CoachBrief: Sendable {
     public var emergencies: [String: String]
     public var workouts: [CompletedWorkout]
     public var oath: String?
+    /// The reviews written after past misses, by missed day.
+    public var reviews: [String: MissReview]
+    /// The missed day whose review is still unwritten.
+    public var reviewDue: String?
 
     public init(
         today: String, time: String, language: String, rules: CommitmentRules = CommitmentRules(),
         proofs: [String: Proof] = [:], emergencies: [String: String] = [:],
-        workouts: [CompletedWorkout] = [], oath: String? = nil
+        workouts: [CompletedWorkout] = [], oath: String? = nil, reviews: [String: MissReview] = [:], reviewDue: String? = nil
     ) {
         self.today = today
         self.time = time
@@ -82,6 +113,8 @@ public struct CoachBrief: Sendable {
         self.emergencies = emergencies
         self.workouts = workouts
         self.oath = oath
+        self.reviews = reviews
+        self.reviewDue = reviewDue
     }
 
     /// The system prompt.
@@ -115,6 +148,11 @@ public struct CoachBrief: Sendable {
             let day = Days.adding(-offset, to: today)
             guard day >= first else { break }
             lines.append("- \(day) \(Self.weekday(day, "EEE")): \(label(day))")
+        }
+        if let reviewDue { lines.append("The review of the miss on \(reviewDue) is not written yet.") }
+        lines.append("Past miss reviews, newest first:")
+        for (day, review) in reviews.sorted(by: { $0.key > $1.key }).prefix(8) {
+            lines.append("- \(day): triggers: \(review.triggers); what happened: \(review.whatHappened); plan: \(review.plan)")
         }
         lines.append("Recent workouts, newest first:")
         for workout in workouts.sorted(by: { $0.startedAt > $1.startedAt }).prefix(10) {

@@ -85,8 +85,20 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 6.7 | Rotina com dias fixos da semana (seg Upper 1, ter Lower 1, qui Upper 2, sex Lower 2): o Kilo cobra o treino certo e a aba Treino mostra o de hoje | Sonnet | ✅ 📱 | [#29](https://github.com/rohnavarro/lift/pull/29) |
 | 6.8 | Treino do dia segue os dias do compromisso (seg, ter, qua, sex, sáb; rotina sem dia vai pelo rodízio); avisos só quando valem (acionáveis, ainda pendentes, sem repetir), sem limite fixo de 4; corrige o furo do limite | Sonnet | ✅ 📱 | [#33](https://github.com/rohnavarro/lift/pull/33) |
 
+## Onda 7: acabamento por referência (2026-12-21)
+
+Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Streak, Strong, Bevel, Yazio, Run Receipt) e o processo do [impeccable.style](https://impeccable.style/) (regras de marca num arquivo só; auditoria P0–P3). Regra comum: festa grande só no marco; no dia a dia, reação pequena.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 7.1 | Fim do treino em sequência (Duolingo): números, recordes e músculos entram um de cada vez, com toque no relógio de pulso do celular (haptic) a cada card e mais forte num recorde; sem animação com Reduzir Movimento | Sonnet | 🔄 | |
+| 7.2 | Marco da semana: quando a semana do compromisso fecha completa, o card da semana comemora uma vez (Kilo feliz + haptic); dias comuns ficam quietos | Sonnet | 🔄 | |
+| 7.3 | `docs/brand/DESIGN.md`: cores, tipografia, componentes, movimento e voz num arquivo só, tirado da `Palette`, da `Style` e de `docs/brand`; auditoria P0–P3 de acessibilidade (texto grande, toque, VoiceOver) como lista no fim | Sonnet | 🔄 | |
+| 7.4 | Tom do bloqueio e do dia de punição como Opal e Gentler Streak: cobrar sem humilhar | Opus desenha | ❓ Rodrigo olha os shots do Opal e do Gentler Streak no 60fps antes | |
+
 ## Histórico
 
+- 2026-12-21: onda 7 (acabamento por referência: 60fps.design e impeccable.style) criada; 7.1, 7.2 e 7.3 começaram com o Sonnet. 7.4 espera o Rodrigo olhar as referências.
 - 2026-12-21: plano criado; documentação em `docs/app/` (PR #15).
 - 2026-12-21: onda 1 começou: 1.1, 1.2 e 1.3 com o Sonnet.
 - 2026-12-21: 1.3 (#16) e 1.1 (#17) revisados, esperando CI; 2.2 e 2.3 começaram.

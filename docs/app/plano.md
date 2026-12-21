@@ -33,7 +33,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 |---|---|---|---|---|
 | 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
-| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | 👀 | [#20](https://github.com/rohnavarro/lift/pull/20) |
+| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ✅ | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | 👀 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | 👀 | [#32](https://github.com/rohnavarro/lift/pull/32) |
@@ -113,3 +113,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 3.3 em revisão (#31). Depois do merge: deploy do servidor e subir `my-foods.json` uma vez (comando no `server/README.md`).
 - 2026-12-21: 2.4 e 2.6 em revisão (#32). Achado na revisão: 2.8 (widget depois do relatório).
 - 2026-12-21: Rodrigo decidiu: dias de treino são os do compromisso (seg, ter, qua, sex, sáb) e as rotinas seguem; notificação vale pelo valor, não por um número. 6.8 começou; pilha #28 → #29 → 6.8.
+- 2026-12-21: #20 (2.3, prova "treino") mergeado na `next`.

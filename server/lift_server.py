@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
 import commitment
+import dashboard
 import food_estimate
 import p256
 from ed25519 import public_key, sign
@@ -47,7 +48,7 @@ MAX_AHEAD_MS = 300_000  # a signing time further ahead than this would lock the 
 
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
-               vacation="Vacation", week="This week", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
+               vacation="Vacation", week="This week", data="Charts of your data", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
                none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", penalty="penalty day: only the gym unlocks",
                reviews="Reviews this week", repeated="Triggers that repeat",
                later="later", now="today",
@@ -55,7 +56,7 @@ TEXT = {
                rules="Training days and vacations changes, last 30 days", trainingDays="training days", vacations="vacations",
                weekdays=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], nothing="none"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
-               vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
+               vacation="Férias", week="Esta semana", data="Gráficos dos seus dados", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
                none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", penalty="dia de punição: só a academia libera",
                reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
                later="depois", now="hoje",
@@ -462,6 +463,7 @@ def page(t, today, counted, rows, state, token, reviews, due, places, rules, rul
 <style>body{{font:18px system-ui;max-width:30em;margin:1em auto;padding:0 1em}}li{{margin:.2em 0}}code{{word-break:break-all}}</style>
 </head><body>
 <h1>{t['title']}</h1>
+<p><a href="data">{t['data']}</a></p>
 <h2>{t['today']} · {today}</h2>
 {''.join(lines)}
 <h2>{t['week']} · {state['done']}/{state['goal']}</h2>
@@ -548,6 +550,18 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
                                        state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"])),
                 "validUntil": until}, sort_keys=True, separators=(",", ":"))
 
+        def language(self):
+            return "pt" if self.headers.get("Accept-Language", "").lower().startswith("pt") else "en"
+
+        def data(self):
+            today = clock().astimezone(zone).date().isoformat()
+            since = commitment.add_days(-dashboard.DAYS, today)
+            sets, counted, rule = self.read("SELECT workout, workout_started_at, exercise, type, weight_kg, reps, counted, confirmed "
+                                      "FROM sets WHERE workout_started_at >= ?", since)
+            weighings = self.read("SELECT at, weight_kg, fat_percent FROM weighings WHERE at >= ? ORDER BY at", since)[0]
+            self.send("text/html; charset=utf-8", dashboard.page(self.language(), today, zone, counted, rule, sets, weighings),
+                      ("Referrer-Policy", "no-referrer"))
+
         def web(self):
             now = clock().astimezone(zone)
             today = now.date().isoformat()
@@ -565,7 +579,7 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             places = [(when(at), *rest) for at, *rest in places]
             rule_rows = [(when(at), *rest) for at, *rest in self.read(
                 "SELECT at, kind, day, cancel, training_days, vacations FROM rule_changes WHERE at >= ? ORDER BY at DESC", since)[0]]
-            t = TEXT["pt" if self.headers.get("Accept-Language", "").lower().startswith("pt") else "en"]
+            t = TEXT[self.language()]
             self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places, rule, rule_rows),
                       ("Referrer-Policy", "no-referrer"))
 
@@ -580,7 +594,12 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
                 text = self.receipt()
                 self.send("application/json", json.dumps({"receipt": text, "signature": signature(text)}))
             elif hmac.compare_digest(given.encode(), secret.encode()) and rest == "":
-                self.web()
+                if self.path.endswith("/"):
+                    self.web()
+                else:  # Without the slash the page's relative links would drop the secret.
+                    self.send("text/plain", "", ("Location", f"{given}/"), ("Referrer-Policy", "no-referrer"), status=308)
+            elif hmac.compare_digest(given.encode(), secret.encode()) and rest == "data":
+                self.data()
             elif hmac.compare_digest(given.encode(), secret.encode()) and rest == "my-foods.json":
                 if (body := self.my_foods()) is None:
                     self.reply(404)

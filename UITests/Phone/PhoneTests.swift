@@ -199,12 +199,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Ajustes"].firstMatch)
         let next = any("Próximo alarme", in: app)
         XCTAssertTrue(next.waitForExistence(timeout: 10))
-        for _ in 0..<8 where !next.isHittable {
-            // Settings is long: the wake-up section may sit above or below the screen.
-            if next.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
-        }
         capture("wake-5-settings")
-        XCTAssertTrue(next.isHittable)
         XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
     }
 

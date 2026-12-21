@@ -98,6 +98,8 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Ajustes"].firstMatch)
         XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
         let server = app.secureTextFields["Endereço do servidor"]
+        // The list is lazy: rows below the fold don't exist until scrolled to.
+        for _ in 0..<6 where !server.exists { app.swipeUp(velocity: .slow) }
         tap(server)
         server.typeText("http://example.com/x")
         tap(app.buttons["Conectar"])

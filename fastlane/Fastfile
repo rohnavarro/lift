@@ -1,6 +1,8 @@
 # Runs only from .github/workflows/testflight.yml, on a macOS runner.
 PHONE = "dev.rodrigonava.lift"
 WATCH = "#{PHONE}.watchkitapp"
+WAKE_MONITOR = "#{PHONE}.wake-monitor"
+WAKE_SHIELD = "#{PHONE}.wake-shield"
 
 before_all do
   app_store_connect_api_key(
@@ -10,13 +12,22 @@ before_all do
   )
 end
 
-desc "Register both bundle ids with HealthKit. Run once, before creating the app in App Store Connect."
+desc "Register the bundle ids with their capabilities. Run once, before creating the app in App Store Connect."
+desc "Family Controls still needs Apple's approval for distribution, asked for once on developer.apple.com."
 lane :register do
-  { PHONE => "Lift", WATCH => "Lift Watch" }.each do |identifier, name|
+  types = Spaceship::ConnectAPI::BundleIdCapability::Type
+  {
+    PHONE => ["Lift", [types::HEALTHKIT, types::APP_GROUPS, types::FAMILY_CONTROLS]],
+    WATCH => ["Lift Watch", [types::HEALTHKIT]],
+    WAKE_MONITOR => ["Lift Wake Monitor", [types::APP_GROUPS, types::FAMILY_CONTROLS]],
+    WAKE_SHIELD => ["Lift Wake Shield", [types::APP_GROUPS, types::FAMILY_CONTROLS]]
+  }.each do |identifier, (name, capabilities)|
     bundle = Spaceship::ConnectAPI::BundleId.find(identifier) ||
              Spaceship::ConnectAPI::BundleId.create(name: name, platform: "IOS", identifier: identifier)
-    enabled = bundle.get_capabilities.any? { |c| c.is_type?(Spaceship::ConnectAPI::BundleIdCapability::Type::HEALTHKIT) }
-    bundle.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::HEALTHKIT) unless enabled
+    existing = bundle.get_capabilities
+    capabilities.each do |capability|
+      bundle.create_capability(capability) unless existing.any? { |c| c.is_type?(capability) }
+    end
     UI.success("#{identifier} is ready")
   end
 end
@@ -31,7 +42,7 @@ lane :beta do
     keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"].to_s
   )
 
-  profiles = { "PhoneApp" => PHONE, "WatchApp" => WATCH }.to_h do |target, identifier|
+  profiles = { "PhoneApp" => PHONE, "WatchApp" => WATCH, "WakeMonitor" => WAKE_MONITOR, "WakeShield" => WAKE_SHIELD }.to_h do |target, identifier|
     get_provisioning_profile(app_identifier: identifier, force: true, provisioning_name: "#{identifier} AppStore")
     name = lane_context[SharedValues::SIGH_NAME]
     update_code_signing_settings(

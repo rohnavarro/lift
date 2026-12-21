@@ -2487,6 +2487,347 @@
           }
         }
       }
+    },
+    "%lld of %lld words": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld palavras"
+          }
+        }
+      }
+    },
+    "Alarm": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarme"
+          }
+        }
+      }
+    },
+    "Apps chosen: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps escolhidos: %lld"
+          }
+        }
+      }
+    },
+    "Apps open in the morning": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps abertos de manhã"
+          }
+        }
+      }
+    },
+    "Asking…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perguntando…"
+          }
+        }
+      }
+    },
+    "Between 8 and 12, at the end of a sleep cycle. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre 8h e 12h, no fim de um ciclo de sono. Até você sair de casa, só os apps que você escolher ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
+          }
+        }
+      }
+    },
+    "Choose Discord, WhatsApp, Spotify and Lift, or every app stays locked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha Discord, WhatsApp, Spotify e Lift, ou todos os apps ficam bloqueados."
+          }
+        }
+      }
+    },
+    "Couldn't reach Claude. The long wait applies: 60 minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui falar com a Claude. Vale a espera longa: 60 minutos."
+          }
+        }
+      }
+    },
+    "Emergency": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emergência"
+          }
+        }
+      }
+    },
+    "Everything opens again as soon as you leave home. Discord, WhatsApp, Spotify and Lift stay open.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo abre de novo assim que você sair de casa. Discord, WhatsApp, Spotify e Lift continuam abertos."
+          }
+        }
+      }
+    },
+    "Leave home first": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saia de casa primeiro"
+          }
+        }
+      }
+    },
+    "Lift needs the camera to check you're reading. Allow it in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lift precisa da câmera para ver se você está lendo. Permita nos Ajustes."
+          }
+        }
+      }
+    },
+    "Locked until you leave home": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado até você sair de casa"
+          }
+        }
+      }
+    },
+    "Look at the screen to continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olhe para a tela para continuar"
+          }
+        }
+      }
+    },
+    "Next alarm": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo alarme"
+          }
+        }
+      }
+    },
+    "No alarm: vacation or day done": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem alarme: férias ou dia cumprido"
+          }
+        }
+      }
+    },
+    "Oath progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progresso do juramento"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes"
+          }
+        }
+      }
+    },
+    "Reason": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motivo"
+          }
+        }
+      }
+    },
+    "Screen Time wasn't allowed. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Tempo de Uso não foi permitido. Tente de novo."
+          }
+        }
+      }
+    },
+    "Send": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        }
+      }
+    },
+    "Stop alarm": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar alarme"
+          }
+        }
+      }
+    },
+    "The block stays until you leave home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O bloqueio fica até você sair de casa."
+          }
+        }
+      }
+    },
+    "The day counts as missed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O dia conta como falta."
+          }
+        }
+      }
+    },
+    "This week's emergency was used. Leaving home is the way out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A emergência desta semana já foi usada. Sair de casa é o caminho."
+          }
+        }
+      }
+    },
+    "Time to get up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora de acordar"
+          }
+        }
+      }
+    },
+    "Turn on wake-up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligar o despertar"
+          }
+        }
+      }
+    },
+    "Unlocked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liberado."
+          }
+        }
+      }
+    },
+    "Wake up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despertar"
+          }
+        }
+      }
+    },
+    "Why can't you leave home today?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por que você não pode sair de casa hoje?"
+          }
+        }
+      }
+    },
+    "You already asked today. Leaving home is the way out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você já pediu hoje. Sair de casa é o caminho."
+          }
+        }
+      }
     }
   }
 }

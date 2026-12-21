@@ -9,7 +9,14 @@ struct PhoneApp: App {
     @State private var recorder: Recorder
     @State private var counter: LiveCounter
 
+    @State private var wake = Date.now
+    @State private var asksEmergency = false
+
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Reading `wake` makes these re-evaluate whenever it ticks.
+    private var oathDue: Bool { _ = wake; return WakeShared.oathDue() }
+    private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !WakeShared.oathDue() }
 
     init() {
         let sensors = Sensors()
@@ -19,6 +26,10 @@ struct PhoneApp: App {
         _sensors = State(initialValue: sensors)
         _recorder = State(initialValue: Recorder(sensors: sensors))
         _counter = State(initialValue: LiveCounter(sensors: sensors))
+        // Here, not in a view: leaving home wakes the app in the background, where no view exists, and must lift the block.
+        NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
+            Task { @MainActor in await WakeAlarm.reschedule() }
+        }
     }
 
     var body: some Scene {
@@ -27,11 +38,38 @@ struct PhoneApp: App {
                 Tab("Training", systemImage: "dumbbell") { TrainingView() }
                 Tab("History", systemImage: "calendar") { HistoryView() }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if blocked {
+                    HStack {
+                        Text("Locked until you leave home").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Button("Emergency") { asksEmergency = true }
+                            .buttonStyle(PillButtonStyle())
+                    }
+                    .padding(.horizontal).padding(.vertical, 8).background(Color.card)
+                }
+            }
+            .fullScreenCover(isPresented: Binding { oathDue } set: { _ in }) {
+                OathView { wake = .now }
+            }
+            .sheet(isPresented: $asksEmergency, onDismiss: { wake = .now }) { EmergencyView() }
+            .task(id: scenePhase) {
+                while scenePhase == .active, !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(30))
+                    wake = .now
+                }
+            }
             .messageAlert($active.message)
             .alert("Data from the watch could not be saved.", isPresented: $library.failedToReceive) {}
             .alert("Could not save. Free up some space and try again.", isPresented: $library.failedToSave) {}
             // The server may be in reach now.
-            .onChange(of: scenePhase) { if scenePhase == .active { Task { await library.server.sync() } } }
+            .onChange(of: scenePhase) {
+                guard scenePhase == .active else { return }
+                wake = .now
+                EmergencyExit.releaseIfDue()
+                Task { await WakeAlarm.reschedule() }
+                Task { await library.server.sync() }
+            }
             .tint(.plate)
             .preferredColorScheme(.dark)
             .environment(library)
@@ -39,6 +77,10 @@ struct PhoneApp: App {
             .environment(sensors)
             .environment(recorder)
             .environment(counter)
+        }
+        .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
+            await WakeAlarm.reschedule()
+            await WakeAlarm.scheduleRefresh()
         }
     }
 }

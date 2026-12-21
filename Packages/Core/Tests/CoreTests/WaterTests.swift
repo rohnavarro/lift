@@ -33,7 +33,7 @@ private func noon(_ day: String) -> Date {
     log.drink(first)
     log.drink(second)
     log.drink(WaterBottle(at: noon("2026-12-17")))
-    #expect(DayFacts(day: "2026-12-16", food: log).waterHours == [12, 13])
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules(), food: log).waterHours == [12, 13])
     #expect(log.removeLastBottle(on: "2026-12-16") == second.id)
     #expect(log.bottles(on: "2026-12-16") == [first])
     #expect(log.removeLastBottle(on: "2026-12-18") == nil)
@@ -46,7 +46,7 @@ private func noon(_ day: String) -> Date {
 }
 
 @Test func kiloBringsUpWaterFromMiddayWhenBehind() {
-    var facts = DayFacts(day: "2026-12-16")
+    var facts = DayFacts(day: "2026-12-16", rules: CommitmentRules())
     #expect(!facts.word(hour: 12).lines.contains(.water(bottles: 0, goal: 2)))
     #expect(facts.word(hour: 13).lines.contains(.water(bottles: 0, goal: 2)))
     facts.waterHours = [9, 10]

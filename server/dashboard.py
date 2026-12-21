@@ -201,20 +201,20 @@ def mondays(today):
     return [commitment.add_days(-7 * i, monday) for i in reversed(range(WEEKS))]
 
 
-def calendar(t, today, counted):
+def calendar(t, today, counted, rules):
     if not counted:
         return empty(t["no_days"])
 
     def state(day):
         if counted.get(day, 0) >= commitment.MINIMUM_PROOF:
             return "done"
-        if commitment.is_vacation(day):
+        if commitment.is_vacation(day, rules):
             return "vacation"
         if day < min(counted):
             return "none"
-        if not commitment.is_training_day(day):
+        if not commitment.is_training_day(day, rules):
             return "rest"
-        missed = day < today and commitment.status(commitment.add_days(1, day), counted)["missedYesterday"]
+        missed = day < today and commitment.status(commitment.add_days(1, day), counted, rules)["missedYesterday"]
         return "missed" if missed else "planned"
 
     rows = []
@@ -222,7 +222,7 @@ def calendar(t, today, counted):
         cells = []
         for day in commitment.week(monday):
             kind, at = state(day), datetime.fromisoformat(day)
-            penalty = day <= today and bool(commitment.status(day, counted)["penalty"])
+            penalty = day <= today and bool(commitment.status(day, counted, rules)["penalty"])
             said = [short(t, at), t["states"][kind]] + [t["penalty"]] * penalty + [t["today"]] * (day == today)
             classes = kind + " penalty" * penalty + " today" * (day == today)
             cells.append(f'<td class="{classes}" title="{", ".join(said)}" aria-label="{", ".join(said)}">'
@@ -316,8 +316,8 @@ def counting(t, checked):
     return "".join(parts) + empty(t["counting_note"])
 
 
-def page(lang, today, zone, counted, sets, weighings):
-    """`counted` is {day: proof}; `sets` rows are (workout, started_at, exercise, type, weight_kg, reps, counted, confirmed)
+def page(lang, today, zone, counted, rules, sets, weighings):
+    """`counted` is {day: proof} and `rules` the commitment.Rules each past week is judged by; `sets` rows are (workout, started_at, exercise, type, weight_kg, reps, counted, confirmed)
     and `weighings` rows (at, weight_kg, fat_percent), times in UTC and oldest first."""
     t = TEXT[lang]
     work, checked = [], []
@@ -333,7 +333,7 @@ def page(lang, today, zone, counted, sets, weighings):
                    for i in (1, 2))
     volume, count = weekly(t, today, [(at, w, reps) for _, at, _, w, reps in work])
     sections = [
-        (t["calendar"], calendar(t, today, counted)),
+        (t["calendar"], calendar(t, today, counted, rules)),
         (f"{t['weight']} · {t['year']}", body_chart(t, weight, "kg", t["weight"], t["no_weight"], t["one_weight"])),
         (f"{t['fat']} · {t['year']}", body_chart(t, fat, "%", t["fat"], t["no_fat"], t["one_fat"])),
         (t["volume"], volume + empty(t["no_warmups"])),

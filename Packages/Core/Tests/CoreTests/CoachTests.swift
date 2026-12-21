@@ -9,7 +9,7 @@ private let proofs: [String: Proof] = [
 ]
 
 private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proofs, emergencies: [String: String] = [:], oath: String? = nil) -> CoachBrief {
-    CoachBrief(today: today, time: "14:05", language: "pt-BR", proofs: proofs, emergencies: emergencies, oath: oath)
+    CoachBrief(today: today, time: "14:05", language: "pt-BR", rules: CommitmentRules(), proofs: proofs, emergencies: emergencies, oath: oath)
 }
 
 @Test func streakSkipsVacationsAndStopsAtAMiss() {
@@ -129,7 +129,7 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 }
 
 @Test func leavingHomeOnAPenaltyDayIsNotCalledDone() {
-    let brief = CoachBrief(today: "2026-12-17", time: "09:00", language: "en", proofs: ["2026-12-14": .leftHome, "2026-12-17": .leftHome])
+    let brief = CoachBrief(today: "2026-12-17", time: "09:00", language: "en", rules: CommitmentRules(), proofs: ["2026-12-14": .leftHome, "2026-12-17": .leftHome])
     #expect(brief.system.contains("Today: left home, so it counts, but still locked until the gym."))
     #expect(Coach.nudgeRequest("leftHome", gymOnly: true).contains("only the gym does"))
 }
@@ -154,10 +154,24 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 
 @Test func afterTodaysReportTheBriefSaysItIsAMiss() {
     // Wednesday, missed yesterday, so a must until the report was filed.
-    var brief = CoachBrief(today: "2026-12-16", time: "10:00", language: "en", proofs: ["2026-12-14": .leftHome])
+    var brief = CoachBrief(today: "2026-12-16", time: "10:00", language: "en", rules: CommitmentRules(), proofs: ["2026-12-14": .leftHome])
     #expect(brief.system.contains("Today cannot be skipped: yes"))
     brief.reviews = ["2026-12-16": MissReview(triggers: "phone", whatHappened: "bed", plan: "up at 8", at: Date(timeIntervalSince1970: 0))]
     #expect(brief.system.contains("Today: missed: the miss report is filed"))
     #expect(brief.system.contains("Today cannot be skipped: no."))
     #expect(brief.system.contains("today, missed (report filed)"))
+}
+
+@Test func lastNightsSleepIsInTheData() {
+    var coach = brief()
+    let wake = Date(timeIntervalSince1970: 1_800_000_000)
+    let night = Sleep.nights(from: [
+        SleepSegment(start: wake.addingTimeInterval(-6 * 3600), end: wake.addingTimeInterval(-3 * 3600), stage: .core),
+        SleepSegment(start: wake.addingTimeInterval(-3 * 3600 + 600), end: wake, stage: .rem),
+    ])
+    coach.nights = night
+    let system = coach.system
+    #expect(system.contains("Sleep, newest first (target 7 h 30 min):\n- night ending \(night[0].day): 5 h 50 min asleep, score "))
+    #expect(system.contains(", 1 awakenings\nSleep debt over 7 nights: 1 h 40 min."))
+    #expect(!brief().system.contains("Sleep, newest first"))
 }

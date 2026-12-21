@@ -101,7 +101,7 @@ private struct WeekdayPicker: View {
 
     var body: some View {
         let calendar = Calendar.current
-        let trainingDays = CommitmentStore.shared.rules.trainingDays
+        let trainingDays = CommitmentStore.shared.rules.trainingDays(on: Days.key(Date()))
         VStack(alignment: .leading, spacing: 8) {
             Text("Training days").font(.subheadline).foregroundStyle(.secondary)
             HStack(spacing: 4) {

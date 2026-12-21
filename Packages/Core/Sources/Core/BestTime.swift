@@ -14,7 +14,7 @@ public struct HourForecast: Equatable, Sendable {
     }
 }
 
-/// The evening before, tomorrow's best hour to train (always in the morning) and when to sleep.
+/// The evening before, tomorrow's best hour to train (always in the morning) and when to sleep to wake at the window's start.
 public struct BestTime: Equatable, Sendable {
     public enum Bedtime: String, Sendable { case earlier, same, later }
 
@@ -30,7 +30,7 @@ public struct BestTime: Equatable, Sendable {
 extension CommitmentRules {
     /// `weekday` is 1 for Monday ... 7 for Sunday. `usualBedtime` is minutes after midnight (values below 12*60 mean after midnight), nil without sleep data. `mustGo` is tomorrow's must-go.
     public func bestTime(forecast: [HourForecast], weekday: Int, streak: Int, mustGo: Bool, usualBedtime: Int?) -> BestTime {
-        let first = wakeWindow.lowerBound + 1
+        let first = wakeWindow.lowerBound / 60 + 1
         let weekend = weekday >= 6
         // Going early leaves less room for excuses.
         let lateness = (mustGo || streak == 0) ? 0.3 : 0.15
@@ -47,7 +47,8 @@ extension CommitmentRules {
         // min(by:) keeps the first of equal scores, so ties go to the earliest hour.
         let hour = (first...max(first, min(11, checkInHour - 1))).min { score($0) < score($1) }!
 
-        let wake = min(max(hour * 60 - 90, wakeWindow.lowerBound * 60), wakeWindow.upperBound * 60)
+        // Same wake time every day: the weather moves the workout, not the alarm.
+        let wake = wakeWindow.lowerBound
         // Five 90-minute sleep cycles plus 15 minutes to fall asleep.
         let bedtime = ((wake - (7 * 60 + 45)) % 1440 + 1440) % 1440
 

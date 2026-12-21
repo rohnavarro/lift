@@ -63,8 +63,8 @@ private let rules = CommitmentRules()
 }
 
 @Test func theWeekIsNotCheeredWhileTheGymIsDue() {
-    var rules = CommitmentRules()
-    rules.weeklyGoal = 1
+    // Only Tuesday trains, so the goal is one.
+    let rules = rulesTraining([2])
     // Tuesday and Wednesday missed, so leaving home on Thursday meets the goal but still owes the gym.
     let proofs: [String: Proof] = ["2026-12-13": .leftHome, "2026-12-17": .leftHome]
     #expect(!rules.status(today: "2026-12-17", proofs: proofs).isWeekComplete)

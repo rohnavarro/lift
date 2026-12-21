@@ -37,55 +37,55 @@ private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .
 }
 
 @Test func aTrainingDayNamesThePlanAndTheCount() {
-    let word = DayFacts(day: "2026-12-16", proofs: goodWeek, plans: plans).word(hour: 9)
+    let word = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: goodWeek, plans: plans).word(hour: 9)
     #expect(word == KiloWord(mood: .normal, lines: [.training(done: 2, toGo: 3)], plan: "Push"))
 }
 
 @Test func aFiledReportMakesTheDayAMissInTheWidget() {
     // Two misses in a row: a penalty day.
-    let penalty = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .none, "2026-12-15": .none]).status
+    let penalty = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .none, "2026-12-15": .none]).status
     #expect(penalty.todayLine(reported: false) == .penalty)
     #expect(penalty.todayLine(reported: true) == .missed)
     // Left home on it: the gym is still due, unless the report is filed.
-    let left = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .none, "2026-12-15": .none, "2026-12-16": .leftHome]).status
+    let left = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .none, "2026-12-15": .none, "2026-12-16": .leftHome]).status
     #expect(left.todayLine(reported: false) == .gymDue)
     #expect(left.todayLine(reported: true) == .missed)
     // A day already unlocked stays done.
-    let done = DayFacts(day: "2026-12-16", proofs: ["2026-12-16": .atGym]).status
+    let done = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-16": .atGym]).status
     #expect(done.todayLine(reported: true) == .done)
 }
 
 @Test func aSkippedYesterdayComesFirst() {
-    let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .none], plans: plans, reviewDue: true)
+    let facts = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .workout, "2026-12-15": .none], plans: plans, reviewDue: true)
     #expect(facts.word(hour: 9) == KiloWord(mood: .angry, lines: [.missedYesterday], plan: "Push"))
     #expect(facts.openings(hour: 9) == [.missedYesterday, .reviewDue])
 }
 
 @Test func aWeekWithoutRoomIsAtRisk() {
     // Thursday with 3 done and 4 days for the other 2: room to spare.
-    let easy = DayFacts(day: "2026-12-17", proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout])
+    let easy = DayFacts(day: "2026-12-17", rules: CommitmentRules(), proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout])
     #expect(easy.status.done == 3 && !easy.weekAtRisk)
     // Thursday, a rest day, with 2 done and 4 days for 3.
-    let tight = DayFacts(day: "2026-12-17", proofs: ["2026-12-14": .none, "2026-12-15": .workout, "2026-12-16": .workout])
+    let tight = DayFacts(day: "2026-12-17", rules: CommitmentRules(), proofs: ["2026-12-14": .none, "2026-12-15": .workout, "2026-12-16": .workout])
     #expect(tight.weekAtRisk)
     #expect(tight.word(hour: 9).lines == [.weekAtRisk(toGo: 3, spare: true)])
     #expect(tight.openings(hour: 9) == [.weekAtRisk(toGo: 3, spare: true)])
 }
 
 @Test func aPenaltyDayIsNotRepeatedInTheOpening() {
-    let facts = DayFacts(day: "2026-12-18", proofs: ["2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none])
+    let facts = DayFacts(day: "2026-12-18", rules: CommitmentRules(), proofs: ["2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none])
     #expect(facts.word(hour: 9).lines.first == .penalty)
     #expect(facts.openings(hour: 9).isEmpty)
 }
 
 @Test func leavingHomeOnAPenaltyDayDoesNotReadAsDone() {
-    let facts = DayFacts(day: "2026-12-18", proofs: ["2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none, "2026-12-18": .leftHome])
+    let facts = DayFacts(day: "2026-12-18", rules: CommitmentRules(), proofs: ["2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none, "2026-12-18": .leftHome])
     #expect(facts.status.gymDue)
     #expect(facts.word(hour: 9).mood == .angry && facts.word(hour: 9).lines.first == .penalty)
 }
 
 @Test func doneIsHappyAndProteinIsForDinner() {
-    let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout], food: food(protein: 100, day: "2026-12-16"))
+    let facts = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout], food: food(protein: 100, day: "2026-12-16"))
     #expect(facts.word(hour: 9) == KiloWord(mood: .happy, lines: [.done(done: 3, toGo: 2), .streak(days: 3)], plan: nil))
     #expect(facts.word(hour: 18).lines == [.done(done: 3, toGo: 2), .proteinShort(grams: 60)])
     #expect(facts.openings(hour: 9).isEmpty)
@@ -95,42 +95,45 @@ private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .
 }
 
 @Test func aSmallProteinGapAndNoGoalSayNothing() {
-    #expect(DayFacts(day: "2026-12-16", food: food(protein: 130, day: "2026-12-16")).proteinShort == nil)
-    #expect(DayFacts(day: "2026-12-16", food: food(protein: 10, day: "2026-12-16", goal: nil)).proteinShort == nil)
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules(), food: food(protein: 130, day: "2026-12-16")).proteinShort == nil)
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules(), food: food(protein: 10, day: "2026-12-16", goal: nil)).proteinShort == nil)
 }
 
 @Test func vacationsOnlyRest() {
-    let facts = DayFacts(day: "2026-12-30", reviewDue: true)
+    let facts = DayFacts(day: "2026-12-30", rules: CommitmentRules(), reviewDue: true)
     #expect(facts.word(hour: 20) == KiloWord(mood: .waiting, lines: [.vacation], plan: nil))
     #expect(facts.openings(hour: 20).isEmpty)
 }
 
 @Test func aShortNightIsMentioned() {
     let night = LastNight(bedtime: 90, hours: 5)
-    let word = DayFacts(day: "2026-12-16", proofs: goodWeek, lastNight: night).word(hour: 9)
+    let word = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: goodWeek, lastNight: night).word(hour: 9)
     #expect(word.lines == [.training(done: 2, toGo: 3), .shortSleep(hours: 5)])
 }
 
-@Test func lastNightMergesTheDevicesAndLeavesOutNaps() {
-    let asleep = [
-        DateInterval(start: date("2026-12-15", 14), end: date("2026-12-15", 15)),  // a nap
-        DateInterval(start: date("2026-12-16", 1, 30), end: date("2026-12-16", 5)),
-        DateInterval(start: date("2026-12-16", 2), end: date("2026-12-16", 4)),  // the phone, inside the watch's
-        DateInterval(start: date("2026-12-16", 4, 30), end: date("2026-12-16", 7)),
-    ]
-    let night = LastNight(asleep: asleep, today: "2026-12-16", zone: zone)
-    #expect(night == LastNight(bedtime: 90, hours: 5.5))
+@Test func lastNightIsTheNightTheSleepTabShows() {
+    func segment(_ start: Date, _ end: Date, _ source: String = "watch") -> SleepSegment {
+        SleepSegment(start: start, end: end, stage: .core, source: source)
+    }
+    let nights = Sleep.nights(from: [
+        segment(date("2026-12-15", 14), date("2026-12-15", 15)),  // a nap
+        segment(date("2026-12-16", 1, 30), date("2026-12-16", 5)),
+        segment(date("2026-12-16", 2), date("2026-12-16", 4), "phone"),  // the phone, inside the watch's
+        segment(date("2026-12-16", 5, 30), date("2026-12-16", 7)),
+    ], in: zone)
+    let night = LastNight(nights, today: "2026-12-16", zone: zone)
+    #expect(night == LastNight(bedtime: 90, hours: 5))
     #expect(night?.isLate == true && night?.isShort == true)
     #expect(LastNight(bedtime: 23 * 60, hours: 8).isLate == false)
     #expect(LastNight(bedtime: 30, hours: 8).isLate == false)
-    #expect(LastNight(asleep: [], today: "2026-12-16") == nil)
+    #expect(LastNight(nights, today: "2026-12-17", zone: zone) == nil)
 }
 
 @Test func daysSinceTheLastWeighing() {
     let weighing = Weighing(date: date("2026-12-09", 8), weightKg: 80, impedances: [], composition: nil)
-    #expect(DayFacts(day: "2026-12-16", weighings: [weighing]).daysSinceWeighing == 7)
-    #expect(DayFacts(day: "2026-12-09", weighings: [weighing]).daysSinceWeighing == 0)
-    #expect(DayFacts(day: "2026-12-16").daysSinceWeighing == nil)
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules(), weighings: [weighing]).daysSinceWeighing == 7)
+    #expect(DayFacts(day: "2026-12-09", rules: CommitmentRules(), weighings: [weighing]).daysSinceWeighing == 0)
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules()).daysSinceWeighing == nil)
 }
 
 private func plan(_ name: String, on weekdays: Set<Int>) -> Plan { Plan(id: name, name: name, exercises: [], weekdays: weekdays) }
@@ -138,31 +141,31 @@ private func plan(_ name: String, on weekdays: Set<Int>) -> Plan { Plan(id: name
 private let weekly = [plan("Upper 1", on: [1]), plan("Lower 1", on: [2]), plan("Upper 2", on: [4]), plan("Lower 2", on: [5])]
 
 @Test func todaysPlanFollowsTheWeekdays() {
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-14")?.name == "Upper 1")
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-18")?.name == "Lower 2")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-14", rules: CommitmentRules())?.name == "Upper 1")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-18", rules: CommitmentRules())?.name == "Lower 2")
     // Thursday rests, even with a routine marked for it, and so does Sunday and a vacation Monday.
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-17") == nil)
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-20") == nil)
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2027-01-04") == nil)
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-17", rules: CommitmentRules()) == nil)
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-20", rules: CommitmentRules()) == nil)
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2027-01-04", rules: CommitmentRules()) == nil)
 }
 
 @Test func aTrainingDayWithoutARoutineTakesTheNextOfTheRotation() {
     // Wednesday and Saturday have none marked: the one trained longest ago.
     let trained = [("Lower 1", "2026-12-08"), ("Upper 1", "2026-12-14"), ("Upper 2", "2026-12-10"), ("Lower 2", "2026-12-11")]
         .map { workout($0.0, $0.1) }
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16", after: trained)?.name == "Lower 1")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16", rules: CommitmentRules(), after: trained)?.name == "Lower 1")
     // Training it doesn't change the answer of that day.
     let after = trained + [workout("Lower 1", "2026-12-16")]
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16", after: after)?.name == "Lower 1")
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-19", after: after)?.name == "Upper 2")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16", rules: CommitmentRules(), after: after)?.name == "Lower 1")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-19", rules: CommitmentRules(), after: after)?.name == "Upper 2")
     // No routine with days: the rotation alone, and still none on a rest day.
-    #expect(DayFacts.todaysPlan(plans: plans, day: "2026-12-16")?.name == "Push")
-    #expect(DayFacts.todaysPlan(plans: plans, day: "2026-12-17") == nil)
+    #expect(DayFacts.todaysPlan(plans: plans, day: "2026-12-16", rules: CommitmentRules())?.name == "Push")
+    #expect(DayFacts.todaysPlan(plans: plans, day: "2026-12-17", rules: CommitmentRules()) == nil)
 }
 
 @Test func theWordAnnouncesNoRoutineOnARestDay() {
     // Thursday with a routine marked: rest, like the Kilo tab.
-    let facts = DayFacts(day: "2026-12-17", proofs: goodWeek.merging(["2026-12-16": .workout]) { $1 }, plans: weekly)
+    let facts = DayFacts(day: "2026-12-17", rules: CommitmentRules(), proofs: goodWeek.merging(["2026-12-16": .workout]) { $1 }, plans: weekly)
     let word = facts.word(hour: 9)
     #expect(word.lines.first == .rest(done: 3, toGo: 2))
     #expect(word.plan == nil)
@@ -180,7 +183,7 @@ private let weekly = [plan("Upper 1", on: [1]), plan("Lower 1", on: [2]), plan("
 }
 
 @Test func aFiledReportStopsKiloAskingToLeave() {
-    let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .none], reviewDue: true, reported: true)
+    let facts = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .workout, "2026-12-15": .none], reviewDue: true, reported: true)
     #expect(facts.word(hour: 9) == KiloWord(mood: .waiting, lines: [.missedToday]))
     #expect(facts.openings(hour: 9) == [.reviewDue])
 }

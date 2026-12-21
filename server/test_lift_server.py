@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import http.client
 import json
 import os
@@ -11,11 +12,28 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import p256
 from ed25519 import public_key, verify
 from food_estimate import DEFAULT_MODEL, make_estimator
-from lift_server import connect, load_key, make_handler, read_token, server_zone
+from lift_server import connect, forget_device, load_key, make_handler, read_token, server_zone, signed_bytes
 
 SEED = bytes(range(32))
+
+PHONE, OTHER_PHONE = 0x1234567, 0x7654321  # P-256 private keys, only for these tests
+
+
+def phone_key(d):
+    x, y = p256._affine(p256._sum(d, p256.G, 0, p256.G))
+    return json.dumps({"publicKey": base64.b64encode(b"\4" + x.to_bytes(32, "big") + y.to_bytes(32, "big")).decode()})
+
+
+def phone_signature(d, message):
+    """As CryptoKit's rawRepresentation. The nonce only has to differ between messages here."""
+    e = int.from_bytes(hashlib.sha256(message).digest(), "big")
+    k = int.from_bytes(hashlib.sha256(d.to_bytes(32, "big") + message).digest(), "big") % p256.N
+    r = p256._affine(p256._sum(k, p256.G, 0, p256.G))[0] % p256.N
+    s = pow(k, -1, p256.N) * (e + r * d) % p256.N
+    return base64.b64encode(r.to_bytes(32, "big") + s.to_bytes(32, "big")).decode()
 
 SECRET = "s" * 32
 WORKOUT = {
@@ -50,9 +68,15 @@ class ServerTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
 
-    def put(self, name, body, secret=SECRET):
+    def signed(self, name, body, d=PHONE, at=None):
+        """PUTs as the app does, signed now unless told otherwise."""
+        at = str(int(self.now.timestamp() * 1000) if at is None else at)
+        return self.put(name, body, headers={"X-Lift-Signed-At": at,
+                                             "X-Lift-Signature": phone_signature(d, signed_bytes(name, at, body.encode()))})
+
+    def put(self, name, body, secret=SECRET, headers=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port)
-        connection.request("PUT", f"/{secret}/{name}", body.encode())
+        connection.request("PUT", f"/{secret}/{name}", body.encode(), headers or {})
         status = connection.getresponse().status
         connection.close()
         return status
@@ -131,6 +155,28 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT at, weight_kg, fat_percent, visceral_fat, metabolic_age, impedances FROM weighings"),
                          [("2025-12-21 08:53:20", 80.3, 18.5, 7, 29, "[20,300]"), ("2025-12-22 08:53:20", 80.1, None, None, None, "[0]")])
         self.assertEqual(self.put("other.json", json.dumps(body)), 422)
+
+    def test_nights(self):
+        night = {"day": "2026-12-22", "bedtime": 788047200, "wake": 788074800, "asleep": 26100, "core": 14400, "deep": 4500,
+                 "rem": 7200, "awake": 1500, "awakenings": 2, "hasStages": True, "segments": [],
+                 "vitals": {"heartRate": 52.4, "hrv": 61, "wristTemperature": 34.6}}
+        body = [{"night": night, "score": 84}, {"night": night | {"day": "2026-12-23", "vitals": None}, "score": 60}]
+        self.assertEqual(self.put("sleep.json", json.dumps(body)), 204)
+        self.assertEqual(self.query("SELECT day, bedtime, wake, asleep_h, score, deep_min, awake_min, awakenings, heart_rate, hrv,"
+                                    " oxygen FROM nights"),
+                         [("2026-12-22", "2025-12-21 22:00:00", "2025-12-22 05:40:00", 7.25, 84, 75.0, 25.0, 2, 52.4, 61, None),
+                          ("2026-12-23", "2025-12-21 22:00:00", "2025-12-22 05:40:00", 7.25, 60, 75.0, 25.0, 2, None, None, None)])
+        self.assertEqual(self.put("sleep.json", json.dumps({"night": night})), 422)
+
+    def test_wakeups(self):
+        record = {"day": "2026-12-22", "alarm": 788074800, "windowStart": 788073000, "rangAt": 788073600, "reason": "movement",
+                  "stoppedAt": 788073660, "upAt": 788073900, "dozed": [788074500], "offWrist": False, "sleepingHeartRate": 51,
+                  "epochs": [{"start": 788073000, "movingSeconds": 0, "heartRate": 50}, {"start": 788073060, "movingSeconds": 9}]}
+        self.assertEqual(self.put("wake-2026-12-22.json", json.dumps(record)), 204)
+        self.assertEqual(self.put("wake-2026-12-23.json", json.dumps({"day": "2026-12-23", "alarm": 788161200})), 204)
+        self.assertEqual(self.query("SELECT day, alarm, rang_at, reason, up_at, dozed, off_wrist, sleeping_heart_rate, minutes FROM wakeups"),
+                         [("2026-12-22", "2025-12-22 05:40:00", "2025-12-22 05:20:00", "movement", "2025-12-22 05:25:00", 1, 0, 51, 2),
+                          ("2026-12-23", "2025-12-23 05:40:00", None, None, None, 0, 0, None, 0)])
 
     def test_sending_again_replaces(self):
         self.put("A.json", json.dumps(WORKOUT))
@@ -219,6 +265,51 @@ class ServerTest(unittest.TestCase):
         status, _, page = self.get(f"/{SECRET}/", "pt-BR")
         self.assertEqual(status, 200)
         self.assertIn("academia · &lt;Gym&gt; · vale a partir de 2026-12-18", page)
+
+    def rule(self, kind, day, **extra):
+        """A change of training days or vacations made now, as the app sends it."""
+        return {"kind": kind, "day": day, "at": self.now.timestamp() - 978307200, "cancel": False} | extra
+
+    def test_rule_changes(self):
+        training = self.rule("trainingDays", "2026-12-21", trainingDays=[1, 3, 5])
+        vacations = self.rule("vacations", "2026-12-18", vacations=[["2026-12-29", "2027-01-09"], ["2026-12-24", "2026-12-26"]])
+        self.assertEqual(self.put("rules-1797807200500.json", json.dumps(training)), 204)
+        self.assertEqual(self.put("rules-1797807200600.json", json.dumps(vacations)), 204)
+        self.assertEqual(self.put("rules-1797807200700.json", json.dumps(self.rule("vacations", "2026-12-18", vacations=[], cancel=True))), 204)
+        self.assertEqual(self.query("SELECT kind, day, cancel, training_days, vacations FROM rule_changes ORDER BY day, at"),
+                         [("vacations", "2026-12-18", 0, None, '[["2026-12-29","2027-01-09"],["2026-12-24","2026-12-26"]]'),
+                          ("vacations", "2026-12-18", 1, None, "[]"), ("trainingDays", "2026-12-21", 0, "[1,3,5]", None)])
+        # Counting from the local day it was made, or before, would excuse today or rewrite the past; a week has one goal.
+        bad = [{"day": "2026-12-17"}, {"day": "2026-12-10"}, {"day": "2026-12-1"}, {"day": "tomorrow"},
+               {"day": "2026-12-22", "trainingDays": [1]}, {"trainingDays": []}, {"trainingDays": [1, 1]}, {"trainingDays": [0]},
+               {"trainingDays": [8]}, {"trainingDays": [True]}, {"trainingDays": "1"}, {"cancel": None}, {"at": "now"},
+               {"at": float("inf")}, {"kind": "goal"}]
+        for change in bad:
+            self.assertEqual(self.put("rules-1.json", json.dumps(training | change)), 422, change)
+        for change in ({"vacations": [["2026-12-30", "2026-12-29"]]}, {"vacations": [["2026-12-30"]]}, {"vacations": "none"},
+                       {"vacations": [["2026-12-30", "2026-13-01"]]}, {"day": "2026-12-17"}):
+            self.assertEqual(self.put("rules-1.json", json.dumps(vacations | change)), 422, change)
+        # The day it was made is the local one: 22:30 in São Paulo is already the 18th in UTC.
+        late = self.rule("trainingDays", "2026-12-21", trainingDays=[1]) | {"at": datetime(2026, 12, 18, 1, 30, tzinfo=timezone.utc).timestamp() - 978307200}
+        self.assertEqual(self.put("rules-2.json", json.dumps(late | {"day": "2026-12-18"})), 422)
+        self.assertEqual(self.put("rules-2.json", json.dumps(late)), 204)
+        self.assertEqual(self.query("SELECT count(*) FROM rule_changes"), [(4,)])
+
+    def test_rule_changes_judge_each_day_by_its_own_rules(self):
+        self.put("rules-1.json", json.dumps(self.rule("vacations", "2026-12-18", vacations=[["2026-12-24", "2026-12-26"]])))
+        self.put("rules-2.json", json.dumps(self.rule("trainingDays", "2026-12-21", trainingDays=[2])))
+        self.week_of_proofs()
+        for now, vacation, rest in ((datetime(2026, 12, 17, 15, tzinfo=timezone.utc), False, True),  # Thursday, no change counts yet
+                                    (datetime(2026, 12, 25, 15, tzinfo=timezone.utc), True, False),
+                                    (datetime(2026, 12, 29, 15, tzinfo=timezone.utc), False, False),  # the built-in vacation was replaced
+                                    (datetime(2026, 12, 23, 15, tzinfo=timezone.utc), False, True)):  # only Tuesday trains now
+            self.now = now
+            receipt = self.receipt()[1]
+            self.assertEqual((receipt["vacation"], receipt["rest"]), (vacation, rest), now)
+        status, _, page = self.get(f"/{SECRET}/", "pt-BR")
+        self.assertIn("dias de treino: ter · vale a partir de 2026-12-21", page)
+        self.assertIn("férias: 2026-12-24 → 2026-12-26 · vale a partir de 2026-12-18", page)
+        self.assertIn("training days: Tue", self.get(f"/{SECRET}/")[2])
 
     def test_receipt(self):
         self.week_of_proofs()
@@ -360,6 +451,91 @@ class ServerTest(unittest.TestCase):
         self.food = make_estimator(FOODS, "key", call=self.call)
         self.assertEqual(self.estimate({"text": "arroz"})[0], 502)
 
+
+
+    def unlock(self):
+        return json.loads(json.loads(self.get(f"/{read_token(SECRET)}/today")[2])["receipt"])["unlock"]
+
+    def test_once_a_phone_is_enrolled_days_and_places_need_its_signature(self):
+        day, done = "commitment-2026-12-17.json", '{"proof":1}'
+        place = json.dumps({"kind": "home", "day": "2026-12-18", "at": 1, "cancel": False, "place": {"latitude": 1, "longitude": 2}})
+        self.assertEqual(self.put(day, '{"proof":0}'), 204)  # an app without a key, before any is enrolled
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertEqual(self.put("device-key.json", phone_key(OTHER_PHONE)), 409)
+        rules = json.dumps({"kind": "trainingDays", "day": "2026-12-21", "at": 1, "cancel": False, "trainingDays": [1]})
+        for name, body in ((day, done), ("place-1.json", place), ("rules-1.json", rules)):
+            self.assertEqual(self.put(name, body), 403, name)
+            self.assertEqual(self.signed(name, body, d=OTHER_PHONE), 403, name)
+        now = int(self.now.timestamp() * 1000)
+        signature = phone_signature(PHONE, signed_bytes(day, str(now), done.encode()))
+        headers = {"X-Lift-Signed-At": str(now), "X-Lift-Signature": signature}
+        for name, body, changed in (("commitment-2026-12-16.json", done, {}), (day, '{"proof":3}', {}),
+                                    (day, done, {"X-Lift-Signed-At": str(now + 1)}), (day, done, {"X-Lift-Signed-At": "soon"}),
+                                    (day, done, {"X-Lift-Signature": "not base64!"}), (day, done, {"X-Lift-Signature": ""})):
+            self.assertEqual(self.put(name, body, headers={**headers, **changed}), 403, (name, body, changed))
+        self.assertFalse(self.unlock())
+        self.assertEqual(self.signed(day, done), 204)
+        self.assertEqual(self.signed("place-1.json", place), 204)
+        self.assertEqual(self.signed("rules-1.json", rules), 204)
+        self.assertEqual(self.signed("rules-1.json", rules, at=int(self.now.timestamp() * 1000) - 1), 403)  # replayed
+        self.assertTrue(self.unlock())
+        self.assertEqual(self.put("my-foods.json", "[]"), 204)  # other files don't need it
+
+    def test_a_signed_request_cannot_be_replayed_or_dated_far_ahead(self):
+        day, now = "commitment-2026-12-17.json", int(self.now.timestamp() * 1000)
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        approved = '{"proof":1,"emergencies":[{"at":1,"reason":"x","approved":true}]}'
+        self.assertEqual(self.signed(day, '{"proof":1}', at=now - 2000), 204)
+        self.assertEqual(self.signed(day, approved, at=now - 1000), 204)
+        for at in (now - 2000, now - 1000):
+            self.assertEqual(self.signed(day, '{"proof":1}', at=at), 403)
+        self.assertFalse(self.unlock())
+        self.assertEqual(self.signed(day, approved), 204)  # sent again after a lost answer: signed anew
+        self.assertEqual(self.signed(day, approved, at=now + 3_600_000), 403)
+        self.assertEqual(self.signed(day, approved, at=now + 1000), 204)
+
+    def test_forget_device_lets_another_phone_enrol(self):
+        self.assertFalse(forget_device(self.path))
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertTrue(forget_device(self.path))
+        self.assertEqual(self.put("device-key.json", phone_key(OTHER_PHONE)), 204)
+        self.assertEqual(self.signed("commitment-2026-12-17.json", '{"proof":1}'), 403)
+        self.assertEqual(self.signed("commitment-2026-12-17.json", '{"proof":1}', d=OTHER_PHONE), 204)
+
+    def test_only_a_valid_key_enrols_even_over_an_older_servers_row(self):
+        for body in ("{}", '{"publicKey":3}', '{"publicKey":"!"}',
+                     json.dumps({"publicKey": base64.b64encode(b"\4" + bytes(64)).decode()})):
+            self.assertEqual(self.put("device-key.json", body), 422, body)
+        db = connect(self.path)
+        with db:
+            db.execute("INSERT INTO files VALUES ('device-key.json', '', '', '{\"publicKey\":\"abc\"}', x'')")
+        db.close()
+        self.assertEqual(self.put("commitment-2026-12-17.json", '{"proof":1}'), 204)
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertEqual(self.put("commitment-2026-12-17.json", '{"proof":1}'), 403)
+
+    def test_two_phones_enrolling_at_once_leave_one_key(self):
+        statuses = []
+        threads = [threading.Thread(target=lambda d=d: statuses.append(self.put("device-key.json", phone_key(d))))
+                   for d in range(2, 10)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sorted(statuses), [204] + [409] * 7)
+
+    def test_the_signed_bytes_are_those_the_app_signs(self):
+        # The same vector as Packages/Core/Tests/CoreTests/ServerUploadTests.swift.
+        self.assertEqual(signed_bytes("commitment-2026-12-21.json", "1797818400000", b'{"proof":1}'),
+                         b'lift-signed-v1\ncommitment-2026-12-21.json\n1797818400000\n{"proof":1}')
+
+    def test_only_validated_names_show_as_place_changes(self):
+        self.assertEqual(self.put("place-1x.json", '{"kind":"nowhere"}'), 204)  # any other file
+        db = connect(self.path)
+        self.assertEqual(db.execute("SELECT count(*) FROM place_changes").fetchone(), (0,))
+        db.close()
+        self.assertEqual(self.get(f"/{SECRET}/")[0], 200)
 
 
 class ZoneTest(unittest.TestCase):

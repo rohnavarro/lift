@@ -2,6 +2,7 @@
 
 The app does PUT /<secret>/<file name> with a finished workout (json), the movement of a set (csv) or its settings
 (payload.json). Every file is kept whole; `workouts`, `sets` and `recordings` are views of them for queries.
+The iPhone signs its commitment days, place changes and rule changes (README.md, "Signed requests"), so the password alone can't forge one.
 The owner PUTs their own foods (my-foods.json) the same way, and the app gets them back with a GET.
 """
 
@@ -26,6 +27,7 @@ from zoneinfo import ZoneInfo
 import commitment
 import dashboard
 import food_estimate
+import p256
 from ed25519 import public_key, sign
 
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
@@ -38,7 +40,12 @@ CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_cho
                  "cache_control"}
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 PLACE_NAME = re.compile(r"place-\d+\.json")
+RULES_NAME = re.compile(r"rules-\d+\.json")  # a change of training days or vacations
+LISTS = {"weighings.json", "my-foods.json", "sleep.json"}
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
+DEVICE_KEY = "device-key.json"  # the iPhone's public key; the first one stays
+SWIFT_EPOCH = 978307200  # seconds from 1970 to 2001, where the dates the app encodes begin
+MAX_AHEAD_MS = 300_000  # a signing time further ahead than this would lock the file until then
 
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
@@ -46,14 +53,18 @@ TEXT = {
                none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", penalty="penalty day: only the gym unlocks",
                reviews="Reviews this week", repeated="Triggers that repeat",
                later="later", now="today",
-               places="Home and gym changes, last 30 days", home="home", gym="gym", counts="counts from", cancelled="change cancelled"),
+               places="Home and gym changes, last 30 days", home="home", gym="gym", counts="counts from", cancelled="change cancelled",
+               rules="Training days and vacations changes, last 30 days", trainingDays="training days", vacations="vacations",
+               weekdays=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], nothing="none"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", data="Gráficos dos seus dados", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
                none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", penalty="dia de punição: só a academia libera",
                reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
                later="depois", now="hoje",
                places="Mudanças de casa e academia, últimos 30 dias", home="casa", gym="academia", counts="vale a partir de",
-               cancelled="mudança cancelada"),
+               cancelled="mudança cancelada",
+               rules="Mudanças de dias de treino e férias, últimos 30 dias", trainingDays="dias de treino", vacations="férias",
+               weekdays=["seg", "ter", "qua", "qui", "sex", "sáb", "dom"], nothing="nenhuma"),
 }
 PROOFS = ["none", "leftHome", "atGym", "workout"]
 DER_PREFIX = bytes.fromhex("302a300506032b6570032100")  # SubjectPublicKeyInfo of an Ed25519 key
@@ -62,6 +73,10 @@ DER_PREFIX = bytes.fromhex("302a300506032b6570032100")  # SubjectPublicKeyInfo o
 # Swift encodes the dates of a workout as seconds since 2001, 978307200 in Unix time.
 SCHEMA = """
 PRAGMA journal_mode = WAL;
+-- Every request makes the views again: in one transaction, so another thread never finds one missing.
+BEGIN IMMEDIATE;
+-- The last signing time (milliseconds) accepted for each file, so an old request can't be sent again.
+CREATE TABLE IF NOT EXISTS signed (name TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS files (
     name TEXT PRIMARY KEY, received_at TEXT NOT NULL, app TEXT, info TEXT NOT NULL, body BLOB NOT NULL);
 DROP VIEW IF EXISTS workouts;
@@ -97,6 +112,29 @@ SELECT datetime((w.value ->> 'date') + 978307200, 'unixepoch') AS at, w.value ->
        w.value ->> '$.composition.boneKg' AS bone_kg, w.value ->> '$.composition.bmrKcal' AS bmr_kcal,
        w.value ->> '$.composition.metabolicAge' AS metabolic_age, w.value -> 'impedances' AS impedances
 FROM files f, json_each(f.info) w WHERE f.name = 'weighings.json';
+DROP VIEW IF EXISTS nights;
+CREATE VIEW nights AS
+SELECT n.value ->> '$.night.day' AS day,
+       datetime((n.value ->> '$.night.bedtime') + 978307200, 'unixepoch') AS bedtime,
+       datetime((n.value ->> '$.night.wake') + 978307200, 'unixepoch') AS wake,
+       round((n.value ->> '$.night.asleep') / 3600.0, 2) AS asleep_h, n.value ->> 'score' AS score,
+       round((n.value ->> '$.night.deep') / 60.0) AS deep_min, round((n.value ->> '$.night.rem') / 60.0) AS rem_min,
+       round((n.value ->> '$.night.core') / 60.0) AS core_min, round((n.value ->> '$.night.awake') / 60.0) AS awake_min,
+       n.value ->> '$.night.awakenings' AS awakenings, n.value ->> '$.night.vitals.heartRate' AS heart_rate,
+       n.value ->> '$.night.vitals.lowestHeartRate' AS lowest_heart_rate, n.value ->> '$.night.vitals.hrv' AS hrv,
+       n.value ->> '$.night.vitals.respiratoryRate' AS respiratory_rate,
+       n.value ->> '$.night.vitals.wristTemperature' AS wrist_temperature, n.value ->> '$.night.vitals.oxygen' AS oxygen
+FROM files f, json_each(f.info) n WHERE f.name = 'sleep.json';
+DROP VIEW IF EXISTS wakeups;
+CREATE VIEW wakeups AS
+SELECT info ->> 'day' AS day, datetime((info ->> 'alarm') + 978307200, 'unixepoch') AS alarm,
+       datetime((info ->> 'windowStart') + 978307200, 'unixepoch') AS window_start,
+       datetime((info ->> 'rangAt') + 978307200, 'unixepoch') AS rang_at, info ->> 'reason' AS reason,
+       datetime((info ->> 'stoppedAt') + 978307200, 'unixepoch') AS stopped_at,
+       datetime((info ->> 'upAt') + 978307200, 'unixepoch') AS up_at,
+       coalesce(json_array_length(info, '$.dozed'), 0) AS dozed, coalesce(info ->> 'offWrist', 0) AS off_wrist,
+       info ->> 'sleepingHeartRate' AS sleeping_heart_rate, coalesce(json_array_length(info, '$.epochs'), 0) AS minutes
+FROM files WHERE name GLOB 'wake-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json';
 DROP VIEW IF EXISTS emergencies;
 CREATE VIEW emergencies AS
 SELECT substr(f.name, 12, 10) AS day, datetime((e.value ->> 'at') + 978307200, 'unixepoch') AS at,
@@ -113,7 +151,13 @@ CREATE VIEW place_changes AS
 SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind' AS kind, info ->> 'day' AS day,
        info ->> '$.place.latitude' AS latitude, info ->> '$.place.longitude' AS longitude, info ->> '$.place.name' AS name,
        info ->> 'cancel' AS cancel
-FROM files WHERE name GLOB 'place-[0-9]*.json';
+FROM files WHERE name GLOB 'place-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*';  -- as PLACE_NAME
+DROP VIEW IF EXISTS rule_changes;
+CREATE VIEW rule_changes AS
+SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind' AS kind, info ->> 'day' AS day,
+       info ->> 'cancel' AS cancel, info -> 'trainingDays' AS training_days, info -> 'vacations' AS vacations
+FROM files WHERE name GLOB 'rules-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*';  -- as RULES_NAME
+COMMIT;
 """
 
 
@@ -150,6 +194,47 @@ def check_place(info):
     date.fromisoformat(day)
 
 
+def is_day(x):
+    """A local day written yyyy-MM-dd, the form days are compared in."""
+    if not (isinstance(x, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", x)):
+        return False
+    try:
+        date.fromisoformat(x)
+    except ValueError:
+        return False
+    return True
+
+
+def rules_shape(info):
+    """Whether a rule change has the form commitment.Rules reads (Core/Commitment.swift's RuleChange)."""
+    if not (isinstance(info, dict) and is_day(info.get("day"))):
+        return False
+    if info.get("kind") == "trainingDays":
+        days = info.get("trainingDays")
+        # A week's goal is its number, so the day must be a Monday: a week never has two goals.
+        return (isinstance(days, list) and 1 <= len(days) <= 7 and len(set(days)) == len(days)
+                and all(type(d) is int and 1 <= d <= 7 for d in days) and date.fromisoformat(info["day"]).isoweekday() == 1)
+    if info.get("kind") == "vacations":
+        ranges = info.get("vacations")
+        return isinstance(ranges, list) and all(
+            isinstance(r, list) and len(r) == 2 and is_day(r[0]) and is_day(r[1]) and r[0] <= r[1] for r in ranges)
+    return False
+
+
+def check_rules(info, zone):
+    """Raises ValueError when a change of training days or vacations isn't what the app sends, or doesn't count from
+    a later day than the local day it was made: a change never reaches today or a day gone by."""
+    at = info.get("at") if isinstance(info, dict) else None
+    if not (rules_shape(info) and is_number(at) and math.isfinite(at) and isinstance(info.get("cancel"), bool)):
+        raise ValueError("bad rule change")
+    try:
+        made = datetime.fromtimestamp(at + SWIFT_EPOCH, zone).date().isoformat()
+    except (OverflowError, OSError, ValueError):
+        raise ValueError("bad rule change")
+    if info["day"] <= made:
+        raise ValueError("rule change counts from today or before")
+
+
 def check_foods(foods):
     """Raises ValueError unless every item decodes as the app's Food (Core/Food.swift)."""
     def amount(x):
@@ -165,6 +250,20 @@ def check_foods(foods):
                 and all(isinstance(p, dict) and isinstance(p.get("label"), str) and amount(p.get("grams"))
                         for p in food["portions"])):
             raise ValueError("bad food")
+
+
+def device_key(info):
+    """The 65-byte public key in a device-key.json, or None."""
+    try:
+        key = base64.b64decode(info["publicKey"], validate=True)
+    except (KeyError, TypeError, ValueError):
+        return None
+    return key if p256.is_public_key(key) else None
+
+
+def signed_bytes(name, at, body):
+    """What the iPhone signs (README.md, "Signed requests"), as ServerUpload.signedBytes in Core."""
+    return f"lift-signed-v1\n{name}\n{at}\n".encode() + body
 
 
 def unique_keys(pairs):
@@ -200,13 +299,13 @@ def server_zone(environ):
     return ZoneInfo(environ.get("TZ") or "America/Sao_Paulo")
 
 
-def describe(name, body):
-    """What can be queried about a file, as JSON. Raises ValueError when it isn't from Lift."""
+def describe(name, body, zone=timezone.utc):
+    """What can be queried about a file, as JSON. Raises ValueError when it isn't from Lift. `zone` is where days turn."""
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
-        # The scale's weighings and the owner's foods are the lists; the rest are objects.
-        if not isinstance(info, list if name in ("weighings.json", "my-foods.json") else dict):
+        # The scale's weighings, the nights and the owner's foods are the lists; the rest are objects.
+        if not isinstance(info, list if name in LISTS else dict):
             raise ValueError("not an object")
         if name == "my-foods.json":
             check_foods(info)
@@ -214,6 +313,10 @@ def describe(name, body):
             check_day(name, info)
         elif PLACE_NAME.fullmatch(name):
             check_place(info)
+        elif RULES_NAME.fullmatch(name):
+            check_rules(info, zone)
+        elif name == DEVICE_KEY and not device_key(info):
+            raise ValueError("bad public key")
         return json.dumps(info)
     first, _, rest = text.partition("\n")
     if not first.startswith("# "):
@@ -232,10 +335,60 @@ def connect(path):
     return db
 
 
+def enrolled(db):
+    """The key days must be signed with, or None. An older server may have stored any device-key.json, hence the check."""
+    row = db.execute("SELECT info FROM files WHERE name = ?", (DEVICE_KEY,)).fetchone()
+    return device_key(json.loads(row[0])) if row else None
+
+
+def store(db, name, body, info, app, at, signature, now):
+    """Keeps a file and returns the HTTP status. `at` and `signature` are the request's headers, `now` the time."""
+    # The write lock comes before the checks, so two requests can't both pass them.
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        key = enrolled(db)
+        if key and name == DEVICE_KEY:
+            return 204 if device_key(json.loads(info)) == key else 409
+        if key and (DAY_NAME.fullmatch(name) or PLACE_NAME.fullmatch(name) or RULES_NAME.fullmatch(name)):
+            if not re.fullmatch(r"[0-9]{1,15}", at) or int(at) > now.timestamp() * 1000 + MAX_AHEAD_MS:
+                return 403
+            try:
+                signature = base64.b64decode(signature, validate=True)
+            except ValueError:
+                return 403
+            if not p256.verify(key, signed_bytes(name, at, body), signature):
+                return 403
+            last = db.execute("SELECT at FROM signed WHERE name = ?", (name,)).fetchone()
+            if last and int(at) <= last[0]:
+                return 403
+            db.execute("INSERT OR REPLACE INTO signed VALUES (?, ?)", (name, int(at)))
+        db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)",
+                   (name, now.isoformat(timespec="seconds"), app, info, body))
+    return 204
+
+
+def forget_device(path):
+    """Forgets the iPhone's key, so the next one to send its key is trusted. False when there was none."""
+    db = connect(path)
+    try:
+        with db:
+            return db.execute("DELETE FROM files WHERE name = ?", (DEVICE_KEY,)).rowcount > 0
+    finally:
+        db.close()
+
+
 def proofs(db):
     """{day: counted proof}; an approved emergency makes the day a miss."""
     return {day: 0 if approved else proof for day, proof, approved in
             db.execute("SELECT day, proof, approved_emergency FROM commitment_days")}
+
+
+def rules(db):
+    """The training days and vacations in force on each day: the changes the app sent, oldest first."""
+    rows = db.execute("SELECT info FROM files WHERE name GLOB 'rules-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*' "
+                      "ORDER BY CAST(substr(name, 7, length(name) - 11) AS INTEGER), name")
+    # One an older server stored unchecked doesn't stop the week from being worked out.
+    return commitment.Rules(info for info in (json.loads(row[0]) for row in rows) if rules_shape(info))
 
 
 def load_key(path):
@@ -256,18 +409,18 @@ def read_token(secret):
     return hmac.new(secret.encode(), b"read", "sha256").hexdigest()[:32]
 
 
-def streak(today, counted):
+def streak(today, counted, rules):
     """Consecutive weeks meeting the goal; all-vacation weeks are skipped."""
     monday = commitment.week(today)[0]
     if not counted:
         return 0
     first = min(counted)
-    now = commitment.status(today, counted)
+    now = commitment.status(today, counted, rules)
     if now["done"] < now["goal"]:
         monday = commitment.add_days(-7, monday)
     total = 0
     while (sunday := commitment.add_days(6, monday)) >= first:
-        week = commitment.status(sunday, counted)
+        week = commitment.status(sunday, counted, rules)
         if week["goal"]:
             if week["done"] < week["goal"]:
                 break
@@ -282,20 +435,21 @@ def repeated(triggers):
     return [(word, n) for word, n in counts.most_common() if n > 1]
 
 
-def page(t, today, counted, rows, state, token, reviews, due, places):
-    """The web page, as HTML. `rows` are the emergencies and `places` the changes of home and gym, their times already local;
+def page(t, today, counted, rows, state, token, reviews, due, places, rules, rule_rows):
+    """The web page, as HTML. `rows` are the emergencies and `places` the changes of home and gym and `rule_rows` those of training days and vacations, their times already local;
+    `rules` are what is in force for each day;
     `reviews` are (day, triggers, what happened, plan)."""
     marks = []
     for d in commitment.week(today):
         if counted.get(d, 0) >= commitment.MINIMUM_PROOF:
             mark = t["ok"]
-        elif commitment.is_vacation(d):
+        elif commitment.is_vacation(d, rules):
             mark = t["vacation"]
-        elif not commitment.is_training_day(d):
+        elif not commitment.is_training_day(d, rules):
             mark = t["rest"]
         else:
             mark = t["now"] if d == today else t["missed"] if d < today else t["later"]
-        if d <= today and commitment.status(d, counted)["penalty"]:
+        if d <= today and commitment.status(d, counted, rules)["penalty"]:
             mark += f" · {t['penalty']}"
         marks.append(f"<li>{d[5:]} · {mark}</li>")
     lines = [f"<p>{t['done'] if state['doneToday'] else t['pending']}</p>"]
@@ -315,6 +469,14 @@ def page(t, today, counted, rows, state, token, reviews, due, places):
         f"<li>{when} · {t[kind]} · {html.escape(name or f'{lat:.4f}, {lon:.4f}')} · "
         f"{t['cancelled'] if cancel else t['counts'] + ' ' + day}</li>"
         for when, kind, day, lat, lon, name, cancel in places) or f"<li>{t['none']}</li>"
+    def rule_text(kind, days, vacations):
+        if kind == "trainingDays":
+            return f"{t['trainingDays']}: {', '.join(t['weekdays'][d - 1] for d in sorted(json.loads(days)))}"
+        return f"{t['vacations']}: " + (", ".join(f"{a} → {b}" for a, b in json.loads(vacations)) or t["nothing"])
+
+    rule_changes = "".join(
+        f"<li>{when} · {rule_text(kind, days, vacations)} · {t['cancelled'] if cancel else t['counts'] + ' ' + day}</li>"
+        for when, kind, day, cancel, days, vacations in rule_rows) or f"<li>{t['none']}</li>"
     monday = commitment.week(today)[0]
     week_reviews = "".join(f"<li>{d[5:]} · {' · '.join(html.escape(x) for x in texts)}</li>"
                            for d, *texts in reviews if d >= monday) or f"<li>{t['none']}</li>"
@@ -330,7 +492,7 @@ def page(t, today, counted, rows, state, token, reviews, due, places):
 {''.join(lines)}
 <h2>{t['week']} · {state['done']}/{state['goal']}</h2>
 <ul>{''.join(marks)}</ul>
-<h2>{t['streak']}: {streak(today, counted)}</h2>
+<h2>{t['streak']}: {streak(today, counted, rules)}</h2>
 <h2>{t['reviews']}</h2>
 <ul>{week_reviews}</ul>
 <h2>{t['repeated']}</h2>
@@ -339,6 +501,8 @@ def page(t, today, counted, rows, state, token, reviews, due, places):
 <ul>{emergencies}</ul>
 <h2>{t['places']}</h2>
 <ul>{changes}</ul>
+<h2>{t['rules']}</h2>
+<ul>{rule_changes}</ul>
 <h2>{t['pc']}</h2>
 <p><code>/{token}/today</code><br><code>/key</code></p>
 </body></html>
@@ -380,7 +544,7 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
         def read(self, sql, *args):
             db = connect(path)
             try:
-                return db.execute(sql, args).fetchall(), proofs(db)
+                return db.execute(sql, args).fetchall(), proofs(db), rules(db)
             finally:
                 db.close()
 
@@ -392,10 +556,10 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
         def receipt(self):
             now = clock().astimezone(zone)
             today = now.date().isoformat()
-            rows, counted = self.read("SELECT (SELECT approved_emergency FROM commitment_days WHERE day = ?), "
+            rows, counted, rule = self.read("SELECT (SELECT approved_emergency FROM commitment_days WHERE day = ?), "
                                       "EXISTS (SELECT 1 FROM reviews WHERE day = ?)", today, commitment.add_days(-1, today))
             (emergency, reviewed), = rows
-            state = commitment.status(today, counted)
+            state = commitment.status(today, counted, rule)
             rest = not state["plannedToday"] and not state["isVacation"]
             # Same as CommitmentStore.reviewDue: nothing unlocks until the miss is reviewed.
             due = state["missedYesterday"] and not reviewed
@@ -416,19 +580,19 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
         def data(self):
             today = clock().astimezone(zone).date().isoformat()
             since = commitment.add_days(-dashboard.DAYS, today)
-            sets, counted = self.read("SELECT workout, workout_started_at, exercise, type, weight_kg, reps, counted, confirmed "
+            sets, counted, rule = self.read("SELECT workout, workout_started_at, exercise, type, weight_kg, reps, counted, confirmed "
                                       "FROM sets WHERE workout_started_at >= ?", since)
             weighings = self.read("SELECT at, weight_kg, fat_percent FROM weighings WHERE at >= ? ORDER BY at", since)[0]
-            self.send("text/html; charset=utf-8", dashboard.page(self.language(), today, zone, counted, sets, weighings),
+            self.send("text/html; charset=utf-8", dashboard.page(self.language(), today, zone, counted, rule, sets, weighings),
                       ("Referrer-Policy", "no-referrer"))
 
         def web(self):
             now = clock().astimezone(zone)
             today = now.date().isoformat()
             since = commitment.add_days(-30, today)
-            rows, counted = self.read("SELECT day, at, reason, approved FROM emergencies WHERE day >= ? ORDER BY at DESC", since)
+            rows, counted, rule = self.read("SELECT day, at, reason, approved FROM emergencies WHERE day >= ? ORDER BY at DESC", since)
             reviews = self.read("SELECT day, triggers, what_happened, plan FROM reviews ORDER BY day")[0]
-            state = commitment.status(today, counted)
+            state = commitment.status(today, counted, rule)
             reviewed = any(d == commitment.add_days(-1, today) for d, *_ in reviews)
             def when(at):
                 return datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d %H:%M")
@@ -437,8 +601,10 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             places = self.read("SELECT at, kind, day, latitude, longitude, name, cancel FROM place_changes "
                                "WHERE at >= ? ORDER BY at DESC", since)[0]
             places = [(when(at), *rest) for at, *rest in places]
+            rule_rows = [(when(at), *rest) for at, *rest in self.read(
+                "SELECT at, kind, day, cancel, training_days, vacations FROM rule_changes WHERE at >= ? ORDER BY at DESC", since)[0]]
             t = TEXT[self.language()]
-            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places),
+            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places, rule, rule_rows),
                       ("Referrer-Policy", "no-referrer"))
 
         def do_GET(self):
@@ -479,19 +645,17 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             if len(body) < int(length):
                 return self.reply(400)
             try:
-                info = describe(name, body)
+                info = describe(name, body, zone)
             except (ValueError, IndexError):
                 return self.reply(422)
-            now = datetime.now(timezone.utc).isoformat(timespec="seconds")
             db = connect(path)
             try:
-                with db:
-                    db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)",
-                               (name, now, self.headers.get("User-Agent"), info, body))
+                status = store(db, name, body, info, self.headers.get("User-Agent"),
+                               self.headers.get("X-Lift-Signed-At", ""), self.headers.get("X-Lift-Signature", ""), clock())
             finally:
                 db.close()
-            print("stored", name, len(body), flush=True)
-            self.reply(204)
+            print("stored" if status == 204 else f"refused {status}", name, len(body), flush=True)
+            self.reply(status)
 
         def do_POST(self):
             """POST /<secret>/claude passes a Messages API call through with the server's key; /<secret>/food/estimate reads a meal."""
@@ -541,10 +705,15 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
 
 
 if __name__ == "__main__":
+    database = os.environ.get("LIFT_DB", "/data/lift.db")
+    if sys.argv[1:] == ["forget-device"]:
+        print("forgotten: open Kilo to enrol its key" if forget_device(database) else "no device key was stored")
+        sys.exit()
+    if sys.argv[1:]:
+        sys.exit("the only command is forget-device")
     key = os.environ.get("LIFT_SECRET", "")
     if len(key) < 24:
         sys.exit("LIFT_SECRET must have at least 24 characters")
-    database = os.environ.get("LIFT_DB", "/data/lift.db")
     seed = load_key(os.environ.get("LIFT_KEY", "/data/signing.key"))
     print("public key", base64.b64encode(public_key(seed)).decode(), flush=True)  # public
     connect(database).close()

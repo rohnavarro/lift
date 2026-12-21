@@ -159,6 +159,8 @@ final class PhoneTests: XCTestCase {
         tap(app.navigationBars.buttons["BackButton"])
         openSettings("kilo", in: app)
         let server = app.secureTextFields["Endereço do servidor"]
+        // The list is lazy: rows below the fold don't exist until scrolled to.
+        for _ in 0..<6 where !server.exists { app.swipeUp(velocity: .slow) }
         tap(server)
         server.typeText("http://example.com/x")
         tap(app.buttons["Conectar"])
@@ -439,5 +441,37 @@ final class PhoneTests: XCTestCase {
         openSettings("places", in: app)
         XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
         capture("commitment-settings")
+        tap(app.navigationBars.buttons["BackButton"])
+        openSettings("trainingDays", in: app)
+        XCTAssertTrue(app.navigationBars["Dias de treino"].waitForExistence(timeout: 10))
+        capture("commitment-settings-training-days")
+        tap(app.navigationBars.buttons["BackButton"])
+        openSettings("vacations", in: app)
+        XCTAssertTrue(app.buttons["Adicionar férias"].waitForExistence(timeout: 10))
+        capture("commitment-settings-vacations")
+        tap(app.buttons["Adicionar férias"])
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 10))
+        capture("commitment-settings-vacation-editor")
+    }
+
+    @MainActor func testShowsTheSleep() {
+        let app = launch("-demoSleep")
+        tap(app.buttons["Sono"].firstMatch)
+        XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Seu corpo à noite"].exists)
+        XCTAssertTrue(app.staticTexts["Prontidão do dia"].exists)
+        capture("sleep-1")
+        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+        capture("sleep-2")
+        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.staticTexts["Sono e treino"].waitForExistence(timeout: 5))
+        capture("sleep-3")
+    }
+
+    @MainActor func testSleepWithoutNightsInvitesToSleepWithTheWatch() {
+        let app = launch()
+        tap(app.buttons["Sono"].firstMatch)
+        XCTAssertTrue(app.staticTexts["Durma com o Apple Watch"].waitForExistence(timeout: 20))
+        capture("sleep-empty")
     }
 }

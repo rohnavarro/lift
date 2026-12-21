@@ -17,8 +17,8 @@ def swift(local):
 class DashboardTest(unittest.TestCase):
     """Today is Thursday 2026-12-17."""
 
-    setUp, call, put, get, put_day = (server.ServerTest.setUp, server.ServerTest.call, server.ServerTest.put,
-                                      server.ServerTest.get, server.ServerTest.put_day)
+    setUp, call, put, get, put_day, rule = (server.ServerTest.setUp, server.ServerTest.call, server.ServerTest.put,
+                                            server.ServerTest.get, server.ServerTest.put_day, server.ServerTest.rule)
 
     def workout(self, name, local, *exercises):
         body = {"title": "Upper", "startedAt": swift(local), "endedAt": swift(local) + 3600,
@@ -103,6 +103,17 @@ class DashboardTest(unittest.TestCase):
                      "Dec 17, rest, penalty day, today", "Dec 18, planned"):
             self.assertIn(f'aria-label="{said}"', calendar)
         self.assertEqual(calendar.count("<tr>"), 13)
+
+    def test_calendar_judges_each_week_with_its_own_rules(self):
+        for day, proof in [("2026-12-07", 1), ("2026-12-08", 1), ("2026-12-09", 1), ("2026-12-14", 1)]:
+            self.put_day(day, proof)
+        # From Monday 12-14 only Monday trains, and the vacation of 12-29 is gone: the week before keeps its five days.
+        made = {"at": swift("2026-12-10T12:00:00")}
+        self.assertEqual(self.put("rules-1.json", json.dumps(self.rule("trainingDays", "2026-12-14", trainingDays=[1]) | made)), 204)
+        self.assertEqual(self.put("rules-2.json", json.dumps(self.rule("vacations", "2026-12-14", vacations=[["2026-12-24", "2026-12-26"]]) | made)), 204)
+        calendar = self.section(self.data(), "Last 12 weeks")
+        for said in ("Dec 11, missed", "Dec 12, missed", "Dec 15, rest", "Dec 16, rest", "Dec 17, rest, today"):
+            self.assertIn(f'aria-label="{said}"', calendar)
 
 
 if __name__ == "__main__":

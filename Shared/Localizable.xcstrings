@@ -3049,17 +3049,6 @@
         }
       }
     },
-    "%lld of %lld words": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld palavras"
-          }
-        }
-      }
-    },
     "Alarm": {
       "extractionState": "manual",
       "localizations": {
@@ -3584,6 +3573,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dia de punição: só academia"
+          }
+        }
+      }
+    },
+    "%lld more words needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam %lld palavras"
+          }
+        }
+      }
+    },
+    "%lld words (minimum %lld)": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld palavras (mínimo %lld)"
+          }
+        }
+      }
+    },
+    "This week: %lld of %lld days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta semana: %lld de %lld dias"
+          }
+        }
+      }
+    },
+    "Morning oath": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juramento da manhã"
+          }
+        }
+      }
+    },
+    "Read it to the end. It only moves while you look at the screen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leia até o fim. O texto só anda enquanto você olha para a tela."
+          }
+        }
+      }
+    },
+    "The camera sees you reading": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A câmera vê você lendo"
+          }
+        }
+      }
+    },
+    "One more word needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta 1 palavra"
           }
         }
       }

@@ -51,7 +51,7 @@ struct OathView: View {
     private let tick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     /// Until the coach writes one, in Oath.txt of the user's language.
-    private static let provisional = Bundle.main.url(forResource: "Oath", withExtension: "txt")
+    static let provisional = Bundle.main.url(forResource: "Oath", withExtension: "txt")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
 
     var body: some View {
@@ -65,14 +65,28 @@ struct OathView: View {
                 .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
                 Spacer()
             } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Morning oath").font(.largeTitle.bold())
+                    Text("Read it to the end. It only moves while you look at the screen.").foregroundStyle(.secondary)
+                }
+                HStack(spacing: 12) {
+                    Image(systemName: looking ? "eye.fill" : "eye.slash.fill")
+                        .font(.title2)
+                        .foregroundStyle(looking ? Color.onPlate : .secondary)
+                        .frame(width: 52, height: 52)
+                        .background(looking ? Color.plate : Color.raised, in: .circle)
+                    if looking { Text("The camera sees you reading") } else { Text("Look at the screen to continue") }
+                }
+                .font(.headline)
+                .accessibilityElement(children: .combine)
                 ScrollView {
                     Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .defaultScrollAnchor(.bottom)
+                // Starts at the top, then follows the newest words.
+                .defaultScrollAnchor(.top, for: .alignment)
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
                 ProgressView(value: reader.progress).tint(.plate)
                     .accessibilityLabel(Text("Oath progress"))
-                Text("Look at the screen to continue").font(.footnote).foregroundStyle(.secondary)
-                    .opacity(looking ? 0 : 1).frame(maxWidth: .infinity)
             }
         }
         .padding()

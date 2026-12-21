@@ -49,7 +49,7 @@ targets:
         CFBundleLocalizations: [en, pt-BR]
         ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
-        NSHealthShareUsageDescription: Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, and your weight sets your daily calorie goal.
+        NSHealthShareUsageDescription: Heart rate is recorded together with your sets. Your sleep, with its stages, heart rate, breathing, wrist temperature and blood oxygen, shows in the Sleep tab, sets the morning alarm at the end of a cycle and helps the coach. Your weight sets your daily calorie goal.
         NSHealthUpdateUsageDescription: Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running.
         NSAlarmKitUsageDescription: The morning alarm wakes you inside your window so you get up and leave home to train.
         NSCameraUsageDescription: The front camera checks that you are reading the morning oath; that image stays on this iPhone and is never saved. The back camera reads barcodes and photographs your meals to estimate their calories.
@@ -114,12 +114,13 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, pt-BR]
         ITSAppUsesNonExemptEncryption: false
-        NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
-        NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
+        NSHealthShareUsageDescription: Heart rate is recorded together with your sets, and in the morning it tells light sleep and getting up.
         NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
+        NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps, and in the morning to feel light sleep and count your steps.
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(APP_BUNDLE_ID)
-        WKBackgroundModes: [workout-processing]
+        # smart-alarm: the 30 minutes before the alarm, with the app closed (Watch/SmartAlarm.swift).
+        WKBackgroundModes: [workout-processing, smart-alarm]
     entitlements:
       path: Generated/Watch.entitlements
       properties:

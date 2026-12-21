@@ -309,6 +309,53 @@ final class PhoneTests: XCTestCase {
         capture("penalty-3-wait")
     }
 
+    /// The largest text size: the way out of the oath stays on screen, and the dense screens are captured.
+    /// Named to run last, since it leaves a food goal behind.
+    @MainActor func testZLargestText() {
+        let app = launch("-demoWake", "-demoPenalty", "-workoutShowsList", "YES",
+                         "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+        XCTAssertTrue(app.staticTexts["A falta de ontem"].waitForExistence(timeout: 20))
+        capture("large-1-report")
+        fill(app, [
+            ("review-triggers", "Fiquei no celular até tarde vendo vídeos e perdi a hora de dormir."),
+            ("review-what", "Acordei cansado depois do alarme, adiei a saída várias vezes e o dia passou em casa."),
+            ("review-plan", "Celular fora do quarto às 23h e mochila pronta na porta para sair às 9h amanhã."),
+        ])
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Continuar"])
+
+        XCTAssertTrue(any("Dia de punição", in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Não vou hoje"].isHittable)
+        capture("large-2-oath")
+        sleep(10)
+        capture("large-3-oath-following")
+        XCTAssertTrue(app.buttons["Não vou hoje"].isHittable)
+        XCTAssertTrue(app.staticTexts["Bloqueado até você chegar na academia"].waitForExistence(timeout: 90))
+
+        tap(app.buttons["Refeições"].firstMatch)
+        tap(any("Defina uma meta diária", in: app))
+        tap(app.buttons["Salvar"])
+        XCTAssertTrue(app.buttons["Salvar"].waitForNonExistence(timeout: 10))
+        capture("large-4-rings")
+
+        tap(app.buttons["Treino"].firstMatch)
+        let row = app.descendants(matching: .any)["routine-Superiores A"].firstMatch
+        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        tap(row)
+        capture("large-5-routine")
+        tap(app.buttons["Iniciar Superiores A"])
+        XCTAssertTrue(app.textFields["Peso em kg, série 1"].firstMatch.waitForExistence(timeout: 10))
+        capture("large-6-workout")
+        app.swipeUp(velocity: .slow)
+        capture("large-7-sets")
+        discard(in: app)
+
+        let history = app.buttons["Histórico"].firstMatch
+        for _ in 0..<8 where !history.isHittable { app.swipeUp(velocity: .slow) }
+        tap(history)
+        capture("large-8-history")
+    }
+
     /// The preview of the seeded routine, which starts it.
     @MainActor private func openRoutine(in app: XCUIApplication) {
         let row = app.descendants(matching: .any)["routine-Superiores A"].firstMatch

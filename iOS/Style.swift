@@ -17,6 +17,7 @@ extension View {
 struct PillButtonStyle: ButtonStyle {
     var isPrimary = false
     var fills = false
+    @Environment(\.isEnabled) var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -27,7 +28,7 @@ struct PillButtonStyle: ButtonStyle {
             .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 44)
             .foregroundStyle(isPrimary ? Color.onPlate : .primary)
             .background(isPrimary ? Color.plate : .raised, in: .capsule)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
     }
 }
 
@@ -68,14 +69,32 @@ struct Stat: View {
     let value: Text
     var font = Font.number(.title3)
     var color = Color.primary
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Large text was asked for: wrap rather than shrink it.
+        let large = typeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.footnote).foregroundStyle(.secondary)
-            value.font(font).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+            value.font(font).foregroundStyle(color).lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Stats side by side; two to a row at accessibility text sizes, where more don't fit.
+struct Stats<Content: View>: View {
+    var alignment = VerticalAlignment.center
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 2), spacing: 12) { content }
+        } else {
+            HStack(alignment: alignment) { content }
+        }
     }
 }
 

@@ -53,7 +53,7 @@ private struct WorkoutCard: View {
                 if isInHevy { Label("In Hevy", systemImage: "checkmark").font(.footnote.bold()).foregroundStyle(Color.done) }
             }
             Text(workout.startedAt, format: .dateTime.weekday(.wide).day().month(.wide)).font(.subheadline).foregroundStyle(.secondary)
-            HStack {
+            Stats {
                 let duration = Duration.seconds(workout.endedAt.timeIntervalSince(workout.startedAt))
                 Stat(title: "Duration", value: Text(duration.formatted(.units(allowed: [.hours, .minutes], width: .narrow))))
                 Stat(title: "Volume", value: Text(workout.volumeKg.kilograms))

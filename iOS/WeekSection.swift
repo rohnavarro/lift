@@ -205,7 +205,7 @@ private struct DaySummary: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(line).font(.headline)
             if reviewDue { Text("Review pending").font(.subheadline).foregroundStyle(.orange) }
-            HStack {
+            Stats {
                 Stat(title: "Active calories", value: Text(health.activeKcal.map { "\(Int($0)) kcal" as String } ?? "–"))
                 Stat(title: "Steps", value: Text(health.steps.map { Int($0).formatted() } ?? "–"))
                 if !workouts.isEmpty {

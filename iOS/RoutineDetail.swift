@@ -70,7 +70,6 @@ struct RoutineDetail: View {
             .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
             .accessibilityLabel(Text("Start \(plan.name)"))
             .disabled(active.log != nil)
-            .opacity(active.log == nil ? 1 : 0.4)
             .padding(.horizontal).padding(.bottom, 8)
         }
         .toolbar {

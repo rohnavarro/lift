@@ -54,6 +54,7 @@ struct OathView: View {
     @State private var looking = false
     @State private var last = Date.now
     @State private var finished = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let tick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -61,7 +62,7 @@ struct OathView: View {
     static let provisional = Bundle.main.url(forResource: "Oath", withExtension: "txt")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
 
-    var body: some View {
+    private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Morning oath").font(.largeTitle.bold())
@@ -113,21 +114,39 @@ struct OathView: View {
             case .noFaceTracking:
                 EmptyView()
             }
-            ScrollView {
-                Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+            if typeSize.isAccessibilitySize {
+                words
+            } else {
+                ScrollView { words }.followingNewWords()
             }
-            // Starts at the top, then follows the newest words.
-            .defaultScrollAnchor(.top, for: .alignment)
-            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             ProgressView(value: reader.progress).tint(.plate)
                 .accessibilityLabel(Text("Oath progress"))
-            // The lock strip is under this screen.
+        }
+        .padding()
+    }
+
+    private var words: some View {
+        Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        Group {
+            // Large text takes more than the screen: then everything scrolls, not just the oath.
+            if typeSize.isAccessibilitySize {
+                ScrollView { content }.followingNewWords()
+            } else {
+                content
+            }
+        }
+        // The lock strip is under this screen.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if WakeShared.releasedDay != WakeShared.today() {
                 Button("Not going today") { justifies = true }
                     .buttonStyle(PillButtonStyle(fills: true))
+                    .padding([.horizontal, .bottom]).padding(.top, 4)
+                    .background(Color.screen)
             }
         }
-        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.screen.ignoresSafeArea())
         .interactiveDismissDisabled()
@@ -175,5 +194,12 @@ struct OathView: View {
         WakeShared.oathDay = WakeShared.today()
         tracker.stop()
         onDone()
+    }
+}
+
+private extension View {
+    /// Starts at the top, then follows the newest words.
+    func followingNewWords() -> some View {
+        defaultScrollAnchor(.top, for: .alignment).defaultScrollAnchor(.bottom, for: .sizeChanges)
     }
 }

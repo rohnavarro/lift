@@ -45,3 +45,10 @@ import Testing
     #expect(!Gaze.isLooking(faceFound: true, headYaw: 0.5, headPitch: 0, eyeYaw: 0, eyePitch: 0))
     #expect(!Gaze.isLooking(faceFound: true, headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: -0.4))
 }
+
+@Test func oathPassesByTimeWithoutGaze() {
+    #expect(OathMode(faceTracking: true, cameraDenied: false) == .gaze)
+    #expect(OathMode(faceTracking: true, cameraDenied: true) == .cameraOff)
+    #expect(OathMode(faceTracking: false, cameraDenied: false) == .noFaceTracking)
+    #expect(OathMode(faceTracking: false, cameraDenied: true) == .noFaceTracking)
+}

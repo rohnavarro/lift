@@ -55,7 +55,7 @@ targets:
         NSCameraUsageDescription: The front camera checks that you are reading the morning oath; that image stays on this iPhone and is never saved. The back camera reads barcodes and photographs your meals to estimate their calories.
         BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake, dev.rodrigonava.lift.coach]
         UIBackgroundModes: [fetch, bluetooth-central]
-        NSBluetoothAlwaysUsageDescription: Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed.
+        NSBluetoothAlwaysUsageDescription: Kilo reads your bathroom scale over Bluetooth when you step on it, even with the app closed.
         NSLocationWhenInUseUsageDescription: Your location tells whether you left home and reached the gym.
         NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone and on a server of yours, if you set one.
         UILaunchScreen: {}

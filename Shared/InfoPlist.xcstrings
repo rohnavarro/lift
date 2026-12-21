@@ -127,13 +127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed."
+            "value": "Kilo reads your bathroom scale over Bluetooth when you step on it, even with the app closed."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift lê sua balança pelo Bluetooth quando você sobe nela, mesmo com o app fechado."
+            "value": "O Kilo lê sua balança pelo Bluetooth quando você sobe nela, mesmo com o app fechado."
           }
         }
       }

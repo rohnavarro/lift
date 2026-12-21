@@ -2939,17 +2939,6 @@
         }
       }
     },
-    "Rest is allowed today": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje pode descansar"
-          }
-        }
-      }
-    },
     "Set gym to here": {
       "extractionState": "manual",
       "localizations": {
@@ -3012,6 +3001,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Férias"
+          }
+        }
+      }
+    },
+    "Today is rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje é descanso"
+          }
+        }
+      }
+    },
+    "Training day today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje é dia de treino"
           }
         }
       }

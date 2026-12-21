@@ -131,8 +131,8 @@ final class PhoneTests: XCTestCase {
 
     @MainActor func testShowsTheCommitment() {
         let app = launch("-commitmentSample")
-        // On vacation days the score says so instead.
-        let line = NSPredicate(format: "label IN %@", ["Hoje é obrigatório", "Férias"])
+        // What today is depends on the day the test runs.
+        let line = NSPredicate(format: "label IN %@", ["Hoje é obrigatório", "Hoje é descanso", "Hoje é dia de treino", "Feito hoje", "Férias"])
         XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 20))
         capture("commitment-training")
         tap(app.buttons["Ajustes"].firstMatch)

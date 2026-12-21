@@ -42,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart rate is recorded together with your sets. Your sleep, with its stages, heart rate, breathing, wrist temperature and blood oxygen, shows in the Sleep tab, sets the morning alarm at the end of a cycle and helps the coach. Your weight sets your daily calorie goal."
+            "value": "Heart rate is recorded together with your sets. Your sleep, with its stages, heart rate and its variability, breathing, wrist temperature and blood oxygen, shows in the Sleep tab, sets the morning alarm and helps the coach; with a Claude key or a server of yours, it is sent to Claude and to that server. Your weight sets your daily calorie goal, and your steps and active calories show in each day's summary."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A frequência cardíaca é gravada junto com as suas séries. O seu sono, com as fases, os batimentos, a respiração, a temperatura do pulso e o oxigênio no sangue, aparece na aba Sono, define o alarme da manhã no fim de um ciclo e ajuda o coach. O seu peso define a sua meta diária de calorias."
+            "value": "A frequência cardíaca é gravada junto com as suas séries. O seu sono, com as fases, os batimentos e a variabilidade deles, a respiração, a temperatura do pulso e o oxigênio no sangue, aparece na aba Sono, define o alarme da manhã e ajuda o coach; com uma chave da Claude ou um servidor seu, ele é enviado à Claude e a esse servidor. O seu peso define a meta diária de calorias, e os seus passos e calorias ativas aparecem no resumo de cada dia."
           }
         }
       }
@@ -59,13 +59,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running."
+            "value": "Your workouts, scale weighings and the meals and water you log are saved to Apple Health, and a workout session keeps the sensors running."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus treinos e as refeições que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
+            "value": "Seus treinos, as pesagens da balança e as refeições e a água que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
           }
         }
       }
@@ -93,13 +93,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone."
+            "value": "With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone and on a server of yours, if you set one."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Com Sempre, sair de casa conta mesmo com o app fechado. Só a casa, a academia e o horário em que você saiu ficam guardados, neste iPhone."
+            "value": "Com Sempre, sair de casa conta mesmo com o app fechado. Só a casa, a academia e o horário em que você saiu ficam guardados, neste iPhone e num servidor seu, se você configurar um."
           }
         }
       }
@@ -127,13 +127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed."
+            "value": "Kilo reads your bathroom scale over Bluetooth when you step on it, even with the app closed."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift lê sua balança pelo Bluetooth quando você sobe nela, mesmo com o app fechado."
+            "value": "O Kilo lê sua balança pelo Bluetooth quando você sobe nela, mesmo com o app fechado."
           }
         }
       }

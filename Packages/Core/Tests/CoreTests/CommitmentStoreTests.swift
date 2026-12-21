@@ -17,6 +17,26 @@ private func temporaryStore() -> CommitmentStore {
     #expect(store.proof(on: "2026-12-15") == .none)
 }
 
+@Test func onlyAWorkoutWithThreeSensorCountedSetsProvesItsDay() {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    func workout(_ counted: [Int?]) -> CompletedWorkout {
+        let sets = counted.map { CompletedSet(reps: 10, weightKg: 20, counted: $0) }
+        return CompletedWorkout(
+            title: "A", startedAt: at, endedAt: at.addingTimeInterval(3_600),
+            exercises: [CompletedExercise(name: "Curl", hevyTemplateID: nil, sets: sets)])
+    }
+    // By hand, too few counted sets, and sets too short to be more than fidgeting.
+    for counted in [[nil, nil, nil, nil], [10, 10, nil], [10, 10, 2]] as [[Int?]] { store.record(workout(counted)) }
+    #expect(store.proof(on: Days.key(at)) == .none)
+    // A real workout at home, before leaving, doesn't count: it strengthens a day that already got out.
+    store.record(workout([10, nil, 3, 8]))
+    #expect(store.proof(on: Days.key(at)) == .none)
+    store.record(.leftHome, on: Days.key(at), at: at)
+    store.record(workout([10, nil, 3, 8]))
+    #expect(store.proof(on: Days.key(at)) == .workout)
+}
+
 @Test func anApprovedEmergencyMakesTheDayAMiss() {
     let store = temporaryStore()
     let at = Date(timeIntervalSince1970: 1_800_000_000)
@@ -60,6 +80,67 @@ private final class Counter: @unchecked Sendable { var value = 0 }
     #expect(CommitmentStore(url: store.url).home?.latitude == -23.5)
 }
 
+private let home = Place(latitude: -23.5, longitude: -46.5)
+private let elsewhere = Place(latitude: -23.6, longitude: -46.6)
+
+@Test func aChangeOfPlaceCountsFromTheNextDay() {
+    let store = temporaryStore()
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = Days.key(now), tomorrow = Days.adding(1, to: today)
+    // First setup counts at once, for the home and for a gym other than the default.
+    store.setHome(home, at: now)
+    store.setGym(home, at: now)
+    #expect(store.home(on: today) == home)
+    #expect(store.gym(on: today) == home)
+    #expect(store.pendingChange(.home, on: today) == nil)
+    // After that, only from tomorrow.
+    store.setHome(elsewhere, at: now)
+    store.setGym(.redFitVilaMatilde, at: now)
+    #expect(store.home(on: today) == home)
+    #expect(store.gym(on: today) == home)
+    #expect(store.pendingChange(.home, on: today)?.day == tomorrow)
+    #expect(store.home(on: tomorrow) == elsewhere)
+    #expect(store.gym(on: tomorrow) == .redFitVilaMatilde)
+    #expect(store.pendingChange(.home, on: tomorrow) == nil)
+    #expect(CommitmentStore(url: store.url).placeChanges.count == 4)
+    // The day after the home was first set, a gym change waits too.
+    let later = now.addingTimeInterval(86_400)
+    store.setGym(elsewhere, at: later)
+    #expect(store.gym(on: Days.key(later)) == .redFitVilaMatilde)
+}
+
+@Test func aPendingChangeCanBeCancelled() {
+    let store = temporaryStore()
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = Days.key(now), tomorrow = Days.adding(1, to: today)
+    store.setHome(home, at: now)
+    store.setHome(elsewhere, at: now)
+    store.cancelChange(.home, at: now)
+    store.cancelChange(.home, at: now)
+    #expect(store.pendingChange(.home, on: today) == nil)
+    #expect(store.home(on: tomorrow) == home)
+    // The history keeps the change and its cancellation, once.
+    #expect(store.placeChanges.map(\.cancel) == [false, false, true])
+}
+
+@Test func aFileFromBeforePlaceChangesStillLoads() throws {
+    let store = temporaryStore()
+    try FileManager.default.createDirectory(at: store.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(#"{"days":{"2026-12-14":{"proof":1,"emergencies":[]}},"home":{"latitude":-23.5,"longitude":-46.5}}"#.utf8).write(to: store.url)
+    store.reload()
+    #expect(store.home == home)
+    #expect(store.gym == .redFitVilaMatilde)
+    #expect(store.proof(on: "2026-12-14") == .leftHome)
+    let now = Date()
+    store.setHome(elsewhere, at: now)
+    #expect(store.home(on: Days.key(now)) == home)
+    // The home was set long ago, so even the first gym other than the default waits a day.
+    store.setGym(elsewhere, at: now)
+    #expect(store.gym(on: Days.key(now)) == .redFitVilaMatilde)
+    #expect(store.pendingChange(.gym, on: Days.key(now))?.place == elsewhere)
+    #expect(CommitmentStore(url: store.url).days.count == 1)
+}
+
 @Test func aFileThatCannotBeReadIsNotOverwritten() throws {
     let store = temporaryStore()
     store.record(.leftHome, on: "2026-12-14", at: Date())
@@ -87,6 +168,15 @@ private func at(_ day: String, _ hour: Int) -> Date {
     store.record(.leftHome, on: "2026-12-15", at: at("2026-12-15", 17))
     #expect(store.proof(on: "2026-12-15") == .leftHome)
     #expect(!store.checkInDue(at: at("2026-12-15", 18), calendar: saoPaulo))
+}
+
+@Test func aFiledReportEndsTheCheckIn() {
+    let store = temporaryStore()
+    #expect(!store.reportFiled(on: "2026-12-15"))
+    let morning = at("2026-12-15", 9)
+    store.recordReview(MissReview(triggers: "phone in bed", whatHappened: "slept at 4", plan: "phone charges in the kitchen", at: morning), on: "2026-12-15")
+    #expect(store.reportFiled(on: "2026-12-15"))
+    #expect(!store.checkInDue(at: at("2026-12-15", 15), calendar: saoPaulo))
 }
 
 @Test func aMissNeedsItsReviewTheNextDay() {
@@ -124,4 +214,30 @@ private func at(_ day: String, _ hour: Int) -> Date {
     #expect(visit.countedDay(at: entered.addingTimeInterval(19 * 60), in: zone) == nil)
     // Past midnight, it still counts for the day you arrived.
     #expect(visit.countedDay(at: entered.addingTimeInterval(20 * 60), in: zone) == "2026-12-14")
+}
+
+@Test func aProofRecordedWhileTheFileCannotBeReadIsQueuedAndMergedLater() throws {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    store.record(.leftHome, on: "2026-12-14", at: at)
+    let saved = try Data(contentsOf: store.url)
+    // Unreadable, as before the first unlock.
+    let locked = Data("locked".utf8)
+    try locked.write(to: store.url)
+    let woken = CommitmentStore(url: store.url)
+    woken.record(.leftHome, on: "2026-12-15", at: at)
+    woken.record(.atGym, on: "2026-12-15", at: at.addingTimeInterval(600))
+    #expect(!woken.reload())
+    #expect(try Data(contentsOf: store.url) == locked)
+    // What was read before stays in memory.
+    #expect(!store.reload())
+    #expect(store.proof(on: "2026-12-14") == .leftHome)
+
+    try saved.write(to: store.url)
+    #expect(woken.reload())
+    #expect(woken.proof(on: "2026-12-14") == .leftHome)
+    #expect(woken.proof(on: "2026-12-15") == .atGym)
+    #expect(woken.days["2026-12-15"]?.leftHomeAt == at)
+    #expect(CommitmentStore(url: store.url).days == woken.days)
+    #expect(!FileManager.default.fileExists(atPath: store.url.appendingPathExtension("queue").path))
 }

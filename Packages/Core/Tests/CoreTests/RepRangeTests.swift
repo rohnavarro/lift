@@ -3,13 +3,17 @@ import Testing
 @testable import Core
 
 /// Presses of 50 cm. `tops` and `bottoms` are where each rep turns, as a share of that; a sensor bias and noise are included.
-private func press(tops: [Double], bottoms: [Double], pull: Bool = false) -> [MotionSample] {
+/// `ups` is how long each way up takes, in samples, and `waits` how much longer the weight stays down before a rep.
+private func press(
+    tops: [Double], bottoms: [Double], pull: Bool = false, ups: [Int]? = nil, waits: [Int: Int] = [:]
+) -> [MotionSample] {
     var height = [Double](repeating: 0, count: 150), at = 0.0
-    for (top, bottom) in zip(tops, bottoms) {
-        for target in [top, bottom] {
+    for (rep, (top, bottom)) in zip(tops, bottoms).enumerated() {
+        height += [Double](repeating: at, count: waits[rep] ?? 0)
+        for (target, length) in [(top, ups?[rep] ?? 150), (bottom, 150)] {
             let from = at
-            height += (0..<150).map { (i: Int) -> Double in
-                let done: Double = (1 - cos(Double.pi * Double(i) / 150)) / 2
+            height += (0..<length).map { (i: Int) -> Double in
+                let done: Double = (1 - cos(Double.pi * Double(i) / Double(length))) / 2
                 return from + (target - from) * done
             }
             height += [Double](repeating: target, count: 20)
@@ -145,4 +149,34 @@ private func sideways(_ motion: [MotionSample], attitude: [Double]) -> [MotionSa
     for sample in press(tops: tops, bottoms: bottoms) { note(detector.append(sample)) }
     note(detector.end())
     #expect(counts == [10])
+}
+
+/// The same numbers as `test_slowdown` in analysis/test_analysis.py.
+@Test func measuresHowMuchTheLastRepsSlowedDown() throws {
+    func slowdown(ups: [Int], waits: [Int: Int] = [:]) throws -> RepRange.Slowdown {
+        let tops = [Double](repeating: 1, count: ups.count), bottoms = [Double](repeating: 0, count: ups.count)
+        let found = try #require(ranges(press(tops: tops, bottoms: bottoms, ups: ups, waits: waits)))
+        #expect(RepRange.slowdown(found, reps: found.count + 1) == nil)
+        return try #require(RepRange.slowdown(found, reps: ups.count))
+    }
+    let even = [Int](repeating: 150, count: 10), slower = [Int](repeating: 150, count: 8) + [300, 300]
+    let steady = try slowdown(ups: even), tired = try slowdown(ups: slower), paused = try slowdown(ups: slower, waits: [9: 200])
+    #expect(abs(steady.out) < 0.1 && abs(steady.back) < 0.1, "\(steady)")
+    #expect(tired.out > 0.4 && tired.out < 0.6, "\(tired)")
+    #expect(abs(paused.out - tired.out) < 0.1 && abs(paused.back - tired.back) < 0.1, "\(paused)")
+    for (found, python) in [(steady, (-0.040, 0.034)), (tired, (0.504, 0.042)), (paused, (0.528, 0.084))] {
+        #expect(abs(found.out - python.0) < 0.02 && abs(found.back - python.1) < 0.02, "\(found)")
+    }
+}
+
+@Test func slowdownNeedsFiveReps() {
+    let rep = RepRange(out: 40, back: 40, outSpeed: 50, backSpeed: 50)
+    #expect(RepRange.slowdown(Array(repeating: rep, count: 4), reps: 4) == nil)
+    #expect(RepRange.slowdown(Array(repeating: rep, count: 5), reps: 5) == RepRange.Slowdown(out: 0, back: 0))
+    #expect(RepRange.slowdown(nil, reps: 5) == nil)
+}
+
+@Test func readsRangesSavedWithoutSpeeds() throws {
+    let old = try JSONDecoder().decode(RepRange.self, from: Data(#"{"out":50,"back":51}"#.utf8))
+    #expect(old == RepRange(out: 50, back: 51))
 }

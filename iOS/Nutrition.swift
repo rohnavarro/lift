@@ -85,6 +85,21 @@ final class Nutrition {
         for id in ids { Task { await HealthFood.delete(id) } }
     }
 
+    /// One bottle on the day on screen: now for today, noon for another day.
+    func addBottle() {
+        let bottle = WaterBottle(at: isToday ? .now : Self.date(of: day, hour: 12))
+        FoodLogStore.shared.change { $0.drink(bottle) }
+        log = FoodLogStore.shared.log
+        Task { await HealthFood.save(bottle) }
+    }
+
+    func removeBottle() {
+        var removed: UUID?
+        FoodLogStore.shared.change { removed = $0.removeLastBottle(on: day) }
+        log = FoodLogStore.shared.log
+        if let removed { Task { await HealthFood.delete(removed) } }
+    }
+
     func setGoal(_ goal: NutritionGoal) {
         FoodLogStore.shared.change { $0.goal = goal }
         log = FoodLogStore.shared.log
@@ -111,12 +126,12 @@ final class Nutrition {
         return food
     }
 
-    /// Items the AI saw, ready to review. A match in the bundled list keeps the list's numbers.
+    /// Items the AI saw, ready to review. A match in the bundled list or in the user's foods keeps those numbers.
     func estimate(text: String?, image: UIImage?, meal: Meal) async throws -> (drafts: [Draft], note: String?) {
         let estimate = try await FoodAPI.estimate(text: text, image: image, meal: meal)
         let at = time(for: meal)
         let drafts = estimate.items.map { item -> Draft in
-            if let match = item.match, let food = catalog?.food(id: match) {
+            if let match = item.match, let food = catalog?.food(id: match) ?? log.myFoods.first(where: { $0.id == match }) {
                 let portion = item.portion.flatMap { label in food.portions.first { $0.label == label } }
                 return Draft(entry: FoodEntry(food: food, grams: item.grams, portion: portion, meal: meal, at: at), confidence: item.confidence)
             }
@@ -226,9 +241,10 @@ struct MacroText: View {
 func foodMessage(_ error: Error) -> LocalizedStringKey {
     guard let failure = error as? FoodAPI.Failure else { return "Something went wrong. Try again." }
     switch failure {
-    case .noServer: return "Photos and descriptions are read by your server. Add its address in Settings, on the Training tab."
+    case .noServer: return "Photos and descriptions are read by your server. Add its address in Settings, under Kilo."
     case .offline: return "No connection. Check the internet and try again."
-    case .refused(let reason): return "The server refused: \(reason)"
+    case .refused("ANTHROPIC_API_KEY is not set"): return "Your server has no Claude key yet, so it can't read meals."
+    case .refused: return "The server couldn't answer. Try again in a moment."
     case .notFound: return "No food found."
     }
 }

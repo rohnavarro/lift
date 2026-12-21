@@ -14,6 +14,8 @@ final class ActiveWorkout {
     private(set) var bpm: Int?
     /// Why a workout finished on the watch did not reach Hevy.
     var message: LocalizedStringKey?
+    /// The workout just saved on the finish screen, whose summary shows once that screen is closed.
+    var summary: CompletedWorkout?
 
     @ObservationIgnored private let library: Library
     private static let file = URL.documentsDirectory.appending(path: "active-log.json")
@@ -21,7 +23,7 @@ final class ActiveWorkout {
     init(library: Library) {
         self.library = library
         log = try? JSONDecoder().decode(WorkoutLog.self, from: Data(contentsOf: Self.file))
-        if let log { library.send(log.remote) }
+        if let log { library.send(log.remote(history: library.workouts)) }
         library.onWatchNews = { [weak self] in self?.receive($0) }
     }
 
@@ -34,10 +36,11 @@ final class ActiveWorkout {
     /// For the screens that edit the workout. Ignored once it has ended.
     func change(to new: WorkoutLog) {
         guard log == nil || log?.startedAt == new.startedAt else { return }
-        let oldRemote = log?.remote
+        let oldRemote = log?.remote(history: library.workouts)
         log = new
         do { try JSONEncoder().encode(new).write(to: Self.file, options: .atomic) } catch { library.failedToSave = true }
-        if new.remote != oldRemote { library.send(new.remote) }
+        let remote = new.remote(history: library.workouts)
+        if remote != oldRemote { library.send(remote) }
     }
 
     /// Once the workout is stored.
@@ -55,7 +58,12 @@ final class ActiveWorkout {
     }
 
     private func receive(_ news: WatchNews) {
+        if let start = news.records { library.watchRecorded(start) }
         guard var log else { return }
+        if news.records == log.startedAt {
+            log.watchRecords = true
+            change(to: log)
+        }
         if let bpm = news.bpm { self.bpm = Int(bpm) }
         if let reps = news.reps { liveReps = reps > 0 ? reps : nil }
         if let movement = news.movement, liveReps != nil { self.movement = movement }

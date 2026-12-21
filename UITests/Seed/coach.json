@@ -61,5 +61,77 @@
     "role": "assistant",
     "text": "Montei com as suas palavras:\n<oath>\nEu treino porque quero ter energia de sobra, não só chegar ao fim do dia.\nCansaço não é motivo para ficar: é o sinal de que eu preciso sair.\n\"Amanhã eu vou\" é a desculpa que mais me derrubou.\nNunca duas faltas seguidas.\nNum dia ruim, o mínimo é sair de casa.\nHoje eu vou.\n</oath>\nQuer trocar alguma linha?",
     "at": 788000300
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000007",
+    "role": "user",
+    "text": "Monta uma rotina de pernas pra quinta?",
+    "at": 788000360
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000008",
+    "role": "assistant",
+    "text": "Montei um de pernas, curto e pesado. Se gostar, confirma aqui:",
+    "at": 788000420,
+    "blocks": [
+      {
+        "type": "text",
+        "text": "Montei um de pernas, curto e pesado. Se gostar, confirma aqui:"
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_seed_1",
+        "name": "propose_workout_plan",
+        "input": {
+          "name": "Pernas",
+          "exercises": [
+            {
+              "name": "Leg Press",
+              "rest_seconds": 120,
+              "sets": [
+                {
+                  "reps": 10,
+                  "weight_kg": 120
+                },
+                {
+                  "reps": 10,
+                  "weight_kg": 120
+                },
+                {
+                  "reps": 8,
+                  "weight_kg": 130
+                }
+              ]
+            },
+            {
+              "name": "Cadeira extensora",
+              "sets": [
+                {
+                  "reps": 12,
+                  "weight_kg": 45
+                },
+                {
+                  "reps": 12,
+                  "weight_kg": 45
+                }
+              ]
+            },
+            {
+              "name": "Mesa flexora",
+              "sets": [
+                {
+                  "reps": 12,
+                  "weight_kg": 40
+                },
+                {
+                  "reps": 12,
+                  "weight_kg": 40
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

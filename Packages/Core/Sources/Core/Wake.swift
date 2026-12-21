@@ -51,8 +51,19 @@ public enum Wake {
         penalty.isEmpty ? rules.minimumProof : .atGym
     }
 
-    public static func shouldBlock(now: Date, alarm: Date?, doneToday: Bool, isVacation: Bool, released: Bool) -> Bool {
+    /// Today's alarm already rang. One left from another day counts for nothing, so the block ends at midnight.
+    public static func rang(_ alarm: Date?, by now: Date, in zone: TimeZone = .current) -> Bool {
         guard let alarm else { return false }
-        return now >= alarm && !doneToday && !isVacation && !released
+        return now >= alarm && Days.key(alarm, in: zone) == Days.key(now, in: zone)
+    }
+
+    /// Today's alarm rang and its oath is still unread. `oathDay` is the last day whose oath was read.
+    public static func oathDue(now: Date, alarm: Date?, oathDay: String?, isVacation: Bool, doneToday: @autoclosure () -> Bool, in zone: TimeZone = .current) -> Bool {
+        rang(alarm, by: now, in: zone) && oathDay != Days.key(now, in: zone) && !isVacation && !doneToday()
+    }
+
+    /// The morning's lock. `releasedDay` is the day an accepted report lifted it. A missed day's review blocks apart from this.
+    public static func shouldBlock(now: Date, alarm: Date?, doneToday: Bool, isVacation: Bool, releasedDay: String?, in zone: TimeZone = .current) -> Bool {
+        rang(alarm, by: now, in: zone) && !doneToday && !isVacation && releasedDay != Days.key(now, in: zone)
     }
 }

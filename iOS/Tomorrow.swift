@@ -13,11 +13,12 @@ enum Tomorrow {
         let todayKey = Days.key(Date())
         let weekday = (calendar.component(.weekday, from: tomorrow) + 5) % 7 + 1
 
+        let status = store.status(today: Days.key(tomorrow))
         let best = WakeShared.rules.bestTime(
             forecast: await forecast(store.home, on: tomorrow),
             weekday: weekday,
             streak: store.rules.streak(today: todayKey, proofs: store.days.mapValues(\.counted)),
-            mustGo: store.status(today: Days.key(tomorrow)).mustGoToday,
+            mustGo: status.mustGoToday || !status.penalty.isEmpty,
             usualBedtime: await usualBedtime()
         )
         return best
@@ -64,18 +65,20 @@ enum Tomorrow {
         try? await HKHealthStore().requestAuthorization(toShare: [], read: [HKCategoryType(.sleepAnalysis)])
     }
 
-    /// The median start of the last nights' sleep, in minutes after midnight; nil with fewer than 3 nights.
-    private static func usualBedtime() async -> Int? {
-        guard HKHealthStore.isHealthDataAvailable() else { return nil }
-        let health = HKHealthStore()
-        let type = HKCategoryType(.sleepAnalysis)
+    /// nil when Health has nothing for last night, or the app may not read it.
+    static func lastNight() async -> LastNight? {
+        let segments = await SleepData.segments(since: Date().addingTimeInterval(-2 * 24 * 3600)) ?? []
+        return LastNight(Sleep.nights(from: segments), today: Days.key(Date()))
+    }
 
-        let end = Date()
-        let start = end.addingTimeInterval(-8 * 24 * 3600)
+    /// The times asleep that Health holds since `start`, oldest first.
+    private static func asleep(since start: Date) async -> [DateInterval] {
+        guard HKHealthStore.isHealthDataAvailable() else { return [] }
         let descriptor = HKSampleQueryDescriptor(
-            predicates: [.categorySample(type: type, predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+            predicates: [.categorySample(
+                type: HKCategoryType(.sleepAnalysis), predicate: HKQuery.predicateForSamples(withStart: start, end: Date()))],
             sortDescriptors: [SortDescriptor(\.startDate)])
-        guard let samples = try? await descriptor.result(for: health) else { return nil }
+        guard let samples = try? await descriptor.result(for: HKHealthStore()) else { return [] }
 
         let asleep: Set<Int> = [
             HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
@@ -83,12 +86,17 @@ enum Tomorrow {
             HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
             HKCategoryValueSleepAnalysis.asleepREM.rawValue,
         ]
+        return samples.filter { asleep.contains($0.value) }.map { DateInterval(start: $0.startDate, end: $0.endDate) }
+    }
+
+    /// The median start of the last nights' sleep, in minutes after midnight; nil with fewer than 3 nights.
+    private static func usualBedtime() async -> Int? {
         let calendar = Calendar.current
         // Samples are sorted, so the first one of each night is its earliest. Shifting 12 h makes 1:00 belong to the night before.
         var firstOfNight: [String: Date] = [:]
-        for sample in samples where asleep.contains(sample.value) {
-            let night = Days.key(sample.startDate.addingTimeInterval(-12 * 3600))
-            if firstOfNight[night] == nil { firstOfNight[night] = sample.startDate }
+        for sleep in await asleep(since: Date().addingTimeInterval(-8 * 24 * 3600)) {
+            let night = Days.key(sleep.start.addingTimeInterval(-12 * 3600))
+            if firstOfNight[night] == nil { firstOfNight[night] = sleep.start }
         }
         guard firstOfNight.count >= 3 else { return nil }
         // After midnight counts as later than 23:00, so the median is taken on a line that continues past 24 h.

@@ -8,6 +8,7 @@ import SwiftUI
 final class GazeTracker: NSObject, ARSessionDelegate {
     private let session = ARSession()
     private(set) var isLooking = false
+    private(set) var failed = false
 
     var isSupported: Bool { ARFaceTrackingConfiguration.isSupported }
 
@@ -18,6 +19,10 @@ final class GazeTracker: NSObject, ARSessionDelegate {
     }
 
     func stop() { session.pause() }
+
+    nonisolated func session(_ session: ARSession, didFailWithError error: Error) {
+        MainActor.assumeIsolated { failed = true }
+    }
 
     nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
         let anchor = frame.anchors.compactMap { $0 as? ARFaceAnchor }.first
@@ -37,16 +42,20 @@ final class GazeTracker: NSObject, ARSessionDelegate {
     }
 }
 
-/// The morning oath: it only moves while the camera sees you looking at it. No way out but to finish.
+/// The morning oath: it only moves while the camera sees you looking at it, or by time when it can't.
+/// The oath has no skip; "Not going today" only unlocks the apps, through the report.
 struct OathView: View {
     let onDone: () -> Void
 
     @State private var reader = OathReader(text: WakeShared.oath ?? Self.provisional)
     @State private var tracker = GazeTracker()
-    @State private var denied = false
+    @State private var mode = OathMode.gaze
+    @State private var justifies = false
     @State private var looking = false
     @State private var last = Date.now
     @State private var finished = false
+    @State private var position = ScrollPosition()
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let tick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -54,40 +63,40 @@ struct OathView: View {
     static let provisional = Bundle.main.url(forResource: "Oath", withExtension: "txt")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
 
-    var body: some View {
+    private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if denied {
-                Spacer()
-                Text("Kilo needs the camera to check you're reading. Allow it in Settings.").font(.title3)
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                }
-                .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
-                Spacer()
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Morning oath").font(.largeTitle.bold())
-                    Text("Read it to the end. It only moves while you look at the screen.").foregroundStyle(.secondary)
-                }
-                let penalty = WakeShared.penalty()
-                if !penalty.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("Penalty day", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(.orange)
-                        ForEach(penalty, id: \.self) { reason in
-                            switch reason {
-                            case .twoInARow: Text("Two misses in a row.")
-                            case .weekLost: Text("The week can no longer reach its goal.")
-                            }
-                        }
-                        Text("Only the gym unlocks the apps today. An accepted report unlocks them 60 minutes later.")
-                            .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Morning oath").font(.largeTitle.bold())
+                Group {
+                    switch mode {
+                    case .gaze: Text("Read it to the end. It only moves while you look at the screen.")
+                    case .cameraOff: Text("Camera access is off, so the oath passes by time.")
+                    case .noFaceTracking: Text("This device can't follow your eyes, so the oath passes by time.")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .card()
                 }
-                if let plan = WakeShared.store.lastPlan(before: WakeShared.today()) {
-                    Text("Your plan: \(plan)").font(.headline).card()
+                .foregroundStyle(.secondary)
+            }
+            let penalty = WakeShared.penalty()
+            if !penalty.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Penalty day", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(.orange)
+                    ForEach(penalty, id: \.self) { reason in
+                        switch reason {
+                        case .twoInARow: Text("Two misses in a row.")
+                        case .weekLost: Text("The week can no longer reach its goal.")
+                        }
+                    }
+                    Text("Only the gym unlocks the apps today. An accepted report unlocks them 60 minutes later.")
+                        .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
+            }
+            if let plan = WakeShared.store.lastPlan(before: WakeShared.today()) {
+                Text("Your plan: \(plan)").font(.headline).card()
+            }
+            switch mode {
+            case .gaze:
                 HStack(spacing: 12) {
                     Image(systemName: looking ? "eye.fill" : "eye.slash.fill")
                         .font(.title2)
@@ -98,45 +107,91 @@ struct OathView: View {
                 }
                 .font(.headline)
                 .accessibilityElement(children: .combine)
-                ScrollView {
-                    Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+            case .cameraOff:
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
-                // Starts at the top, then follows the newest words.
-                .defaultScrollAnchor(.top, for: .alignment)
-                .defaultScrollAnchor(.bottom, for: .sizeChanges)
-                ProgressView(value: reader.progress).tint(.plate)
-                    .accessibilityLabel(Text("Oath progress"))
+                .buttonStyle(PillButtonStyle(fills: true))
+            case .noFaceTracking:
+                EmptyView()
             }
+            if typeSize.isAccessibilitySize {
+                words
+            } else {
+                ScrollView { words }.followingNewWords()
+            }
+            ProgressView(value: reader.progress).tint(.plate)
+                .accessibilityLabel(Text("Oath progress"))
         }
         .padding()
+    }
+
+    private var words: some View {
+        Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        Group {
+            // Large text takes more than the screen: then everything scrolls, not just the oath.
+            if typeSize.isAccessibilitySize {
+                ScrollView { content }.followingNewWords()
+                    .scrollPosition($position)
+                    // The anchor only follows from the bottom, and here the words start below the screen. A user who scrolls takes over.
+                    .onChange(of: reader.visibleWords) {
+                        if !position.isPositionedByUser { position.scrollTo(edge: .bottom) }
+                    }
+            } else {
+                content
+            }
+        }
+        // The lock strip is under this screen.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if WakeShared.releasedDay != WakeShared.today() {
+                Button("Not going today") { justifies = true }
+                    .buttonStyle(PillButtonStyle(fills: true))
+                    .padding([.horizontal, .bottom]).padding(.top, 4)
+                    .background(Color.screen)
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.screen.ignoresSafeArea())
         .interactiveDismissDisabled()
+        .sheet(isPresented: $justifies) {
+            MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
+        }
         .task { await begin() }
         .onDisappear { tracker.stop() }
         .onReceive(tick) { now in
-            let dt = now.timeIntervalSince(last)
+            // Capped: coming back from the background must not read the oath by itself.
+            let dt = min(now.timeIntervalSince(last), 0.5)
             last = now
-            guard !denied, !finished else { return }
-            // shortcut: no face tracking on this device (TrueDepth only), so it just counts time; revisit if an iPad without it matters.
-            looking = tracker.isSupported ? tracker.isLooking : true
+            // Paused under the report: finishing would close it while it is being written.
+            guard !finished, !justifies else { return }
+            if tracker.failed { mode = .noFaceTracking }
+            #if targetEnvironment(simulator)
+            looking = true
+            #else
+            looking = mode != .gaze || tracker.isLooking
+            #endif
             reader.advance(by: dt, looking: looking)
             if reader.isDone { finish() }
         }
     }
 
     private func begin() async {
-        #if targetEnvironment(simulator)
-        // No camera here: the face counts as found, so the oath reads at its normal pace.
-        last = .now
-        #else
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .denied, .restricted: denied = true; return
-        case .notDetermined: if !(await AVCaptureDevice.requestAccess(for: .video)) { denied = true; return }
-        default: break
+        // The simulator has no camera: the face counts as found, so the oath reads at its normal pace.
+        #if !targetEnvironment(simulator)
+        var denied = false
+        if tracker.isSupported {
+            switch AVCaptureDevice.authorizationStatus(for: .video) {
+            case .denied, .restricted: denied = true
+            case .notDetermined: denied = !(await AVCaptureDevice.requestAccess(for: .video))
+            default: break
+            }
         }
+        mode = OathMode(faceTracking: tracker.isSupported, cameraDenied: denied)
         last = .now
-        tracker.start()
+        if mode == .gaze { tracker.start() }
         #endif
     }
 
@@ -145,5 +200,12 @@ struct OathView: View {
         WakeShared.oathDay = WakeShared.today()
         tracker.stop()
         onDone()
+    }
+}
+
+private extension View {
+    /// Starts at the top, then follows the newest words.
+    func followingNewWords() -> some View {
+        defaultScrollAnchor(.top, for: .alignment).defaultScrollAnchor(.bottom, for: .sizeChanges)
     }
 }

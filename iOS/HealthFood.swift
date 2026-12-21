@@ -2,7 +2,7 @@ import Core
 import Foundation
 import HealthKit
 
-/// Logged food in Apple Health, one food correlation per entry. Failures are silent: Health is a copy, the app keeps the record.
+/// Logged food, water, weighings and the workouts the watch didn't record, in Apple Health: one food correlation per entry, one water sample per bottle, weight and body fat per weighing, one strength session per workout. Failures are silent: Health is a copy, the app keeps the record.
 enum HealthFood {
     private static let store = HKHealthStore()
 
@@ -19,13 +19,20 @@ enum HealthFood {
 
     private static let identifiers: [HKQuantityTypeIdentifier] = [.dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal]
 
+    private static let body: [HKQuantityTypeIdentifier] = [.bodyMass, .bodyFatPercentage]
+
+    private static let written = identifiers + [.dietaryWater] + body
+
     /// Asks only the first time; later calls return at once.
-    private static func authorize() async -> Bool {
-        guard HKHealthStore.isHealthDataAvailable() else { return false }
+    @discardableResult
+    static func authorize() async -> Bool {
+        // Not for UI tests: the sheet would cover the screen.
+        guard HKHealthStore.isHealthDataAvailable(), !CommandLine.arguments.contains("-uiTest") else { return false }
         do {
             // Correlation types can't be requested (HealthKit raises): the food correlation rides on its quantity types.
             try await store.requestAuthorization(
-                toShare: Set(identifiers.map { HKQuantityType($0) }), read: [HKQuantityType(.bodyMass)])
+                toShare: Set(written.map { HKQuantityType($0) as HKSampleType } + [HKObjectType.workoutType()]),
+                read: [HKQuantityType(.bodyMass)])
             return true
         } catch {
             return false
@@ -54,12 +61,69 @@ enum HealthFood {
         try? await store.save(food)
     }
 
-    static func delete(_ id: UUID) async {
+    static func save(_ bottle: WaterBottle) async {
         guard await authorize() else { return }
+        try? await store.save(HKQuantitySample(
+            type: HKQuantityType(.dietaryWater), quantity: HKQuantity(unit: .liter(), doubleValue: WaterBottle.liters),
+            start: bottle.at, end: bottle.at,
+            metadata: [HKMetadataKeySyncIdentifier: bottle.id.uuidString, HKMetadataKeySyncVersion: 1]))
+    }
+
+    static func save(_ weighing: Weighing) async {
+        guard await authorize() else { return }
+        var values: [(HKQuantityTypeIdentifier, HKUnit, Double)] = [(.bodyMass, .gramUnit(with: .kilo), weighing.weightKg)]
+        if let fat = weighing.composition?.fatPercent { values.append((.bodyFatPercentage, .percent(), fat / 100)) }
+        // One at a time: a type the user didn't allow must not take the other with it.
+        for (identifier, unit, value) in values {
+            try? await store.save(HKQuantitySample(
+                type: HKQuantityType(identifier), quantity: HKQuantity(unit: unit, doubleValue: value),
+                start: weighing.date, end: weighing.date,
+                metadata: [HKMetadataKeySyncIdentifier: syncIdentifier(weighing, identifier), HKMetadataKeySyncVersion: 1]))
+        }
+    }
+
+    private static func syncIdentifier(_ weighing: Weighing, _ identifier: HKQuantityTypeIdentifier) -> String {
+        "weighing-\(Int(weighing.date.timeIntervalSince1970 * 1000))-\(identifier.rawValue)"
+    }
+
+    /// Start and end only: there is no heart rate, and the app doesn't estimate calories.
+    static func save(_ workout: CompletedWorkout) async {
+        guard await authorize() else { return }
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        configuration.locationType = .indoor
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        do {
+            try await builder.beginCollection(at: workout.startedAt)
+            try await builder.addMetadata(
+                [HKMetadataKeySyncIdentifier: workout.id.uuidString, HKMetadataKeySyncVersion: 1])
+            try await builder.endCollection(at: workout.endedAt)
+            _ = try await builder.finishWorkout()
+        } catch {
+            builder.discardWorkout()
+        }
+    }
+
+    static func delete(_ workout: CompletedWorkout) async {
+        guard !CommandLine.arguments.contains("-uiTest") else { return }
+        await delete([workout.id.uuidString], of: [HKObjectType.workoutType()])
+    }
+
+    /// A food entry or a bottle of water.
+    static func delete(_ id: UUID) async {
         let id = id.uuidString
-        let types: [HKObjectType] = [HKCorrelationType(.food)] + identifiers.map { HKQuantityType($0) }
-        let predicate = HKQuery.predicateForObjects(
-            withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [id] + identifiers.map { "\(id)-\($0.rawValue)" })
+        await delete(
+            [id] + identifiers.map { "\(id)-\($0.rawValue)" },
+            of: [HKCorrelationType(.food)] + (identifiers + [.dietaryWater]).map { HKQuantityType($0) })
+    }
+
+    static func delete(_ weighing: Weighing) async {
+        await delete(body.map { syncIdentifier(weighing, $0) }, of: body.map { HKQuantityType($0) })
+    }
+
+    private static func delete(_ syncIdentifiers: [String], of types: [HKObjectType]) async {
+        guard await authorize() else { return }
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: syncIdentifiers)
         for type in types {
             await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
                 store.deleteObjects(of: type, predicate: predicate) { _, _, _ in done.resume() }
@@ -67,11 +131,12 @@ enum HealthFood {
         }
     }
 
-    static func latestWeightKg() async -> Double? {
+    static func latestWeight() async -> (kg: Double, at: Date)? {
         guard await authorize() else { return nil }
         let query = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(.bodyMass))],
             sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
-        return try? await query.result(for: store).first?.quantity.doubleValue(for: .gramUnit(with: .kilo))
+        guard let sample = try? await query.result(for: store).first else { return nil }
+        return (sample.quantity.doubleValue(for: .gramUnit(with: .kilo)), sample.endDate)
     }
 }

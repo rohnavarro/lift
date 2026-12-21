@@ -9,10 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
-from reps import ACC, GRAV, ROT, count_reps, load
+from reps import ACC, BY_PATTERN, GRAV, ROT, count_sets, load
 
 
-def plot(rec, peaks, span, path):
+def plot(rec, found, path):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -22,16 +22,16 @@ def plot(rec, peaks, span, path):
     for ax, (name, group) in zip(axes, {"acceleration (g)": ACC, "rotation (rad/s)": ROT, "gravity (g)": GRAV}.items()):
         for column, axis in zip(rec.x[:, group].T, "xyz"):
             ax.plot(rec.t, column, lw=0.8, label=axis)
-        for i in peaks:
-            ax.axvline(rec.t[i], color="black", lw=0.6, ls=":")
-        if span:
-            ax.axvspan(rec.t[span[0]], rec.t[span[1] - 1], color="green", alpha=0.08)
+        if found:
+            for t in found.reps:
+                ax.axvline(t, color="black", lw=0.6, ls=":")
+            ax.axvspan(found.start, found.end, color="green", alpha=0.08)
         ax.set_ylabel(name)
         ax.legend(loc="upper right")
     axes[3].plot(*rec.hr.T, "o-")
     axes[3].set(ylabel="heart rate (bpm)", xlabel="seconds")
     info = rec.info
-    fig.suptitle(f"{info.get('exercise') or info['name']} ({info['placement']}): {len(peaks)} counted, {info['reps']} real")
+    fig.suptitle(f"{info.get('exercise') or info['name']} ({info['placement']}): {len(found.reps) if found else 0} counted, {info['reps']} real")
     fig.savefig(path, dpi=110)
     plt.close(fig)
 
@@ -55,11 +55,13 @@ def main():
         except (ValueError, KeyError) as error:
             print(f"{file.name}: skipped ({error})")
             continue
-        peaks, span = count_reps(rec.x, rec.rate)
-        errors[rec.info.get("exercise") or rec.info["name"], rec.info["placement"]].append(len(peaks) - rec.info["reps"])
-        print(f"{file.name:<58}{rec.rate:>5.0f}{rec.info['reps']:>6}{len(peaks):>7}")
+        # Like the app while recording: a short set before the real one is most likely getting into position.
+        found = max(count_sets(rec.t, rec.x, rec.rate, **BY_PATTERN), key=lambda s: len(s.reps), default=None)
+        count = len(found.reps) if found else 0
+        errors[rec.info.get("exercise") or rec.info["name"], rec.info["placement"]].append(count - rec.info["reps"])
+        print(f"{file.name:<58}{rec.rate:>5.0f}{rec.info['reps']:>6}{count:>7}")
         if args.plot:
-            plot(rec, peaks, span, args.plot / f"{file.stem}.png")
+            plot(rec, found, args.plot / f"{file.stem}.png")
 
     print(f"\n{'exercise':<20}{'placement':<16}{'sets':>5}{'exact':>8}{'±1 rep':>8}{'mean error':>12}")
     for (exercise, placement), values in sorted(errors.items()):

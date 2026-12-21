@@ -72,6 +72,10 @@ struct FollowView: View {
         if let counted = model.counted {
             Text("Kilo counted \(counted.lift). How many were they?").font(.footnote).foregroundStyle(.secondary)
             Adjuster(Text("\(counted.reps) reps").font(.title3.bold())) { model.correct(by: $0) }
+            if counted.set.asksReserve == true, counted.reps == counted.lift, counted.slowdown != nil,
+               !counted.confirmed || counted.reserve != nil {
+                ReserveButtons(chosen: counted.reserve) { model.answer($0) }
+            }
             if counted.confirmed {
                 Label("Saved", systemImage: "checkmark").font(.footnote).foregroundStyle(Color.done)
             } else {

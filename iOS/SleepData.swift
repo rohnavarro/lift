@@ -64,14 +64,7 @@ final class SleepData {
         await Self.authorize()
 
         let start = Date.now.addingTimeInterval(-Double(Self.keptNights + 2) * 86400)
-        let query = HKSampleQueryDescriptor(
-            predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: HKQuery.predicateForSamples(withStart: start, end: nil))],
-            sortDescriptors: [SortDescriptor(\.startDate)])
-        guard let samples = try? await query.result(for: health) else { return }
-        let segments = samples.compactMap { sample -> SleepSegment? in
-            guard let stage = Self.stage(sample.value) else { return nil }
-            return SleepSegment(start: sample.startDate, end: sample.endDate, stage: stage, source: sample.sourceRevision.source.bundleIdentifier)
-        }
+        guard let segments = await Self.segments(since: start) else { return }
         var found = Array(Sleep.nights(from: segments).suffix(Self.keptNights))
         isEmpty = found.isEmpty
         // A night's body doesn't change once it is over, so only the newest two are asked again.
@@ -97,7 +90,20 @@ final class SleepData {
         try? data.write(to: Self.url, options: .atomic)
     }
 
-    private static func stage(_ value: Int) -> SleepStage? {
+    /// What Health holds of sleep since `start`; nil when it can't be read.
+    nonisolated static func segments(since start: Date) async -> [SleepSegment]? {
+        guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        let query = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: HKQuery.predicateForSamples(withStart: start, end: nil))],
+            sortDescriptors: [SortDescriptor(\.startDate)])
+        guard let samples = try? await query.result(for: HKHealthStore()) else { return nil }
+        return samples.compactMap { sample -> SleepSegment? in
+            guard let stage = stage(sample.value) else { return nil }
+            return SleepSegment(start: sample.startDate, end: sample.endDate, stage: stage, source: sample.sourceRevision.source.bundleIdentifier)
+        }
+    }
+
+    private nonisolated static func stage(_ value: Int) -> SleepStage? {
         switch HKCategoryValueSleepAnalysis(rawValue: value) {
         case .inBed: .inBed
         case .awake: .awake

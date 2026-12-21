@@ -66,7 +66,7 @@ private let history = [
     log = try JSONDecoder().decode(WorkoutLog.self, from: JSONEncoder().encode(log))
     let done = try #require(log.finished(at: day(6)))
     #expect(done.exercises.map(\.name) == ["bench", "row"])
-    #expect(done.exercises[0].sets == [CompletedSet(reps: 8, weightKg: 60)])
+    #expect(done.exercises[0].sets == [CompletedSet(reps: 8, weightKg: 60, id: bench[1])])
     #expect((done.setCount, done.volumeKg) == (2, 880))
     #expect(WorkoutLog(plan: plan()).finished() == nil)
 }
@@ -97,6 +97,12 @@ private let history = [
     #expect(log.exercises[0].sets[1].confirmed == nil, "nothing was counted to confirm")
     log.apply(SetResult(setID: UUID(), reps: 3, sizes: []))
     #expect(log.doneSets == 1)
+
+    // Done on the watch with nothing detected.
+    let third = log.exercises[0].sets[2].id
+    log.apply(SetResult(setID: third, reps: 8, sizes: [], confirmed: true))
+    #expect(log.exercises[0].sets[2].isDone)
+    #expect(log.exercises[0].sets[2].counted == nil)
 }
 
 @Test func addsExercisesAndSets() {
@@ -138,16 +144,125 @@ private let history = [
 
     let saved = log.plan(id: "p", unsupported: nil)
     #expect(WorkoutLog(plan: saved).exercises[0].warmupRestSeconds == 30)
-    #expect(plan().keepingWarmupRest(of: saved).exercises.map(\.warmupRestSeconds) == [30, nil])
-    #expect(plan().keepingWarmupRest(of: nil) == plan())
+    #expect(plan().keepingLocalSettings(of: saved).exercises.map(\.warmupRestSeconds) == [30, nil])
+    #expect(plan().keepingLocalSettings(of: nil) == plan())
 }
 
 @Test func devicesWithDifferentVersionsStillUnderstandEachOther() throws {
     var log = WorkoutLog(plan: plan(), startedAt: day(5))
     log.setDone(log.exercises[0].sets[0].id, true, at: day(5))
-    #expect(log.remote.doneSets == 1)
-    var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(log.remote)) as? [String: Any])
+    #expect(log.remote().doneSets == 1)
+    var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(log.remote())) as? [String: Any])
     json["doneSets"] = nil  // build 11 did not send it
     let old = try JSONDecoder().decode(RemoteWorkout.self, from: JSONSerialization.data(withJSONObject: json))
-    #expect(old.doneSets == nil && old.sets == log.remote.sets)
+    #expect(old.doneSets == nil && old.sets == log.remote().sets)
+}
+
+@Test func knowsTheCurrentExerciseAndWhenItIsSettled() {
+    var log = WorkoutLog(title: "Day", exercises: ["a", "b"].map {
+        LoggedExercise(name: $0, pattern: nil, placement: .wrist, hevyTemplateID: nil, sets: [LoggedSet(reps: 10)])
+    })
+    let (a, b) = (log.exercises[0], log.exercises[1])
+    #expect(log.current() == a.id)
+    #expect(log.current(live: b.sets[0].id) == b.id)
+
+    log.apply(SetResult(setID: a.sets[0].id, reps: 8, sizes: [], ranges: []))
+    #expect(log.exercises[0].isDone && !log.exercises[0].isSettled)
+    #expect(log.current() == b.id)
+    log.confirm(a.sets[0].id)
+    #expect(log.exercises[0].isSettled)
+
+    log.setDone(b.sets[0].id, true)
+    #expect(log.exercises[1].isSettled)
+    #expect(log.current() == nil)
+}
+
+@Test func theIPhoneWritesToHealthOnlyWhatTheWatchDoesNot() throws {
+    var log = WorkoutLog(plan: plan())
+    log.setDone(log.exercises[0].sets[0].id, true)
+    #expect(log.finished()?.writesHealth == true)
+    log.watchRecords = true
+    // Survives the app closing in the middle of the workout.
+    log = try JSONDecoder().decode(WorkoutLog.self, from: JSONEncoder().encode(log))
+    #expect(try #require(log.finished()).writesHealth == nil)
+    // Nor a workout done only on the watch.
+    var run = WorkoutRun(plan: plan())
+    run.complete(reps: 8, weightKg: nil)
+    #expect(try #require(run.finished()).writesHealth == nil)
+}
+
+/// Ten reps that slow down, enough for the slowdown to be measured.
+private let slowing = (0..<10).map { RepRange(out: 40, back: 40, outSpeed: 60 - Double($0), backSpeed: 50 - Double($0)) }
+
+private func effortLog(_ types: [SetType?]) -> WorkoutLog {
+    WorkoutLog(title: "Day", exercises: [LoggedExercise(
+        name: "Press", pattern: .push, placement: .wrist, hevyTemplateID: nil,
+        sets: types.map { LoggedSet(type: $0, weightKg: 20, reps: 10) })])
+}
+
+@Test func answeringConfirmsTheCountAndSurvivesLaterNews() throws {
+    var log = effortLog([nil])
+    let id = log.exercises[0].sets[0].id
+    let count = SetResult(setID: id, reps: 10, sizes: [], ranges: slowing)
+    log.apply(count)
+    log.apply(SetResult(setID: id, reps: 10, sizes: [], confirmed: true, reserve: 2))
+    #expect(log.exercises[0].isSettled)
+    log.apply(count)  // the count again, late
+    log.apply(SetResult(setID: id, reps: 11, sizes: [], confirmed: true))  // then a correction
+    let done = try #require(log.finished()?.exercises[0].sets[0])
+    #expect((done.reps, done.counted, done.confirmed, done.reserve) == (11, 10, true, 2))
+
+    log.setDone(id, false)
+    #expect(log.exercises[0].sets[0].reserve == nil)
+    log.answer(id, reserve: 1)
+    #expect(log.exercises[0].sets[0].reserve == nil, "nothing counted")
+    log.apply(count)
+    log.answer(id, reserve: 4)
+    #expect((log.exercises[0].sets[0].confirmed, log.exercises[0].sets[0].reserve) == (true, 4))
+}
+
+@Test func effortFieldsAreOptionalInWhatOlderVersionsWrote() throws {
+    func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+    let id = "00000000-0000-0000-0000-000000000001"
+    #expect(try decode(SetResult.self, #"{"setID":"\#(id)","reps":8,"sizes":[],"endedAt":0}"#).reserve == nil)
+    #expect(try decode(LoggedSet.self, #"{"id":"\#(id)","isDone":true}"#).reserve == nil)
+    #expect(try decode(CompletedSet.self, #"{"reps":8}"#).reserve == nil)
+    let next = #"{"id":"\#(id)","exercise":"a","placement":"wrist","number":1,"count":1,"restSeconds":0}"#
+    #expect(try decode(RemoteWorkout.NextSet.self, next).asksReserve == nil)
+}
+
+@Test func asksAfterTheFirstAndLastNormalSetWhileLearning() {
+    let log = effortLog([.warmup, nil, .normal, nil, .dropset, .failure])
+    #expect(log.remote().sets.map { $0.asksReserve == true } == [false, true, false, true, false, false])
+    #expect(effortLog([nil]).remote().sets.map(\.asksReserve) == [true])
+}
+
+@Test func asksRarelyOnceTwentyAnswersTeach() {
+    let exercise = effortLog([nil, nil, nil]).exercises[0]
+    let plain = CompletedSet(reps: 10, weightKg: 20, ranges: slowing, counted: 10, confirmed: true)
+    var answered = plain, failed = plain
+    answered.reserve = 2
+    failed.type = .failure
+    func time(_ n: Double, _ sets: [CompletedSet]) -> CompletedWorkout {
+        CompletedWorkout(title: "Day", startedAt: day(n), endedAt: day(n), exercises: [
+            CompletedExercise(name: "Press", hevyTemplateID: nil, sets: sets),
+        ])
+    }
+    func asked(_ history: [CompletedWorkout]) -> [Bool] { (0..<3).map { history.asksReserve($0, of: exercise) } }
+
+    let taught = time(1, Array(repeating: answered, count: 19))
+    #expect(asked([taught]) == [true, false, true], "19 are not enough")
+    var corrected = answered
+    corrected.reps = 11
+    #expect(asked([taught, time(2, [corrected])]) == [true, false, true], "a corrected set teaches nothing")
+
+    // The twentieth is a set to failure, which counts as an answer.
+    var history = [taught, time(2, [failed])]
+    #expect(asked(history) == [false, false, false])
+    history += [time(3, [plain]), time(4, [plain])]
+    #expect(asked(history) == [false, false, false], "answered two times ago")
+    history.append(time(5, [plain]))
+    #expect(asked(history) == [false, false, true])
 }

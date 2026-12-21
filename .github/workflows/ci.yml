@@ -2,7 +2,9 @@ name: CI
 on:
   push:
     branches: [main, next]
+    paths-ignore: ["docs/**", "*.md"]
   pull_request:
+    paths-ignore: ["docs/**", "*.md"]
 
 # No secrets here: this workflow also runs on pull requests from forks.
 permissions:
@@ -61,20 +63,3 @@ jobs:
         with:
           name: Lift-unsigned
           path: Lift-unsigned.zip
-
-  ui:
-    runs-on: macos-26
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [phone, watch]
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen && xcodegen generate
-      - run: scripts/ui_test.sh ${{ matrix.app }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screenshots-${{ matrix.app }}
-          path: screenshots

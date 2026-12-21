@@ -4,6 +4,10 @@ import SwiftUI
 
 /// Settings for the wake-up: permissions, the next alarm and the apps that stay open.
 struct WakeSection: View {
+    static var isReady: Bool {
+        WakeShared.isDemo || (AuthorizationCenter.shared.authorizationStatus == .approved && AlarmManager.shared.authorizationState == .authorized)
+    }
+
     @ObservedObject private var screenTime = AuthorizationCenter.shared
     @State private var allowed = WakeShared.allowed
     @State private var picking = false
@@ -40,8 +44,6 @@ struct WakeSection: View {
                     Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(.orange)
                 }
             }
-        } header: {
-            Text("Wake up")
         } footer: {
             Text("The same time every day: inside the window, the watch wakes you in light sleep, and the alarm rings at its end at the latest. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.")
         }

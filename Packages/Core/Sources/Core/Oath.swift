@@ -26,6 +26,16 @@ public struct OathReader: Equatable, Sendable {
     public var progress: Double { wordCount == 0 ? 1 : Double(visibleWords) / Double(wordCount) }
 }
 
+/// How the oath moves: with the gaze, or by time alone when there is no gaze to follow.
+public enum OathMode: Equatable, Sendable {
+    case gaze, cameraOff, noFaceTracking
+
+    public init(faceTracking: Bool, cameraDenied: Bool) {
+        // Without face tracking, allowing the camera changes nothing, so it wins.
+        self = !faceTracking ? .noFaceTracking : cameraDenied ? .cameraOff : .gaze
+    }
+}
+
 public enum Gaze {
     /// shortcut: limits picked without real hardware; tune them on the iPhone.
     public static let headLimit: Float = 0.35

@@ -13,12 +13,15 @@ struct MealsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    KiloWordCard()
+                    BodyCard()
                     DayStrip()
                     if let goal = nutrition.log.goal {
                         GoalRings(total: nutrition.total, goal: goal.daily)
                     } else {
                         goalInvite
                     }
+                    WaterRow()
                     ForEach(Meal.allCases, id: \.self) { meal in
                         MealCard(meal: meal, add: { add(meal) }, edit: { edited = $0 })
                     }
@@ -29,6 +32,7 @@ struct MealsView: View {
             }
             .screen()
             .navigationTitle("Meals")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if nutrition.log.goal != nil {
                     Button { setsGoal = true } label: { Label("Daily goal", systemImage: "target") }
@@ -129,12 +133,36 @@ private struct DayStrip: View {
     }
 }
 
+/// Bottles of water of the day on screen: one tap, one bottle.
+private struct WaterRow: View {
+    @Environment(Nutrition.self) private var nutrition
+
+    var body: some View {
+        let count = nutrition.log.bottles(on: nutrition.day).count
+        HStack(spacing: 12) {
+            Text("Water: \(count) of \(WaterBottle.dailyGoal) bottles").font(.headline)
+            Spacer(minLength: 0)
+            Button { nutrition.removeBottle() } label: { Image(systemName: "minus").font(.headline).frame(width: 44, height: 44) }
+                .disabled(count == 0)
+                .accessibilityLabel("Remove a bottle")
+            Button { nutrition.addBottle() } label: {
+                Image(systemName: "plus").font(.title3.bold()).foregroundStyle(Color.onDone)
+                    .frame(width: 64, height: 44).background(Color.done, in: .capsule)
+            }
+            .accessibilityLabel("Add a bottle")
+        }
+        .card()
+    }
+}
+
 private struct GoalRings: View {
     let total: Nutrients
     let goal: Nutrients
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 4) {
+        let columns = typeSize.isAccessibilitySize ? 2 : 4
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: columns), spacing: 16) {
             Ring(title: "Calories", eaten: total.kcal, goal: goal.kcal, unit: "")
             Ring(title: "Protein", eaten: total.protein, goal: goal.protein, unit: "g")
             Ring(title: "Carbs", eaten: total.carbs, goal: goal.carbs, unit: "g")
@@ -151,15 +179,19 @@ private struct Ring: View {
     let goal: Double
     let unit: String
     @ScaledMetric(relativeTo: .body) private var size = 62.0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Two of the largest rings don't fit side by side; normal sizes stay under the cap.
+        let side = min(size, 140)
+        let lines: Int? = typeSize.isAccessibilitySize ? nil : 1
         let left = goal - eaten
         let over = left < -0.5
         let share = goal > 0 ? min(eaten / goal, 1) : 0
         let amount = unit.isEmpty ? String(Int(abs(left).rounded())) : "\(Int(abs(left).rounded())) \(unit)"
         let target = unit.isEmpty ? String(Int(goal.rounded())) : "\(Int(goal.rounded())) \(unit)"
         VStack(spacing: 6) {
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(lines).minimumScaleFactor(0.7)
             ZStack {
                 Circle().stroke(Color.raised, lineWidth: 6)
                 Circle().trim(from: 0, to: share)
@@ -169,11 +201,11 @@ private struct Ring: View {
                     .font(.number(.subheadline)).lineLimit(1).minimumScaleFactor(0.5).padding(8)
                     .contentTransition(.numericText())
             }
-            .frame(width: size, height: size)
+            .frame(width: side, height: side)
             .animation(.snappy, value: eaten)
             (over ? Text("\(amount) over") : Text("\(amount) left"))
                 .font(.caption2).foregroundStyle(over ? Color.partial : Color.secondary)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(lines).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -259,6 +291,8 @@ struct GoalSheet: View {
     @Environment(Nutrition.self) private var nutrition
     @Environment(\.dismiss) private var dismiss
     @AppStorage("goal.weightKg") private var weight = 75.0
+    /// When the last Apple Health sample used as the weight was taken, in seconds since 1970.
+    @AppStorage("goal.weightDate") private var weightDate = 0.0
     @AppStorage("goal.heightCm") private var height = 175.0
     @AppStorage("goal.age") private var age = 30.0
     @AppStorage("goal.male") private var male = true
@@ -312,15 +346,20 @@ struct GoalSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        nutrition.setGoal(NutritionGoal(daily: daily))
+                        nutrition.setGoal(NutritionGoal(daily: daily, custom: custom != nil))
                         dismiss()
                     }
                     .disabled(daily.kcal <= 0)
                 }
             }
             .task {
-                custom = nutrition.log.goal?.daily
-                if let latest = await HealthFood.latestWeightKg() { weight = (latest * 10).rounded() / 10 }
+                // Before Health changes the weight, which an old goal without the flag is compared with.
+                custom = nutrition.log.goal?.typed(over: suggested)
+                // Health only replaces the weight with a sample newer than the last one used, so a weight typed here stays until the next weigh-in.
+                if let latest = await HealthFood.latestWeight(), weight <= 0 || latest.at.timeIntervalSince1970 > weightDate {
+                    weight = (latest.kg * 10).rounded() / 10
+                    weightDate = latest.at.timeIntervalSince1970
+                }
             }
         }
     }

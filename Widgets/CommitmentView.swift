@@ -11,6 +11,7 @@ struct CommitmentSnapshot {
     var done: Set<String>
     /// A missed day's review is still unwritten.
     var reviewDue: Bool
+    var todayLine: TodayLine
 
     init(_ store: CommitmentStore = .shared, at now: Date = .now) {
         rules = store.rules
@@ -18,6 +19,7 @@ struct CommitmentSnapshot {
         status = store.status(today: today)
         done = Set(Days.week(of: today).filter { store.proof(on: $0) >= store.rules.minimumProof })
         reviewDue = store.reviewDue(at: now) != nil
+        todayLine = status.todayLine(reported: store.reportFiled(on: today))
     }
 }
 
@@ -31,12 +33,24 @@ struct CommitmentView: View {
     private var score: String { "\(status.done)/\(status.goal)" }
 
     private var line: LocalizedStringKey {
-        if status.isVacation { "Vacation" }
-        else if status.doneToday { "Done today" }
-        else if !status.penalty.isEmpty { "Penalty day: gym only" }
-        else if status.mustGoToday { "Today is a must" }
-        else if !status.plannedToday { "Today is rest" }
-        else { "Training day today" }
+        switch snapshot.todayLine {
+        case .vacation: "Vacation"
+        case .missed: "Today is a miss. On to tomorrow."
+        case .gymDue: "Left home — the gym unlocks today"
+        case .done: "Done today"
+        case .penalty: "Penalty day: gym only"
+        case .must: "Today is a must"
+        case .training: "Training day today"
+        case .rest: "Today is rest"
+        }
+    }
+
+    /// Something is still to be done today and it can't wait.
+    private var urgent: Bool {
+        switch snapshot.todayLine {
+        case .gymDue, .penalty, .must: true
+        default: false
+        }
     }
 
     @ViewBuilder private var review: some View {
@@ -95,7 +109,7 @@ struct CommitmentView: View {
                 Text(verbatim: score).font(.system(size: 44, weight: .bold, design: .rounded))
                 Text(line)
                     .font(.subheadline)
-                    .foregroundStyle((status.mustGoToday || !status.penalty.isEmpty) && !status.doneToday ? Color.orange : Color.secondary)
+                    .foregroundStyle(urgent ? Color.orange : Color.secondary)
                 review.font(.subheadline)
                 Spacer(minLength: 0)
                 week

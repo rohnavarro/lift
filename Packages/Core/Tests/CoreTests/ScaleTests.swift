@@ -69,6 +69,18 @@ struct ScaleTests {
         #expect(Wla25.compute(heightCm: 178, weightKg: 80, impedances: Array(repeating: 0, count: 10), age: 30, male: true) == nil)
     }
 
+    @Test func weightChangeOverThirtyDays() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func weighing(daysAgo: Double, _ kg: Double) -> Weighing {
+            Weighing(date: now.addingTimeInterval(-daysAgo * 86_400), weightKg: kg, impedances: [], composition: nil)
+        }
+        #expect([Weighing]().change() == nil)
+        #expect([weighing(daysAgo: 0, 80)].change() == nil)
+        // The one from 40 days ago is out of the window.
+        #expect([weighing(daysAgo: 40, 90), weighing(daysAgo: 20, 82.4), weighing(daysAgo: 5, 81), weighing(daysAgo: 0, 80.9)].change() == -1.5)
+        #expect([weighing(daysAgo: 40, 90), weighing(daysAgo: 0, 80.9)].change() == nil)
+    }
+
     @Test func compositionStaysConsistent() throws {
         for weight in [45.0, 70, 80.3, 120] {
             let body = try #require(Wla25.compute(heightCm: 178, weightKg: weight, impedances: Self.imps, age: 30, male: true))
@@ -85,4 +97,19 @@ struct ScaleTests {
         #expect(Wla25.bodyAge(age: 30, fatPercent: 40, male: true) == 35)
         #expect(Wla25.bodyAge(age: 30, fatPercent: 45.5, male: false) == 30)
     }
+}
+
+@Test func sexStartsAsTheScreenShowsIt() throws {
+    let defaults = try #require(UserDefaults(suiteName: "sexStartsAsTheScreenShowsIt"))
+    defaults.removeObject(forKey: ScaleProfile.maleKey)
+    #expect(ScaleProfile.male(in: defaults) == ScaleProfile.maleDefault)
+    defaults.set(false, forKey: ScaleProfile.maleKey)
+    #expect(!ScaleProfile.male(in: defaults))
+    defaults.removeObject(forKey: ScaleProfile.maleKey)
+}
+
+@Test func noCompositionWithoutHeight() {
+    let imps: [Double] = [20, 300, 320, 310, 305, 18, 300, 315, 308, 302]
+    #expect(Wla25.compute(heightCm: 0, weightKg: 80, impedances: imps, age: 30, male: true) == nil)
+    #expect(Wla25.compute(heightCm: 178, weightKg: 80, impedances: imps, age: 30, male: true) != nil)
 }

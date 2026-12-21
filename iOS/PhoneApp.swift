@@ -16,6 +16,7 @@ struct PhoneApp: App {
     @State private var wake = Date.now
     @State private var justifies = false
     @State private var tab = 0
+    @State private var showsWorkout = false
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -40,36 +41,41 @@ struct PhoneApp: App {
         CommitmentLocation.shared.start()
         _coach = State(initialValue: CoachSession(library: library))
         let scale = BathroomScale()
-        scale.onWeighing = { Task { await library.server.sync() } }
+        scale.onWeighing = {
+            Task { await library.server.sync() }
+            // A weighing cancels the reminder to weigh.
+            Task { await CoachNotifications.reschedule(library: library) }
+        }
         _scale = State(initialValue: scale)
         CoachNotifications.start(library: library)
     }
 
+    /// Kilo as a tab icon: a template image, so it tints like the symbols.
+    @MainActor static let kiloIcon: UIImage = {
+        let kilo = Mascot(color: .black, eyes: .black, animated: false, cutsEyes: true).frame(width: 32, height: 17)
+        let renderer = ImageRenderer(content: kilo)
+        renderer.scale = 3
+        return renderer.uiImage?.withRenderingMode(.alwaysTemplate) ?? UIImage()
+    }()
+
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                Tab("Training", systemImage: "dumbbell", value: 0) { TrainingView() }
-                Tab("Meals", systemImage: "fork.knife", value: 3) { MealsView() }
-                Tab("Sleep", systemImage: "bed.double.fill", value: 4) { SleepView() }
-                Tab("History", systemImage: "calendar", value: 1) { HistoryView() }
-                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right", value: 2) { CoachView() }
+                // Icons only; the names are for VoiceOver.
+                Tab(value: 0) { TrainingView() } label: { Image(systemName: "dumbbell") }
+                    .accessibilityLabel(Text("Training"))
+                Tab(value: 3) { MealsView() } label: { Image(systemName: "fork.knife") }
+                    .accessibilityLabel(Text("Meals"))
+                Tab(value: 4) { SleepView() } label: { Image(systemName: "bed.double.fill") }
+                    .accessibilityLabel(Text("Sleep"))
+                Tab(value: 2) { CoachView() } label: { Image(uiImage: Self.kiloIcon) }
+                    .accessibilityLabel(Text(verbatim: Coach.name))
             }
+            .runningWorkout(active.log) { showsWorkout = true }
+            .workoutCover(isPresented: $showsWorkout)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
-                    HStack {
-                        Group {
-                            if WakeShared.penalty().isEmpty {
-                                Text("Locked until you leave home")
-                            } else {
-                                Text("Locked until you get to the gym")
-                            }
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Button("Not going today") { justifies = true }
-                            .buttonStyle(PillButtonStyle())
-                    }
-                    .padding(.horizontal).padding(.vertical, 8).background(Color.card)
+                    LockStrip { justifies = true }
                 }
             }
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
@@ -83,6 +89,7 @@ struct PhoneApp: App {
                 MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
+            .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in tab = 2 }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))
@@ -94,6 +101,8 @@ struct PhoneApp: App {
             .alert("Could not save. Free up some space and try again.", isPresented: $library.failedToSave) {}
             // The server may be in reach now.
             .onChange(of: scenePhase) {
+                // Meals and the chat written since the app opened don't wait for the next time.
+                if scenePhase == .background { Task { await library.server.sync() } }
                 guard scenePhase == .active else { return }
                 wake = .now
                 // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk, once for each.
@@ -123,9 +132,73 @@ struct PhoneApp: App {
             .environment(sleep)
         }
         .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
+            await CommitmentLocation.shared.applyConditions()
             await WakeAlarm.reschedule()
             await WakeAlarm.scheduleRefresh()
         }
         .backgroundTask(.appRefresh(CoachNotifications.refreshTask)) { await CoachNotifications.refresh() }
+    }
+}
+
+private extension View {
+    /// The workout in progress, pinned above the tab bar; the workout screen covers both.
+    @ViewBuilder func runningWorkout(_ log: WorkoutLog?, open: @escaping () -> Void) -> some View {
+        // shortcut: 26.0 can't hide an empty accessory, so it has no bar, only the card in Training.
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: log != nil) {
+                if let log { RunningBar(log: log, open: open) }
+            }
+        } else {
+            self
+        }
+    }
+}
+
+private struct RunningBar: View {
+    let log: WorkoutLog
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading) {
+                    Text(log.title).font(.subheadline.weight(.semibold))
+                    if let exercise = log.upcoming.first?.exercise { Text(exercise).font(.caption).foregroundStyle(.secondary) }
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(log.startedAt, style: .timer).font(.number(.body)).multilineTextAlignment(.trailing)
+            }
+            .padding(.horizontal, 16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Continue workout"))
+    }
+}
+
+/// What unlocks the apps today, over every tab.
+private struct LockStrip: View {
+    let onNotGoing: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // Side by side, large text squeezes the button until its label is cut.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+            Group {
+                if WakeShared.penalty().isEmpty {
+                    Text("Locked until you leave home")
+                } else {
+                    Text("Locked until you get to the gym")
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Not going today", action: onNotGoing)
+                .buttonStyle(PillButtonStyle(fills: large))
+        }
+        .padding(.horizontal).padding(.vertical, 8).background(Color.card)
     }
 }

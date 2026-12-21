@@ -17,8 +17,13 @@ final class BathroomScale: NSObject {
     private static let scaleKey = "scaleIdentifier"
     static let url = URL.documentsDirectory.appending(path: "weighings.json")
 
-    private(set) var status = Status.off
-    private(set) var weighings = (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: url))) ?? []
+    /// UI tests: a few weighings over the last weeks, and no Bluetooth.
+    private static let isSample = CommandLine.arguments.contains("-scaleSample")
+
+    private(set) var status = isSample ? Status.waiting : .off
+    private(set) var weighings = isSample ? sample : (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: url))) ?? []
+    /// Turned on, whether or not the scale was found yet.
+    var isOn: Bool { if case .off = status { false } else { true } }
     /// Sends the new weighing to the server.
     @ObservationIgnored var onWeighing: () -> Void = {}
 
@@ -30,7 +35,7 @@ final class BathroomScale: NSObject {
     override init() {
         super.init()
         // Here at launch: iOS relaunches Lift in the background for the scale and hands it back only to this identifier.
-        if UserDefaults.standard.bool(forKey: Self.enabledKey) { start() }
+        if !Self.isSample, UserDefaults.standard.bool(forKey: Self.enabledKey) { start() }
     }
 
     func setEnabled(_ on: Bool) {
@@ -52,6 +57,13 @@ final class BathroomScale: NSObject {
         if let scale { central?.cancelPeripheralConnection(scale) }
         scale = nil
         connect()
+    }
+
+    /// Asked while the Body screen is open: a weighing arrives in the background, where Health can't show its sheet.
+    func askHealth() async {
+        // Not for UI tests: the sheet would cover the screen.
+        guard isOn, !Self.isSample else { return }
+        await HealthFood.authorize()
     }
 
     private func start() {
@@ -90,10 +102,22 @@ final class BathroomScale: NSObject {
             heightCm: ScaleProfile.heightCm, weightKg: kg, impedances: impedances, age: ScaleProfile.age ?? 0, male: ScaleProfile.male)
         // One decimal, as the scale shows it.
         weighings.append(Weighing(date: .now, weightKg: (kg * 10).rounded() / 10, impedances: impedances, composition: composition))
-        // Lost only if the disk is full; the next weighing writes everything again.
+        store()
+        let weighing = weighings.last!
+        Task { await HealthFood.save(weighing) }
+        notify(weighing)
+    }
+
+    func delete(_ weighing: Weighing) {
+        weighings.removeAll { $0.date == weighing.date }
+        store()
+        Task { await HealthFood.delete(weighing) }
+    }
+
+    private func store() {
+        // Lost only if the disk is full; the next change writes everything again.
         try? JSONEncoder().encode(weighings).write(to: Self.url, options: .atomic)
         onWeighing()
-        notify(weighings.last!)
     }
 
     private func notify(_ weighing: Weighing) {
@@ -109,17 +133,14 @@ final class BathroomScale: NSObject {
     }
 }
 
-/// Who steps on the scale. It shows nothing until it gets these.
-enum ScaleProfile {
-    static let heightKey = "scaleHeightCm"
-    static let birthYearKey = "scaleBirthYear"
-    static let maleKey = "scaleMale"
-
-    static var heightCm: Int { UserDefaults.standard.integer(forKey: heightKey) }
-    static var male: Bool { UserDefaults.standard.bool(forKey: maleKey) }
-    static var age: Int? {
-        let year = UserDefaults.standard.integer(forKey: birthYearKey)
-        return year > 0 ? Calendar.current.component(.year, from: .now) - year : nil
+extension BathroomScale {
+    private static var sample: [Weighing] {
+        let imps: [Double] = [20, 300, 320, 310, 305, 18, 300, 315, 308, 302]
+        return [(34, 83.1), (24, 82.6), (17, 82.2), (9, 81.7), (2, 81.4), (0, 81.2)].map { daysAgo, kg in
+            Weighing(
+                date: .now.addingTimeInterval(-Double(daysAgo) * 86_400 - 3600), weightKg: kg, impedances: imps,
+                composition: Wla25.compute(heightCm: 178, weightKg: kg, impedances: imps, age: 32, male: true))
+        }
     }
 }
 

@@ -16,7 +16,9 @@ final class FollowModel {
     private(set) var step = Step.lifting
     private(set) var liveReps: Int?
     /// The set just counted, which can still be corrected. `lift` is what Lift counted.
-    private(set) var counted: (set: RemoteWorkout.NextSet, reps: Int, lift: Int, confirmed: Bool)?
+    private(set) var counted: (
+        set: RemoteWorkout.NextSet, reps: Int, lift: Int, confirmed: Bool, slowdown: RepRange.Slowdown?, reserve: Int?
+    )?
     private(set) var sets: [RemoteWorkout.NextSet] = []
 
     @ObservationIgnored private let counter: LiveCounter
@@ -81,13 +83,15 @@ final class FollowModel {
     /// When detection missed the end of the set.
     func done() {
         guard step == .lifting, let set = current else { return }
-        complete(counter.finishSet() ?? (liveReps == 0 ? nil : liveReps) ?? set.reps ?? 1)
+        let sensed = counter.finishSet() ?? (liveReps == 0 ? nil : liveReps)
+        complete(sensed ?? set.reps ?? 1, byHand: sensed == nil)
     }
 
     func correct(by change: Int) {
         guard let counted else { return }
         let reps = min(max(counted.reps + change, 1), 100)
-        self.counted = (counted.set, reps, counted.lift, true)
+        self.counted?.reps = reps
+        self.counted?.confirmed = true
         link.send(SetResult(setID: counted.set.id, reps: reps, sizes: [], confirmed: true))
     }
 
@@ -95,6 +99,14 @@ final class FollowModel {
         guard let counted, !counted.confirmed else { return }
         self.counted?.confirmed = true
         link.send(SetResult(setID: counted.set.id, reps: counted.reps, sizes: [], confirmed: true))
+    }
+
+    /// How many reps were left, which also confirms the count.
+    func answer(_ reserve: Int) {
+        guard let counted else { return }
+        self.counted?.confirmed = true
+        self.counted?.reserve = reserve
+        link.send(SetResult(setID: counted.set.id, reps: counted.reps, sizes: [], confirmed: true, reserve: reserve))
     }
 
     func notASet() async {
@@ -118,18 +130,19 @@ final class FollowModel {
         link.sendLive(reps: reps)
     }
 
-    private func complete(_ reps: Int) {
+    private func complete(_ reps: Int, byHand: Bool = false) {
         guard let set = current else { return }
         let sizes = counter.sizes.count == reps ? counter.sizes : []
         counter.stop()
         WKInterfaceDevice.current().play(.stop)
-        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes, ranges: counter.ranges))
+        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes, ranges: counter.ranges, confirmed: byHand ? true : nil))
         if set.placement == .wrist {
-            link.deliver(counter.takeRecording(name: set.exercise, placement: .wrist, reps: reps))
+            link.deliver(counter.takeRecording(
+                name: set.exercise, pattern: set.pattern, placement: .wrist, reps: reps, setID: set.id))
         }
         finished.insert(set.id)
         sets.removeFirst()
-        counted = (set, reps, reps, false)
+        counted = (set, reps, reps, false, byHand ? nil : RepRange.slowdown(counter.ranges, reps: reps), nil)
         liveReps = nil
         rest(until: Date(timeIntervalSinceNow: Double(sets.isEmpty ? 0 : set.restSeconds)))
     }

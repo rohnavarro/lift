@@ -31,6 +31,10 @@ final class WatchLink: NSObject {
         send(["result": data])
     }
 
+    /// This watch's workout session will write the iPhone's workout to Apple Health, so the iPhone must not. Queued like a set.
+    /// shortcut: a session discarded or lost afterwards leaves Health without the workout; report that too if it happens.
+    func sendRecords(_ startedAt: Date) { send(["records": startedAt]) }
+
     /// The iPhone saves it, after the sets that are still on their way.
     func finishWorkout() {
         guard let workout else { return }
@@ -178,6 +182,6 @@ private extension RemoteWorkout {
     static let demo = WorkoutLog(title: "Demo", exercises: [LoggedExercise(
         name: "Supino reto (barra)", pattern: .push, placement: .wrist, hevyTemplateID: nil,
         sets: [LoggedSet(weightKg: 62.5, reps: 10), LoggedSet(weightKg: 62.5, reps: 10)]
-    )]).remote
+    )]).remote()
 }
 #endif

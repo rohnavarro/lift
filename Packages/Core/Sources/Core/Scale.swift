@@ -19,6 +19,34 @@ public struct Weighing: Codable, Equatable, Sendable {
     }
 }
 
+public extension [Weighing] {
+    /// Kilograms gained (or lost, negative) from the first weighing in the `days` before the last one, to the last.
+    /// nil without an earlier weighing in that window. Weighings are in the order they were taken.
+    func change(days: Int = 30) -> Double? {
+        guard let last else { return nil }
+        let start = last.date.addingTimeInterval(-Double(days) * 86_400)
+        guard let first = first(where: { $0.date >= start && $0.date < last.date }) else { return nil }
+        return ((last.weightKg - first.weightKg) * 10).rounded() / 10
+    }
+}
+
+/// Who steps on the scale, as the Body screen stores it. The scale shows nothing until it gets these.
+public enum ScaleProfile {
+    public static let heightKey = "scaleHeightCm"
+    public static let birthYearKey = "scaleBirthYear"
+    public static let maleKey = "scaleMale"
+    /// What the screen shows, and so what the scale and the formula get, until the user picks.
+    public static let maleDefault = true
+
+    public static var heightCm: Int { UserDefaults.standard.integer(forKey: heightKey) }
+    public static var male: Bool { male(in: .standard) }
+    static func male(in defaults: UserDefaults) -> Bool { defaults.object(forKey: maleKey) as? Bool ?? maleDefault }
+    public static var age: Int? {
+        let year = UserDefaults.standard.integer(forKey: birthYearKey)
+        return year > 0 ? Calendar.current.component(.year, from: .now) - year : nil
+    }
+}
+
 /// What the scale's own app (Fitdays) shows, computed from weight, height and impedances.
 public struct BodyComposition: Codable, Equatable, Sendable {
     public var bmi: Double

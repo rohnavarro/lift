@@ -35,6 +35,7 @@ struct SleepView: View {
             }
             .screen()
             .navigationTitle("Sleep")
+            .navigationBarTitleDisplayMode(.inline)
             .refreshable { await sleep.load() }
             .task { await sleep.load() }
         }

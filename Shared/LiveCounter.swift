@@ -36,6 +36,7 @@ final class LiveCounter {
         guard detector == nil else { return }  // tapped twice while the sensors start
         detector = SetDetector(parameters: parameters.endingByPattern, rate: Sensors.sampleRate)
         motion = []
+        (sizes, ranges) = ([], nil)  // or a set whose end is missed gets the last one's
         guard await sensors.start(onMotion: { [weak self] in self?.append($0) }) else {
             stop()
             return
@@ -61,13 +62,17 @@ final class LiveCounter {
     }
 
     /// The movement of the set just finished, to be looked at later. Only once for each set.
-    func takeRecording(name: String, placement: Placement, reps: Int) -> SetRecording? {
+    func takeRecording(
+        name: String, pattern: MovementPattern?, placement: Placement, reps: Int, setID: UUID? = nil, confirmed: Bool? = nil
+    ) -> SetRecording? {
         guard let first = motion.first?.t else { return nil }
         defer { motion = [] }
         // Motion timestamps count from boot.
         let startedAt = Date(timeIntervalSinceNow: first - ProcessInfo.processInfo.systemUptime)
+        var info = SetRecording.Info.here(name: name, reps: reps, placement: placement, startedAt: startedAt)
+        (info.pattern, info.setID, info.confirmed) = (pattern, setID, confirmed)
         return SetRecording(
-            info: .here(name: name, reps: reps, placement: placement, startedAt: startedAt),
+            info: info,
             motion: motion.map { MotionSample(t: $0.t - first, values: $0.values) }, heartRate: [])
     }
 

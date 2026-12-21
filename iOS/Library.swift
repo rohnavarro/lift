@@ -19,6 +19,11 @@ final class Library: NSObject {
     /// Hevy's exercises, kept for choosing one without a connection.
     private(set) var catalog: [CatalogExercise] = (try? JSONDecoder().decode([CatalogExercise].self, from: Data(contentsOf: catalogFile))) ?? []
     private(set) var sentToHevy = Set(UserDefaults.standard.stringArray(forKey: "sentToHevy") ?? [])
+    /// The best sets in Hevy. nil until imported.
+    private(set) var importedRecords: RecordBook? = try? JSONDecoder().decode(RecordBook.self, from: Data(contentsOf: recordsFile))
+    private(set) var isImportingRecords = false
+    /// The key already tried by the automatic import, so that a failure isn't repeated until the app opens again.
+    @ObservationIgnored private var triedKey: String?
     let server = ServerSync()
     var failedToReceive = false
     var failedToSave = false
@@ -26,6 +31,7 @@ final class Library: NSObject {
     @ObservationIgnored private var remote: RemoteWorkout?
 
     private static let catalogFile = URL.documentsDirectory.appending(path: "catalog.json")
+    static let recordsFile = URL.documentsDirectory.appending(path: "records.json")
 
     override init() {
         super.init()
@@ -47,7 +53,22 @@ final class Library: NSObject {
         workouts = LocalFiles.all("json")
             .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
             .sorted { $0.startedAt > $1.startedAt }
+        label()
         Task { await server.sync() }
+        // A saved workout changes what is worth a reminder.
+        Task { await CoachNotifications.refresh() }
+    }
+
+    /// Writes into the recordings what the user said about their sets, however late either one arrived.
+    private func label() {
+        for info in workouts.relabeled(recordings.map(\.info)) {
+            guard let i = recordings.firstIndex(where: { $0.info.id == info.id }) else { continue }
+            let url = recordings[i].url
+            // Atomic: a failure leaves the file as it was, to be tried again at the next reload.
+            guard let file = try? Data(contentsOf: url), let new = try? SetRecording.relabel(file, as: info),
+                  (try? new.write(to: url, options: .atomic)) != nil else { continue }
+            recordings[i] = Item(url: url, info: info)
+        }
     }
 
     /// The movement of a set counted by this iPhone during a workout.
@@ -74,8 +95,20 @@ final class Library: NSObject {
             failedToSave = true
             return false
         }
+        CommitmentStore.shared.record(workout)
+        if workout.writesHealth == true { Task { await HealthFood.save(workout) } }
         reload()
         return true
+    }
+
+    /// The news that the watch records a workout can arrive after this iPhone saved it: then the iPhone's copy in Health goes.
+    func watchRecorded(_ startedAt: Date) {
+        for var workout in workouts where workout.startedAt == startedAt && workout.writesHealth == true {
+            workout.writesHealth = nil
+            try? LocalFiles.write(workout)
+            Task { [workout] in await HealthFood.delete(workout) }
+            reload()
+        }
     }
 
     func save(catalog new: [CatalogExercise]) {
@@ -86,6 +119,7 @@ final class Library: NSObject {
 
     func delete(_ workout: CompletedWorkout) {
         try? FileManager.default.removeItem(at: LocalFiles.directory.appending(path: "\(workout.id.uuidString).json"))
+        if workout.writesHealth == true { Task { await HealthFood.delete(workout) } }
         reload()
     }
 
@@ -94,13 +128,41 @@ final class Library: NSObject {
         UserDefaults.standard.set(Array(sentToHevy), forKey: "sentToHevy")
     }
 
+    // MARK: Records
+
+    /// Personal records set by a workout, compared with what Hevy and this iPhone had before it.
+    func records(in workout: CompletedWorkout) -> [PersonalRecord] {
+        var book = importedRecords ?? RecordBook()
+        book.add(workouts)
+        return book.records(in: workout)
+    }
+
+    /// Reads every workout in Hevy, keeping only the best sets. Returns how many were read.
+    func importRecords(key: String) async throws -> Int {
+        isImportingRecords = true
+        defer { isImportingRecords = false }
+        let workouts = try await HevyClient(apiKey: key).workouts()
+        let book = RecordBook(workouts)
+        try JSONEncoder().encode(book).write(to: Self.recordsFile, options: .atomic)
+        importedRecords = book
+        return workouts.count
+    }
+
+    /// The first import, on its own. Settings has a button that also tells what went wrong.
+    func importRecordsIfNeeded() {
+        guard importedRecords == nil, !isImportingRecords, let key = Keychain.read(), key != triedKey else { return }
+        triedKey = key
+        // Not the screen's task: leaving it must not cancel the import.
+        Task { _ = try? await importRecords(key: key) }
+    }
+
     // MARK: Plans
 
     /// Replaces plans with the same id, except those changed here after they were changed in Hevy. Returns how many were kept.
     func add(_ plans: [Plan]) -> Int {
         let mine = Dictionary(payload.plans.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let newer = plans.filter { (mine[$0.id]?.updatedAt ?? .distantPast) <= ($0.updatedAt ?? .distantFuture) }
-        update { for plan in newer { $0.plans.replace(plan.keepingWarmupRest(of: mine[plan.id])) } }
+        update { for plan in newer { $0.plans.replace(plan.keepingLocalSettings(of: mine[plan.id])) } }
         return plans.count - newer.count
     }
 
@@ -112,15 +174,20 @@ final class Library: NSObject {
         update { $0.plans.removeAll { $0.id == plan.id } }
     }
 
+    /// Puts a deleted routine back where it was.
+    func restore(_ plan: Plan, at index: Int) {
+        update { $0.plans.insert(plan, at: min(index, $0.plans.count)) }
+    }
+
     /// Returns how many movement patterns improved.
     func calibrate() async -> Int {
         let urls = recordings.map(\.url)
         let parameters = await Task.detached {
             let all = urls.compactMap { try? SetRecording(csv: String(contentsOf: $0, encoding: .utf8)) }
             var result: [MovementPattern: DetectorParameters] = [:]
-            // Those made during workouts are left out: the app would learn from its own count.
-            let confirmed = all.filter { $0.info.exercise != nil }
-            for (pattern, recordings) in Dictionary(grouping: confirmed, by: { $0.info.exercise!.pattern }) {
+            // Those of workouts count only once the user confirmed them: else the app would learn from its own count.
+            let labeled = all.filter { $0.info.calibrationPattern != nil }
+            for (pattern, recordings) in Dictionary(grouping: labeled, by: { $0.info.calibrationPattern! }) {
                 let defaults = DetectorParameters.defaults(for: pattern)
                 let calibrated = defaults.calibrated(with: recordings)
                 if calibrated != defaults { result[pattern] = calibrated }
@@ -186,6 +253,8 @@ struct WatchNews: Sendable {
     var movement: SetDetector.Movement?
     /// When the workout to finish started.
     var finish: Date?
+    /// When the workout the watch is recording to Apple Health started.
+    var records: Date?
 
     init(_ message: [String: Any]) {
         result = (message["result"] as? Data).flatMap { try? JSONDecoder().decode(SetResult.self, from: $0) }
@@ -193,6 +262,7 @@ struct WatchNews: Sendable {
         bpm = message["bpm"] as? Double
         movement = (message["movement"] as? Data).flatMap { try? JSONDecoder().decode(SetDetector.Movement.self, from: $0) }
         finish = message["finish"] as? Date
+        records = message["records"] as? Date
     }
 }
 
@@ -260,8 +330,11 @@ extension Library: WCSessionDelegate {
         } catch {
             failed = true
         }
+        // A workout done only on the watch. nil for a recording.
+        let workout = try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: target))
         Task { @MainActor [failed] in
             if failed { self.failedToReceive = true }
+            if let workout { CommitmentStore.shared.record(workout) }
             self.reload()
         }
     }

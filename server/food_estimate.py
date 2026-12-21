@@ -1,7 +1,7 @@
 """POST /<secret>/food/estimate: Claude looks at a photo or a description of a meal and says what it is and how much.
 
-The bundled food list (Shared/Foods/foods.json) goes along as a catalog; when Claude names a catalog id, the server
-puts the catalog's numbers in place of Claude's. Only the standard library.
+The bundled food list (Shared/Foods/foods.json), plus the owner's own foods when the server has them, goes along as a
+catalog; when Claude names a catalog id, the server puts the catalog's numbers in place of Claude's. Only the standard library.
 """
 
 import base64
@@ -141,10 +141,8 @@ def clean(answer, foods):
 
 
 def make_estimator(foods, key, model=DEFAULT_MODEL, call=post):
-    """estimate(body bytes) -> (HTTP status, JSON object)."""
-    catalog_text = catalog(foods)
-
-    def estimate(raw):
+    """estimate(body bytes, the owner's foods by id) -> (HTTP status, JSON object)."""
+    def estimate(raw, mine={}):
         if not key:
             return 503, {"error": "ANTHROPIC_API_KEY is not set"}
         try:
@@ -170,13 +168,14 @@ def make_estimator(foods, key, model=DEFAULT_MODEL, call=post):
                 base64.b64decode(image, validate=True)
             except (binascii.Error, ValueError):
                 return 400, {"error": "image must be base64"}
+        known = {**foods, **mine}
         try:
-            response = call(request(model, catalog_text, text, image, meal), key)
+            response = call(request(model, catalog(known), text, image, meal), key)
             if response.get("stop_reason") != "end_turn":
                 print("food estimate: stopped by", response.get("stop_reason"), flush=True)
                 return 502, {"error": "no estimate"}
             answer = json.loads(next(b["text"] for b in response["content"] if b["type"] == "text"))
-            return 200, clean(answer, foods)
+            return 200, clean(answer, known)
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             print("food estimate failed:", type(e).__name__, flush=True)
             return 502, {"error": "estimate failed"}

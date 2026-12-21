@@ -1,5 +1,6 @@
 import CoreLocation
 import Core
+import UIKit
 import WidgetKit
 
 /// Records leaving home and reaching the gym, from region monitoring and from a check when the app opens.
@@ -8,7 +9,6 @@ final class CommitmentLocation {
     static let shared = CommitmentLocation()
 
     private let store = CommitmentStore.shared
-    private let gymRadius = 100.0
     private var session: CLServiceSession?
     private var monitor: CLMonitor?
     private var started = false
@@ -23,43 +23,62 @@ final class CommitmentLocation {
         NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
             WidgetCenter.shared.reloadAllTimelines()
         }
+        // A change of home or gym made yesterday starts counting.
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
+            Task { @MainActor in await CommitmentLocation.shared.applyConditions() }
+        }
+        // What was queued before the first unlock reaches the file, and so the server, at once.
+        NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await CommitmentLocation.shared.applyConditions() }
+        }
         Task {
             // The same name every launch: when the system wakes the app for an event, the conditions are already there.
             let monitor = await CLMonitor("commitment")
             self.monitor = monitor
             Task {
                 do {
-                    for try await event in await monitor.events { handle(event) }
+                    for try await event in await monitor.events {
+                        handle(event)
+                        await applyConditions()
+                    }
                 } catch {}
             }
-            // Replacing the conditions on every launch would drop the event that woke the app.
-            let identifiers = await monitor.identifiers
-            if !identifiers.contains("gym") || (store.home != nil && !identifiers.contains("home")) { await applyConditions() }
+            await applyConditions()
         }
     }
 
-    func updateConditions() { Task { await applyConditions() } }
+    private var homeIdentifier: String? { store.home.map(Circles.home) }
+    private var gymIdentifier: String { Circles.gym(store.gym) }
 
-    private func applyConditions() async {
-        guard let monitor else { return }
-        await monitor.remove("home")
-        await monitor.remove("gym")
-        if let home = store.home {
-            let condition = CLMonitor.CircularGeographicCondition(center: coordinate(home), radius: store.rules.homeRadiusMeters)
-            await monitor.add(condition, identifier: "home", assuming: .satisfied)
+    /// Moves the circles to the places in effect today. One that didn't move is left alone:
+    /// replacing it would drop the event that woke the app.
+    func applyConditions() async {
+        // Without the file the places look unset, which would drop the circles.
+        guard store.reload(), let monitor else { return }
+        let armed = await monitor.identifiers
+        for old in Circles.stale(armed, home: store.home, gym: store.gym) {
+            // A visit to the gym that no longer counts.
+            if Circles.isGym(old) { gymEnteredAt = nil }
+            await monitor.remove(old)
         }
-        let condition = CLMonitor.CircularGeographicCondition(center: coordinate(store.gym), radius: gymRadius)
-        await monitor.add(condition, identifier: "gym", assuming: .unsatisfied)
+        if let home = store.home, let identifier = homeIdentifier, !armed.contains(identifier) {
+            let condition = CLMonitor.CircularGeographicCondition(center: coordinate(home), radius: store.rules.homeRadiusMeters)
+            await monitor.add(condition, identifier: identifier, assuming: .satisfied)
+        }
+        if !armed.contains(gymIdentifier) {
+            let condition = CLMonitor.CircularGeographicCondition(center: coordinate(store.gym), radius: Circles.gymRadius)
+            await monitor.add(condition, identifier: gymIdentifier, assuming: .unsatisfied)
+        }
     }
 
     private func handle(_ event: CLMonitor.Event) {
-        let day = Days.key(event.date)
-        if event.identifier == "home", event.state == .unsatisfied {
-            store.record(.leftHome, on: day, at: event.date)
-        } else if event.identifier == "gym", event.state == .satisfied {
-            enteredGym(at: event.date)
-        } else if event.identifier == "gym", event.state == .unsatisfied {
-            leftGym(at: event.date)
+        let readable = store.reload()
+        guard event.state == .satisfied || event.state == .unsatisfied else { return }
+        switch Circles.crossing(event.identifier, inside: event.state == .satisfied, home: store.home, gym: store.gym, readable: readable) {
+        case .leftHome: store.record(.leftHome, on: Days.key(event.date), at: event.date)
+        case .enteredGym: enteredGym(at: event.date)
+        case .leftGym: leftGym(at: event.date)
+        case nil: break
         }
     }
 
@@ -71,11 +90,9 @@ final class CommitmentLocation {
 
     /// Inside the gym: starts a visit, or counts it once it lasted long enough.
     private func enteredGym(at date: Date) {
-        guard let entered = gymEnteredAt, Days.key(entered) == Days.key(date) else {
-            gymEnteredAt = date
-            return
-        }
-        if let day = GymVisit(enteredAt: entered).countedDay(at: date) { store.record(.atGym, on: day, at: entered) }
+        let visit = GymVisit.seenInside(at: date, since: gymEnteredAt)
+        gymEnteredAt = visit.enteredAt
+        if let day = visit.countedDay(at: date) { store.record(.atGym, on: day, at: visit.enteredAt) }
     }
 
     /// The exit event knows when you left, so a long enough visit counts here even if the app never opened.
@@ -89,19 +106,20 @@ final class CommitmentLocation {
     /// For when monitoring missed it: no Always permission, the app was killed before the event, a bad GPS fix.
     func checkNow() async {
         guard !isSample else { return }
+        await applyConditions()
         guard let here = await currentLocation() else { return }
         guard let home = store.home else {
             // The first place the app sees you is home; Settings fixes it.
             store.setHome(Place(latitude: here.coordinate.latitude, longitude: here.coordinate.longitude))
-            updateConditions()
+            await applyConditions()
             return
         }
         let now = Date()
         let day = Days.key(now)
-        if here.distance(from: location(home)) > store.rules.homeRadiusMeters + here.horizontalAccuracy {
+        if Circles.hasLeftHome(distance: here.distance(from: location(home)), accuracy: here.horizontalAccuracy, radius: store.rules.homeRadiusMeters) {
             store.record(.leftHome, on: day, at: now)
         }
-        if here.distance(from: location(store.gym)) <= gymRadius {
+        if Circles.isInGym(distance: here.distance(from: location(store.gym))) {
             enteredGym(at: now)
         } else {
             // Without the exit event we don't know when you left, so the visit is dropped rather than counted.
@@ -112,20 +130,20 @@ final class CommitmentLocation {
     func setHomeHere() async -> Bool {
         guard let here = await currentLocation() else { return false }
         store.setHome(Place(latitude: here.coordinate.latitude, longitude: here.coordinate.longitude))
-        updateConditions()
+        await applyConditions()
         return true
     }
 
     func setGymHere() async -> Bool {
         guard let here = await currentLocation() else { return false }
         store.setGym(Place(latitude: here.coordinate.latitude, longitude: here.coordinate.longitude))
-        updateConditions()
+        await applyConditions()
         return true
     }
 
     func useDefaultGym() {
         store.setGym(.redFitVilaMatilde)
-        updateConditions()
+        Task { await applyConditions() }
     }
 
     /// The first accurate fix, or nil after 30 seconds.

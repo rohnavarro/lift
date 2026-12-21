@@ -25,6 +25,18 @@ extension NutritionGoal {
         let carbs = max(0, (kcal - 4 * protein - 9 * fat) / 4).rounded()
         return NutritionGoal(daily: Nutrients(kcal: kcal, protein: protein, carbs: carbs, fat: fat))
     }
+
+    /// The numbers to keep over `suggestion` because the user typed them; nil when the goal follows it.
+    /// A goal without the flag counts as typed when it differs from the suggestion, so nothing is overwritten.
+    public func typed(over suggestion: Nutrients) -> Nutrients? { custom ?? (daily != suggestion) ? daily : nil }
+}
+
+extension Nutrients {
+    /// Two AI reads of the same dish, per 100 g: energy within 15% (10 kcal for very light foods) and each macro within 5 g.
+    /// Wide enough for the estimate to wobble, narrow enough to tell fried from grilled, whole milk from skimmed or soda from diet soda.
+    func isClose(to other: Nutrients) -> Bool {
+        abs(kcal - other.kcal) <= max(10, 0.15 * kcal) && abs(protein - other.protein) <= 5 && abs(carbs - other.carbs) <= 5 && abs(fat - other.fat) <= 5
+    }
 }
 
 /// A food eaten often, with the amount usually eaten.
@@ -43,6 +55,8 @@ public struct FoodLog: Codable, Equatable, Sendable {
     public var goal: NutritionGoal?
     /// Foods that are not in the bundled list (estimates, typed, scanned labels), so they can be found again.
     public var myFoods: [Food] = []
+    /// Optional, so files saved before water tracking still decode.
+    public var water: [WaterBottle]?
 
     public init() {}
 
@@ -73,9 +87,28 @@ public struct FoodLog: Codable, Equatable, Sendable {
             .prefix(limit).map(\.usual)
     }
 
+    /// A new estimate of a dish estimated before takes that food's id, so it becomes a usual one. The numbers are the new ones.
+    /// Matched here, not when the estimate arrives, so the name the user corrected in the review is the one compared.
     public mutating func log(_ entry: FoodEntry) {
+        var entry = entry
+        if let known = estimatedBefore(entry.food) {
+            entry.food.id = known.id
+            if entry.food.portions.isEmpty { entry.food.portions = known.portions }
+        }
         entries.append(entry)
         keep(entry.food)
+    }
+
+    private func estimatedBefore(_ food: Food) -> Food? {
+        guard food.source == .estimate, !myFoods.contains(where: { $0.id == food.id }) else { return nil }
+        let name = FoodCatalog.Key.words(food.name)
+        return myFoods.first { $0.source == .estimate && FoodCatalog.Key.words($0.name) == name && $0.per100g.isClose(to: food.per100g) }
+    }
+
+    /// Adds the foods not here yet, by id. One already here stays, with any correction made on the phone.
+    public mutating func merge(_ foods: [Food]) {
+        var known = Set(myFoods.map(\.id))
+        myFoods += foods.filter { known.insert($0.id).inserted }
     }
 
     public mutating func update(_ entry: FoodEntry) {
@@ -189,7 +222,7 @@ public struct FoodCatalog: Sendable {
         return candidates.filter { $0.1.matches(words) }.sorted { rank($0.0, $0.1) < rank($1.0, $1.1) }.prefix(limit).map(\.0)
     }
 
-    private struct Key: Sendable {
+    fileprivate struct Key: Sendable {
         /// The name's words joined by spaces.
         var name: String
         /// Words of the name and the brand.

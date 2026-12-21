@@ -15,7 +15,7 @@ enum WakeShared {
 
     static var rules: CommitmentRules {
         var rules = store.rules
-        if isDemo { rules.vacations = [] }
+        if isDemo { rules.changes.append(RuleChange(kind: .vacations, at: .distantPast, day: "0000-01-01", vacations: [])) }
         rules.wakeWindow = wakeWindow
         return rules
     }
@@ -76,18 +76,9 @@ enum WakeShared {
         set { defaults.set(newValue, forKey: "wake.releasedDay") }
     }
 
-    /// A report Claude couldn't judge, waiting out the long wait before it lifts the lock.
-    struct Pending: Codable, Equatable {
-        var day: String
-        /// Lifts today's block too, not only the morning's lock.
-        var unlock: Bool
-        var releaseAt: Date
-        /// Claude accepted it, but it is a penalty day: the wait still applies.
-        var accepted = false
-    }
-
-    static var pending: Pending? {
-        get { defaults.data(forKey: "wake.pending").flatMap { try? JSONDecoder().decode(Pending.self, from: $0) } }
+    /// The report waiting to count, if any.
+    static var pending: PendingReport? {
+        get { defaults.data(forKey: "wake.pending").flatMap { try? JSONDecoder().decode(PendingReport.self, from: $0) } }
         set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "wake.pending") }
     }
 
@@ -131,15 +122,13 @@ enum WakeShared {
 
     /// Today's alarm rang and its oath is still unread.
     static func oathDue(_ now: Date = .now) -> Bool {
-        let day = today(now)
-        guard let alarm, Days.key(alarm) == day, now >= alarm, oathDay != day else { return false }
-        return !rules.isVacation(day) && !doneToday(now)
+        Wake.oathDue(now: now, alarm: alarm, oathDay: oathDay, isVacation: rules.isVacation(today(now)), doneToday: doneToday(now))
     }
 
     /// The missed day whose review must be written once today's alarm rang. Not even leaving home skips it: only a report Claude accepts.
     static func reviewDue(_ now: Date = .now) -> String? {
         let day = today(now)
-        guard let alarm, Days.key(alarm) == day, now >= alarm else { return nil }
+        guard Wake.rang(alarm, by: now) else { return nil }
         // The demo misses yesterday on any date, until the review is written.
         if isDemo { return store.days[Days.adding(-1, to: day)]?.review == nil ? Days.adding(-1, to: day) : nil }
         store.reload()
@@ -147,11 +136,9 @@ enum WakeShared {
     }
 
     static func shouldBlock(_ now: Date = .now) -> Bool {
-        let day = today(now)
         if reviewDue(now) != nil { return true }
         return Wake.shouldBlock(
-            now: now, alarm: alarm.flatMap { Days.key($0) == day ? $0 : nil }, doneToday: doneToday(now),
-            isVacation: rules.isVacation(day), released: releasedDay == day)
+            now: now, alarm: alarm, doneToday: doneToday(now), isVacation: rules.isVacation(today(now)), releasedDay: releasedDay)
     }
 
     /// Puts the shield up or takes it down to match the day. Safe to call from the app and the extensions at any time.

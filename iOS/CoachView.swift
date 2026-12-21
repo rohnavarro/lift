@@ -2,60 +2,6 @@ import Combine
 import Core
 import SwiftUI
 
-/// Kilo, a 20 kg plate with eyes. The eyes follow the day.
-struct KiloFace: View {
-    enum Mood { case open, happy, stern, asleep }
-
-    let mood: Mood
-    var size: CGFloat = 56
-
-    static func mood(_ status: WeekStatus) -> Mood {
-        if status.isVacation { return .asleep }
-        if status.doneToday { return .happy }
-        return status.mustGoToday ? .stern : .open
-    }
-
-    var body: some View {
-        ZStack {
-            Circle().fill(Color.plate)
-            Circle().stroke(Color.onPlate.opacity(0.25), lineWidth: max(1, size / 40)).frame(width: size * 0.8, height: size * 0.8)
-            Circle().fill(Color.onPlate).frame(width: size * 0.4, height: size * 0.4)
-            HStack(spacing: size * 0.05) {
-                eye(tilt: 1)
-                eye(tilt: -1)
-            }
-            Text(verbatim: "20 KG").font(.system(size: size * 0.09, weight: .bold)).foregroundStyle(Color.onPlate.opacity(0.6)).offset(y: size * 0.3)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-
-    /// `tilt` is 1 for the left eye and -1 for the right one, so a stern brow leans toward the middle.
-    @ViewBuilder private func eye(tilt: Double) -> some View {
-        switch mood {
-        case .open:
-            Circle().fill(Color.plate).frame(width: size * 0.08, height: size * 0.08)
-        case .happy:
-            Arch().stroke(Color.plate, style: StrokeStyle(lineWidth: size * 0.03, lineCap: .round))
-                .frame(width: size * 0.09, height: size * 0.04)
-        case .stern:
-            Capsule().fill(Color.plate).frame(width: size * 0.1, height: size * 0.03).rotationEffect(.degrees(15 * tilt))
-        case .asleep:
-            Capsule().fill(Color.plate).frame(width: size * 0.1, height: size * 0.02)
-        }
-    }
-}
-
-/// An upside-down arc: ^
-private struct Arch: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.minY - rect.height))
-        return path
-    }
-}
-
 extension Notification.Name {
     /// Kilo's shortcut: the app opens the miss report form, the same one as the lock's button.
     static let openMissReport = Notification.Name("openMissReport")
@@ -68,6 +14,7 @@ struct CoachView: View {
     @State private var message: LocalizedStringKey?
     @State private var hasKey = true
     @State private var showsSettings = false
+    @State private var showsKiloSettings = false
     @State private var showsNotes = false
     @State private var showsOath = false
     @State private var checkInDue = false
@@ -83,8 +30,16 @@ struct CoachView: View {
                             Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false)
                         }
                         ForEach(session.lines) { line in
-                            Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
+                            // Lines of tool results only have nothing to show.
+                            if !(line.shown ?? line.text).isEmpty {
+                                Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
+                            }
                             if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
+                            ForEach(session.proposals(in: line)) { proposal in
+                                ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
+                                    Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
+                                }
+                            }
                         }
                         if checkInDue { reportShortcut }
                         if session.isSending {
@@ -103,11 +58,18 @@ struct CoachView: View {
             .defaultScrollAnchor(.bottom)
             .screen()
             .navigationTitle(Text(verbatim: Coach.name))
-            .toolbar { ToolbarItem(placement: .primaryAction) { oathMenu } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    oathMenu
+                    Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                }
+            }
             .safeAreaInset(edge: .bottom) { inputBar }
         }
         .messageAlert($message)
         .sheet(isPresented: $showsSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView() }
+        .sheet(isPresented: $showsKiloSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView(page: .kilo) }
         .sheet(isPresented: $showsNotes) {
             NotesSheet { notes in
                 ask(Coach.oathRequest(notes: notes, current: session.oath), shown: String(localized: "Here are my notes. Let's write my oath."))
@@ -127,6 +89,7 @@ struct CoachView: View {
         .task {
             // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
             guard !CommandLine.arguments.contains("-uiTest") else { return }
+            session.open()
             await CoachNotifications.askPermissions()
             if let error = await session.speakUpIfDue() { message = error; return }
             message = await session.commentOnNewReport()
@@ -135,7 +98,7 @@ struct CoachView: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            KiloFace(mood: KiloFace.mood(status), size: 72)
+            Mascot(mood: mood).frame(width: 96, height: 52)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(status.done) of \(status.goal) this week").font(.headline)
                 Text(summary).font(.subheadline).foregroundStyle(.secondary)
@@ -144,9 +107,19 @@ struct CoachView: View {
         .card()
     }
 
+    /// Kilo's eyes follow the day.
+    private var mood: Mascot.Mood {
+        if status.isVacation { return .waiting }
+        if status.unlockedToday { return .happy }
+        return status.mustGoToday || status.gymDue ? .angry : .normal
+    }
+
     private var summary: LocalizedStringKey {
         if status.isVacation { return "Vacation." }
+        if !status.unlockedToday && CommitmentStore.shared.reportFiled(on: Days.key(Date())) { return "Today is a miss. On to tomorrow." }
         if status.mustGoToday { return "Today can't be skipped." }
+        if status.gymDue { return "Left home — the gym unlocks today" }
+        if !status.penalty.isEmpty && !status.unlockedToday { return "Penalty day: gym only" }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
     }
@@ -212,8 +185,8 @@ struct CoachView: View {
             .background(Color.black)
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Add your Claude key in Settings to talk to \(Coach.name).")
-                Button("Open Settings") { showsSettings = true }.buttonStyle(PillButtonStyle(isPrimary: true))
+                Text("Connect your server or add a Claude key to talk to \(Coach.name).")
+                Button("Open Settings") { showsKiloSettings = true }.buttonStyle(PillButtonStyle(isPrimary: true))
             }
             .card()
             .padding(.horizontal).padding(.vertical, 8)
@@ -230,6 +203,66 @@ struct CoachView: View {
                 if clearing { text = typed }
                 message = error
             }
+        }
+    }
+}
+
+/// A change Kilo proposes: nothing happens until Confirm.
+private struct ProposalCard: View {
+    let change: CoachChange
+    /// true once confirmed, false for Not now.
+    let decision: Bool?
+    let isOpen: Bool
+    let onDecide: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            details
+            if isOpen {
+                HStack {
+                    Button("Confirm") { onDecide(true) }.buttonStyle(PillButtonStyle(isPrimary: true))
+                    Button("Not now") { onDecide(false) }.buttonStyle(PillButtonStyle(isPrimary: false))
+                }
+            } else {
+                switch decision {
+                case true?: Label("Confirmed", systemImage: "checkmark").font(.footnote.bold()).foregroundStyle(Color.done)
+                case false?: Label("Left as it was", systemImage: "xmark").font(.footnote.bold()).foregroundStyle(.secondary)
+                case nil: Label("Not answered", systemImage: "minus").font(.footnote.bold()).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Color.plate, lineWidth: 2) }
+    }
+
+    private var title: LocalizedStringKey {
+        switch change {
+        case .oath: "Save as my oath?"
+        case .plan(_, let isNew): isNew ? "New workout plan" : "Change workout plan"
+        case .meal(_, let isNew): isNew ? "Log a meal" : "Change a meal"
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        switch change {
+        case .oath(let text):
+            Text(verbatim: text)
+        case .plan(let plan, _):
+            Text(verbatim: plan.name).font(.subheadline.bold())
+            ForEach(plan.exercises) { exercise in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: exercise.name)
+                    Text(verbatim: exercise.sets.map { set in
+                        (set.reps.map(String.init) ?? "?") + (set.weightKg.map { " × \($0.formatted(.number.precision(.fractionLength(0...1)))) kg" } ?? "")
+                    }.joined(separator: ", "))
+                    .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        case .meal(let entry, _):
+            Text(entry.meal.title).font(.subheadline.bold())
+            Text(verbatim: "\(entry.food.name) · \(entry.amount) · \(Int(entry.nutrients.kcal.rounded())) kcal")
         }
     }
 }

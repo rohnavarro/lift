@@ -17,3 +17,7 @@ The app also sends each day of the commitment (see [docs/compromisso.md](../docs
 - `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
 - `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.
 - Days follow the `TZ` time zone, `America/Sao_Paulo` in `docker-compose.yml`.
+
+## Claude
+
+With `ANTHROPIC_API_KEY` in the environment (see `docker-compose.yml`), `POST https://YOUR-SERVER/PASSWORD/claude` passes the body to Anthropic's Messages API with that key and returns the reply, so the key never goes to the iPhone. When Settings has no Claude key, the app's coach and judgments go through here. Without the variable it answers 503. Bodies over 1 MB are refused, and nothing is stored.

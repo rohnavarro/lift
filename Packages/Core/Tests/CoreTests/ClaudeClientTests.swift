@@ -76,3 +76,14 @@ func reportsErrors(status: Int, error: ClaudeError) async {
     let claude = FakeClaude { throw URLError(.notConnectedToInternet) }
     await #expect(throws: URLError(.notConnectedToInternet)) { try await claude.client.send(system: "", messages: messages) }
 }
+
+@Test func goesThroughTheServerWithoutAKey() async throws {
+    let claude = FakeClaude { (200, #"{"content":[{"type":"text","text":"Vai."}],"stop_reason":"end_turn"}"#) }
+    let server = URL(string: "https://lift.example/secret/claude")!
+    let client = ClaudeClient(apiKey: nil, url: server) { try await claude.handle($0) }
+    #expect(try await client.send(system: "", messages: messages) == "Vai.")
+    let request = try #require(await claude.requests.first)
+    #expect(request.url == server)
+    #expect(request.value(forHTTPHeaderField: "x-api-key") == nil)
+    #expect(request.value(forHTTPHeaderField: "anthropic-version") == "2026-10-21")
+}

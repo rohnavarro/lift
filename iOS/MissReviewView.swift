@@ -27,8 +27,8 @@ enum EmergencyExit {
 }
 
 private func judge(_ system: String, _ message: String) async throws -> String {
-    guard let key = Keychain.read(.claudeAPIKey) else { throw URLError(.userAuthenticationRequired) }
-    return try await ClaudeClient(apiKey: key).send(system: system, messages: [.init(.user, message)], maxTokens: 300)
+    guard let client = ClaudeClient.configured() else { throw URLError(.userAuthenticationRequired) }
+    return try await client.send(system: system, messages: [.init(.user, message)], maxTokens: 300)
 }
 
 /// A report of a miss that Claude must accept: yesterday's before the oath, or today's to unlock without leaving home.

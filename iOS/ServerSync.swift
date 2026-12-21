@@ -109,3 +109,12 @@ final class ServerSync {
         }
     }
 }
+
+extension ClaudeClient {
+    /// With the key from Settings when there is one, else through the user's server, which keeps the key (server/README.md).
+    static func configured(transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) -> ClaudeClient? {
+        if let key = Keychain.read(.claudeAPIKey) { return ClaudeClient(apiKey: key, transport: transport) }
+        guard let server = Keychain.read(.serverAddress).flatMap(URL.init(string:)) else { return nil }
+        return ClaudeClient(apiKey: nil, url: server.appending(path: "claude"), transport: transport)
+    }
+}

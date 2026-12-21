@@ -13,6 +13,8 @@ import os
 import re
 import sqlite3
 import sys
+import urllib.error
+import urllib.request
 from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
@@ -23,6 +25,8 @@ import commitment
 from ed25519 import public_key, sign
 
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
+MAX_CLAUDE_BYTES = 1_000_000  # the coach sends its brief and the last 30 lines of chat, far less
+CLAUDE_URL = "https://api.anthropic.com/v1/messages"
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 
@@ -240,7 +244,7 @@ def page(t, today, counted, rows, state, token, reviews, due):
 """
 
 
-def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.utc)):
+def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.utc), claude_key=None, claude_url=CLAUDE_URL):
     public = public_key(seed)
     token = read_token(secret)
 
@@ -258,9 +262,9 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             self.end_headers()
             self.close_connection = True
 
-        def send(self, kind, text, *headers):
-            body = text.encode()
-            self.send_response(200)
+        def send(self, kind, text, *headers, status=200):
+            body = text if isinstance(text, bytes) else text.encode()
+            self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -355,6 +359,35 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             print("stored", name, len(body), flush=True)
             self.reply(204)
 
+        def do_POST(self):
+            """POST /<secret>/claude: the app talks to Claude through here, so the API key never leaves the server."""
+            given, _, name = self.path.removeprefix("/").partition("/")
+            if not hmac.compare_digest(given.encode(), secret.encode()) or name != "claude":
+                return self.reply(404)
+            if not claude_key:
+                return self.reply(503)
+            length = self.headers.get("Content-Length", "")
+            if not length.isdecimal():
+                return self.reply(400)
+            if int(length) > MAX_CLAUDE_BYTES:
+                return self.reply(413)
+            body = self.rfile.read(int(length))
+            if len(body) < int(length):
+                return self.reply(400)
+            headers = {"x-api-key": claude_key, "content-type": "application/json"}
+            for header in ("anthropic-version", "anthropic-beta"):
+                if self.headers.get(header):
+                    headers[header] = self.headers[header]
+            request = urllib.request.Request(claude_url, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    status, reply = response.status, response.read()
+            except urllib.error.HTTPError as error:
+                status, reply = error.code, error.read()
+            except OSError:
+                return self.reply(502)
+            self.send("application/json", reply, status=status)
+
         def log_message(self, *_):
             pass  # the address has the secret
 
@@ -370,4 +403,4 @@ if __name__ == "__main__":
     print("public key", base64.b64encode(public_key(seed)).decode(), flush=True)  # public
     connect(database).close()
     zone = ZoneInfo(os.environ.get("TZ", "UTC"))
-    ThreadingHTTPServer(("0.0.0.0", 8080), make_handler(database, key, seed, zone)).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", 8080), make_handler(database, key, seed, zone, claude_key=os.environ.get("ANTHROPIC_API_KEY"))).serve_forever()

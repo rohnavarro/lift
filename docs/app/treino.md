@@ -73,7 +73,7 @@ flowchart LR
 
 ### Qualidade da repetição
 - Barras "Ida" e "Volta" por repetição, comparadas com a sua amplitude completa: o percentil 80 das últimas 10 sessões, com pelo menos 5 reps. Rep abaixo de 75% dessa amplitude é marcada (`Core/RepRange.swift`).
-- Cada rep guarda também o pico de velocidade da ida e da volta. `RepRange.slowdown` compara as 2 últimas com a mediana das 3 primeiras (a partir de 5 reps). Nada disso aparece na tela ainda ([plano](esforco.md)).
+- Cada rep guarda também o pico de velocidade da ida e da volta. `RepRange.slowdown` compara as 2 últimas com a mediana das 3 primeiras (a partir de 5 reps). Nada disso aparece na tela ainda ([plano](esforco.md)). `analysis/effort.py` lê uma cópia do banco do servidor e diz se essa queda prevê quantas reps sobraram.
 - **"Dava mais quantas?"** (`0` a `4+`): aparece no descanso do relógio e na linha da série no iPhone, só em série normal contada pelo sensor, não corrigida e com a queda medida. Um toque responde e confirma a contagem; ignorar não muda nada. Enquanto há menos de 20 respostas úteis do exercício, pergunta na primeira e na última série normal; depois, só na última e só se as 3 últimas vezes não tiveram resposta. Série F confirmada vale 0 sem perguntar. A resposta (`reserve`) vai no treino salvo e na view `sets` do servidor; nada a mostra ou usa ainda.
 
 ### Histórico

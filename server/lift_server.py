@@ -41,7 +41,7 @@ CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_cho
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 PLACE_NAME = re.compile(r"place-\d+\.json")
 RULES_NAME = re.compile(r"rules-\d+\.json")  # a change of training days or vacations
-LISTS = {"weighings.json", "my-foods.json", "sleep.json"}
+LISTS = {"weighings.json", "my-foods.json", "sleep.json", "effort-notes.json"}
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 DEVICE_KEY = "device-key.json"  # the iPhone's public key; the first one stays
 SWIFT_EPOCH = 978307200  # seconds from 1970 to 2001, where the dates the app encodes begin
@@ -305,7 +305,7 @@ def describe(name, body, zone=timezone.utc):
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
-        # The scale's weighings, the nights and the owner's foods are the lists; the rest are objects.
+        # The scale's weighings, the nights, the owner's foods and the effort notes are the lists; the rest are objects.
         if not isinstance(info, list if name in LISTS else dict):
             raise ValueError("not an object")
         if name == "my-foods.json":

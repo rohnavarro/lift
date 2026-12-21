@@ -34,9 +34,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ✅ | [#20](https://github.com/rohnavarro/lift/pull/20) |
-| 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | 👀 | [#32](https://github.com/rohnavarro/lift/pull/32) |
+| 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
-| 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | 👀 | [#32](https://github.com/rohnavarro/lift/pull/32) |
+| 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
 | 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | ⬜ | |
 
@@ -118,3 +118,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #22 (casca) e #23 (um exercício por vez) mergeados na `next`. Um Sonnet está atualizando o resto da pilha (#24 → #27 → #25 → #28 → #29 → #33) com a `next`.
 - 2026-12-21: #31 (3.3, alimentos pessoais) mergeado na `next`. Falta: deploy do servidor e subir `my-foods.json`.
 - 2026-12-21: onda 6 inteira na `next` (#24, #27, #25, #28, #29, #33), CI verde com tudo junto. Falta o Rodrigo testar no iPhone. Pendências: diagramas do `docs/app/README.md` ainda mostram a aba Histórico; o treino terminado pelo relógio não mostra o resumo; o chat do Kilo não vê os dias das rotinas.
+- 2026-12-21: #32 (2.4 e 2.6) refeito sobre os avisos novos da onda 6 e mergeado na `next`: depois do relatório nenhum aviso pede para sair de casa (os de água, comida, peso e sono continuam), e o aviso das 21h30 olha o status real de amanhã.

@@ -4,16 +4,16 @@ import Foundation
 public enum Coach {
     public static let name = "Kilo"
 
-    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("midday", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "review"); `detail` adds facts such as tomorrow's best time.
+    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("morning", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "review"); `detail` adds facts such as tomorrow's best time.
     public static func nudgeRequest(_ kind: String, detail: String? = nil) -> String {
         let meanings = [
-            "midday": "a \"let's go\" in the middle of the day",
-            "mustGo": "today cannot be skipped; push for at least leaving home",
-            "lastCall": "last chance today; propose the minimum of the day",
+            "morning": "a \"let's go\" in the morning, to leave home before noon",
+            "mustGo": "today cannot be skipped; push for at least leaving home before noon",
+            "lastCall": "last chance before 15:00; propose the minimum of the day",
             "leftHome": "the user just left home; cheer",
             "workoutDone": "a workout was just recorded; cheer",
             "eve": "tomorrow's best time to train and when to go to bed",
-            "review": "today's training is not done yet: is there still time? If not, let's understand what happened",
+            "review": "it is 15:00 and today's training did not happen: let's understand what happened",
         ]
         var lines = [
             "Write the \"\(kind)\" notification now: one sentence of at most 110 characters, in the coach's voice, no quotes, no emoji at the start.",
@@ -48,8 +48,7 @@ public enum Coach {
         let when = day == today ? "today" : "yesterday (\(day))"
         return [
             "I missed my training \(when). Lead my miss review as a conversation, not a form, one short question at a time.",
-            day == today ? "First ask whether I can still leave home today; only if not, go on." : "",
-            "Ask, in this order: the triggers that pulled me away, then what happened, then a concrete plan so tomorrow goes differently: the time I leave home and what I prepare tonight.",
+            "Ask, in this order: the triggers that pulled me away, then what happened, then a concrete plan so tomorrow goes differently: the time I leave home, in the morning, and what I prepare tonight.",
             "If a trigger repeats one from my past reviews in the data, point it out.",
             "Refuse a vague plan such as \"I'll try harder\" and ask for something that can be checked.",
             "When the three are clear, sum them up in my words inside <review><triggers>…</triggers><what>…</what><plan>…</plan></review>.",
@@ -99,11 +98,14 @@ public struct CoachBrief: Sendable {
     public var reviews: [String: MissReview]
     /// The missed day whose review is still unwritten.
     public var reviewDue: String?
+    /// Training days missed in the last three weeks (`CommitmentStore.routineMisses`).
+    public var routineMisses: Int
 
     public init(
         today: String, time: String, language: String, rules: CommitmentRules = CommitmentRules(),
         proofs: [String: Proof] = [:], emergencies: [String: String] = [:],
-        workouts: [CompletedWorkout] = [], oath: String? = nil, reviews: [String: MissReview] = [:], reviewDue: String? = nil
+        workouts: [CompletedWorkout] = [], oath: String? = nil, reviews: [String: MissReview] = [:], reviewDue: String? = nil,
+        routineMisses: Int = 0
     ) {
         self.today = today
         self.time = time
@@ -115,6 +117,7 @@ public struct CoachBrief: Sendable {
         self.oath = oath
         self.reviews = reviews
         self.reviewDue = reviewDue
+        self.routineMisses = routineMisses
     }
 
     /// The system prompt.
@@ -122,6 +125,7 @@ public struct CoachBrief: Sendable {
         """
         You are Kilo, the coach inside Lift, an iPhone app for strength training. You are a yellow 20 kg weight plate with eyes, and the user's friend who holds them to their word: warm, direct, a bit teasing, never preachy and never cruel.
         The commitment: leave home and train on \(rules.weeklyGoal) days of every Monday-to-Sunday week; any day counts toward it. Leaving home (more than \(Int(rules.homeRadiusMeters)) m) is enough for a day to count. The routine plans training on some days and rest on the others: a miss is only a training day without leaving home, and the day after a miss cannot be skipped, even a rest day. Vacation days neither count nor fail.
+        The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. From \(rules.checkInHour):00 on a training day still at home, the day is taken as missed and its review can be written; leaving later still counts.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
         On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly.
         When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules, grant emergencies or unlock anything.
@@ -135,14 +139,20 @@ public struct CoachBrief: Sendable {
     private var data: String {
         let status = rules.status(today: today, proofs: proofs)
         let todayLine = status.isVacation ? "vacation" : status.doneToday ? "done" : "not done yet"
+        let penalties = status.penalty.map { $0 == .twoInARow ? "two misses in a row" : "the week's goal became out of reach yesterday" }
         let reason = status.missedYesterday ? "missed yesterday" : "the week needs every day left"
         var lines = [
             "Now: \(today) (\(Self.weekday(today, "EEEE"))) \(time)",
             "This week: \(status.done) of \(status.goal) done. Today: \(todayLine). Today cannot be skipped: \(status.mustGoToday ? "yes (\(reason))" : "no").",
             "Routine: training on \(names(true)); rest on \(names(false)). Today is a \(rules.isTrainingDay(today) ? "training" : "rest") day.",
             "Streak: \(rules.streak(today: today, proofs: proofs)) days.",
+            "Training days missed in the last 3 full weeks: \(routineMisses)."
+                + (routineMisses >= CommitmentStore.routineMissLimit ? " That is too many: ask what keeps getting in the way and whether the routine should change." : ""),
             "Last 28 days, newest first:",
         ]
+        if !penalties.isEmpty {
+            lines.insert("Today is a penalty day (\(penalties.joined(separator: "; "))): only reaching the gym counts and unlocks the apps; tell why in the morning.", at: 2)
+        }
         let first = proofs.keys.min() ?? today
         for offset in 0..<28 {
             let day = Days.adding(-offset, to: today)

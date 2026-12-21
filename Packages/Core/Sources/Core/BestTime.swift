@@ -14,7 +14,7 @@ public struct HourForecast: Equatable, Sendable {
     }
 }
 
-/// The evening before, tomorrow's best hour to train and when to sleep.
+/// The evening before, tomorrow's best hour to train (always in the morning) and when to sleep.
 public struct BestTime: Equatable, Sendable {
     public enum Bedtime: String, Sendable { case earlier, same, later }
 
@@ -43,8 +43,9 @@ extension CommitmentRules {
             }
             return score
         }
+        // Always the morning: he leaves before noon, never trains in the afternoon or evening.
         // min(by:) keeps the first of equal scores, so ties go to the earliest hour.
-        let hour = (first...21).min { score($0) < score($1) }!
+        let hour = (first...max(first, min(11, checkInHour - 1))).min { score($0) < score($1) }!
 
         let wake = min(max(hour * 60 - 90, wakeWindow.lowerBound * 60), wakeWindow.upperBound * 60)
         // Five 90-minute sleep cycles plus 15 minutes to fall asleep.

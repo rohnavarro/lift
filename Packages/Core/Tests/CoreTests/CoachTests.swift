@@ -106,10 +106,9 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 @Test func reviewRequestAsksOneThingAtATime() {
     let today = Coach.reviewRequest(day: "2026-12-16", today: "2026-12-16")
     #expect(today.contains("missed my training today"))
-    #expect(today.contains("can still leave home today"))
+    #expect(today.contains("the time I leave home, in the morning"))
     let yesterday = Coach.reviewRequest(day: "2026-12-16", today: "2026-12-17")
     #expect(yesterday.contains("yesterday (2026-12-16)"))
-    #expect(!yesterday.contains("still leave home"))
     #expect(yesterday.contains("Refuse a vague plan"))
     #expect(yesterday.contains("past reviews"))
 }
@@ -125,4 +124,15 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     let system = coach.system
     #expect(system.contains("The review of the miss on 2026-12-16 is not written yet."))
     #expect(system.contains("Past miss reviews, newest first:\n- 2026-12-16: triggers: late meeting; what happened: too tired; plan: leave at 07:00\n- 2026-12-09: triggers: rain"))
+}
+
+@Test func theMorningPenaltiesAndRoutineMissesAreInTheSystem() {
+    var coach = brief(today: "2026-12-18", proofs: proofs.merging(["2026-12-17": .none]) { $1 })
+    coach.routineMisses = 4
+    let system = coach.system
+    #expect(system.contains("never after 15:00, and never trains in the afternoon or evening"))
+    #expect(system.contains("Today is a penalty day (two misses in a row): only reaching the gym counts"))
+    #expect(system.contains("Training days missed in the last 3 full weeks: 4. That is too many"))
+    #expect(!brief().system.contains("penalty day"))
+    #expect(!brief().system.contains("That is too many"))
 }

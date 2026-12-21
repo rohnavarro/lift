@@ -64,18 +64,13 @@ import SwiftUI
         }
     }
 
-    /// The missed day to review now: yesterday's unwritten review, or today's training still undone after 21h.
+    /// The missed day to review now: yesterday's unwritten review, or today's training still at home from 15h.
     var reviewDay: String? {
         let store = CommitmentStore.shared
-        if let due = store.reviewDue() { return due }
-        let today = Days.key(Date())
-        let status = store.status(today: today)
-        guard Calendar.current.component(.hour, from: Date()) >= 21, status.plannedToday, !status.doneToday,
-              !status.isVacation, store.days[today]?.review == nil else { return nil }
-        return today
+        return store.reviewDue() ?? (store.checkInDue() ? Days.key(Date()) : nil)
     }
 
-    /// Kilo opens the review by himself, once in the evening and again the next morning if it was left unwritten.
+    /// Kilo opens the review by himself, once at 15h and again the next morning if it was left unwritten.
     func startReviewIfDue() async -> LocalizedStringKey? {
         guard hasKey, !isSending, let day = reviewDay else { return nil }
         let asked = day + "/" + Days.key(Date())
@@ -104,7 +99,8 @@ import SwiftUI
             workouts: library.workouts,
             oath: oath,
             reviews: store.days.compactMapValues(\.review),
-            reviewDue: reviewDay)
+            reviewDue: reviewDay,
+            routineMisses: store.routineMisses())
     }
 
     private func save() {

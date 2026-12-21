@@ -145,17 +145,6 @@
         }
       }
     },
-    "Can today still happen? If not, let's understand what went wrong.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ainda dá hoje? Se não, bora entender o que rolou."
-          }
-        }
-      }
-    },
     "Claude is busy. Try again in a moment.": {
       "extractionState": "manual",
       "localizations": {
@@ -420,17 +409,6 @@
         }
       }
     },
-    "Halfway through the day. Shall we go?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Metade do dia já foi. Bora?"
-          }
-        }
-      }
-    },
     "Heart rate %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -559,6 +537,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No bolso"
+          }
+        }
+      }
+    },
+    "It's 3 p.m. and you're still home. Let's understand what got in the way.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já são 15h e você ainda está em casa. Bora entender o que atrapalhou."
           }
         }
       }
@@ -702,6 +691,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Relatório da falta"
+          }
+        }
+      }
+    },
+    "Morning. Shoes on and out the door before noon?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bom dia. Tênis no pé e rua antes do meio-dia?"
           }
         }
       }
@@ -1366,6 +1366,17 @@
         }
       }
     },
+    "Today's training didn't happen. Tell me what pulled you away.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O treino de hoje não rolou. Me conta o que te puxou."
+          }
+        }
+      }
+    },
     "Tomorrow: train at %@, wake up at %@, go to bed at %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -1384,17 +1395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muitos pedidos ao Hevy. Tente de novo em alguns minutos."
-          }
-        }
-      }
-    },
-    "Training day still open. Go now, or tell me what got in the way.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O treino de hoje ainda está aberto. Vai agora, ou me conta o que atrapalhou."
           }
         }
       }

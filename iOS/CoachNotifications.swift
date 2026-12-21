@@ -168,7 +168,7 @@ import UserNotifications
             facts.waterHours.isEmpty
                 ? String(localized: "Midday and not a single bottle. Drink water.")
                 : String(localized: "Midday and only one bottle. Drink the second one.")
-        case .waterLate: String(localized: "6 p.m. and the water isn't done. Drink now.")
+        case .waterLate: String(localized: "It's 6 p.m. and the water isn't done. Drink now.")
         default: nil
         }
     }

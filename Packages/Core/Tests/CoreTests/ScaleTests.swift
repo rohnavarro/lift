@@ -98,3 +98,18 @@ struct ScaleTests {
         #expect(Wla25.bodyAge(age: 30, fatPercent: 45.5, male: false) == 30)
     }
 }
+
+@Test func sexStartsAsTheScreenShowsIt() throws {
+    let defaults = try #require(UserDefaults(suiteName: "sexStartsAsTheScreenShowsIt"))
+    defaults.removeObject(forKey: ScaleProfile.maleKey)
+    #expect(ScaleProfile.male(in: defaults) == ScaleProfile.maleDefault)
+    defaults.set(false, forKey: ScaleProfile.maleKey)
+    #expect(!ScaleProfile.male(in: defaults))
+    defaults.removeObject(forKey: ScaleProfile.maleKey)
+}
+
+@Test func noCompositionWithoutHeight() {
+    let imps: [Double] = [20, 300, 320, 310, 305, 18, 300, 315, 308, 302]
+    #expect(Wla25.compute(heightCm: 0, weightKg: 80, impedances: imps, age: 30, male: true) == nil)
+    #expect(Wla25.compute(heightCm: 178, weightKg: 80, impedances: imps, age: 30, male: true) != nil)
+}

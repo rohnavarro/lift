@@ -30,6 +30,23 @@ public extension [Weighing] {
     }
 }
 
+/// Who steps on the scale, as the Body screen stores it. The scale shows nothing until it gets these.
+public enum ScaleProfile {
+    public static let heightKey = "scaleHeightCm"
+    public static let birthYearKey = "scaleBirthYear"
+    public static let maleKey = "scaleMale"
+    /// What the screen shows, and so what the scale and the formula get, until the user picks.
+    public static let maleDefault = true
+
+    public static var heightCm: Int { UserDefaults.standard.integer(forKey: heightKey) }
+    public static var male: Bool { male(in: .standard) }
+    static func male(in defaults: UserDefaults) -> Bool { defaults.object(forKey: maleKey) as? Bool ?? maleDefault }
+    public static var age: Int? {
+        let year = UserDefaults.standard.integer(forKey: birthYearKey)
+        return year > 0 ? Calendar.current.component(.year, from: .now) - year : nil
+    }
+}
+
 /// What the scale's own app (Fitdays) shows, computed from weight, height and impedances.
 public struct BodyComposition: Codable, Equatable, Sendable {
     public var bmi: Double

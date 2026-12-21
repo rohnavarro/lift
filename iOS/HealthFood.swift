@@ -2,7 +2,7 @@ import Core
 import Foundation
 import HealthKit
 
-/// Logged food and water in Apple Health, one food correlation per entry and one water sample per bottle. Failures are silent: Health is a copy, the app keeps the record.
+/// Logged food, water and weighings in Apple Health: one food correlation per entry, one water sample per bottle, weight and body fat per weighing. Failures are silent: Health is a copy, the app keeps the record.
 enum HealthFood {
     private static let store = HKHealthStore()
 
@@ -19,10 +19,13 @@ enum HealthFood {
 
     private static let identifiers: [HKQuantityTypeIdentifier] = [.dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal]
 
-    private static let written = identifiers + [.dietaryWater]
+    private static let body: [HKQuantityTypeIdentifier] = [.bodyMass, .bodyFatPercentage]
+
+    private static let written = identifiers + [.dietaryWater] + body
 
     /// Asks only the first time; later calls return at once.
-    private static func authorize() async -> Bool {
+    @discardableResult
+    static func authorize() async -> Bool {
         guard HKHealthStore.isHealthDataAvailable() else { return false }
         do {
             // Correlation types can't be requested (HealthKit raises): the food correlation rides on its quantity types.
@@ -64,13 +67,38 @@ enum HealthFood {
             metadata: [HKMetadataKeySyncIdentifier: bottle.id.uuidString, HKMetadataKeySyncVersion: 1]))
     }
 
+    static func save(_ weighing: Weighing) async {
+        guard await authorize() else { return }
+        var values: [(HKQuantityTypeIdentifier, HKUnit, Double)] = [(.bodyMass, .gramUnit(with: .kilo), weighing.weightKg)]
+        if let fat = weighing.composition?.fatPercent { values.append((.bodyFatPercentage, .percent(), fat / 100)) }
+        // One at a time: a type the user didn't allow must not take the other with it.
+        for (identifier, unit, value) in values {
+            try? await store.save(HKQuantitySample(
+                type: HKQuantityType(identifier), quantity: HKQuantity(unit: unit, doubleValue: value),
+                start: weighing.date, end: weighing.date,
+                metadata: [HKMetadataKeySyncIdentifier: syncIdentifier(weighing, identifier), HKMetadataKeySyncVersion: 1]))
+        }
+    }
+
+    private static func syncIdentifier(_ weighing: Weighing, _ identifier: HKQuantityTypeIdentifier) -> String {
+        "weighing-\(Int(weighing.date.timeIntervalSince1970 * 1000))-\(identifier.rawValue)"
+    }
+
     /// A food entry or a bottle of water.
     static func delete(_ id: UUID) async {
-        guard await authorize() else { return }
         let id = id.uuidString
-        let types: [HKObjectType] = [HKCorrelationType(.food)] + written.map { HKQuantityType($0) }
-        let predicate = HKQuery.predicateForObjects(
-            withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [id] + identifiers.map { "\(id)-\($0.rawValue)" })
+        await delete(
+            [id] + identifiers.map { "\(id)-\($0.rawValue)" },
+            of: [HKCorrelationType(.food)] + (identifiers + [.dietaryWater]).map { HKQuantityType($0) })
+    }
+
+    static func delete(_ weighing: Weighing) async {
+        await delete(body.map { syncIdentifier(weighing, $0) }, of: body.map { HKQuantityType($0) })
+    }
+
+    private static func delete(_ syncIdentifiers: [String], of types: [HKObjectType]) async {
+        guard await authorize() else { return }
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: syncIdentifiers)
         for type in types {
             await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
                 store.deleteObjects(of: type, predicate: predicate) { _, _, _ in done.resume() }

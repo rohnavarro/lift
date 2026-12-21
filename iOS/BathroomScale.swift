@@ -59,6 +59,13 @@ final class BathroomScale: NSObject {
         connect()
     }
 
+    /// Asked while the Body screen is open: a weighing arrives in the background, where Health can't show its sheet.
+    func askHealth() async {
+        // Not for UI tests: the sheet would cover the screen.
+        guard isOn, !Self.isSample else { return }
+        await HealthFood.authorize()
+    }
+
     private func start() {
         guard central == nil else { return }
         central = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionRestoreIdentifierKey: "dev.rodrigonava.lift.scale"])
@@ -95,10 +102,22 @@ final class BathroomScale: NSObject {
             heightCm: ScaleProfile.heightCm, weightKg: kg, impedances: impedances, age: ScaleProfile.age ?? 0, male: ScaleProfile.male)
         // One decimal, as the scale shows it.
         weighings.append(Weighing(date: .now, weightKg: (kg * 10).rounded() / 10, impedances: impedances, composition: composition))
-        // Lost only if the disk is full; the next weighing writes everything again.
+        store()
+        let weighing = weighings.last!
+        Task { await HealthFood.save(weighing) }
+        notify(weighing)
+    }
+
+    func delete(_ weighing: Weighing) {
+        weighings.removeAll { $0.date == weighing.date }
+        store()
+        Task { await HealthFood.delete(weighing) }
+    }
+
+    private func store() {
+        // Lost only if the disk is full; the next change writes everything again.
         try? JSONEncoder().encode(weighings).write(to: Self.url, options: .atomic)
         onWeighing()
-        notify(weighings.last!)
     }
 
     private func notify(_ weighing: Weighing) {
@@ -122,20 +141,6 @@ extension BathroomScale {
                 date: .now.addingTimeInterval(-Double(daysAgo) * 86_400 - 3600), weightKg: kg, impedances: imps,
                 composition: Wla25.compute(heightCm: 178, weightKg: kg, impedances: imps, age: 32, male: true))
         }
-    }
-}
-
-/// Who steps on the scale. It shows nothing until it gets these.
-enum ScaleProfile {
-    static let heightKey = "scaleHeightCm"
-    static let birthYearKey = "scaleBirthYear"
-    static let maleKey = "scaleMale"
-
-    static var heightCm: Int { UserDefaults.standard.integer(forKey: heightKey) }
-    static var male: Bool { UserDefaults.standard.bool(forKey: maleKey) }
-    static var age: Int? {
-        let year = UserDefaults.standard.integer(forKey: birthYearKey)
-        return year > 0 ? Calendar.current.component(.year, from: .now) - year : nil
     }
 }
 

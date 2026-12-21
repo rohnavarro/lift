@@ -145,6 +145,17 @@
         }
       }
     },
+    "Can today still happen? If not, let's understand what went wrong.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda dá hoje? Se não, bora entender o que rolou."
+          }
+        }
+      }
+    },
     "Claude is busy. Try again in a moment.": {
       "extractionState": "manual",
       "localizations": {
@@ -640,6 +651,17 @@
         }
       }
     },
+    "Let's talk about the missed day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bora falar do dia que eu falhei."
+          }
+        }
+      }
+    },
     "Lift counted %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -669,6 +691,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensagem"
+          }
+        }
+      }
+    },
+    "Miss review": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatório da falta"
           }
         }
       }
@@ -900,6 +933,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cole o que o ChatGPT respondeu ao prompt do juramento. Isso vai para a Claude junto com a sua semana."
+          }
+        }
+      }
+    },
+    "Plan for tomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plano para amanhã"
           }
         }
       }
@@ -1344,6 +1388,17 @@
         }
       }
     },
+    "Training day still open. Go now, or tell me what got in the way.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O treino de hoje ainda está aberto. Vai agora, ou me conta o que atrapalhou."
+          }
+        }
+      }
+    },
     "Training day today.": {
       "extractionState": "manual",
       "localizations": {
@@ -1362,6 +1417,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tríceps na polia"
+          }
+        }
+      }
+    },
+    "Triggers": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gatilhos"
           }
         }
       }
@@ -1428,6 +1494,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando a série"
+          }
+        }
+      }
+    },
+    "What happened": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que aconteceu"
           }
         }
       }

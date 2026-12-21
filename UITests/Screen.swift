@@ -5,7 +5,8 @@ extension XCTestCase {
     @MainActor func launch(_ arguments: String...) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"] + arguments
+        // -uiTest: the app asks for no permissions and sends nothing to Claude on its own.
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-uiTest"] + arguments
         app.launch()
         return app
     }

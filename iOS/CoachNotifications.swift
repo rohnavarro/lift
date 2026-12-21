@@ -111,7 +111,8 @@ import UserNotifications
             proofs: store.days.mapValues(\.counted),
             emergencies: Dictionary(store.emergencies.map { ($0.day, $0.reason) }, uniquingKeysWith: { "\($0); \($1)" }),
             workouts: library.workouts,
-            oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"))
+            oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"),
+            reviews: store.days.compactMapValues(\.review))
         // Short timeout: the app may be woken in the background for only a few seconds.
         let client = ClaudeClient(apiKey: key, transport: {
             var request = $0
@@ -154,6 +155,11 @@ import UserNotifications
             lines = [
                 String(localized: "You left home. Today already counts!"),
                 String(localized: "Out the door. That's the hardest part done."),
+            ]
+        case .review:
+            lines = [
+                String(localized: "Can today still happen? If not, let's understand what went wrong."),
+                String(localized: "Training day still open. Go now, or tell me what got in the way."),
             ]
         case .workoutDone:
             lines = [

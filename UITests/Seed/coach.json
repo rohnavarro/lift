@@ -1,5 +1,66 @@
 [
   {
+    "id": "00000000-0000-0000-0000-000000000100",
+    "role": "user",
+    "text": "I missed my training yesterday. Lead my miss review as a conversation, not a form, one short question at a time.",
+    "at": 787990000,
+    "shown": "Bora falar do dia que eu falhei."
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000101",
+    "role": "assistant",
+    "text": "Bora. Ontem era dia de treino e você não saiu de casa. O que te puxou para longe?",
+    "at": 787990060
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000102",
+    "role": "user",
+    "text": "A reunião atrasou e cheguei em casa morto.",
+    "at": 787990120
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000103",
+    "role": "assistant",
+    "text": "Reunião que atrasa já apareceu nos seus dois últimos relatórios. Depois que chegou, o que aconteceu?",
+    "at": 787990180
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000104",
+    "role": "user",
+    "text": "Deitei no sofá e vi série até tarde.",
+    "at": 787990240
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000105",
+    "role": "assistant",
+    "text": "Entendi. E o plano para amanhã ser diferente?",
+    "at": 787990300
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000106",
+    "role": "user",
+    "text": "Vou me esforçar mais.",
+    "at": 787990360
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000107",
+    "role": "assistant",
+    "text": "Isso eu não consigo cobrar. Me dá um horário para sair de casa e o que você deixa pronto hoje à noite.",
+    "at": 787990420
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000108",
+    "role": "user",
+    "text": "Saio às 6h30, antes do trabalho. A mochila e o tênis ficam na porta hoje.",
+    "at": 787990480
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000109",
+    "role": "assistant",
+    "text": "Fechado, isso dá para conferir.\n<review><triggers>Reunião que atrasou; cansaço ao chegar em casa.</triggers><what>Deitou no sofá e viu série até tarde.</what><plan>Sair de casa às 6h30, antes do trabalho. Mochila e tênis na porta hoje à noite.</plan></review>\nAmanhã às 6h30 eu passo aqui.",
+    "at": 787990540
+  },
+  {
     "id": "00000000-0000-0000-0000-000000000001",
     "role": "user",
     "text": "Acordei moído hoje. Acho que vou pular.",

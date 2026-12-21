@@ -3500,13 +3500,24 @@
         }
       }
     },
-    "Kilo needs the camera to check you're reading. Allow it in Settings.": {
+    "Camera access is off, so the oath passes by time.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Kilo precisa da câmera para ver se você está lendo. Permita nos Ajustes."
+            "value": "O acesso à câmera está desligado, então o juramento passa pelo tempo."
+          }
+        }
+      }
+    },
+    "This device can't follow your eyes, so the oath passes by time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este aparelho não consegue acompanhar seus olhos, então o juramento passa pelo tempo."
           }
         }
       }

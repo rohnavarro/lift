@@ -12,7 +12,7 @@ flowchart TD
     A --> L["Apps bloqueados<br/>menos os que você escolheu"]
     L --> RV{"Ontem foi falta<br/>sem relatório?"}
     RV -- sim --> MR["Relatório da falta<br/>(tela cheia, sem fechar)"] --> O
-    RV -- não --> O["Juramento<br/>só avança com você olhando"]
+    RV -- não --> O["Juramento<br/>avança com você olhando<br/>(sem câmera: pelo tempo)"]
     O --> W{"Saiu de casa?"}
     W -- "sim (> 200 m)" --> U["Desbloqueia<br/>(punição: só a academia)"]
     W -- "não, 15h" --> C["Kilo puxa conversa<br/>atalho para o relatório"]
@@ -27,7 +27,7 @@ flowchart TD
 | 21h (e a cada mudança) | Remarca o alarme: ciclos de 90 min desde que dormiu (+15 min), o primeiro com 5 ciclos dentro de 8h–12h. Sem dado de sono: mediana das últimas noites → horário sugerido pelo Kilo → 8h. | `iOS/WakeAlarm.swift`, `Core/Wake.swift` |
 | Alarme | AlarmKit toca mesmo no silencioso. Ao parar, o bloqueio sobe. A extensão `WakeMonitor` também sobe o bloqueio na hora do alarme. | `WakeAlarm.swift`, `Extensions/WakeMonitor` |
 | Relatório de ontem | Se ontem foi dia de treino sem prova e sem relatório, ele vem antes do juramento e não fecha. | `iOS/MissReviewView.swift`, `Wake/WakeShared.swift` |
-| Juramento | 2,5 palavras/s, só enquanto a câmera frontal (ARKit) vê você olhando. Mostra o plano de ontem e o motivo da punição. Não desbloqueia nada. | `iOS/OathView.swift`, `Core/Oath.swift` |
+| Juramento | 2,5 palavras/s, só enquanto a câmera frontal (ARKit) vê você olhando; sem acesso à câmera ou sem rastreio de rosto, passa pelo tempo, no mesmo ritmo, e a tela diz por quê (com botão para os Ajustes se o acesso estiver negado). Mostra o plano de ontem, o motivo da punição e o botão "Não vou hoje". Não desbloqueia nada. | `iOS/OathView.swift`, `Core/Oath.swift` |
 | Bloqueio | Todos os apps menos os escolhidos. Faixa no app: "Bloqueado até você sair de casa / chegar na academia" e o botão "Não vou hoje". | `WakeShared.swift`, `PhoneApp.swift`, `Extensions/WakeShield` |
 | Sair de casa | Cerca de 200 m em volta de casa (`CLMonitor`). Abrir o app também confere a distância. | `iOS/CommitmentLocation.swift` |
 | Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `CommitmentStore.swift` |

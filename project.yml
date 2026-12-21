@@ -25,12 +25,15 @@ targets:
     sources:
       - iOS
       - Shared
+      - Wake
       - {path: Figures/figures.json, buildPhase: resources}
       - {path: Figures/small, type: folder, buildPhase: resources}
       - {path: Figures/large, type: folder, buildPhase: resources}
     dependencies:
       - package: Core
       - target: WatchApp
+      - target: WakeMonitor
+      - target: WakeShield
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
@@ -46,12 +49,18 @@ targets:
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
         NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
         NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
+        NSAlarmKitUsageDescription: The morning alarm wakes you inside your window so you get up and leave home to train.
+        NSCameraUsageDescription: The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved.
+        BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake]
+        UIBackgroundModes: [fetch]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     entitlements:
       path: Generated/Phone.entitlements
       properties:
         com.apple.developer.healthkit: true
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.dev.rodrigonava.lift]
   WatchApp:
     type: application
     platform: watchOS
@@ -84,6 +93,52 @@ targets:
       path: Generated/Watch.entitlements
       properties:
         com.apple.developer.healthkit: true
+  # Puts the shield up when the morning alarm rings, even if the app isn't running.
+  WakeMonitor:
+    type: app-extension
+    platform: iOS
+    sources: [Extensions/WakeMonitor, Wake]
+    dependencies: [{package: Core}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).wake-monitor
+    info:
+      path: Generated/WakeMonitor-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).WakeMonitor
+    entitlements:
+      path: Generated/WakeMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.dev.rodrigonava.lift]
+  # The screen a blocked app shows, in Lift's colors.
+  WakeShield:
+    type: app-extension
+    platform: iOS
+    sources: [Extensions/WakeShield, {path: Shared/Localizable.xcstrings, buildPhase: resources}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).wake-shield
+    info:
+      path: Generated/WakeShield-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pt-BR]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).WakeShield
+    entitlements:
+      path: Generated/WakeShield.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.dev.rodrigonava.lift]
   PhoneUITests:
     type: bundle.ui-testing
     platform: iOS

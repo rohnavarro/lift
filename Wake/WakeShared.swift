@@ -1,0 +1,110 @@
+import Core
+import DeviceActivity
+import FamilyControls
+import Foundation
+import ManagedSettings
+
+/// What the app and its extensions share about the wake-up, through the App Group.
+enum WakeShared {
+    static let group = CommitmentStore.appGroup
+    static let defaults = UserDefaults(suiteName: group) ?? .standard
+    static var rules: CommitmentRules { CommitmentStore.shared.rules }
+    static let emergencyRules = EmergencyRules()
+    /// Only the wake-up writes to this store, so clearing it never touches other restrictions.
+    static let shield = ManagedSettingsStore(named: .init("wake"))
+    static let activity = DeviceActivityName("wake")
+
+    /// When the next alarm rings, written by the app each time it schedules one.
+    static var alarm: Date? {
+        get { defaults.object(forKey: "wake.alarm") as? Date }
+        set { defaults.set(newValue, forKey: "wake.alarm") }
+    }
+
+    static var alarmID: UUID? {
+        get { defaults.string(forKey: "wake.alarmID").flatMap(UUID.init) }
+        set { defaults.set(newValue?.uuidString, forKey: "wake.alarmID") }
+    }
+
+    /// The day whose oath was read to the end.
+    static var oathDay: String? {
+        get { defaults.string(forKey: "wake.oathDay") }
+        set { defaults.set(newValue, forKey: "wake.oathDay") }
+    }
+
+    /// The day an emergency was asked for; only one a day, whatever the answer.
+    static var emergencyDay: String? {
+        get { defaults.string(forKey: "wake.emergencyDay") }
+        set { defaults.set(newValue, forKey: "wake.emergencyDay") }
+    }
+
+    /// The day an emergency lifted the block.
+    static var releasedDay: String? {
+        get { defaults.string(forKey: "wake.releasedDay") }
+        set { defaults.set(newValue, forKey: "wake.releasedDay") }
+    }
+
+    /// An emergency waiting for its time to pass before it lifts the block.
+    struct Pending: Codable, Equatable {
+        var reason: String
+        var approved: Bool
+        var releaseAt: Date
+    }
+
+    static var pending: Pending? {
+        get { defaults.data(forKey: "wake.pending").flatMap { try? JSONDecoder().decode(Pending.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "wake.pending") }
+    }
+
+    /// The apps that stay open during the block, chosen once in the FamilyActivityPicker.
+    static var allowed: FamilyActivitySelection {
+        get { defaults.data(forKey: "wake.allowed").flatMap { try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0) } ?? .init() }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "wake.allowed") }
+    }
+
+    /// Written by the coach (front C) the evening before.
+    static var suggestedWakeTime: Date? { defaults.object(forKey: "suggestedWakeTime") as? Date }
+
+    /// Written by the coach (front C); paragraphs are separated by a blank line.
+    static var oath: String? { defaults.string(forKey: "oath").flatMap { $0.isEmpty ? nil : $0 } }
+
+    static func today(_ now: Date = .now) -> String { Days.key(now) }
+
+    /// Whether today counts already. Reads the file again, since an extension's process may outlive many changes.
+    static func doneToday(_ now: Date = .now) -> Bool {
+        CommitmentStore.shared.reload()
+        return CommitmentStore.shared.proof(on: today(now)) >= rules.minimumProof
+    }
+
+    /// Every past emergency, approved or not, oldest first.
+    static var history: [Emergency] { CommitmentStore.shared.emergencies }
+
+    /// An approved one makes the day a miss and goes to the server with the store.
+    static func recordEmergency(reason: String, approved: Bool, at date: Date) {
+        CommitmentStore.shared.recordEmergency(reason: reason, approved: approved, at: date)
+    }
+
+    /// Today's alarm rang and its oath is still unread.
+    static func oathDue(_ now: Date = .now) -> Bool {
+        let day = today(now)
+        guard let alarm, Days.key(alarm) == day, now >= alarm, oathDay != day else { return false }
+        return !rules.isVacation(day) && !doneToday(now)
+    }
+
+    static func shouldBlock(_ now: Date = .now) -> Bool {
+        let day = today(now)
+        return Wake.shouldBlock(
+            now: now, alarm: alarm.flatMap { Days.key($0) == day ? $0 : nil }, doneToday: doneToday(now),
+            isVacation: rules.isVacation(day), released: releasedDay == day)
+    }
+
+    /// Puts the shield up or takes it down to match the day. Safe to call from the app and the extensions at any time.
+    static func refresh(_ now: Date = .now) {
+        if shouldBlock(now) {
+            let allowed = allowed
+            shield.shield.applicationCategories = .all(except: allowed.applicationTokens)
+            shield.shield.webDomainCategories = .all(except: allowed.webDomainTokens)
+        } else {
+            shield.clearAllSettings()
+        }
+    }
+}

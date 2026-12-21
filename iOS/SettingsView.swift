@@ -30,6 +30,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
                 }
+                WakeSection()
                 ServerSection(server: library.server)
                 Section {
                     NavigationLink("Recordings") { RecordingsView() }

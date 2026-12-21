@@ -1,0 +1,53 @@
+import AlarmKit
+import FamilyControls
+import SwiftUI
+
+/// Settings for the wake-up: permissions, the next alarm and the apps that stay open.
+struct WakeSection: View {
+    @ObservedObject private var screenTime = AuthorizationCenter.shared
+    @State private var allowed = WakeShared.allowed
+    @State private var picking = false
+    @State private var failed = false
+    @State private var alarmsAllowed = AlarmManager.shared.authorizationState == .authorized
+
+    private var ready: Bool { screenTime.authorizationStatus == .approved && alarmsAllowed }
+
+    var body: some View {
+        Section {
+            if !ready {
+                Button("Turn on wake-up") { Task { await turnOn() } }
+                if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(.orange) }
+            } else {
+                LabeledContent("Next alarm") {
+                    if let alarm = WakeShared.alarm {
+                        Text(alarm, format: .dateTime.weekday().hour().minute())
+                    } else {
+                        Text("No alarm: vacation or day done")
+                    }
+                }
+                Button("Apps open in the morning") { picking = true }
+                Text("Apps chosen: \(allowed.applicationTokens.count)").foregroundStyle(.secondary)
+                if allowed.applicationTokens.isEmpty {
+                    Text("Choose Discord, WhatsApp, Spotify and Lift, or every app stays locked.").foregroundStyle(.orange)
+                }
+            }
+        } header: {
+            Text("Wake up")
+        } footer: {
+            Text("Between 8 and 12, at the end of a sleep cycle. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.")
+        }
+        .familyActivityPicker(isPresented: $picking, selection: $allowed)
+        .onChange(of: allowed) { WakeShared.allowed = allowed }
+    }
+
+    private func turnOn() async {
+        alarmsAllowed = await WakeAlarm.requestAuthorization()
+        do {
+            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+            failed = false
+            await WakeAlarm.reschedule()
+        } catch {
+            failed = true
+        }
+    }
+}

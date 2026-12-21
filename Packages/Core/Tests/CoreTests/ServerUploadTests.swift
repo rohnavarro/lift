@@ -58,3 +58,9 @@ import Testing
     #expect(!ServerUpload.foodsDue(fetched: now - 86_399, now: now))
     #expect(ServerUpload.foodsDue(fetched: now - 86_400, now: now))
 }
+
+@Test func anOlderServerRefusingTheChatIsNotAFailure() {
+    #expect(ServerUpload.answer(status: 422, isChat: true) == .skipped)
+    #expect(ServerUpload.answer(status: 204, isChat: true) == .stored)
+    #expect(ServerUpload.answer(status: 500, isChat: true) == .failed)
+}

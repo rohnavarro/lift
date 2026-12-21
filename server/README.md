@@ -15,7 +15,7 @@ The whole address is a secret. Query the `workouts`, `sets` and `recordings` vie
 
 - It reads only the views (`sets`, `weighings`, `commitment_days`), never the `body` of a file, and only the last 12 months. Days turn in the server's zone (`TZ`, `America/Sao_Paulo` by default), not in UTC.
 - A chart with no point or with one says so instead of drawing a line, and a line breaks over a silence of more than 14 days (weight) or 28 days (exercises).
-- Meals are not here: the app doesn't send them to the server. Sleep arrives (see below), but has no chart yet.
+- Meals and sleep arrive (see below), but have no charts yet.
 
 ## Commitment
 
@@ -29,6 +29,12 @@ With sleep on, the app sends `sleep.json` (the last 30 nights with their stages,
 - `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
 - `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.
 - Days follow the `TZ` time zone, `America/Sao_Paulo` when unset.
+
+## Meals, chat and the rest
+
+The app also sends `food-log.json` (meals, water, the goal and your foods; query the `meals` and `water` views), `coach.json` (the conversation with Kilo; the `coach_messages` view), `profile.json` (your oath, Kilo's summary of older talk, and the body numbers behind the goal and the scale) and `records.json` (records imported from Hevy). No photos or keys. Like every file, each replaces its earlier copy and nothing comes back to the phone. The app keeps only the latest 200 lines of the chat and the last 30 nights, so for `coach.json` and `sleep.json` the server also keeps the older ones it already had. `food-log.json` only grows, a few MB a year, under the 20 MB limit for years.
+
+A server from before these answers 422 to `coach.json`; the app keeps it for later without a warning, and sends it once the server is redeployed.
 
 ## Signed requests
 

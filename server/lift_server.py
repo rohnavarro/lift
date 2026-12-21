@@ -41,7 +41,7 @@ CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_cho
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 PLACE_NAME = re.compile(r"place-\d+\.json")
 RULES_NAME = re.compile(r"rules-\d+\.json")  # a change of training days or vacations
-LISTS = {"weighings.json", "my-foods.json", "sleep.json", "effort-notes.json"}
+LISTS = {"weighings.json", "my-foods.json", "sleep.json", "coach.json", "effort-notes.json"}
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 DEVICE_KEY = "device-key.json"  # the iPhone's public key; the first one stays
 SWIFT_EPOCH = 978307200  # seconds from 1970 to 2001, where the dates the app encodes begin
@@ -158,6 +158,26 @@ CREATE VIEW rule_changes AS
 SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind' AS kind, info ->> 'day' AS day,
        info ->> 'cancel' AS cancel, info -> 'trainingDays' AS training_days, info -> 'vacations' AS vacations
 FROM files WHERE name GLOB 'rules-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*';  -- as RULES_NAME
+DROP VIEW IF EXISTS meals;
+CREATE VIEW meals AS
+SELECT datetime((e.value ->> 'at') + 978307200, 'unixepoch') AS at, e.value ->> 'meal' AS meal,
+       e.value ->> '$.food.name' AS food, e.value ->> '$.food.brand' AS brand, e.value ->> 'grams' AS grams,
+       round((e.value ->> '$.food.per100g.kcal') * (e.value ->> 'grams') / 100.0, 1) AS kcal,
+       round((e.value ->> '$.food.per100g.protein') * (e.value ->> 'grams') / 100.0, 1) AS protein,
+       round((e.value ->> '$.food.per100g.carbs') * (e.value ->> 'grams') / 100.0, 1) AS carbs,
+       round((e.value ->> '$.food.per100g.fat') * (e.value ->> 'grams') / 100.0, 1) AS fat,
+       e.value ->> '$.food.source' AS source
+FROM files f, json_each(f.info, '$.entries') e WHERE f.name = 'food-log.json';
+DROP VIEW IF EXISTS water;
+CREATE VIEW water AS
+SELECT datetime((w.value ->> 'at') + 978307200, 'unixepoch') AS at
+FROM files f, json_each(f.info, '$.water') w WHERE f.name = 'food-log.json';
+-- The chat as the app shows it: `shown` stands for a long request the app wrote, empty when it shows nothing.
+DROP VIEW IF EXISTS coach_messages;
+CREATE VIEW coach_messages AS
+SELECT datetime((l.value ->> 'at') + 978307200, 'unixepoch') AS at, l.value ->> 'role' AS role,
+       coalesce(l.value ->> 'shown', l.value ->> 'text') AS text
+FROM files f, json_each(f.info) l WHERE f.name = 'coach.json' AND coalesce(l.value ->> 'shown', l.value ->> 'text') <> '';
 COMMIT;
 """
 
@@ -253,6 +273,26 @@ def check_foods(foods):
             raise ValueError("bad food")
 
 
+def check_food_log(log):
+    """Raises ValueError unless what the `meals` and `water` views read has the shape Core/FoodLog.swift writes."""
+    def timed(items):
+        return isinstance(items, list) and all(isinstance(x, dict) and is_number(x.get("at")) for x in items)
+
+    entries = log.get("entries")
+    if not (timed(entries) and timed(log.get("water", [])) and all(
+            isinstance(e.get("meal"), str) and is_number(e.get("grams")) and isinstance(e.get("food"), dict)
+            and isinstance(e["food"].get("name"), str) and isinstance(e["food"].get("per100g"), dict)
+            and all(is_number(e["food"]["per100g"].get(k)) for k in food_estimate.NUTRIENTS) for e in entries)):
+        raise ValueError("bad food log")
+
+
+def check_chat(lines):
+    """Raises ValueError unless every line of the coach's chat has the shape the app writes (iOS/CoachSession.swift)."""
+    if not all(isinstance(x, dict) and x.get("role") in ("user", "assistant") and isinstance(x.get("text"), str)
+               and isinstance(x.get("shown", ""), str) and is_number(x.get("at")) for x in lines):
+        raise ValueError("bad chat")
+
+
 def device_key(info):
     """The 65-byte public key in a device-key.json, or None."""
     try:
@@ -305,11 +345,16 @@ def describe(name, body, zone=timezone.utc):
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
-        # The scale's weighings, the nights, the owner's foods and the effort notes are the lists; the rest are objects.
+        # The scale's weighings, the nights, the owner's foods, the coach's chat and the effort notes are the lists;
+        # the rest are objects.
         if not isinstance(info, list if name in LISTS else dict):
             raise ValueError("not an object")
         if name == "my-foods.json":
             check_foods(info)
+        elif name == "food-log.json":
+            check_food_log(info)
+        elif name == "coach.json":
+            check_chat(info)
         elif DAY_NAME.fullmatch(name):
             check_day(name, info)
         elif PLACE_NAME.fullmatch(name):
@@ -342,6 +387,19 @@ def enrolled(db):
     return device_key(json.loads(row[0])) if row else None
 
 
+def with_older(name, new, old):
+    """`new` after the items of `old` from before its first one. The app keeps only the latest lines of the chat and the
+    last nights, and here none is lost. What it changed or removed within its own reach is as it says.
+    """
+    def when(item):
+        return item["at"] if name == "coach.json" else item["night"]["day"]
+
+    if not new:
+        return old
+    first = min(map(when, new))
+    return [item for item in old if when(item) < first] + new
+
+
 def store(db, name, body, info, app, at, signature, now):
     """Keeps a file and returns the HTTP status. `at` and `signature` are the request's headers, `now` the time."""
     # The write lock comes before the checks, so two requests can't both pass them.
@@ -363,6 +421,14 @@ def store(db, name, body, info, app, at, signature, now):
             if last and int(at) <= last[0]:
                 return 403
             db.execute("INSERT OR REPLACE INTO signed VALUES (?, ?)", (name, int(at)))
+        if name in ("coach.json", "sleep.json"):
+            row = db.execute("SELECT info FROM files WHERE name = ?", (name,)).fetchone()
+            if row:
+                try:
+                    info = json.dumps(with_older(name, json.loads(info), json.loads(row[0])), ensure_ascii=False)
+                except (KeyError, TypeError):
+                    return 422  # not as the app writes it: what is here stays
+                body = info.encode()
         db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)",
                    (name, now.isoformat(timespec="seconds"), app, info, body))
     return 204

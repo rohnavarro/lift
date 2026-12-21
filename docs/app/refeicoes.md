@@ -35,6 +35,8 @@ flowchart LR
 
 **Código de barras:** procura primeiro nos seus alimentos, depois na lista embutida, depois no Open Food Facts (direto do iPhone). Produto achado vira "seu alimento".
 
+**Cópia no servidor:** com um servidor seu, o app manda o `food-log.json` inteiro (refeições, água, meta e seus alimentos; nunca fotos) quando muda, ao abrir ou ao sair do app (views `meals` e `water`). É só de ida: nada é restaurado no iPhone.
+
 ## Água
 
 Contada em garrafas de 2 L, nunca em ml. A linha **Água: 1 de 2 garrafas** soma uma garrafa por toque em **+**; **−** tira a última. Grava em `food-log.json` e, no Apple Saúde, uma amostra `dietaryWater` de 2 L por garrafa (`Core/Water.swift`, `iOS/HealthFood.swift`).

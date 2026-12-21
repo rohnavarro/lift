@@ -31,7 +31,7 @@ final class Library: NSObject {
     @ObservationIgnored private var remote: RemoteWorkout?
 
     private static let catalogFile = URL.documentsDirectory.appending(path: "catalog.json")
-    private static let recordsFile = URL.documentsDirectory.appending(path: "records.json")
+    static let recordsFile = URL.documentsDirectory.appending(path: "records.json")
 
     override init() {
         super.init()

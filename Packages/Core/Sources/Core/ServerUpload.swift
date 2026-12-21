@@ -48,13 +48,17 @@ public enum ServerUpload {
         case stored
         /// Only this file is refused; the others still go.
         case refused
+        /// The server is older than this file: the others still go, and nothing is wrong.
+        case skipped
         /// The server or the network failed: stop until the next sync.
         case failed
     }
 
     /// nil when there was no response. `isRuleChange`: a server that doesn't know the file may say so with 404, 405, 415 or 501,
-    /// and that must not stop the days behind it.
-    public static func answer(status: Int?, isRuleChange: Bool = false) -> Answer {
+    /// and that must not stop the days behind it. `isChat`: `coach.json` is a list, which a server from before it refuses
+    /// with 422 until it is redeployed.
+    public static func answer(status: Int?, isRuleChange: Bool = false, isChat: Bool = false) -> Answer {
+        if isChat && status == 422 { return .skipped }
         if isRuleChange, let status, [404, 405, 415, 501].contains(status) { return .refused }
         return switch status {
         case .some(200..<300): .stored

@@ -3,7 +3,7 @@ import XCTest
 final class PhoneTests: XCTestCase {
     @MainActor func testWholeWorkout() {
         let app = launch("-scaleSample", "-workoutShowsList", "YES")
-        XCTAssertTrue(app.staticTexts["Superiores A"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(any("Superiores A", in: app).waitForExistence(timeout: 30))
         // Left over when a previous attempt failed halfway.
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
         if running.exists {
@@ -11,6 +11,8 @@ final class PhoneTests: XCTestCase {
             discard(in: app)
         }
         capture("1-training")
+        openRoutine(in: app)
+        capture("1-routine")
         tap(app.buttons["Iniciar Superiores A"])
 
         // Last time it was 10 reps of 60 kg, and the routine asks for the same.
@@ -42,13 +44,33 @@ final class PhoneTests: XCTestCase {
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
 
+        // History is a row at the bottom of Training.
+        let history = app.buttons["Histórico"].firstMatch
+        XCTAssertTrue(app.buttons["Ajustes"].firstMatch.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !history.isHittable { app.swipeUp(velocity: .slow) }
+        tap(history)
+        let saved = any("1 × Supino reto (barra)", in: app)
+        XCTAssertTrue(saved.waitForExistence(timeout: 10))
+        capture("6-history")
+        tap(saved)
+        XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
+        capture("7-detail")
+
+        // An earlier one, measured by the watch.
+        app.navigationBars.buttons.firstMatch.tap()
+        tap(any("2 × Supino reto (barra)", in: app))
+        XCTAssertTrue(app.staticTexts["A rep 4 foi só 55%"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A rep 7 voltou só 53%"].exists)
+        XCTAssertTrue(app.buttons["Exportar gravações"].exists)
+        capture("7-quality")
+
         // The body: weight, its trend and the scale, from the top of Meals. A swipe from the edge goes back.
         tap(app.buttons["Refeições"].firstMatch)
         tap(any("Corpo", in: app))
         let findScale = app.buttons["Procurar outra balança"]
         XCTAssertTrue(findScale.waitForExistence(timeout: 10))
         XCTAssertTrue(any("Últimos 30 dias", in: app).exists)
-        capture("6-body")
+        capture("7-body")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
@@ -63,6 +85,7 @@ final class PhoneTests: XCTestCase {
             running.tap()
             discard(in: app)
         }
+        openRoutine(in: app)
         tap(app.buttons["Iniciar Superiores A"])
         tap(app.buttons["Contar aqui"])
         let chart = NSPredicate(format: "label MATCHES %@", "Gráfico do movimento, ([4-9]|[1-9][0-9]) reps")
@@ -82,6 +105,7 @@ final class PhoneTests: XCTestCase {
         if running.exists {
             running.tap()
         } else {
+            openRoutine(in: app)
             tap(app.buttons["Iniciar Superiores A"])
         }
         // Left in the list when a previous attempt failed halfway.
@@ -115,7 +139,7 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Descanso de 1:30, 1:00 no aquecimento"].waitForExistence(timeout: 10))
         capture("8-routine")
         tap(app.buttons["Salvar"])
-        XCTAssertTrue(app.staticTexts["Braços"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any("Braços", in: app).waitForExistence(timeout: 10))
 
         tap(app.buttons["Ajustes"].firstMatch)
         XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
@@ -274,6 +298,13 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Enviar"])
         XCTAssertTrue(any("os apps liberam 60 minutos depois", in: app).waitForExistence(timeout: 10))
         capture("penalty-3-wait")
+    }
+
+    /// The preview of the seeded routine, which starts it.
+    @MainActor private func openRoutine(in app: XCUIApplication) {
+        let row = app.descendants(matching: .any)["routine-Superiores A"].firstMatch
+        for _ in 0..<3 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        tap(row)
     }
 
     /// Kilo's key, the server and the counting, at the bottom of Settings.

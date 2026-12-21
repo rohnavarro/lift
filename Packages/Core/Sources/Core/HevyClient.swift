@@ -46,7 +46,8 @@ public struct HevyClient: Sendable {
             .filter(\.hasReps)
             .map {
                 CatalogExercise(
-                    title: $0.title, muscle: $0.primary_muscle_group, pattern: $0.pattern(title: $0.title), hevyTemplateID: $0.id
+                    title: $0.title, muscle: $0.primary_muscle_group, otherMuscles: $0.secondary_muscle_groups,
+                    pattern: $0.pattern(title: $0.title), hevyTemplateID: $0.id
                 )
             }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -137,6 +138,7 @@ private struct Template: Decodable {
     let title: String
     let type: String?
     let primary_muscle_group: String?
+    let secondary_muscle_groups: [String]?
     let equipment: String?
 
     /// Custom exercises and new API values we don't know count as having reps.

@@ -629,17 +629,6 @@
         }
       }
     },
-    "Left home — the gym unlocks today": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saiu de casa — hoje só a academia libera"
-          }
-        }
-      }
-    },
     "Leg curl": {
       "extractionState": "manual",
       "localizations": {
@@ -900,17 +889,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No aparelho"
-          }
-        }
-      }
-    },
-    "Only the gym unlocks today. Bag on, go.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje só a academia libera. Mochila nas costas e vá."
           }
         }
       }
@@ -2521,17 +2499,6 @@
         }
       }
     },
-    "Routines": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rotinas"
-          }
-        }
-      }
-    },
     "Save workout": {
       "extractionState": "manual",
       "localizations": {
@@ -2858,17 +2825,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você saiu de casa. Hoje já conta!"
-          }
-        }
-      }
-    },
-    "You left home. Today only the gym unlocks: go!": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
           }
         }
       }
@@ -5146,6 +5102,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar mudança"
+          }
+        }
+      }
+    },
+    "Active calories": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calorias ativas"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagado"
+          }
+        }
+      }
+    },
+    "Estimated duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duração estimada"
+          }
+        }
+      }
+    },
+    "Main muscle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculo principal"
+          }
+        }
+      }
+    },
+    "Missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltou"
+          }
+        }
+      }
+    },
+    "Rest day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
+        }
+      }
+    },
+    "Secondary muscle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculo secundário"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passos"
+          }
+        }
+      }
+    },
+    "Streak: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sequência: %lld"
+          }
+        }
+      }
+    },
+    "Trained": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinou"
+          }
+        }
+      }
+    },
+    "Training day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de treino"
+          }
+        }
+      }
+    },
+    "Left home — the gym unlocks today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa — hoje só a academia libera"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today. Bag on, go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera. Mochila nas costas e vá."
+          }
+        }
+      }
+    },
+    "You left home. Today only the gym unlocks: go!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
           }
         }
       }

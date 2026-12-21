@@ -84,7 +84,7 @@ flowchart LR
 
 ```
 iPhone: 4 abas
-├─ Treino: placar da semana, rotinas, treino ativo, iPhone como sensor, engrenagem → Ajustes
+├─ Treino: semana e sequência, resumo do dia, rotinas com prévia, histórico, treino ativo, iPhone como sensor, engrenagem → Ajustes
 ├─ Histórico: cartão Corpo (balança) + treinos
 ├─ Kilo: chat, cartões de proposta, menu Juramento
 └─ Refeições: semana, metas, 4 refeições, adicionar

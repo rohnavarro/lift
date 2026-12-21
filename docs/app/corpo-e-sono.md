@@ -4,7 +4,7 @@
 
 ## Corpo e a balança Relaxmedic
 
-**Onde:** aba Histórico → cartão Corpo (`iOS/BodyView.swift`). "Conectar balança" fica dentro dessa tela.
+**Onde:** aba Refeições → cartão Corpo (`iOS/BodyView.swift`). "Conectar balança" fica dentro dessa tela.
 
 ```mermaid
 sequenceDiagram

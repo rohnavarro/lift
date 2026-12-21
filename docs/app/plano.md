@@ -106,3 +106,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 6.7 abriu o #29. ❓ Os dias do compromisso (seg, ter, qua, sex, sáb) não batem com os das rotinas (seg, ter, qui, sex).
 - 2026-12-21: #26 (4.6, análise em Python) mergeado na `next`.
 - 2026-12-21: #18 (1.2, casa e academia) mergeado na `next`. O servidor precisa de deploy para guardar as mudanças de lugar.
+- 2026-12-21: #15 (documentação e plano) mergeado na `next`. Daqui para frente o plano é atualizado na branch `docs-app` e entra na `next` por um PR de atualização do plano.

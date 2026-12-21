@@ -20,20 +20,33 @@ flowchart LR
 ## Funcionalidades
 
 ### Rotinas
-- **Aba Treino → Adicionar:** nova rotina, importar do Hevy (precisa do Hevy Pro) ou importar um arquivo JSON (exemplo em `Packages/Core/Tests/CoreTests/plan-example.json`).
-- Cada rotina tem Começar, Editar e Apagar. O editor (`iOS/RoutineEditor.swift`) também pode criar a rotina no Hevy.
+- **Aba Treino → +:** nova rotina, importar do Hevy (precisa do Hevy Pro) ou importar um arquivo JSON (exemplo em `Packages/Core/Tests/CoreTests/plan-example.json`).
+- Tocar numa rotina abre a prévia (`iOS/RoutineDetail.swift`): músculos, duração estimada, exercícios com as cargas da última vez, Iniciar, Editar e Apagar. Arrastar a linha até o fim apaga, com Desfazer. O editor (`iOS/RoutineEditor.swift`) também pode criar a rotina no Hevy.
+- **Músculos** (`Core/Muscle.swift`): os do Hevy, quando o catálogo tem o exercício; senão, deduzidos das palavras do nome.
 - **Importar do Hevy** (`Core/HevyClient.swift`): baixa rotinas e modelos de exercício página por página. Exercícios de tempo ou cardio vão para `Plan.unsupported`. O tipo de movimento é deduzido do músculo principal e do equipamento. Reimportar mantém as rotinas que você editou depois no app (`iOS/Library.swift`).
 - As rotinas ficam em `payload.json`, que também vai para o relógio.
 
+### Topo da aba Treino
+- Semana de segunda a domingo (`iOS/WeekSection.swift`, `Core/Consistency.swift`): treinou, faltou, punição ou descanso em cada dia, sequência e placar. Treinou = o compromisso conta o dia, ou há um treino salvo nele. Dia de punição só fecha com a academia ou um treino.
+- Tocar num dia mostra calorias ativas e passos do Apple Saúde, volume, séries e os treinos dele.
+
 ### Treino pelo iPhone
-- **Começar** abre o treino em tela cheia (`iOS/ActiveWorkoutView.swift`): um cartão por exercício, linhas com Série, Anterior, kg, Reps e o check. Tipos de série: aquecimento (W), até a falha (F) e drop (D).
+- **Iniciar** abre o treino em tela cheia (`iOS/ActiveWorkoutView.swift`): um cartão por exercício, linhas com Série, Anterior, kg, Reps e o check. Tipos de série: aquecimento (W), até a falha (F) e drop (D).
 - Dá para adicionar e apagar séries, mudar o descanso, reordenar, trocar ou tirar exercícios.
 - A barra de cima mostra duração (ou o descanso com Pular e +30 s), volume, séries e batimentos.
 - **Carga sugerida:** a da última vez em que você fez o exercício, a menos que a rotina tenha mudado depois disso (`Core/WorkoutLog.swift`).
 - Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
 - O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
 - **Prova do compromisso:** um treino salvo (no iPhone ou só no relógio) com pelo menos 3 séries contadas pelo sensor, de 3 reps ou mais, grava a prova `treino` no dia em que começou, se nesse dia você já saiu de casa (em dia de punição, já foi à academia): o treino reforça o dia, não substitui sair. Série marcada à mão, ou fechada no relógio sem nada detectado, não conta ([compromisso](compromisso-e-kilo.md)).
-- **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy".
+- **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy". Depois de salvar aparece o fechamento: duração, volume, séries, recordes batidos (com o anterior), músculos treinados e o Kilo comemorando.
+
+### Recordes pessoais
+- Por exercício (`Core/Records.swift`): maior carga, 1RM estimado (Epley), mais reps com aquela carga ou mais pesada, e maior volume numa série. Aquecimento não conta, exercício assistido não tem recorde e a primeira vez de um exercício não é recorde.
+- O histórico do Hevy entra por **Ajustes → Importar recordes do Hevy** (e sozinho uma vez, se já houver chave). Só as melhores séries ficam guardadas, em `records.json`; os treinos do Hevy não vão para o histórico.
+- Os recordes do dia aparecem no resumo do dia, na aba Treino.
+
+### Consistência
+- Tocar na sequência, na aba Treino, abre (`iOS/ConsistencyView.swift`, `Core/TrainingStats.swift`): treinos e séries por semana nas últimas 12 semanas, duração média e séries por músculo nas últimas 4 semanas, com aviso abaixo de 10 por semana. Conta só os treinos salvos no Kilo.
 
 ### O relógio conta durante o treino do iPhone
 - O iPhone abre o app do relógio sozinho (`HKHealthStore.startWatchApp`).
@@ -58,7 +71,7 @@ flowchart LR
 - Barras "Ida" e "Volta" por repetição, comparadas com a sua amplitude completa: o percentil 80 das últimas 10 sessões, com pelo menos 5 reps. Rep abaixo de 75% dessa amplitude é marcada (`Core/RepRange.swift`).
 
 ### Histórico
-- Aba Histórico: cartões dos treinos → detalhe com Enviar ao Hevy, Exportar gravações e Apagar (`iOS/HistoryView.swift`).
+- Aba Treino → Histórico: cartões dos treinos → detalhe com Enviar ao Hevy, Exportar gravações e Apagar (`iOS/HistoryView.swift`). Arrastar até o fim apaga, com Desfazer.
 
 ## Como a contagem funciona
 

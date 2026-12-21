@@ -13,6 +13,17 @@
         }
       }
     },
+    "%lld new records. You were on fire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld recordes novos. Você voou."
+          }
+        }
+      }
+    },
     "%lld of %lld this week": {
       "extractionState": "manual",
       "localizations": {
@@ -31,6 +42,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld reps"
+          }
+        }
+      }
+    },
+    "It's 6 p.m. and the water isn't done. Drink now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "São 18h e a água não fechou. Bebe agora."
+          }
+        }
+      }
+    },
+    "A new record. That's how it's done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorde novo. É assim que se faz."
+          }
+        }
+      }
+    },
+    "Add a bottle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somar uma garrafa"
           }
         }
       }
@@ -112,6 +156,39 @@
         }
       }
     },
+    "Average duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duração média"
+          }
+        }
+      }
+    },
+    "Average sets per week, without warm-ups. A set counts half for a muscle it only helps. The arrow marks under 10.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Média de séries por semana, sem aquecimento. A série conta metade para o músculo que só ajuda. A seta marca abaixo de 10."
+          }
+        }
+      }
+    },
+    "Before: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes: %@"
+          }
+        }
+      }
+    },
     "Bench press": {
       "extractionState": "manual",
       "localizations": {
@@ -119,6 +196,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supino"
+          }
+        }
+      }
+    },
+    "Best set volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior volume numa série"
           }
         }
       }
@@ -174,6 +262,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fechar"
+          }
+        }
+      }
+    },
+    "Consistency": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consistência"
           }
         }
       }
@@ -332,6 +431,17 @@
         }
       }
     },
+    "Done. Showing up is what counts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito. O que conta é aparecer."
+          }
+        }
+      }
+    },
     "End workout": {
       "extractionState": "manual",
       "localizations": {
@@ -339,6 +449,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Encerrar treino"
+          }
+        }
+      }
+    },
+    "Estimated 1RM": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM estimado"
           }
         }
       }
@@ -416,6 +537,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frequência cardíaca %lld"
+          }
+        }
+      }
+    },
+    "Heaviest weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior carga"
           }
         }
       }
@@ -552,6 +684,17 @@
         }
       }
     },
+    "Import records from Hevy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar recordes do Hevy"
+          }
+        }
+      }
+    },
     "Imported %lld routines.": {
       "extractionState": "manual",
       "localizations": {
@@ -559,6 +702,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld rotinas importadas."
+          }
+        }
+      }
+    },
+    "Imported records from %lld workouts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes importados de %lld treinos."
+          }
+        }
+      }
+    },
+    "Importing records…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importando recordes…"
           }
         }
       }
@@ -625,17 +790,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puxada alta"
-          }
-        }
-      }
-    },
-    "Left home — the gym unlocks today": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saiu de casa — hoje só a academia libera"
           }
         }
       }
@@ -728,6 +882,28 @@
         }
       }
     },
+    "Midday and not a single bottle. Drink water.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meio-dia e nenhuma garrafa. Bebe água."
+          }
+        }
+      }
+    },
+    "Midday and only one bottle. Drink the second one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meio-dia e só uma garrafa. Bebe a segunda."
+          }
+        }
+      }
+    },
     "Morning. Shoes on and out the door before noon?": {
       "extractionState": "manual",
       "localizations": {
@@ -735,6 +911,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bom dia. Tênis no pé e rua antes do meio-dia?"
+          }
+        }
+      }
+    },
+    "Most reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais reps"
           }
         }
       }
@@ -757,6 +944,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gráfico do movimento, %lld reps"
+          }
+        }
+      }
+    },
+    "Muscles trained": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculos treinados"
+          }
+        }
+      }
+    },
+    "Muscles, last 4 weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculos, últimas 4 semanas"
           }
         }
       }
@@ -904,17 +1113,6 @@
         }
       }
     },
-    "Only the gym unlocks today. Bag on, go.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje só a academia libera. Mochila nas costas e vá."
-          }
-        }
-      }
-    },
     "Open Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -1047,6 +1245,28 @@
         }
       }
     },
+    "Records": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes"
+          }
+        }
+      }
+    },
+    "Remove a bottle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirar uma garrafa"
+          }
+        }
+      }
+    },
     "Remove key": {
       "extractionState": "manual",
       "localizations": {
@@ -1175,6 +1395,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Série %lld de %lld"
+          }
+        }
+      }
+    },
+    "Sets per muscle. A set counts half for a muscle it only helps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries por músculo. A série conta metade para o músculo que só ajuda."
+          }
+        }
+      }
+    },
+    "Sets per week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries por semana"
           }
         }
       }
@@ -1498,6 +1740,17 @@
         }
       }
     },
+    "Under 10 sets a week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos de 10 séries por semana"
+          }
+        }
+      }
+    },
     "Unfinished workout": {
       "extractionState": "manual",
       "localizations": {
@@ -1575,6 +1828,39 @@
         }
       }
     },
+    "Water: %lld of %lld bottles": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Água: %lld de %lld garrafas"
+          }
+        }
+      }
+    },
+    "Water: only %lld of %lld bottles. Drink.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Água: só %lld de %lld garrafas. Bebe."
+          }
+        }
+      }
+    },
+    "Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana"
+          }
+        }
+      }
+    },
     "Why is today a penalty day?": {
       "extractionState": "manual",
       "localizations": {
@@ -1615,6 +1901,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Treinos"
+          }
+        }
+      }
+    },
+    "Workouts, last 12 weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos, últimas 12 semanas"
+          }
+        }
+      }
+    },
+    "Workouts per week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos por semana"
           }
         }
       }
@@ -2532,17 +2840,6 @@
         }
       }
     },
-    "Routines": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rotinas"
-          }
-        }
-      }
-    },
     "Save workout": {
       "extractionState": "manual",
       "localizations": {
@@ -2869,17 +3166,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você saiu de casa. Hoje já conta!"
-          }
-        }
-      }
-    },
-    "You left home. Today only the gym unlocks: go!": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
           }
         }
       }
@@ -5157,6 +5443,380 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar mudança"
+          }
+        }
+      }
+    },
+    "Active calories": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calorias ativas"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagado"
+          }
+        }
+      }
+    },
+    "Estimated duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duração estimada"
+          }
+        }
+      }
+    },
+    "Main muscle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculo principal"
+          }
+        }
+      }
+    },
+    "Missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltou"
+          }
+        }
+      }
+    },
+    "Rest day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
+        }
+      }
+    },
+    "Secondary muscle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculo secundário"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passos"
+          }
+        }
+      }
+    },
+    "Streak: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sequência: %lld"
+          }
+        }
+      }
+    },
+    "Trained": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinou"
+          }
+        }
+      }
+    },
+    "Training day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de treino"
+          }
+        }
+      }
+    },
+    "Left home — the gym unlocks today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa — hoje só a academia libera"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today. Bag on, go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera. Mochila nas costas e vá."
+          }
+        }
+      }
+    },
+    "You left home. Today only the gym unlocks: go!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
+          }
+        }
+      }
+    },
+    "%lld days in a row. Don't break it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dias seguidos. Não quebra agora."
+          }
+        }
+      }
+    },
+    "%lld days without weighing. Step on the scale this morning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já são %lld dias sem se pesar. Sobe na balança hoje cedo."
+          }
+        }
+      }
+    },
+    "%lld still to go this week and no day to spare.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para a meta da semana faltam: %lld. Não sobra nenhum dia."
+          }
+        }
+      }
+    },
+    "%lld still to go this week, with one day to spare.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para a meta da semana faltam: %lld. Só sobra um dia de folga."
+          }
+        }
+      }
+    },
+    "%lld this week, %lld to go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos na semana: %lld; para a meta: %lld."
+          }
+        }
+      }
+    },
+    "%lld this week: goal hit. Don't get soft.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos na semana: %lld. Meta batida, não relaxa."
+          }
+        }
+      }
+    },
+    "Done for today. %lld this week, %lld to go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito por hoje. Treinos na semana: %lld; para a meta: %lld."
+          }
+        }
+      }
+    },
+    "It's 3 p.m. and lunch isn't logged. Eat and write it down.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "São 15h e o almoço não foi registrado. Come e anota."
+          }
+        }
+      }
+    },
+    "Last night was too late. Phone down and bed now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontem você dormiu tarde demais. Larga o celular e vai dormir."
+          }
+        }
+      }
+    },
+    "Only %@ h of sleep. In bed early tonight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só %@ h de sono. Hoje, cama cedo."
+          }
+        }
+      }
+    },
+    "Opens the chat with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre a conversa com o %@"
+          }
+        }
+      }
+    },
+    "Penalty day: only the gym unlocks today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição: hoje só a academia libera."
+          }
+        }
+      }
+    },
+    "Protein is %lld g short, dinner needs to fix it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam %lld g de proteína, o jantar precisa resolver."
+          }
+        }
+      }
+    },
+    "Rest day. %lld this week, %lld to go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de descanso. Treinos na semana: %lld; para a meta: %lld."
+          }
+        }
+      }
+    },
+    "Today is %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje é %@."
+          }
+        }
+      }
+    },
+    "Vacation. Rest well, I'll be here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias. Descanse bem, estou por aqui."
+          }
+        }
+      }
+    },
+    "Yesterday's miss report is still waiting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relatório da falta de ontem ainda está esperando."
+          }
+        }
+      }
+    },
+    "You skipped yesterday. No excuses today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você faltou ontem. Hoje não tem desculpa."
+          }
+        }
+      }
+    },
+    "Today: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje: %@"
+          }
+        }
+      }
+    },
+    "Training days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dias de treino"
           }
         }
       }

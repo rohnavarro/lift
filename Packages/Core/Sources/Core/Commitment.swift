@@ -113,6 +113,11 @@ public enum Days {
     /// The local day of `date`.
     public static func key(_ date: Date, in zone: TimeZone = .current) -> String { formatter(zone).string(from: date) }
 
+    /// Noon of that local day, to show it or to ask for what happened in it.
+    public static func noon(_ day: String, in zone: TimeZone = .current) -> Date {
+        formatter(zone).date(from: day)!.addingTimeInterval(12 * 3600)
+    }
+
     public static func adding(_ days: Int, to day: String) -> String {
         let utc = formatter(calendar.timeZone)
         return utc.string(from: calendar.date(byAdding: .day, value: days, to: utc.date(from: day)!)!)

@@ -55,6 +55,8 @@ public struct FoodLog: Codable, Equatable, Sendable {
     public var goal: NutritionGoal?
     /// Foods that are not in the bundled list (estimates, typed, scanned labels), so they can be found again.
     public var myFoods: [Food] = []
+    /// Optional, so files saved before water tracking still decode.
+    public var water: [WaterBottle]?
 
     public init() {}
 

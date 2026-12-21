@@ -31,6 +31,38 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
+/// A deletion that can still be taken back.
+struct Undo: Identifiable {
+    let id = UUID()
+    let restore: () -> Void
+}
+
+extension View {
+    /// Offers to take the last deletion back, for a few seconds.
+    func undoBar(_ undo: Binding<Undo?>) -> some View {
+        safeAreaInset(edge: .bottom) {
+            if let pending = undo.wrappedValue {
+                HStack {
+                    Text("Deleted")
+                    Spacer()
+                    Button("Undo") {
+                        pending.restore()
+                        undo.wrappedValue = nil
+                    }
+                    .buttonStyle(PillButtonStyle())
+                }
+                .padding(.leading, 20).padding(6)
+                .background(Color.card, in: .capsule)
+                .padding(.horizontal).padding(.bottom, 8)
+                .task(id: pending.id) {
+                    try? await Task.sleep(for: .seconds(6))
+                    if !Task.isCancelled { undo.wrappedValue = nil }
+                }
+            }
+        }
+    }
+}
+
 struct Stat: View {
     let title: LocalizedStringKey
     let value: Text
@@ -145,6 +177,11 @@ private struct SwipeStop: ScrollTargetBehavior {
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
         target.rect.origin.x = target.rect.origin.x > Self.width / 2 ? Self.width : 0
     }
+}
+
+extension TimeInterval {
+    /// "1h 5m".
+    var hoursAndMinutes: String { Duration.seconds(self).formatted(.units(allowed: [.hours, .minutes], width: .narrow)) }
 }
 
 /// "24:10", or "1:24:10" after an hour.

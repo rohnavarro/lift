@@ -144,8 +144,8 @@ private let history = [
 
     let saved = log.plan(id: "p", unsupported: nil)
     #expect(WorkoutLog(plan: saved).exercises[0].warmupRestSeconds == 30)
-    #expect(plan().keepingWarmupRest(of: saved).exercises.map(\.warmupRestSeconds) == [30, nil])
-    #expect(plan().keepingWarmupRest(of: nil) == plan())
+    #expect(plan().keepingLocalSettings(of: saved).exercises.map(\.warmupRestSeconds) == [30, nil])
+    #expect(plan().keepingLocalSettings(of: nil) == plan())
 }
 
 @Test func devicesWithDifferentVersionsStillUnderstandEachOther() throws {

@@ -82,6 +82,7 @@ struct CoachView: View {
         .task {
             // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
             guard !CommandLine.arguments.contains("-uiTest") else { return }
+            session.open()
             await CoachNotifications.askPermissions()
             if let error = await session.speakUpIfDue() { message = error; return }
             message = await session.commentOnNewReport()
@@ -111,6 +112,7 @@ struct CoachView: View {
         if !status.unlockedToday && CommitmentStore.shared.reportFiled(on: Days.key(Date())) { return "Today is a miss. On to tomorrow." }
         if status.mustGoToday { return "Today can't be skipped." }
         if status.gymDue { return "Left home — the gym unlocks today" }
+        if !status.penalty.isEmpty && !status.unlockedToday { return "Penalty day: gym only" }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
     }

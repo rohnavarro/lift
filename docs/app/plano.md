@@ -152,3 +152,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: #44 (4.4) mergeado na `next`. Fechado o pedido "faça todos": 2.1, 2.5, 2.8, 3.1, 3.4, 3.6, 4.1, 4.3 e 4.4 na `next`. Sobram 4.2 e 5.1, e os que esperam decisão (1.4, 2.7, 3.5, 4.5, 5.2).
 - 2026-12-21: Rodrigo decidiu 1.4, 2.7, 3.5, 4.5 e 5.2. Começaram 1.4, 3.5 e 5.2. O 4.5 espera os dois primeiros, porque mexe nos mesmos arquivos.
 - 2026-12-21: corrigido: o #14 (5.1, sono) já estava mergeado na `main`. O servidor no ar roda essa `main`, então as mudanças de servidor da `next` só chegam depois do merge `next` → `main` e de um redeploy.
+- 2026-12-21: a `main` tem o sono e a `next` não (11 arquivos em conflito). Um Sonnet está juntando a `main` na `next`; só depois disso dá para levar a `next` para a `main` e fazer o redeploy.

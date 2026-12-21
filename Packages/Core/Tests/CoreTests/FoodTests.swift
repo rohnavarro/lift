@@ -142,5 +142,17 @@ private func at(_ day: String, hour: Int = 12) -> Date {
     #expect(catalog.foods.count > 500)
     #expect(catalog.food(id: "taco:feijao-preto-caseiro")?.portions.first?.label == "1 concha média")
     #expect(catalog.search("pao frances").first?.id == "taco:pao-trigo-frances")
-    #expect(catalog.foods.contains { $0.source == .label && $0.brand != nil })
+    // Branded foods are personal: they come from the owner's server, never from the public list.
+    #expect(catalog.foods.allSatisfy { $0.source == .table })
+}
+
+@Test func mergingFoodsSkipsTheOnesAlreadyHere() {
+    var log = FoodLog()
+    var corrected = coke
+    corrected.name = "Coca"
+    log.merge([corrected])
+    var other = coke
+    other.id = "mfp:2"
+    log.merge([coke, other, other])
+    #expect(log.myFoods == [corrected, other])
 }

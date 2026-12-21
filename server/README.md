@@ -34,6 +34,16 @@ With `ANTHROPIC_API_KEY` in the environment (see `docker-compose.yml`), `POST ht
  "note": "Não deu para ver se tem óleo"}
 ```
 
-- Claude gets the bundled food list (`Shared/Foods/foods.json`) as a catalog; when it names a catalog id in `match`, the server puts in that food's numbers. Grams are kept between 1 and 3000, confidence between 0 and 1.
+- Claude gets the bundled food list (`Shared/Foods/foods.json`), plus your own foods (below), as a catalog; when it names a catalog id in `match`, the server puts in that food's numbers. Grams are kept between 1 and 3000, confidence between 0 and 1.
 - `ANTHROPIC_API_KEY` goes in `.env`; without it the endpoint answers 503. `FOOD_MODEL` changes the model (default `claude-opus-5-5`). `FOODS_PATH` moves the food list; the image bakes in `Shared/Foods/foods.json`, so rebuild after changing it.
 - The image is at most 5,000,000 base64 characters (about 3.7 MB of JPEG); a bad request answers 400, and a failed or slow (30 s) call to Claude answers 502.
+
+## Your own foods
+
+Branded foods from your MyFitnessPal export are personal, so they are not in the repository. Keep them on your server: the app adds them to your foods at most once a day, and food estimates can match them. With the export and the list of picks in `~/personal/lift` (see `scripts/foods.py`), this builds the file there and uploads it:
+
+```sh
+python3 scripts/foods.py --personal ~/personal/lift/my-foods.json && curl -fsS -T ~/personal/lift/my-foods.json https://YOUR-SERVER/PASSWORD/my-foods.json
+```
+
+The server takes a JSON list of foods in the app's `Food` shape (`Packages/Core/Sources/Core/Food.swift`; 422 otherwise) and gives it back on `GET https://YOUR-SERVER/PASSWORD/my-foods.json`. The app only adds ids it doesn't have yet, so a changed food needs a new id.

@@ -59,7 +59,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ⬜ | |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
-| 4.6 | Análise em Python alcança a versão Swift | Sonnet | 🔄 | |
+| 4.6 | Análise em Python alcança a versão Swift | Sonnet | 👀 | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
 ## Onda 5: produto
 
@@ -96,3 +96,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 6.2 abriu o #24 (apagar com arrasto inteiro desfaz em 6 s em vez de perguntar). 6.4 começou em cima do #24. O #22 já compila no CI.
 - 2026-12-21: #19 (2.2) mergeado na `next`.
 - 2026-12-21: 6.5 abriu o #25 (em cima do #22). ❓ Rotina não tem dia da semana, então o "hoje é Push" é palpite: a rotina feita há mais tempo.
+- 2026-12-21: 4.6 em revisão (#26): o Python conta igual ao Swift nos 29 fixtures; os números de acerto ainda são de dados sintéticos (falta 5.4).

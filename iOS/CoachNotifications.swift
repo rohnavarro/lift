@@ -120,7 +120,7 @@ import UserNotifications
             reviews: store.days.compactMapValues(\.review),
             routineMisses: store.routineMisses())
         guard let reply = try? await client.send(
-            system: brief.system, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail))], maxTokens: 300)
+            system: brief.system, context: brief.now, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail))], maxTokens: 300)
         else { return fallback }
         let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count <= 160 else { return fallback }

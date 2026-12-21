@@ -50,14 +50,16 @@ public struct ClaudeClient: Sendable {
     }
 
     /// The text of the reply. Without network, the URLError comes out as it was thrown (never wrapped).
-    public func send(system: String, messages: [Message], maxTokens: Int = 2000) async throws -> String {
+    /// `system` is cached (it must not change between calls for the cache to hit); `context` follows it uncached, for what changes every call such as the time.
+    /// The messages are cached too, up to the last one, so a chat that only appends pays for its history once.
+    public func send(system: String, context: String? = nil, messages: [Message], maxTokens: Int = 2000) async throws -> String {
         var request = URLRequest(url: url, timeoutInterval: 60)
         request.httpMethod = "POST"
         if let apiKey { request.setValue(apiKey, forHTTPHeaderField: "x-api-key") }
         request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
         request.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONEncoder().encode(Body(system: system, messages: messages, maxTokens: maxTokens))
+        request.httpBody = try JSONEncoder().encode(Body(system: system, context: context, messages: messages, maxTokens: maxTokens))
 
         let (data, response) = try await transport(request)
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw ClaudeError.invalidResponse }
@@ -85,17 +87,27 @@ private struct Body: Encodable {
     }
 
     struct OutputConfig: Encodable { let effort = "low" }
+    struct CacheControl: Encodable { let type = "ephemeral" }
+
+    struct SystemBlock: Encodable {
+        let type = "text"
+        let text: String
+        let cache_control: CacheControl?
+    }
 
     let model = ClaudeClient.model
     let max_tokens: Int
-    let system: String
+    let system: [SystemBlock]
     let messages: [Message]
     let output_config = OutputConfig()
     let fallbacks = "default"
+    /// Automatic caching: the API moves this breakpoint to the last message as the chat grows.
+    let cache_control = CacheControl()
 
-    init(system: String, messages: [ClaudeClient.Message], maxTokens: Int) {
+    init(system: String, context: String?, messages: [ClaudeClient.Message], maxTokens: Int) {
         max_tokens = maxTokens
-        self.system = system
+        self.system = [SystemBlock(text: system, cache_control: CacheControl())]
+            + (context.map { [SystemBlock(text: $0, cache_control: nil)] } ?? [])
         self.messages = messages.map { Message(role: $0.role, content: $0.text) }
     }
 }

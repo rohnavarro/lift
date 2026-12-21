@@ -24,6 +24,27 @@ import SwiftUI
     private static let file = URL.documentsDirectory.appending(path: "coach.json")
     private static let oathKey = "oath"
     private static let reportSeenKey = "coachReportSeen"
+    private static let memoryKey = "coachMemory"
+    private static let memoryThroughKey = "coachMemoryThrough"
+    private static let openedForKey = "coachOpenedFor"
+    /// Past this many unsummarized lines, the older ones fold into `memory`; the last `keptLines` stay word for word.
+    private static let foldAt = 40
+    private static let keptLines = 10
+
+    /// Kilo's summary of the chat up to `memoryThrough`: sent instead of those lines.
+    @ObservationIgnored private var memory: String? {
+        get { UserDefaults.standard.string(forKey: Self.memoryKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.memoryKey) }
+    }
+    @ObservationIgnored private var memoryThrough: Date {
+        get { UserDefaults.standard.object(forKey: Self.memoryThroughKey) as? Date ?? .distantPast }
+        set { UserDefaults.standard.set(newValue, forKey: Self.memoryThroughKey) }
+    }
+
+    /// The lines sent word for word: those after the memory, starting with one of the user's.
+    private var unsummarized: [Line] {
+        Array(lines.filter { $0.at > memoryThrough }.drop { $0.role == .assistant })
+    }
 
     init(library: Library) {
         self.library = library
@@ -45,13 +66,14 @@ import SwiftUI
         save()
         isSending = true
         defer { isSending = false }
-        var recent = Array(lines.suffix(30))
-        while recent.first?.role == .assistant { recent.removeFirst() }
+        let brief = brief
         do {
+            // Only appended to between messages, so the API reads all of it but the new line from its cache.
             let reply = try await client.send(
-                system: brief.system, messages: recent.map { ClaudeClient.Message($0.role, $0.text) })
+                system: brief.system, context: brief.now, messages: unsummarized.map { ClaudeClient.Message($0.role, $0.text) })
             lines.append(Line(role: .assistant, text: reply))
             save()
+            await fold(client: client, brief: brief)
             return nil
         } catch {
             lines.removeAll { $0.id == line.id }
@@ -81,8 +103,31 @@ import SwiftUI
         topics.first { $0.due && UserDefaults.standard.string(forKey: $0.key) != $0.stamp }
     }
 
-    /// Something Kilo has not said yet: the penalty day, the 15h check-in or the routine.
-    var hasNews: Bool { nextTopic != nil }
+    /// True once per piece of news (the penalty day, the 15h check-in, the routine): the app opens Kilo's tab for it once, then lets the user be.
+    func opensForNews() -> Bool {
+        guard let topic = nextTopic, UserDefaults.standard.string(forKey: Self.openedForKey) != topic.key + topic.stamp else { return false }
+        UserDefaults.standard.set(topic.key + topic.stamp, forKey: Self.openedForKey)
+        return true
+    }
+
+    /// Folds the older lines into `memory`, as chat apps do, so a long chat stops costing more with every message.
+    /// The rest of the chat stays on screen; on failure it tries again after the next message.
+    private func fold(client: ClaudeClient, brief: CoachBrief) async {
+        let pending = unsummarized
+        guard pending.count > Self.foldAt else { return }
+        // The kept lines must start with one of the user's, as the API requires.
+        var cut = pending.count - Self.keptLines
+        while cut > 0, pending[cut].role != .user { cut -= 1 }
+        let folded = pending[..<cut]
+        guard let last = folded.last,
+              let summary = try? await client.send(
+                system: brief.system, context: brief.now,
+                messages: [.init(.user, Coach.summaryRequest(previous: memory, lines: folded.map { .init($0.role, $0.text) }))],
+                maxTokens: 600)
+        else { return }
+        memory = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        memoryThrough = last.at
+    }
 
     /// Kilo says what is due, one message per topic; stops at the first error.
     func speakUpIfDue() async -> LocalizedStringKey? {
@@ -122,6 +167,7 @@ import SwiftUI
             emergencies: Dictionary(store.emergencies.map { ($0.day, $0.reason) }, uniquingKeysWith: { "\($0); \($1)" }),
             workouts: library.workouts,
             oath: oath,
+            memory: memory,
             reviews: store.days.compactMapValues(\.review),
             reviewDue: store.reviewDue(),
             routineMisses: store.routineMisses())

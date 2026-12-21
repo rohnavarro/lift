@@ -27,7 +27,7 @@ private let messages = [ClaudeClient.Message(.user, "Vou treinar?"), .init(.assi
     let recorded = String(decoding: try Data(contentsOf: url), as: UTF8.self)
     let claude = FakeClaude { (200, recorded) }
 
-    let text = try await claude.client.send(system: "Be brief.", messages: messages)
+    let text = try await claude.client.send(system: "Be brief.", context: "Now: 10:05", messages: messages)
 
     #expect(text == "Bora! Hoje o mínimo é sair de casa. Dez minutos de caminhada já contam.")
     let request = try #require(await claude.requests.first)
@@ -41,9 +41,10 @@ private let messages = [ClaudeClient.Message(.user, "Vou treinar?"), .init(.assi
     let sent = try #require(request.httpBody)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? NSDictionary)
     let expected = #"""
-    {"model":"claude-opus-5-5","max_tokens":2000,"system":"Be brief.",
+    {"model":"claude-opus-5-5","max_tokens":2000,
+     "system":[{"type":"text","text":"Be brief.","cache_control":{"type":"ephemeral"}},{"type":"text","text":"Now: 10:05"}],
      "messages":[{"role":"user","content":"Vou treinar?"},{"role":"assistant","content":"Vai."},{"role":"user","content":"Ok"}],
-     "output_config":{"effort":"low"},"fallbacks":"default"}
+     "output_config":{"effort":"low"},"fallbacks":"default","cache_control":{"type":"ephemeral"}}
     """#
     #expect(body == (try JSONSerialization.jsonObject(with: Data(expected.utf8)) as? NSDictionary))
     #expect(body["temperature"] == nil)

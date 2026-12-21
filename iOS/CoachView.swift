@@ -71,6 +71,7 @@ struct CoachView: View {
     @State private var showsNotes = false
     @State private var showsOath = false
     @State private var checkInDue = false
+    @FocusState private var typing: Bool
 
     var body: some View {
         NavigationStack {
@@ -93,6 +94,9 @@ struct CoachView: View {
                     }
                     .padding()
                 }
+                // The keyboard hides the tab bar: dragging the chat or tapping it puts the keyboard away.
+                .scrollDismissesKeyboard(.interactively)
+                .simultaneousGesture(TapGesture().onEnded { typing = false })
                 .onChange(of: session.lines.count) { proxy.scrollTo("end") }
                 .onChange(of: session.isSending) { proxy.scrollTo("end") }
             }
@@ -187,7 +191,14 @@ struct CoachView: View {
     @ViewBuilder private var inputBar: some View {
         if hasKey {
             HStack(alignment: .bottom, spacing: 8) {
+                if typing {
+                    Button { typing = false } label: {
+                        Image(systemName: "keyboard.chevron.compact.down").font(.system(size: 22)).frame(width: 36, height: 44)
+                    }
+                    .accessibilityLabel("Hide keyboard")
+                }
                 TextField("Message", text: $text, axis: .vertical)
+                    .focused($typing)
                     .lineLimit(1...5)
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(Color.raised, in: .rect(cornerRadius: 20))

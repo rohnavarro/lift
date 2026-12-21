@@ -25,7 +25,9 @@ struct WakeSection: View {
                         Text("No alarm: rest day, vacation or day done")
                     }
                 }
+                // On the button, not the Section: a Section hands its modifiers to every row, and several pickers on one binding close at once.
                 Button("Apps open in the morning") { picking = true }
+                    .familyActivityPicker(isPresented: $picking, selection: $allowed)
                 Text("Apps chosen: \(allowed.applicationTokens.count)").foregroundStyle(.secondary)
                 if allowed.applicationTokens.isEmpty {
                     Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(.orange)
@@ -36,7 +38,6 @@ struct WakeSection: View {
         } footer: {
             Text("Between 8 and 12, at the end of a sleep cycle. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.")
         }
-        .familyActivityPicker(isPresented: $picking, selection: $allowed)
         .onChange(of: allowed) { WakeShared.allowed = allowed }
     }
 

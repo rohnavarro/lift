@@ -1,63 +1,82 @@
 import Foundation
 
-/// The emergency exit from the morning block.
+/// The way out of the lock without leaving home: a report of the miss that Claude must accept.
 public struct EmergencyRules: Equatable, Sendable {
-    public var minimumWords = 25
-    public var approvedWait: TimeInterval = 10 * 60
+    /// Each of the three answers needs at least this many words.
+    public var minimumWords = 10
+    /// Without Claude (no network, no key, an error), the lock lifts only after this wait.
     public var offlineWait: TimeInterval = 60 * 60
-    public var perWeek = 1
     public var historyWeeks = 8
     public init() {}
-
-    public enum Refusal: Equatable, Sendable { case tooShort(missing: Int), alreadyAskedToday, weekUsed }
-
-    /// Why a request can't be sent, or nil when it can. `history` holds every past request, approved or not.
-    public func refusal(today: String, reason: String, history: [Emergency]) -> Refusal? {
-        if history.contains(where: { $0.day == today }) { return .alreadyAskedToday }
-        let week = Set(Days.week(of: today))
-        if history.filter({ $0.approved && week.contains($0.day) }).count >= perWeek { return .weekUsed }
-        let words = Self.wordCount(reason)
-        return words < minimumWords ? .tooShort(missing: minimumWords - words) : nil
-    }
 
     /// Runs of letters and digits, so "não-sei, 3 dias" is 4 words.
     public static func wordCount(_ text: String) -> Int {
         text.split { !($0.isLetter || $0.isNumber) }.count
     }
+
+    /// How many words `text` still needs, 0 when it is long enough.
+    public func wordsMissing(_ text: String) -> Int {
+        max(0, minimumWords - Self.wordCount(text))
+    }
 }
 
-/// Asks Claude to judge an emergency reason.
-public enum EmergencyJudge {
+/// Asks Claude whether a miss report really answers its three questions.
+public enum ReviewJudge {
+    public enum Purpose: Sendable { case unlockToday, yesterdaysMiss }
+
+    /// What Claude replies; each field note says what that answer still lacks, nil when it is fine.
+    public struct Verdict: Decodable, Equatable, Sendable {
+        public var approved: Bool
+        public var answer: String
+        public var triggers: String?
+        public var whatHappened: String?
+        public var plan: String?
+    }
+
     /// Instructions for Claude.
     public static func system(rules: EmergencyRules) -> String {
         """
-        You are the strict but fair judge of an emergency exit in an app that blocks the phone every morning until the user leaves home to train.
-        Approve only real emergencies or obligations that truly prevent leaving home today: illness with symptoms, a family emergency, an unmovable commitment.
-        Deny excuses that are vague, about laziness, tiredness or mood, or that repeat or resemble past reasons (look at the history). The user may use this exit at most \(rules.perWeek) time(s) a week, so be careful.
-        Reply with only a JSON object: {"approved": true|false, "answer": "<one sentence to the user, in the language the reason is written in>"}
+        You judge a report written by someone who did not go to train on a planned day. The app locks their phone until they leave home; this report is the only other way out, and an approved report still counts the day as a miss.
+        Approve only when all three answers are real:
+        1. triggers: concrete things that pulled them away (e.g. "on the phone until 2 a.m.", "a work call at 8"), not "laziness" or "I didn't feel like it".
+        2. what happened: an honest account of the day, in their own words.
+        3. plan: verifiable, with a time and what they will prepare or do so the next training day goes differently.
+        Use the history of past reports and emergencies: deny reports that repeat or closely resemble past triggers with the same plan (a plan that already failed needs to change), and vague or generic text. Be strict but fair, and never preachy.
+        Reply with only a JSON object: {"approved": true|false, "answer": "<one short sentence to the user>", "triggers": null|"<what this answer lacks>", "whatHappened": null|"<what this answer lacks>", "plan": null|"<what this answer lacks>"}
+        Write every text in the language the report is written in. On approval all three notes are null.
         """
     }
 
-    /// The user message: today's date, the week's status, the past requests and the new reason.
-    public static func message(reason: String, today: String, status: WeekStatus, history: [Emergency], rules: EmergencyRules) -> String {
-        let cutoff = Days.adding(-rules.historyWeeks * 7, to: today)
-        let past = history.filter { $0.day >= cutoff }.sorted { $0.day < $1.day }
+    /// The user message: the purpose, the week, past reports and emergencies in the window, and the three new answers.
+    public static func message(_ review: MissReview, day: String, purpose: Purpose, status: WeekStatus,
+                               reviews: [String: MissReview], emergencies: [Emergency], rules: EmergencyRules) -> String {
+        let cutoff = Days.adding(-rules.historyWeeks * 7, to: day)
+        let inWindow = { (d: String) in d >= cutoff && d < day }
+        let pastReviews = reviews.filter { inWindow($0.key) }.sorted { $0.key < $1.key }
+            .map { "- \($0.key)\n  Triggers: \($0.value.triggers)\n  What happened: \($0.value.whatHappened)\n  Plan: \($0.value.plan)" }
+        let pastEmergencies = emergencies.filter { inWindow($0.day) }.sorted { $0.day < $1.day }
             .map { "- \($0.day) \($0.approved ? "approved" : "denied"): \($0.reason)" }
+        let what = switch purpose {
+        case .unlockToday: "Report to unlock today (\(day)): the user is not going to train."
+        case .yesterdaysMiss: "Overdue review of yesterday's miss (\(day))."
+        }
         return """
-        Today: \(today)
+        \(what)
         This week: \(status.done) of \(status.goal) training days done. Must go today: \(status.mustGoToday ? "yes" : "no").
-        Past requests (last \(rules.historyWeeks) weeks):
-        \(past.isEmpty ? "none" : past.joined(separator: "\n"))
-        New reason: \(reason)
+        Past reports (last \(rules.historyWeeks) weeks):
+        \(pastReviews.isEmpty ? "none" : pastReviews.joined(separator: "\n"))
+        Past emergencies (last \(rules.historyWeeks) weeks):
+        \(pastEmergencies.isEmpty ? "none" : pastEmergencies.joined(separator: "\n"))
+        New report:
+        1. Triggers: \(review.triggers)
+        2. What happened: \(review.whatHappened)
+        3. Plan: \(review.plan)
         """
     }
 
     /// Reads Claude's reply; nil when it can't be understood.
-    public static func verdict(from reply: String) -> (approved: Bool, answer: String)? {
-        struct Reply: Decodable { let approved: Bool; let answer: String }
-        guard let open = reply.firstIndex(of: "{"), let close = reply.lastIndex(of: "}"), open < close,
-              let reply = try? JSONDecoder().decode(Reply.self, from: Data(reply[open...close].utf8))
-        else { return nil }
-        return (reply.approved, reply.answer)
+    public static func verdict(from reply: String) -> Verdict? {
+        guard let open = reply.firstIndex(of: "{"), let close = reply.lastIndex(of: "}"), open < close else { return nil }
+        return try? JSONDecoder().decode(Verdict.self, from: Data(reply[open...close].utf8))
     }
 }

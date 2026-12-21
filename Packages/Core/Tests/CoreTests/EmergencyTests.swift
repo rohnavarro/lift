@@ -3,15 +3,17 @@ import Testing
 @testable import Core
 
 private let rules = EmergencyRules()
-private func record(_ day: String, _ reason: String = "x", approved: Bool) -> Emergency {
-    Emergency(reason: reason, approved: approved, at: Date(timeIntervalSince1970: 0).addingTimeInterval(
-        {
-            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"; f.timeZone = TimeZone(identifier: "UTC"); f.locale = Locale(identifier: "en_US_POSIX")
-            return f.date(from: day + " 12:00")!.timeIntervalSince1970
-        }()))
+private func noon(_ day: String) -> Date {
+    let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"; f.timeZone = .current; f.locale = Locale(identifier: "en_US_POSIX")
+    return f.date(from: day + " 12:00")!
 }
-private let long = Array(repeating: "word", count: 25).joined(separator: " ")
-// 2026-12-20 is a Sunday, 2026-12-21 the next Monday.
+private func record(_ day: String, _ reason: String = "x", approved: Bool) -> Emergency {
+    Emergency(reason: reason, approved: approved, at: noon(day))
+}
+private func report(_ tag: String, _ day: String = "2026-12-01") -> MissReview {
+    MissReview(triggers: "\(tag)-triggers", whatHappened: "\(tag)-happened", plan: "\(tag)-plan", at: noon(day))
+}
+private let status = CommitmentRules().status(today: "2026-12-20", proofs: [:])
 
 @Test func wordsAreRunsOfLettersAndDigits() {
     #expect(EmergencyRules.wordCount("não-sei, 3 dias") == 4)
@@ -19,51 +21,59 @@ private let long = Array(repeating: "word", count: 25).joined(separator: " ")
     #expect(EmergencyRules.wordCount("coração, ação!") == 2)
 }
 
-@Test func refusalsComeInOrder() {
-    let today = [record("2026-12-20", "x", approved: true)]
-    #expect(rules.refusal(today: "2026-12-20", reason: "short", history: today) == .alreadyAskedToday)
-    let used = [record("2026-12-15", "x", approved: true)]
-    #expect(rules.refusal(today: "2026-12-20", reason: "short", history: used) == .weekUsed)
-    #expect(rules.refusal(today: "2026-12-20", reason: "one two three", history: []) == .tooShort(missing: 22))
-    #expect(rules.refusal(today: "2026-12-20", reason: long, history: []) == nil)
+@Test func wordsMissingCountsDownToZero() {
+    #expect(rules.wordsMissing("one two three") == 7)
+    #expect(rules.wordsMissing("") == 10)
+    #expect(rules.wordsMissing(Array(repeating: "w", count: 10).joined(separator: " ")) == 0)
+    #expect(rules.wordsMissing(Array(repeating: "w", count: 30).joined(separator: " ")) == 0)
 }
 
-@Test func deniedRequestsDoNotUseTheWeek() {
-    let denied = [record("2026-12-15", "x", approved: false)]
-    #expect(rules.refusal(today: "2026-12-20", reason: long, history: denied) == nil)
+@Test func messageHasTheThreeAnswersAndThePurpose() {
+    let new = report("new", "2026-12-20")
+    let unlock = ReviewJudge.message(new, day: "2026-12-20", purpose: .unlockToday, status: status, reviews: [:], emergencies: [], rules: rules)
+    #expect(unlock.contains("new-triggers") && unlock.contains("new-happened") && unlock.contains("new-plan"))
+    #expect(unlock.contains("unlock today (2026-12-20)"))
+    #expect(unlock.contains("0 of"))
+    let miss = ReviewJudge.message(new, day: "2026-12-19", purpose: .yesterdaysMiss, status: status, reviews: [:], emergencies: [], rules: rules)
+    #expect(miss.contains("yesterday's miss (2026-12-19)"))
+    #expect(!miss.contains("unlock today"))
 }
 
-@Test func theWeekEndsOnSunday() {
-    let sunday = [record("2026-12-20", "x", approved: true)]
-    #expect(rules.refusal(today: "2026-12-21", reason: long, history: sunday) == nil)
+@Test func messageListsOnlyReportsAndEmergenciesInTheWindow() {
+    let reviews = ["2026-12-01": report("recent"), "2026-09-01": report("ancient"), "2026-12-20": report("sameday")]
+    let emergencies = [record("2026-12-05", "recent flu", approved: true), record("2026-09-01", "ancient excuse", approved: false)]
+    let text = ReviewJudge.message(report("new"), day: "2026-12-20", purpose: .unlockToday, status: status,
+                                   reviews: reviews, emergencies: emergencies, rules: rules)
+    #expect(text.contains("2026-12-01") && text.contains("recent-triggers") && text.contains("recent-happened") && text.contains("recent-plan"))
+    #expect(text.contains("2026-12-05 approved: recent flu"))
+    #expect(!text.contains("ancient"))
+    #expect(!text.contains("sameday"))
 }
 
 @Test func verdictReadsPlainFencedAndWrappedJSON() {
-    let plain = EmergencyJudge.verdict(from: #"{"approved": true, "answer": "Ok."}"#)
-    #expect(plain?.approved == true)
-    #expect(plain?.answer == "Ok.")
-    #expect(EmergencyJudge.verdict(from: "```json\n{\"approved\": false, \"answer\": \"Não.\"}\n```")?.approved == false)
-    let prose = EmergencyJudge.verdict(from: #"Here you go: {"approved": false, "answer": "No."} Thanks!"#)
+    let plain = ReviewJudge.verdict(from: #"{"approved": true, "answer": "Ok."}"#)
+    #expect(plain == ReviewJudge.Verdict(approved: true, answer: "Ok.", triggers: nil, whatHappened: nil, plan: nil))
+    #expect(ReviewJudge.verdict(from: "```json\n{\"approved\": false, \"answer\": \"Não.\"}\n```")?.approved == false)
+    let prose = ReviewJudge.verdict(from: #"Here you go: {"approved": false, "answer": "No."} Thanks!"#)
     #expect(prose?.answer == "No.")
 }
 
-@Test func verdictRejectsGarbage() {
-    #expect(EmergencyJudge.verdict(from: "approved") == nil)
-    #expect(EmergencyJudge.verdict(from: "{not json}") == nil)
-    #expect(EmergencyJudge.verdict(from: #"{"approved": "yes"}"#) == nil)
-    #expect(EmergencyJudge.verdict(from: "} {") == nil)
+@Test func verdictNotesAreNilWhenNullOrAbsentAndKeptWhenPresent() {
+    let json = #"{"approved": false, "answer": "No.", "triggers": null, "whatHappened": "Too vague.", "plan": "Add a time."}"#
+    let v = ReviewJudge.verdict(from: json)
+    #expect(v?.triggers == nil)
+    #expect(v?.whatHappened == "Too vague.")
+    #expect(v?.plan == "Add a time.")
 }
 
-@Test func messageListsOnlyRecentHistory() {
-    let history = [
-        record("2026-12-01", "recent flu", approved: true),
-        record("2026-09-01", "ancient excuse", approved: false),
-    ]
-    let status = CommitmentRules().status(today: "2026-12-20", proofs: [:])
-    let text = EmergencyJudge.message(reason: "my new reason", today: "2026-12-20", status: status, history: history, rules: rules)
-    #expect(text.contains("2026-12-01 approved: recent flu"))
-    #expect(!text.contains("ancient excuse"))
-    #expect(text.contains("my new reason"))
-    #expect(text.contains("2026-12-20"))
-    #expect(EmergencyJudge.system(rules: rules).contains("\"approved\""))
+@Test func verdictRejectsGarbage() {
+    #expect(ReviewJudge.verdict(from: "approved") == nil)
+    #expect(ReviewJudge.verdict(from: "{not json}") == nil)
+    #expect(ReviewJudge.verdict(from: #"{"approved": "yes"}"#) == nil)
+    #expect(ReviewJudge.verdict(from: "} {") == nil)
+}
+
+@Test func systemMentionsTheJSONKeys() {
+    let system = ReviewJudge.system(rules: rules)
+    for key in ["approved", "answer", "triggers", "whatHappened", "plan"] { #expect(system.contains("\"\(key)\"")) }
 }

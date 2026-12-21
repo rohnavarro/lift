@@ -56,28 +56,32 @@ enum WakeShared {
         set { defaults.set(newValue, forKey: "wake.oathDay") }
     }
 
-    /// The day an emergency was asked for; only one a day, whatever the answer.
-    static var emergencyDay: String? {
-        get { defaults.string(forKey: "wake.emergencyDay") }
-        set { defaults.set(newValue, forKey: "wake.emergencyDay") }
-    }
-
-    /// The day an emergency lifted the block.
+    /// The day an accepted report lifted the block.
     static var releasedDay: String? {
         get { defaults.string(forKey: "wake.releasedDay") }
         set { defaults.set(newValue, forKey: "wake.releasedDay") }
     }
 
-    /// An emergency waiting for its time to pass before it lifts the block.
+    /// A report Claude couldn't judge, waiting out the long wait before it lifts the lock.
     struct Pending: Codable, Equatable {
-        var reason: String
-        var approved: Bool
+        var day: String
+        /// Lifts today's block too, not only the morning's lock.
+        var unlock: Bool
         var releaseAt: Date
     }
 
     static var pending: Pending? {
         get { defaults.data(forKey: "wake.pending").flatMap { try? JSONDecoder().decode(Pending.self, from: $0) } }
         set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "wake.pending") }
+    }
+
+    /// The report being written for `day`, kept until it is accepted.
+    static func draft(_ day: String) -> MissReview? {
+        defaults.data(forKey: "wake.draft.\(day)").flatMap { try? JSONDecoder().decode(MissReview.self, from: $0) }
+    }
+
+    static func setDraft(_ review: MissReview?, for day: String) {
+        defaults.set(review.flatMap { try? JSONEncoder().encode($0) }, forKey: "wake.draft.\(day)")
     }
 
     /// The apps that stay open during the block, chosen once in the FamilyActivityPicker.
@@ -100,9 +104,6 @@ enum WakeShared {
         return store.proof(on: today(now)) >= rules.minimumProof
     }
 
-    /// Every past emergency, approved or not, oldest first.
-    static var history: [Emergency] { store.emergencies }
-
     /// An approved one makes the day a miss and goes to the server with the store.
     static func recordEmergency(reason: String, approved: Bool, at date: Date) {
         store.recordEmergency(reason: reason, approved: approved, at: date)
@@ -115,7 +116,7 @@ enum WakeShared {
         return !rules.isVacation(day) && !doneToday(now)
     }
 
-    /// The missed day whose review must be written once today's alarm rang. Not even leaving home or an emergency skips it.
+    /// The missed day whose review must be written once today's alarm rang. Not even leaving home skips it: only a report Claude accepts.
     static func reviewDue(_ now: Date = .now) -> String? {
         let day = today(now)
         guard let alarm, Days.key(alarm) == day, now >= alarm else { return nil }

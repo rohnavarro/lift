@@ -31,7 +31,10 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(system.contains("on 5 days of every Monday-to-Sunday week"))
     #expect(system.contains("(more than 200 m)"))
     #expect(system.contains("Reply in pt-BR."))
-    #expect(system.contains("## Data\nNow: 2026-12-17 (Thursday) 14:05\n"))
+    #expect(system.contains("## Data\nToday: 2026-12-17 (Thursday). The time comes after this prompt.\n"))
+    // The time changes every message, so it stays out of the cached prompt.
+    #expect(!system.contains("14:05"))
+    #expect(brief().now == "Now: 2026-12-17 (Thursday) 14:05")
     #expect(system.contains("This week: 2 of 5 done. Today: not done yet. Today cannot be skipped: yes (missed yesterday)."))
     #expect(system.contains("Streak: 0 days."))
     #expect(system.contains("Routine: training on Mon, Tue, Wed, Fri, Sat; rest on Thu, Sun. Today is a rest day."))
@@ -130,4 +133,15 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(Coach.penaltyRequest().contains("only the gym unlocks"))
     #expect(Coach.routineRequest().contains("triggers that repeat in my reports"))
     #expect(Coach.routineRequest().contains("you change nothing yourself, I decide"))
+}
+
+@Test func memoryOfOldChatGoesInTheBriefAndIsFoldedByARequest() {
+    var withMemory = brief()
+    withMemory.memory = "Said Mondays are hard."
+    #expect(withMemory.system.hasSuffix("Oath: none yet\nWhat you remember of our earlier chat:\nSaid Mondays are hard."))
+
+    let request = Coach.summaryRequest(previous: "Said Mondays are hard.", lines: [.init(.user, "Vou amanhã cedo."), .init(.assistant, "Fechado, 9h.")])
+    #expect(request.contains("Your memory so far:\nSaid Mondays are hard."))
+    #expect(request.hasSuffix("Chat to fold in:\nMe: Vou amanhã cedo.\nYou: Fechado, 9h."))
+    #expect(!Coach.summaryRequest(previous: nil, lines: []).contains("memory so far"))
 }

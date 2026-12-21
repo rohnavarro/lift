@@ -475,6 +475,17 @@
         }
       }
     },
+    "Hide keyboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esconder teclado"
+          }
+        }
+      }
+    },
     "History": {
       "extractionState": "manual",
       "localizations": {

@@ -64,7 +64,7 @@ struct PhoneApp: App {
                     OathView { wake = .now }
                 }
             }
-            .sheet(isPresented: $asksEmergency, onDismiss: { wake = .now }) { EmergencyView() }
+            .sheet(isPresented: $asksEmergency, onDismiss: { wake = .now }) { EmergencyView { asksEmergency = false } }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in asksEmergency = true }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {

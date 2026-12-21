@@ -1,0 +1,75 @@
+# Plano do Kilo
+
+> Documento vivo. Atualizado a cada tarefa iniciada, mergeada ou repensada. Última atualização: 2026-12-21.
+> Base: [melhorias.md](melhorias.md) e o estado em [README.md](README.md).
+
+## Como o plano anda
+
+- **Quem planeja e revisa:** Claude Opus (thread principal). Escreve o pedido de cada tarefa, revisa o diff, acompanha o CI e mergeia na `next` quando está verde.
+- **Quem executa:** Claude Sonnet, uma tarefa por agente, cada um na própria worktree e no próprio PR para a `next`. Tarefas mecânicas (textos, renomear) podem ir para o Haiku.
+- **Quantas ao mesmo tempo:** no máximo 3, porque o servidor tem pouca RAM e os testes do Swift rodam em Docker com 3 GB.
+- **Pronto é:** testes do Core e do servidor passando, CI verde (ele compila o app no macOS), documentação em `docs/app/` atualizada no mesmo PR, e este plano atualizado.
+- **O que só o Rodrigo faz:** testar no iPhone e no relógio, deploy do servidor no Coolify do cacatua, merge `next` → `main`, TestFlight.
+- **Decisões do Rodrigo (2026-12-21):**
+  - O Opus mergeia na `next` sozinho depois de revisar e o CI passar.
+  - Sem rede, o relatório libera em 3 h num dia normal; num dia de punição, sem rede não libera.
+  - Mudar casa ou academia só vale a partir do dia seguinte, fica registrado e vai para o servidor.
+  - Os 42 alimentos pessoais do MyFitnessPal saem do repositório público e passam a morar no servidor do Kilo.
+
+Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado · 📱 precisa de teste no aparelho · ❓ precisa de decisão
+
+## Onda 1: fechar os furos do compromisso
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ⬜ | |
+| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | ⬜ | |
+| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ⬜ | |
+| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ⬜ ❓ | |
+
+## Onda 2: o que trava ou contradiz
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
+| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ⬜ | |
+| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ⬜ | |
+| 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ⬜ | |
+| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
+| 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ⬜ | |
+
+## Onda 3: experiência de uso
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
+| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ⬜ | |
+| 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ⬜ | |
+| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ⬜ | |
+| 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
+| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ⬜ | |
+
+## Onda 4: código e testes
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | ⬜ | |
+| 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
+| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ⬜ | |
+| 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
+| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
+| 4.6 | Análise em Python alcança a versão Swift | Sonnet | ⬜ | |
+
+## Onda 5: produto
+
+| # | Tarefa | Quem | Estado | PR |
+|---|---|---|---|---|
+| 5.1 | Sono (PR #14): revisar, testar no aparelho, mergear | Opus revisa, Rodrigo testa | ⬜ 📱 | [#14](https://github.com/rohnavarro/lift/pull/14) |
+| 5.2 | Painel dos seus dados (Datasette ou Metabase) | Sonnet + deploy do Rodrigo | ⬜ ❓ | |
+| 5.3 | Programa do PC (Arch) que lê o comprovante | Rodrigo, ou Sonnet se pedir | ⬜ | |
+| 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
+| 5.5 | TestFlight e App Store | Rodrigo | ⬜ | |
+
+## Histórico
+
+- 2026-12-21: plano criado; documentação em `docs/app/`.

@@ -44,8 +44,8 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
 - **Store:** `Packages/Core/Sources/Core/CommitmentStore.swift`. Um JSON (`commitment.json`) no App Group guarda, por dia, a melhor prova, a primeira saída de casa e as emergências, além da casa e da academia. Uma emergência aprovada deixa o dia como falta (`CommitmentDay.counted`). Avisa com `CommitmentStore.didChange`. Quem fica com o store aberto enquanto outro processo grava (extensões, widgets) chama `reload()` antes de ler.
 - **Casa:** é o primeiro lugar onde o app te encontra com o GPS bom. Corrija em Ajustes → Compromisso → "Marcar casa aqui".
 - **Academia:** a RedFit Vila Matilde (Av. Waldemar Carlos Pereira, 1435: -23.5458, -46.5132) vem marcada. Em Ajustes dá para marcar outra no lugar onde você está.
-- **Como grava:** um `CLMonitor` com dois círculos. Sair do círculo de 200 m da casa grava `leftHome`, com o horário do evento. Entrar no de 100 m da academia grava `atGym`. O iOS acorda o app para isso mesmo com ele fechado, se a permissão for "Sempre".
-- **Widgets:** placar da semana (3/5) com os sete dias (cheio = contou, anel = dia de treino, traço = descanso) e uma linha sobre hoje: "Hoje é obrigatório", "Hoje é dia de treino", "Hoje é descanso", "Feito hoje" ou "Férias". Depois de uma falta, enquanto o relatório não for escrito, aparece "Relatório pendente". Aparecem na tela inicial e na de bloqueio, e o mesmo placar fica no topo da tela Treino do app. O app recarrega os widgets a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
+- **Como grava:** um `CLMonitor` com dois círculos. Sair do círculo de 200 m da casa grava `leftHome`, com o horário do evento. Ficar 20 minutos no de 100 m da academia grava `atGym`, com o horário de entrada (`GymVisit` no Core). O iOS acorda o app para isso mesmo com ele fechado, se a permissão for "Sempre".
+- **Widgets:** placar da semana (3/5) com os sete dias (cheio = contou, anel = dia de treino, traço = descanso) e uma linha sobre hoje: "Hoje é obrigatório", "Hoje é dia de treino", "Hoje é descanso", "Feito hoje", "Dia de punição: só academia" ou "Férias". Depois de uma falta, enquanto o relatório não for escrito, aparece "Relatório pendente". Aparecem na tela inicial e na de bloqueio, e o mesmo placar fica no topo da tela Treino do app. O app recarrega os widgets a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
 
 **Quando algo falha:**
 
@@ -56,6 +56,7 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
 | Permissão só "Durante o uso" ou negada | Não há aviso em segundo plano. O dia só conta quando você abre o app fora de casa. Sem permissão nenhuma, nada é gravado e o bloqueio (B) continua até a saída de emergência. |
 | Sem rede | Nada muda: localização e store são locais. A sincronização (D) manda os dias quando a rede volta. |
 | Casa errada | Se a casa foi marcada fora de casa, todo dia conta sozinho. Corrija em Ajustes. |
+| Passar perto da academia | Não conta. `atGym` exige 20 minutos dentro dos 100 m: o app guarda a hora de entrada e grava quando o evento de saída mostra que você ficou o bastante, ou quando o app é aberto lá dentro depois disso. Abrir o app já fora da academia descarta a visita em aberto, porque sem o evento de saída não dá para saber quanto tempo você ficou. É o que importa num dia de punição, em que só a academia conta. |
 | Saída em falso (GPS pulando em casa) | Conta como dia cumprido. Aceitamos o risco: o erro favorece você, nunca castiga. |
 
 ## Despertar (B)

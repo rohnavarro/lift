@@ -57,8 +57,33 @@ final class CommitmentLocation {
         if event.identifier == "home", event.state == .unsatisfied {
             store.record(.leftHome, on: day, at: event.date)
         } else if event.identifier == "gym", event.state == .satisfied {
-            store.record(.atGym, on: day, at: event.date)
+            enteredGym(at: event.date)
+        } else if event.identifier == "gym", event.state == .unsatisfied {
+            leftGym(at: event.date)
         }
+    }
+
+    /// When the current gym visit started; in UserDefaults because the system may end the app while you train.
+    private var gymEnteredAt: Date? {
+        get { UserDefaults.standard.object(forKey: "gymEnteredAt") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "gymEnteredAt") }
+    }
+
+    /// Inside the gym: starts a visit, or counts it once it lasted long enough.
+    private func enteredGym(at date: Date) {
+        guard let entered = gymEnteredAt, Days.key(entered) == Days.key(date) else {
+            gymEnteredAt = date
+            return
+        }
+        if let day = GymVisit(enteredAt: entered).countedDay(at: date) { store.record(.atGym, on: day, at: entered) }
+    }
+
+    /// The exit event knows when you left, so a long enough visit counts here even if the app never opened.
+    private func leftGym(at date: Date) {
+        if let entered = gymEnteredAt, let day = GymVisit(enteredAt: entered).countedDay(at: date) {
+            store.record(.atGym, on: day, at: entered)
+        }
+        gymEnteredAt = nil
     }
 
     /// For when monitoring missed it: no Always permission, the app was killed before the event, a bad GPS fix.
@@ -77,7 +102,10 @@ final class CommitmentLocation {
             store.record(.leftHome, on: day, at: now)
         }
         if here.distance(from: location(store.gym)) <= gymRadius {
-            store.record(.atGym, on: day, at: now)
+            enteredGym(at: now)
+        } else {
+            // Without the exit event we don't know when you left, so the visit is dropped rather than counted.
+            gymEnteredAt = nil
         }
     }
 

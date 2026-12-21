@@ -3037,6 +3037,17 @@
           }
         }
       }
+    },
+    "Penalty day: gym only": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição: só academia"
+          }
+        }
+      }
     }
   }
 }

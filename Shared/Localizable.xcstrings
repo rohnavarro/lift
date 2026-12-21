@@ -5116,17 +5116,6 @@
           }
         }
       }
-    },
-    "Your weight and body fat show up here after each weighing.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seu peso e sua gordura corporal aparecem aqui depois de cada pesagem."
-          }
-        }
-      }
     }
   }
 }

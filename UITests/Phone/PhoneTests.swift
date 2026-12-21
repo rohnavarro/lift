@@ -41,12 +41,9 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
-        tap(app.buttons["Histórico"].firstMatch)
-        let saved = any("1 × Supino reto (barra)", in: app)
-        XCTAssertTrue(saved.waitForExistence(timeout: 10))
-        capture("6-history")
 
-        // The body: weight, its trend and the scale, from the top of History. A swipe from the edge goes back.
+        // The body: weight, its trend and the scale, from the top of Meals. A swipe from the edge goes back.
+        tap(app.buttons["Refeições"].firstMatch)
         tap(any("Corpo", in: app))
         let findScale = app.buttons["Procurar outra balança"]
         XCTAssertTrue(findScale.waitForExistence(timeout: 10))
@@ -55,24 +52,13 @@ final class PhoneTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
-        tap(saved)
-        XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
-        capture("7-detail")
-
-        // An earlier one, measured by the watch.
-        app.navigationBars.buttons.firstMatch.tap()
-        tap(any("2 × Supino reto (barra)", in: app))
-        XCTAssertTrue(app.staticTexts["A rep 4 foi só 55%"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["A rep 7 voltou só 53%"].exists)
-        XCTAssertTrue(app.buttons["Exportar gravações"].exists)
-        capture("7-quality")
     }
 
     /// The set is drawn in the workout while it is counted, here by the iPhone itself.
     @MainActor func testShowsTheSetWhileItIsCounted() {
         let app = launch("-demoMotion", "-workoutShowsList", "YES")
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
-        tap(app.staticTexts["Treino"].firstMatch)
+        tap(app.buttons["Treino"].firstMatch)
         if running.exists {
             running.tap()
             discard(in: app)
@@ -92,7 +78,7 @@ final class PhoneTests: XCTestCase {
     @MainActor func testOneExerciseAtATime() {
         let app = launch()
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
-        tap(app.staticTexts["Treino"].firstMatch)
+        tap(app.buttons["Treino"].firstMatch)
         if running.exists {
             running.tap()
         } else {

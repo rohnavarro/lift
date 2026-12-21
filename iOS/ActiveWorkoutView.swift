@@ -9,7 +9,6 @@ struct ActiveWorkoutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var addsExercise = false
     @State private var showsFinish = false
-    @State private var confirmsDiscard = false
     /// The set this iPhone is counting, strapped to the machine or in the pocket.
     @State private var countedSet: UUID?
     /// The whole workout in one list, instead of one exercise at a time.
@@ -65,9 +64,6 @@ struct ActiveWorkoutView: View {
                 binding.wrappedValue.exercises.append(new)
                 page = new.id
             }
-        }
-        .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
-            Button("Discard workout", role: .destructive) { active.discard() }
         }
         // Restarted whenever the end of the rest changes.
         .task(id: log.restEndsAt) {
@@ -184,7 +180,7 @@ struct ActiveWorkoutView: View {
     @ViewBuilder private var actions: some View {
         Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
             .buttonStyle(PillButtonStyle(fills: true))
-        Button("Discard workout", role: .destructive) { confirmsDiscard = true }.padding(.top, 12)
+        DiscardButton { active.discard() }.padding(.top, 12)
     }
 
     private func live(_ log: WorkoutLog) -> (set: UUID, reps: Int)? {
@@ -229,6 +225,19 @@ struct ActiveWorkoutView: View {
 }
 
 /// Always on screen. The rest takes the place of the duration while it runs.
+/// Each page has its own, so one button asks. On the button: iOS 26 draws the dialog as a balloon pointing at the view that carries it.
+private struct DiscardButton: View {
+    let discard: () -> Void
+    @State private var confirms = false
+
+    var body: some View {
+        Button("Discard workout", role: .destructive) { confirms = true }
+            .confirmationDialog("Discard this workout?", isPresented: $confirms, titleVisibility: .visible) {
+                Button("Discard workout", role: .destructive, action: discard)
+            }
+    }
+}
+
 private struct WorkoutStats: View {
     @Binding var log: WorkoutLog
     let bpm: Int?

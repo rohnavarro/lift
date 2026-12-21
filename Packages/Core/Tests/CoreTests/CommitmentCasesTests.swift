@@ -32,3 +32,16 @@ private let cases = try! JSONDecoder().decode(
     #expect(s.mustGoToday == c.expect.mustGoToday, "\(name): mustGoToday")
     #expect(s.doneToday == c.expect.doneToday, "\(name): doneToday")
 }
+
+// The app sends each day like this (iOS/ServerSync.swift); server/test_lift_server.py stores the same file.
+@Test func commitmentDayIsSentAsTheServerReadsIt() throws {
+    var day = CommitmentDay()
+    day.proof = .atGym
+    day.leftHomeAt = Date(timeIntervalSinceReferenceDate: 819_000_000)
+    day.emergencies = [Emergency(reason: "sick", approved: true, at: Date(timeIntervalSinceReferenceDate: 819_000_100))]
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let expected = try Data(contentsOf: Bundle.module.url(forResource: "fixtures", withExtension: nil)!
+        .appending(path: "commitment-day.json"))
+    #expect(String(decoding: try encoder.encode(day), as: UTF8.self) == String(decoding: expected, as: UTF8.self))
+}

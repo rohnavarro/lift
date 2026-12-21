@@ -377,7 +377,8 @@ class ClaudeProxyTest(unittest.TestCase):
     def test_refuses(self):
         self.assertEqual(self.post(b"{}", secret="wrong")[0], 404)
         self.assertEqual(self.post(b"{}", port=self.keyless)[0], 503)
-        self.assertEqual(self.post(b"x" * 1_000_001)[0], 413)
+        # Only the length: the server answers before reading, so a real 1 MB body can break the pipe mid-send.
+        self.assertEqual(self.post(b"", headers={"Content-Length": "1000001"})[0], 413)
         self.assertEqual(self.seen, [])
 
 

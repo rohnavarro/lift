@@ -3093,13 +3093,24 @@
         }
       }
     },
-    "Couldn't reach Claude. The long wait applies: 60 minutes.": {
+    "Couldn't reach Claude. On a penalty day waiting doesn't unlock: your report is saved. Send it again once online, or go to the gym.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não consegui falar com a Claude. Vale a espera longa: 60 minutos."
+            "value": "Não consegui falar com a Claude. Em dia de punição, esperar não libera: o relatório está guardado. Envie de novo quando tiver internet, ou vá à academia."
+          }
+        }
+      }
+    },
+    "Couldn't reach Claude. The long wait applies: 3 hours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui falar com a Claude. Vale a espera longa: 3 horas."
           }
         }
       }

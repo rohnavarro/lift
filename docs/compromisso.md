@@ -45,7 +45,7 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
 - **Casa:** é o primeiro lugar onde o app te encontra com o GPS bom. Corrija em Ajustes → Compromisso → "Marcar casa aqui".
 - **Academia:** a RedFit Vila Matilde (Av. Waldemar Carlos Pereira, 1435: -23.5458, -46.5132) vem marcada. Em Ajustes dá para marcar outra no lugar onde você está.
 - **Como grava:** um `CLMonitor` com dois círculos. Sair do círculo de 200 m da casa grava `leftHome`, com o horário do evento. Entrar no de 100 m da academia grava `atGym`. O iOS acorda o app para isso mesmo com ele fechado, se a permissão for "Sempre".
-- **Widgets:** placar da semana (3/5) com os sete dias (cheio = contou, anel = dia de treino, traço = descanso) e uma linha sobre hoje: "Hoje é obrigatório", "Hoje é dia de treino", "Hoje é descanso", "Feito hoje" ou "Férias". Aparecem na tela inicial e na de bloqueio, e o mesmo placar fica no topo da tela Treino do app. O app recarrega os widgets a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
+- **Widgets:** placar da semana (3/5) com os sete dias (cheio = contou, anel = dia de treino, traço = descanso) e uma linha sobre hoje: "Hoje é obrigatório", "Hoje é dia de treino", "Hoje é descanso", "Feito hoje" ou "Férias". Depois de uma falta, enquanto o relatório não for escrito, aparece "Relatório pendente". Aparecem na tela inicial e na de bloqueio, e o mesmo placar fica no topo da tela Treino do app. O app recarrega os widgets a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
 
 **Quando algo falha:**
 

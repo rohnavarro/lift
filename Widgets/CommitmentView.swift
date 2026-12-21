@@ -9,12 +9,15 @@ struct CommitmentSnapshot {
     var status: WeekStatus
     /// Days of this week that count.
     var done: Set<String>
+    /// Yesterday was a miss and its review is still unwritten.
+    var reviewDue: Bool
 
     init(_ store: CommitmentStore = .shared, today: String = Days.key(.now)) {
         rules = store.rules
         self.today = today
         status = store.status(today: today)
         done = Set(Days.week(of: today).filter { store.proof(on: $0) >= store.rules.minimumProof })
+        reviewDue = store.reviewDue(today: today) != nil
     }
 }
 
@@ -33,6 +36,10 @@ struct CommitmentView: View {
         else if status.mustGoToday { "Today is a must" }
         else if !status.plannedToday { "Today is rest" }
         else { "Training day today" }
+    }
+
+    @ViewBuilder private var review: some View {
+        if snapshot.reviewDue { Text("Review pending").foregroundStyle(.orange) }
     }
 
     /// Monday to Sunday: filled when the day counts, a ring on training days, a dash on rest days.
@@ -76,16 +83,19 @@ struct CommitmentView: View {
                     week
                 }
                 Text(line)
+                review
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
-            Text("\(Text(verbatim: score)) · \(Text(line))")
+            // One line only: the review comes first, since nothing unlocks before it.
+            Text("\(Text(verbatim: score)) · \(snapshot.reviewDue ? Text("Review pending") : Text(line))")
         default:
             VStack(alignment: .leading) {
-                Text(verbatim: score).font(.system(size: 52, weight: .bold, design: .rounded))
+                Text(verbatim: score).font(.system(size: 44, weight: .bold, design: .rounded))
                 Text(line)
                     .font(.subheadline)
                     .foregroundStyle(status.mustGoToday && !status.doneToday ? Color.orange : Color.secondary)
+                review.font(.subheadline)
                 Spacer(minLength: 0)
                 week
             }

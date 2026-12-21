@@ -3026,6 +3026,17 @@
           }
         }
       }
+    },
+    "Review pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatório pendente"
+          }
+        }
+      }
     }
   }
 }

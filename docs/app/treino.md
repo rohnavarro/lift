@@ -84,7 +84,7 @@ stateDiagram-v2
 7. **Ao vivo:** um pico só conta depois que o sinal caiu por um quarto de período. A contagem só diminui se um pico for rejeitado.
 8. **Final:** ao terminar, recontagem da série inteira. Menos de 3 reps = mexida, não série; termina à mão.
 
-A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto), mas ela ficou para trás: não tem a limpeza das pontas, `maxBreak` nem `forgetSetup`.
+A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto). Ela dá a mesma contagem final de cada série que o app (limpeza das pontas, `maxBreak` e `forgetSetup` incluídos), mas não a contagem ao vivo nem a calibração. Quem mudar a contagem no Swift precisa mudar `analysis/reps.py` junto.
 
 ## iPhone ⇄ relógio
 

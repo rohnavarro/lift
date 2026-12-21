@@ -9,6 +9,8 @@ public enum NudgeKind: String, Codable, CaseIterable, Sendable {
     case eve
     /// A training day still at home at `checkInHour`: Kilo starts the talk.
     case checkIn
+    /// The morning of a penalty day: why, and that only the gym unlocks.
+    case penalty
 }
 
 public struct PlannedNudge: Equatable, Sendable {
@@ -21,6 +23,7 @@ extension CommitmentRules {
     /// The nudges of `day`, in time order, given its status. Leaving happens in the morning, so the pushes all come before `checkInHour`, the strongest before noon.
     public func nudges(on day: String, status: WeekStatus) -> [PlannedNudge] {
         var nudges: [PlannedNudge] = []
+        if !status.penalty.isEmpty { nudges.append(PlannedNudge(kind: .penalty, hour: 9, minute: 0)) }
         // A rest day is never pushed, unless it cannot be skipped.
         if !status.doneToday && !status.isVacation && (status.plannedToday || status.mustGoToday) {
             nudges.append(PlannedNudge(kind: .morning, hour: 10, minute: 0))

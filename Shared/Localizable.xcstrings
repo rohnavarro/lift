@@ -662,6 +662,17 @@
         }
       }
     },
+    "Let's talk about my routine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bora falar da minha rotina."
+          }
+        }
+      }
+    },
     "Lift counted %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -944,6 +955,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cole o que o ChatGPT respondeu ao prompt do juramento. Isso vai para a Claude junto com a sua semana."
+          }
+        }
+      }
+    },
+    "Penalty day: only the gym unlocks today. Go this morning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição: hoje só a academia libera. Vai de manhã."
           }
         }
       }
@@ -1388,6 +1410,17 @@
         }
       }
     },
+    "Today only the gym counts. Bag on, go this morning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia conta. Mochila nas costas e vai de manhã."
+          }
+        }
+      }
+    },
     "Tomorrow: train at %@, wake up at %@, go to bed at %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -1494,6 +1527,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando a série"
+          }
+        }
+      }
+    },
+    "Why is today a penalty day?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por que hoje é dia de punição?"
           }
         }
       }

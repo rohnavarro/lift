@@ -157,6 +157,11 @@ import UserNotifications
                 String(localized: "You left home. Today already counts!"),
                 String(localized: "Out the door. That's the hardest part done."),
             ]
+        case .penalty:
+            lines = [
+                String(localized: "Penalty day: only the gym unlocks today. Go this morning."),
+                String(localized: "Today only the gym counts. Bag on, go this morning."),
+            ]
         case .checkIn:
             lines = [
                 String(localized: "Not out yet? What's going on?"),

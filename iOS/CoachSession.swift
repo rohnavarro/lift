@@ -23,7 +23,6 @@ import SwiftUI
     @ObservationIgnored private let library: Library
     private static let file = URL.documentsDirectory.appending(path: "coach.json")
     private static let oathKey = "oath"
-    private static let checkInKey = "coachCheckIn"
     private static let reportSeenKey = "coachReportSeen"
 
     init(library: Library) {
@@ -66,17 +65,32 @@ import SwiftUI
         }
     }
 
-    /// 15h on a training day still at home, and Kilo has not started the talk today.
-    var checkInPending: Bool {
-        CommitmentStore.shared.checkInDue() && UserDefaults.standard.string(forKey: Self.checkInKey) != Days.key(Date())
+    /// What Kilo brings up by himself, in order; `stamp` keeps each to once a day, the routine to once a week.
+    private var topics: [(key: String, stamp: String, due: Bool, request: String, shown: String)] {
+        let store = CommitmentStore.shared
+        let today = Days.key(Date())
+        return [
+            ("coachPenalty", today, !store.status.penalty.isEmpty, Coach.penaltyRequest(), String(localized: "Why is today a penalty day?")),
+            ("coachCheckIn", today, store.checkInDue(), Coach.checkInRequest(), String(localized: "I haven't left home yet.")),
+            ("coachRoutine", Days.week(of: today)[0], store.routineMisses() >= CommitmentStore.routineMissLimit,
+             Coach.routineRequest(), String(localized: "Let's talk about my routine.")),
+        ]
     }
 
-    /// Kilo starts the talk by himself, once a day, and points to the miss report form.
-    func checkInIfDue() async -> LocalizedStringKey? {
-        guard hasKey, !isSending, checkInPending else { return nil }
-        let error = await send(Coach.checkInRequest(), shown: String(localized: "I haven't left home yet."))
-        if error == nil { UserDefaults.standard.set(Days.key(Date()), forKey: Self.checkInKey) }
-        return error
+    private var nextTopic: (key: String, stamp: String, due: Bool, request: String, shown: String)? {
+        topics.first { $0.due && UserDefaults.standard.string(forKey: $0.key) != $0.stamp }
+    }
+
+    /// Something Kilo has not said yet: the penalty day, the 15h check-in or the routine.
+    var hasNews: Bool { nextTopic != nil }
+
+    /// Kilo says what is due, one message per topic; stops at the first error.
+    func speakUpIfDue() async -> LocalizedStringKey? {
+        while hasKey, !isSending, let topic = nextTopic {
+            if let error = await send(topic.request, shown: topic.shown) { return error }
+            UserDefaults.standard.set(topic.stamp, forKey: topic.key)
+        }
+        return nil
     }
 
     /// Once a miss report is saved in the form, Kilo reads it back: the triggers, the ones that repeat, the plan.

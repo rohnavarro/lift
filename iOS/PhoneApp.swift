@@ -73,8 +73,8 @@ struct PhoneApp: App {
             .onChange(of: scenePhase) {
                 guard scenePhase == .active else { return }
                 wake = .now
-                // 15h and still home on a training day: Kilo's chat opens to start the talk.
-                if coach.checkInPending, !CommandLine.arguments.contains("-uiTest") { tab = 2 }
+                // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk.
+                if coach.hasNews, !CommandLine.arguments.contains("-uiTest") { tab = 2 }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }

@@ -312,6 +312,13 @@ public struct GymVisit: Equatable, Sendable {
 
     public init(enteredAt: Date) { self.enteredAt = enteredAt }
 
+    /// The visit going on when you are seen inside at `date`: the one that began at `entered`, or a new one
+    /// when there is none or it began on another day.
+    public static func seenInside(at date: Date, since entered: Date?, in zone: TimeZone = .current) -> GymVisit {
+        guard let entered, Days.key(entered, in: zone) == Days.key(date, in: zone) else { return GymVisit(enteredAt: date) }
+        return GymVisit(enteredAt: entered)
+    }
+
     /// The day the visit counts for, once it lasted long enough by `now`.
     public func countedDay(at now: Date, in zone: TimeZone = .current) -> String? {
         now.timeIntervalSince(enteredAt) >= Self.minimumStay ? Days.key(enteredAt, in: zone) : nil

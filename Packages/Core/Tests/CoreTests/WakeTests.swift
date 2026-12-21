@@ -72,13 +72,38 @@ private func alarm(asleep: Date? = nil, suggested: Date? = nil, day: String = "2
 
 @Test func blocksFromTheAlarmUntilReleased() {
     let ring = at("2026-12-17", 8)
-    func block(_ now: Date, alarm: Date? = ring, done: Bool = false, vacation: Bool = false, released: Bool = false) -> Bool {
-        Wake.shouldBlock(now: now, alarm: alarm, doneToday: done, isVacation: vacation, released: released)
+    func block(_ now: Date, alarm: Date? = ring, done: Bool = false, vacation: Bool = false, released: String? = nil) -> Bool {
+        Wake.shouldBlock(now: now, alarm: alarm, doneToday: done, isVacation: vacation, releasedDay: released, in: zone)
     }
     #expect(!block(at("2026-12-17", 7, 59)))
     #expect(block(ring))
     #expect(!block(ring, alarm: nil))
     #expect(!block(ring, done: true))
     #expect(!block(ring, vacation: true))
-    #expect(!block(ring, released: true))
+    #expect(!block(ring, released: "2026-12-17"))
+    // Yesterday's release says nothing about today.
+    #expect(block(ring, released: "2026-12-16"))
+}
+
+@Test func anAlarmCountsOnlyOnItsOwnDay() {
+    let ring = at("2026-12-17", 8)
+    #expect(!Wake.rang(ring, by: ring - 1, in: zone))
+    #expect(Wake.rang(ring, by: ring, in: zone))
+    #expect(Wake.rang(ring, by: at("2026-12-17", 23, 59), in: zone))
+    #expect(!Wake.rang(ring, by: at("2026-12-18", 0), in: zone))
+    #expect(!Wake.rang(nil, by: ring, in: zone))
+}
+
+@Test func theOathIsDueOnceTheAlarmRangUntilRead() {
+    let ring = at("2026-12-17", 8)
+    func due(_ now: Date = ring, read: String? = nil, vacation: Bool = false, done: Bool = false) -> Bool {
+        Wake.oathDue(now: now, alarm: ring, oathDay: read, isVacation: vacation, doneToday: done, in: zone)
+    }
+    #expect(due())
+    #expect(due(read: "2026-12-16"))
+    #expect(!due(read: "2026-12-17"))
+    #expect(!due(vacation: true))
+    #expect(!due(done: true))
+    #expect(!due(ring - 1))
+    #expect(!due(at("2026-12-18", 0)))
 }

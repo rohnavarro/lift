@@ -105,10 +105,12 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 
 @Test func reviewRequestAsksOneThingAtATime() {
     let today = Coach.reviewRequest(day: "2026-12-16", today: "2026-12-16")
-    #expect(today.contains("missed my training today"))
+    #expect(today.contains("not out yet, what's going on?"))
+    #expect(today.contains("if I'm leaving now, cheer"))
     #expect(today.contains("the time I leave home, in the morning"))
     let yesterday = Coach.reviewRequest(day: "2026-12-16", today: "2026-12-17")
-    #expect(yesterday.contains("yesterday (2026-12-16)"))
+    #expect(yesterday.contains("I missed my training yesterday (2026-12-16)"))
+    #expect(!yesterday.contains("not out yet"))
     #expect(yesterday.contains("Refuse a vague plan"))
     #expect(yesterday.contains("past reviews"))
 }

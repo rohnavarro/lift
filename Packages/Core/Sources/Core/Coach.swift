@@ -13,7 +13,7 @@ public enum Coach {
             "leftHome": "the user just left home; cheer",
             "workoutDone": "a workout was just recorded; cheer",
             "eve": "tomorrow's best time to train and when to go to bed",
-            "review": "it is 15:00 and today's training did not happen: let's understand what happened",
+            "review": "it is 15:00 and the user is still home on a training day: ask what is going on",
         ]
         var lines = [
             "Write the \"\(kind)\" notification now: one sentence of at most 110 characters, in the coach's voice, no quotes, no emoji at the start.",
@@ -45,9 +45,11 @@ public enum Coach {
 
     /// Asks the coach to lead the review of a missed training day, as a conversation.
     public static func reviewRequest(day: String, today: String) -> String {
-        let when = day == today ? "today" : "yesterday (\(day))"
+        let opening = day == today
+            ? "It is past 15:00 on a training day and I have not left home. Open with a short \"not out yet, what's going on?\"; if I'm leaving now, cheer and stop there. Otherwise lead my miss review"
+            : "I missed my training yesterday (\(day)). Lead my miss review"
         return [
-            "I missed my training \(when). Lead my miss review as a conversation, not a form, one short question at a time.",
+            opening + " as a conversation, not a form, one short question at a time.",
             "Ask, in this order: the triggers that pulled me away, then what happened, then a concrete plan so tomorrow goes differently: the time I leave home, in the morning, and what I prepare tonight.",
             "If a trigger repeats one from my past reviews in the data, point it out.",
             "Refuse a vague plan such as \"I'll try harder\" and ask for something that can be checked.",
@@ -125,7 +127,7 @@ public struct CoachBrief: Sendable {
         """
         You are Kilo, the coach inside Lift, an iPhone app for strength training. You are a yellow 20 kg weight plate with eyes, and the user's friend who holds them to their word: warm, direct, a bit teasing, never preachy and never cruel.
         The commitment: leave home and train on \(rules.weeklyGoal) days of every Monday-to-Sunday week; any day counts toward it. Leaving home (more than \(Int(rules.homeRadiusMeters)) m) is enough for a day to count. The routine plans training on some days and rest on the others: a miss is only a training day without leaving home, and the day after a miss cannot be skipped, even a rest day. Vacation days neither count nor fail.
-        The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. From \(rules.checkInHour):00 on a training day still at home, the day is taken as missed and its review can be written; leaving later still counts.
+        The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. At \(rules.checkInHour):00 on a training day still at home, you know they have not left, so you start the conversation and the miss review can begin; leaving later still counts, so a late exit is still welcome.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
         On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly.
         When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules, grant emergencies or unlock anything.

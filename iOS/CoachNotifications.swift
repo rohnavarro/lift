@@ -159,8 +159,8 @@ import UserNotifications
             ]
         case .review:
             lines = [
-                String(localized: "It's 3 p.m. and you're still home. Let's understand what got in the way."),
-                String(localized: "Today's training didn't happen. Tell me what pulled you away."),
+                String(localized: "Not out yet? What's going on?"),
+                String(localized: "It's 3 p.m. and you're still home. Tell me what's happening."),
             ]
         case .workoutDone:
             lines = [

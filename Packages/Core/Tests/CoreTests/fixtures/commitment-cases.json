@@ -1,0 +1,242 @@
+[
+ {
+  "name": "counts days with enough proof",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 3,
+   "2026-12-16": 0
+  },
+  "expect": {
+   "done": 2,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "a rest day is fine when the week can still be met",
+  "today": "2026-12-16",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 2
+  },
+  "expect": {
+   "done": 2,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "the first day is not a miss: no proofs",
+  "today": "2026-12-16",
+  "proofs": {},
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "the first day is not a miss: only today with none",
+  "today": "2026-12-16",
+  "proofs": {
+   "2026-12-16": 0
+  },
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "the week needs every day left",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-16": 1
+  },
+  "expect": {
+   "done": 1,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "two days done leave room for a rest",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-15": 1,
+   "2026-12-16": 1
+  },
+  "expect": {
+   "done": 2,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "vacation lowers the goal and never fails",
+  "today": "2026-12-30",
+  "proofs": {
+   "2026-12-28": 0,
+   "2026-12-29": 0
+  },
+  "expect": {
+   "done": 0,
+   "goal": 1,
+   "isVacation": true,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "back from vacation on Sunday",
+  "today": "2027-01-10",
+  "proofs": {
+   "2027-01-09": 0
+  },
+  "expect": {
+   "done": 0,
+   "goal": 1,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "Sunday is the last chance to reach the goal",
+  "today": "2026-12-20",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 0,
+   "2026-12-16": 1,
+   "2026-12-17": 0,
+   "2026-12-18": 1,
+   "2026-12-19": 1
+  },
+  "expect": {
+   "done": 4,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "week crossing the year, mostly vacation",
+  "today": "2027-01-01",
+  "proofs": {
+   "2026-12-28": 3
+  },
+  "expect": {
+   "done": 1,
+   "goal": 1,
+   "isVacation": true,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "week of 2027-01-04 starts in vacation",
+  "today": "2027-01-04",
+  "proofs": {},
+  "expect": {
+   "done": 0,
+   "goal": 1,
+   "isVacation": true,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false
+  }
+ },
+ {
+  "name": "week of 2027-01-04 Sunday done",
+  "today": "2027-01-10",
+  "proofs": {
+   "2027-01-10": 3
+  },
+  "expect": {
+   "done": 1,
+   "goal": 1,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": true
+  }
+ },
+ {
+  "name": "best proof is workout",
+  "today": "2026-12-15",
+  "proofs": {
+   "2026-12-14": 3,
+   "2026-12-15": 3
+  },
+  "expect": {
+   "done": 2,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": true
+  }
+ },
+ {
+  "name": "done today so no must after a miss",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 0,
+   "2026-12-17": 1
+  },
+  "expect": {
+   "done": 3,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": false,
+   "doneToday": true
+  }
+ },
+ {
+  "name": "goal already reached",
+  "today": "2026-12-19",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 1,
+   "2026-12-17": 1,
+   "2026-12-18": 1,
+   "2026-12-19": 0
+  },
+  "expect": {
+   "done": 5,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false
+  }
+ }
+]

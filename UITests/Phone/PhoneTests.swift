@@ -146,7 +146,23 @@ final class PhoneTests: XCTestCase {
     /// The morning after the alarm: the oath, the lock, the emergency exit and its settings.
     @MainActor func testWakeOathEmergencyAndSettings() {
         let app = launch("-demoWake")
+        // The demo missed yesterday: its review comes before the oath.
+        XCTAssertTrue(app.staticTexts["A falta de ontem"].waitForExistence(timeout: 20))
+        let save = app.buttons["Salvar"]
+        XCTAssertFalse(save.isEnabled)
+        for (field, text) in [
+            ("review-triggers", "Fiquei no celular até as duas da manhã."),
+            ("review-what", "Acordei cansado, adiei e o dia passou."),
+            ("review-plan", "Celular fora do quarto às 23h e sair às 9h."),
+        ] {
+            tap(app.descendants(matching: .any)[field].firstMatch)
+            app.typeText(text)
+        }
+        app.swipeDown(velocity: .slow)
+        capture("wake-0-review")
+        tap(save)
         XCTAssertTrue(app.staticTexts["Juramento da manhã"].waitForExistence(timeout: 20))
+        XCTAssertTrue(any("Seu plano: Celular fora do quarto", in: app).exists)
         XCTAssertTrue(any("A câmera vê você lendo", in: app).exists)
         sleep(8)
         capture("wake-1-oath")

@@ -17,8 +17,9 @@ struct PhoneApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     /// Reading `wake` makes these re-evaluate whenever it ticks.
-    private var oathDue: Bool { _ = wake; return WakeShared.oathDue() }
-    private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !WakeShared.oathDue() }
+    /// Yesterday's review, then the oath, each taking the whole screen until done.
+    private var morning: Bool { _ = wake; return WakeShared.reviewDue() != nil || WakeShared.oathDue() }
+    private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !morning }
 
     init() {
         if WakeShared.isDemo { WakeShared.startDemo() }
@@ -56,8 +57,12 @@ struct PhoneApp: App {
                     .padding(.horizontal).padding(.vertical, 8).background(Color.card)
                 }
             }
-            .fullScreenCover(isPresented: Binding { oathDue } set: { _ in }) {
-                OathView { wake = .now }
+            .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
+                if let day = WakeShared.reviewDue() {
+                    MissReviewView(day: day) { wake = .now }
+                } else {
+                    OathView { wake = .now }
+                }
             }
             .sheet(isPresented: $asksEmergency, onDismiss: { wake = .now }) { EmergencyView() }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in asksEmergency = true }

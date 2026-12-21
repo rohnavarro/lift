@@ -69,6 +69,9 @@ struct OathView: View {
                     Text("Morning oath").font(.largeTitle.bold())
                     Text("Read it to the end. It only moves while you look at the screen.").foregroundStyle(.secondary)
                 }
+                if let plan = WakeShared.store.lastPlan(before: WakeShared.today()) {
+                    Text("Your plan: \(plan)").font(.headline).card()
+                }
                 HStack(spacing: 12) {
                     Image(systemName: looking ? "eye.fill" : "eye.slash.fill")
                         .font(.title2)

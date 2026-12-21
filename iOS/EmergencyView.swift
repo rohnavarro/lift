@@ -106,7 +106,7 @@ struct EmergencyView: View {
             }
             Text("The day counts as missed.").foregroundStyle(.secondary)
             // The wait is for thinking it over: what this week stands at, and what you promised this morning.
-            let week = CommitmentStore.shared.status
+            let week = WakeShared.store.status
             Text("This week: \(week.done) of \(week.goal) days").font(.headline)
             ScrollView {
                 Text(WakeShared.oath ?? OathView.provisional).frame(maxWidth: .infinity, alignment: .leading).card()
@@ -129,7 +129,7 @@ struct EmergencyView: View {
         // One request a day, whatever happens next.
         WakeShared.emergencyDay = today
         let history = WakeShared.history
-        let status = CommitmentStore.shared.status(today: today)
+        let status = WakeShared.store.status(today: today)
         do {
             let reply = try await judge(
                 EmergencyJudge.system(rules: rules),

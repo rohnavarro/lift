@@ -68,7 +68,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Quem | Estado | PR |
 |---|---|---|---|---|
-| 5.1 | Sono (PR #14): revisar, testar no aparelho, mergear | Opus revisa, Rodrigo testa | ⬜ 📱 | [#14](https://github.com/rohnavarro/lift/pull/14) |
+| 5.1 | Sono (PR #14): revisar, testar no aparelho, mergear | Opus revisa, Rodrigo testa | ✅ 📱 | [#14](https://github.com/rohnavarro/lift/pull/14) |
 | 5.2 | Painel dos seus dados: página de gráficos no próprio servidor do Kilo (sem Datasette nem Metabase) | Sonnet + deploy do Rodrigo | 🔄 | |
 | 5.3 | Programa do PC (Arch) que lê o comprovante | Rodrigo, ou Sonnet se pedir | ⬜ | |
 | 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
@@ -151,3 +151,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: #43 (4.1) mergeado na `next`, com a correção da hora do relatório aceito na punição.
 - 2026-12-21: #44 (4.4) mergeado na `next`. Fechado o pedido "faça todos": 2.1, 2.5, 2.8, 3.1, 3.4, 3.6, 4.1, 4.3 e 4.4 na `next`. Sobram 4.2 e 5.1, e os que esperam decisão (1.4, 2.7, 3.5, 4.5, 5.2).
 - 2026-12-21: Rodrigo decidiu 1.4, 2.7, 3.5, 4.5 e 5.2. Começaram 1.4, 3.5 e 5.2. O 4.5 espera os dois primeiros, porque mexe nos mesmos arquivos.
+- 2026-12-21: corrigido: o #14 (5.1, sono) já estava mergeado na `main`. O servidor no ar roda essa `main`, então as mudanças de servidor da `next` só chegam depois do merge `next` → `main` e de um redeploy.

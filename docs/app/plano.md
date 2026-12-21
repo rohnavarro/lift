@@ -76,9 +76,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 6.1 | Casca: abas só com ícone, Kilo como ícone da aba, sem aba Histórico, sem títulos grandes, Kilo animado, treino em andamento fixo embaixo, balão do "descartar treino" no lugar certo, balança dentro de Refeições | Sonnet | 👀 📱 | [#22](https://github.com/rohnavarro/lift/pull/22) |
+| 6.1 | Casca: abas só com ícone, Kilo como ícone da aba, sem aba Histórico, sem títulos grandes, Kilo animado, treino em andamento fixo embaixo, balão do "descartar treino" no lugar certo, balança dentro de Refeições | Sonnet | ✅ 📱 | [#22](https://github.com/rohnavarro/lift/pull/22) |
 | 6.2 | Aba Treino: semana colorida (treinou, faltou, descanso, punição) com sequência, resumo do dia (calorias e passos do Saúde, volume, séries, recordes), histórico dentro do treino, prévia da rotina com músculos antes de começar, apagar com arrasto inteiro | Sonnet | 👀 📱 | [#24](https://github.com/rohnavarro/lift/pull/24) |
-| 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | 👀 📱 | [#23](https://github.com/rohnavarro/lift/pull/23) |
+| 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | ✅ 📱 | [#23](https://github.com/rohnavarro/lift/pull/23) |
 | 6.4 | Fim do treino como Hevy/Fitfolio (músculos, volume, duração, recordes); motor de recordes no Core; importar histórico do Hevy para os recordes; tela de consistência (frequência, duração média, séries, músculos mais treinados) | Sonnet, em cima do #24 | 👀 📱 | [#27](https://github.com/rohnavarro/lift/pull/27) |
 | 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 👀 📱 | [#25](https://github.com/rohnavarro/lift/pull/25) |
 | 6.6 | Água por garrafa de 2 L (não ml): botão de +1 garrafa em Refeições, aviso às 13h se não tiver 2 garrafas e às 18h se faltar a meta; sem integração com o PC | Sonnet | 👀 📱 | [#28](https://github.com/rohnavarro/lift/pull/28) |
@@ -115,3 +115,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: Rodrigo decidiu: dias de treino são os do compromisso (seg, ter, qua, sex, sáb) e as rotinas seguem; notificação vale pelo valor, não por um número. 6.8 começou; pilha #28 → #29 → 6.8.
 - 2026-12-21: #20 (2.3, prova "treino") mergeado na `next`.
 - 2026-12-21: 6.8 abriu o #33. Almoço passou para 15h e proteína para 19h30, para não caírem na janela de 2 h de outro aviso.
+- 2026-12-21: #22 (casca) e #23 (um exercício por vez) mergeados na `next`. Um Sonnet está atualizando o resto da pilha (#24 → #27 → #25 → #28 → #29 → #33) com a `next`.

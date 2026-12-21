@@ -18,7 +18,8 @@ desc "Family Controls still needs Apple's approval for distribution, asked for o
 lane :register do
   types = Spaceship::ConnectAPI::BundleIdCapability::Type
   {
-    PHONE => ["Lift", [types::HEALTHKIT, types::APP_GROUPS, types::FAMILY_CONTROLS]],
+    # Spaceship has no constant for WeatherKit; the API takes the string.
+    PHONE => ["Lift", [types::HEALTHKIT, types::APP_GROUPS, types::FAMILY_CONTROLS, "WEATHERKIT"]],
     WATCH => ["Lift Watch", [types::HEALTHKIT]],
     WAKE_MONITOR => ["Lift Wake Monitor", [types::APP_GROUPS, types::FAMILY_CONTROLS]],
     WAKE_SHIELD => ["Lift Wake Shield", [types::APP_GROUPS, types::FAMILY_CONTROLS]],

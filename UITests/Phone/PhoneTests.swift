@@ -146,7 +146,8 @@ final class PhoneTests: XCTestCase {
     /// The morning after the alarm: the oath, the lock, the emergency exit and its settings.
     @MainActor func testWakeOathEmergencyAndSettings() {
         let app = launch("-demoWake")
-        XCTAssertTrue(app.progressIndicators["Progresso do juramento"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Juramento da manhã"].waitForExistence(timeout: 20))
+        XCTAssertTrue(any("A câmera vê você lendo", in: app).exists)
         sleep(8)
         capture("wake-1-oath")
         // The oath closes itself once read to the end, about 20 s.
@@ -157,25 +158,28 @@ final class PhoneTests: XCTestCase {
 
         tap(emergency)
         let reason = app.textViews.firstMatch
+        XCTAssertTrue(app.staticTexts["Faltam 25 palavras"].waitForExistence(timeout: 10))
         tap(reason)
         reason.typeText(
             "Acordei com febre de trinta e nove graus e dor no corpo inteiro desde a madrugada, "
                 + "tomei remédio e vou ao médico às dez horas porque a dor de garganta piorou muito.")
-        XCTAssertTrue(app.staticTexts["32 de 25 palavras"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["32 palavras (mínimo 25)"].waitForExistence(timeout: 10))
         capture("wake-3-reason")
         // No Claude key in the tests: the request takes the long wait.
         tap(app.buttons["Enviar"])
         XCTAssertTrue(app.staticTexts["O dia conta como falta."].waitForExistence(timeout: 20))
         XCTAssertTrue(any("Vale a espera longa", in: app).exists)
+        XCTAssertTrue(any("Esta semana: 0 de", in: app).exists)
         capture("wake-4-wait")
-        app.swipeDown(velocity: .fast)
+        tap(app.buttons["Fechar"])
 
         tap(app.buttons["Ajustes"].firstMatch)
         let next = any("Próximo alarme", in: app)
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
         for _ in 0..<5 where !next.isHittable { app.swipeUp(velocity: .slow) }
+        capture("wake-5-settings")
         XCTAssertTrue(next.isHittable)
         XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
-        capture("wake-5-settings")
     }
 
     /// A row that opens something is one button, labelled with all of its texts.

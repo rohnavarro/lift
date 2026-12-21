@@ -1,6 +1,6 @@
 # Corpo (balança) e sono
 
-> Parte da [documentação do app](README.md). Corpo está na branch `next` (2026-12-21). Sono está só no PR #14 (branch `sono`, rascunho, ainda não testado em aparelho).
+> Parte da [documentação do app](README.md). Corpo e sono estão na branch `next` (2026-12-21; o sono veio do PR #14 e foi mesclado na `next`). O sono nunca foi testado em aparelho: os limiares são estimativas.
 
 ## Corpo e a balança Relaxmedic
 
@@ -28,12 +28,15 @@ sequenceDiagram
 - **Em segundo plano:** a primeira vez o app procura o serviço `FFB0` com nome `relaxmedic*` e guarda o aparelho. Depois deixa um pedido de conexão sem prazo: o iOS acorda o app quando você sobe na balança. Não funciona se você fechou o app arrastando para cima.
 - **Para onde vai:** `Documents/weighings.json`, o servidor (view `weighings`) e as ferramentas do Kilo. Cada pesagem também vai para o Apple Saúde (peso e, quando há composição, gordura corporal), e é de lá que a meta de calorias lê o peso. O app pede a permissão na tela Corpo; pesagens anteriores à permissão não são enviadas depois.
 
-## Sono (PR #14, ainda fora da `next`)
+## Sono
 
-Plano completo em `docs/sono.md` da branch `sono`.
+Plano, pesquisa e limiares em [docs/sono.md](../sono.md).
 
-- **Aba Sono:** estágios do Apple Saúde; uma "noite" é o sono principal que termina de manhã. Cartões: nota, estágios, corpo à noite (batimentos, HRV, respiração, temperatura do pulso, oxigênio comparados com a mediana de 14 noites), despertar, tendência de duas semanas e sono contra volume de treino.
+- **Onde:** aba Sono (ícone de cama; `iOS/SleepView.swift`, dados em `iOS/SleepData.swift`, contas em `Core/Sleep.swift`). Estágios do Apple Saúde; uma "noite" é o sono principal que termina de manhã. Cartões: prontidão do dia, nota, estágios, corpo à noite (batimentos, HRV, respiração, temperatura do pulso e oxigênio, comparados com a mediana de 14 noites), a manhã do relógio e os alarmes, tendência de duas semanas e sono contra volume de treino.
 - **Nota do sono (0 a 100):** duração 50 pontos (cheia com 7,5 h, zero com 3 h), regularidade 30 pontos (contra a mediana de 14 noites, precisa de 3 noites), interrupções 20 pontos.
-- **Despertador inteligente no relógio:** o iPhone manda o plano; o relógio acorda até 30 min antes quando vê movimento e batimento subindo; senão toca no fim da janela. Só fica armado se você abriu o Kilo no relógio naquela noite.
-- **Prova de que levantou:** depois de "Levantei", 30 passos, batimento 8 bpm acima do sono e o relógio no pulso. A prova cancela o alarme do iPhone e começa o juramento e o bloqueio mais cedo. Fica de olho 15 min para ver se você voltou para a cama.
-- **Dados:** `sleep.json` e `wake-AAAA-MM-DD.json`, views `nights` e `wakeups` no servidor; as últimas 7 noites vão para o Kilo.
+- **Janela do alarme:** a mesma todo dia, 8:00 a 8:30 por padrão, ajustável em Ajustes → Despertar. O alarme do iPhone toca no fim de um ciclo de 90 min que caia na janela (de preferência o quinto), senão no fim dela. O clima move o treino, não o despertar. A sugestão de hora de dormir (a da noite anterior e a da aba Sono) vem do início da janela.
+- **Despertador inteligente no relógio:** o iPhone manda o plano (`WakePlan`); o relógio acorda a partir do início da janela (no máximo 30 min antes do alarme) quando vê movimento e batimento subindo; senão toca no fim da janela. Só fica armado se você abriu o Kilo no relógio naquela noite; a aba Sono avisa quando ainda não. À noite o alarme é o primeiro item da tela do relógio, e some durante um treino.
+- **Prova de que levantou:** depois de "Acordei", 30 passos, batimento 8 bpm acima do sono e o relógio no pulso. A prova cancela o alarme do iPhone (se ele ainda não tocou) e começa o juramento e o bloqueio mais cedo, pelas mesmas regras da manhã (`Wake.oathDue`, `Wake.shouldBlock`). Fica de olho 15 min para ver se você voltou para a cama.
+- **Prontidão do dia** (`Core/Readiness.swift`): pode puxar, treino normal ou pega leve, a partir da noite, da nota, da dívida de sono e dos dias seguidos treinando. Aparece na aba Treino e na Sono e vai para o Kilo. O treino nunca some; muda a carga.
+- **Uma só noite passada:** o recado do Kilo (aviso de pouco sono) e o lembrete das 23:30 leem a mesma noite da aba Sono (`LastNight` sai de `Sleep.nights`). Os limites diferem de propósito: o recado fala em menos de 6 h, a prontidão pede leve abaixo de 5 h e normal abaixo de 6,5 h.
+- **Dados e privacidade:** `sleep.json` (últimas 30 noites) e `wake-AAAA-MM-DD.json` ficam no iPhone. Com servidor, vão para ele (views `nights` e `wakeups`). As últimas 7 noites, a dívida e a prontidão vão à Claude no contexto do Kilo, das notificações e do recado do dia, direto ou pelo servidor. Detalhes e o texto da política em [PRIVACY.md](../../PRIVACY.md).

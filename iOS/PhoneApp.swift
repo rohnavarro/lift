@@ -11,6 +11,7 @@ struct PhoneApp: App {
     @State private var coach: CoachSession
     @State private var scale: BathroomScale
     @State private var nutrition = Nutrition()
+    @State private var sleep = SleepData()
 
     @State private var wake = Date.now
     @State private var justifies = false
@@ -65,6 +66,8 @@ struct PhoneApp: App {
                     .accessibilityLabel(Text("Training"))
                 Tab(value: 3) { MealsView() } label: { Image(systemName: "fork.knife") }
                     .accessibilityLabel(Text("Meals"))
+                Tab(value: 4) { SleepView() } label: { Image(systemName: "bed.double.fill") }
+                    .accessibilityLabel(Text("Sleep"))
                 Tab(value: 2) { CoachView() } label: { Image(uiImage: Self.kiloIcon) }
                     .accessibilityLabel(Text(verbatim: Coach.name))
             }
@@ -120,6 +123,12 @@ struct PhoneApp: App {
                 Task { await library.server.sync() }
                 Task { await CommitmentLocation.shared.checkNow() }
                 Task { await CoachNotifications.reschedule(library: library) }
+                // Last night reaches the coach and the server, and its heart rate the watch's plan for tonight.
+                Task {
+                    await sleep.load()
+                    WakeAlarm.tellWatch()
+                    await library.server.sync()
+                }
             }
             .tint(.done)
             .preferredColorScheme(.dark)
@@ -131,6 +140,7 @@ struct PhoneApp: App {
             .environment(coach)
             .environment(scale)
             .environment(nutrition)
+            .environment(sleep)
         }
         .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
             await CommitmentLocation.shared.applyConditions()

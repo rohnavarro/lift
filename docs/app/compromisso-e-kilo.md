@@ -8,7 +8,7 @@ O objetivo: fazer você **sair de casa e ir treinar**. O celular acorda você, b
 
 ```mermaid
 flowchart TD
-    N["21h: remarca o alarme<br/>pelo sono do Apple Saúde"] --> A["Alarme (8h–12h)<br/>só em dia de treino, obrigatório ou punição"]
+    N["21h: remarca o alarme<br/>pelo sono do Apple Saúde"] --> A["Alarme na janela (8h–8h30)<br/>só em dia de treino, obrigatório ou punição"]
     A --> L["Apps bloqueados<br/>menos os que você escolheu"]
     L --> RV{"Ontem foi falta<br/>sem relatório?"}
     RV -- sim --> MR["Relatório da falta<br/>(tela cheia, sem fechar)"] --> O
@@ -24,7 +24,7 @@ flowchart TD
 
 | Hora | O que acontece | Onde |
 |---|---|---|
-| 21h (e a cada mudança) | Remarca o alarme: ciclos de 90 min desde que dormiu (+15 min), o primeiro com 5 ciclos dentro de 8h–12h. Sem dado de sono: mediana das últimas noites → horário sugerido pelo Kilo → 8h. | `iOS/WakeAlarm.swift`, `Core/Wake.swift` |
+| 21h (e a cada mudança) | Remarca o alarme: ciclos de 90 min desde que dormiu (+15 min), o primeiro com 5 ciclos dentro da janela (8h–8h30 por padrão, em Ajustes → Despertar); sem fim de ciclo na janela, ou sem dado de sono nem mediana das noites, toca no fim dela. O relógio pode acordar antes, no sono leve, e só o que prova que você levantou cancela este alarme ([corpo-e-sono.md](corpo-e-sono.md)). | `iOS/WakeAlarm.swift`, `Core/Wake.swift` |
 | Alarme | AlarmKit toca mesmo no silencioso. Ao parar, o bloqueio sobe. A extensão `WakeMonitor` também sobe o bloqueio na hora do alarme. | `WakeAlarm.swift`, `Extensions/WakeMonitor` |
 | Relatório de ontem | Se ontem foi dia de treino sem prova e sem relatório, ele vem antes do juramento e não fecha. | `iOS/MissReviewView.swift`, `Wake/WakeShared.swift`, `Core/CommitmentStore.swift` (`reviewDue`), `Core/Wake.swift` |
 | Juramento | 2,5 palavras/s, só enquanto a câmera frontal (ARKit) vê você olhando; sem acesso à câmera ou sem rastreio de rosto, passa pelo tempo, no mesmo ritmo, e a tela diz por quê (com botão para os Ajustes se o acesso estiver negado). Mostra o plano de ontem, o motivo da punição e o botão "Não vou hoje". Não desbloqueia nada. | `iOS/OathView.swift`, `Core/Oath.swift` |
@@ -56,7 +56,7 @@ Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/comm
 | Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min; sem a Claude, nada libera por tempo |
 | Rotina para repensar | 4 faltas ou mais em 3 semanas: o Kilo pergunta o que mudar |
 | Check-in | 15h (não é prazo) |
-| Janela do alarme | 8h–12h |
+| Janela do alarme | 8h–8h30, escolhida em Ajustes |
 | Férias | No início: 2026-12-29 a 2027-01-09. Mudam em Ajustes, a partir de amanhã |
 
 ```mermaid
@@ -84,7 +84,7 @@ Aba **Kilo** (`iOS/CoachView.swift`, `CoachSession.swift`, `Core/Coach.swift`).
 - **Ferramentas que propõem:** juramento, rotina e refeição. Cada proposta vira um cartão com Confirmar / Agora não; só Confirmar aplica.
 - **Memória:** a conversa é resumida a cada 40 linhas, mantendo 10.
 - **Avisos do dia:** a Claude escreve os de hoje (até 160 caracteres, cache por dia); sem ela, frases prontas.
-- **Melhor horário de amanhã** (`iOS/Tomorrow.swift`, `Core/BestTime.swift`): clima do WeatherKit em casa, dia da semana, sequência, se é obrigatório e a mediana do horário de dormir. Treino entre 9h e 11h, chuva pesa 3×, temperatura fora de 15–28 °C pesa. Acordar = treino − 90 min; dormir = acordar − 7h45. Grava `suggestedWakeTime`, que o alarme usa.
+- **Melhor horário de amanhã** (`iOS/Tomorrow.swift`, `Core/BestTime.swift`): clima do WeatherKit em casa, dia da semana, sequência, se é obrigatório e a mediana do horário de dormir. Treino entre 9h e 11h, chuva pesa 3×, temperatura fora de 15–28 °C pesa. O clima move o treino, não o despertar: acordar é o início da janela, e dormir = acordar − 7h45.
 - **Juramento:** em Kilo → menu Juramento: colar notas (por exemplo, o que você já disse ao ChatGPT; prompt em [juramento-prompt.md](../juramento-prompt.md)), renovar ou ver.
 
 ## Servidor e PC
@@ -108,7 +108,7 @@ O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`
 | O quê | Onde |
 |---|---|
 | Dias (prova, hora que saiu, relatórios), casa, academia e o histórico das mudanças | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
-| Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, horário sugerido, juramento) | UserDefaults do App Group, chaves `wake.*`, `suggestedWakeTime`, `oath` |
+| Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, janela do alarme, juramento) | UserDefaults do App Group, chaves `wake.*`, `oath` |
 | Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults |
 | Chaves: Claude, servidor (com a senha), Hevy, assinatura dos dias (só a referência à chave do Secure Enclave) | Keychain, só neste aparelho, legíveis depois do primeiro desbloqueio |
 | Cópia de tudo | Servidor: SQLite em `/data`, chave de assinatura em `/data/signing.key` |

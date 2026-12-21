@@ -111,19 +111,22 @@ private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .
     #expect(word.lines == [.training(done: 2, toGo: 3), .shortSleep(hours: 5)])
 }
 
-@Test func lastNightMergesTheDevicesAndLeavesOutNaps() {
-    let asleep = [
-        DateInterval(start: date("2026-12-15", 14), end: date("2026-12-15", 15)),  // a nap
-        DateInterval(start: date("2026-12-16", 1, 30), end: date("2026-12-16", 5)),
-        DateInterval(start: date("2026-12-16", 2), end: date("2026-12-16", 4)),  // the phone, inside the watch's
-        DateInterval(start: date("2026-12-16", 4, 30), end: date("2026-12-16", 7)),
-    ]
-    let night = LastNight(asleep: asleep, today: "2026-12-16", zone: zone)
-    #expect(night == LastNight(bedtime: 90, hours: 5.5))
+@Test func lastNightIsTheNightTheSleepTabShows() {
+    func segment(_ start: Date, _ end: Date, _ source: String = "watch") -> SleepSegment {
+        SleepSegment(start: start, end: end, stage: .core, source: source)
+    }
+    let nights = Sleep.nights(from: [
+        segment(date("2026-12-15", 14), date("2026-12-15", 15)),  // a nap
+        segment(date("2026-12-16", 1, 30), date("2026-12-16", 5)),
+        segment(date("2026-12-16", 2), date("2026-12-16", 4), "phone"),  // the phone, inside the watch's
+        segment(date("2026-12-16", 5, 30), date("2026-12-16", 7)),
+    ], in: zone)
+    let night = LastNight(nights, today: "2026-12-16", zone: zone)
+    #expect(night == LastNight(bedtime: 90, hours: 5))
     #expect(night?.isLate == true && night?.isShort == true)
     #expect(LastNight(bedtime: 23 * 60, hours: 8).isLate == false)
     #expect(LastNight(bedtime: 30, hours: 8).isLate == false)
-    #expect(LastNight(asleep: [], today: "2026-12-16") == nil)
+    #expect(LastNight(nights, today: "2026-12-17", zone: zone) == nil)
 }
 
 @Test func daysSinceTheLastWeighing() {

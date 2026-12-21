@@ -1,6 +1,6 @@
 import Foundation
 
-/// Last night's sleep, from the asleep samples of Apple Health.
+/// Last night's sleep, for Kilo's word of the day and reminders.
 public struct LastNight: Equatable, Sendable {
     /// When sleep began, in minutes after midnight.
     public var bedtime: Int
@@ -15,24 +15,13 @@ public struct LastNight: Equatable, Sendable {
         self.hours = hours
     }
 
-    /// The sleep that began between 18:00 yesterday and 12:00 of `today`; nil without any. Overlapping samples (watch and iPhone) count once.
-    public init?(asleep: [DateInterval], today: String, zone: TimeZone = .current) {
+    /// The night that ended on `today`, as the Sleep tab counts it (`Sleep.nights`); nil without one.
+    public init?(_ nights: [Night], today: String, zone: TimeZone = .current) {
+        guard let night = nights.first(where: { $0.day == today }) else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
-        let night = asleep
-            .filter {
-                let shifted = $0.start.addingTimeInterval(6 * 3600)
-                return Days.key(shifted, in: zone) == today && calendar.component(.hour, from: shifted) < 18
-            }
-            .sorted { $0.start < $1.start }
-        guard let first = night.first else { return nil }
-        var seconds = 0.0, end = first.start
-        for interval in night where interval.end > end {
-            seconds += interval.end.timeIntervalSince(max(interval.start, end))
-            end = interval.end
-        }
-        let parts = calendar.dateComponents([.hour, .minute], from: first.start)
-        self.init(bedtime: parts.hour! * 60 + parts.minute!, hours: seconds / 3600)
+        let parts = calendar.dateComponents([.hour, .minute], from: night.bedtime)
+        self.init(bedtime: parts.hour! * 60 + parts.minute!, hours: night.asleep / 3600)
     }
 }
 

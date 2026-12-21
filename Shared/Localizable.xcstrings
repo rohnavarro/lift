@@ -3610,6 +3610,17 @@
         }
       }
     },
+    "The same time every day: inside the window, the watch wakes you in light sleep, and the alarm rings at its end at the latest. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo dia no mesmo horário: dentro da janela, o relógio te acorda no sono leve, e o alarme toca no fim dela no máximo. Até você sair de casa, só os apps escolhidos ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
+          }
+        }
+      }
+    },
     "Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.": {
       "extractionState": "manual",
       "localizations": {
@@ -5326,6 +5337,677 @@
         }
       }
     },
+    "%@ asleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dormindo"
+          }
+        }
+      }
+    },
+    "%@ per minute": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ por minuto"
+          }
+        }
+      }
+    },
+    "%lld of %lld steps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld passos"
+          }
+        }
+      }
+    },
+    "After nights of 7 hours or more you lift %@ more than after nights under 6 hours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de noites de 7 horas ou mais você levanta %@ a mais do que depois de noites com menos de 6 horas."
+          }
+        }
+      }
+    },
+    "After nights under 6 hours you lifted %@ more. Few workouts so far: this changes as more come in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de noites com menos de 6 horas você levantou %@ a mais. Ainda são poucos treinos: isso muda conforme chegam mais."
+          }
+        }
+      }
+    },
+    "After the alarm, the watch waits for steps, an awake heart and the watch on your wrist. Until then the iPhone alarm still rings, and it buzzes again if you go back to bed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois do alarme, o relógio espera passos, o coração acordado e o relógio no pulso. Até lá o alarme do iPhone continua valendo, e o relógio vibra de novo se você voltar para a cama."
+          }
+        }
+      }
+    },
+    "Alarm on the watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarme no relógio"
+          }
+        }
+      }
+    },
+    "Allow Apple Health": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir o app Saúde"
+          }
+        }
+      }
+    },
+    "Asleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dormindo"
+          }
+        }
+      }
+    },
+    "Average": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Média"
+          }
+        }
+      }
+    },
+    "Awake": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordado"
+          }
+        }
+      }
+    },
+    "Awakenings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despertares"
+          }
+        }
+      }
+    },
+    "Back in bed?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltou para a cama?"
+          }
+        }
+      }
+    },
+    "Bedtime": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horário de dormir"
+          }
+        }
+      }
+    },
+    "Blood oxygen": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxigênio no sangue"
+          }
+        }
+      }
+    },
+    "Breathing": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiração"
+          }
+        }
+      }
+    },
+    "Core": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leve"
+          }
+        }
+      }
+    },
+    "Debt, 7 nights": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dívida, 7 noites"
+          }
+        }
+      }
+    },
+    "Deep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profundo"
+          }
+        }
+      }
+    },
+    "Don't go back to bed: the watch keeps checking for a few minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não volte para a cama: o relógio continua conferindo por alguns minutos."
+          }
+        }
+      }
+    },
+    "End": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fim"
+          }
+        }
+      }
+    },
+    "Excellent": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excelente"
+          }
+        }
+      }
+    },
+    "Fair": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular"
+          }
+        }
+      }
+    },
+    "Falling asleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para pegar no sono"
+          }
+        }
+      }
+    },
+    "Get up and walk": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Levante e ande"
+          }
+        }
+      }
+    },
+    "Get up and walk again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Levante e ande de novo."
+          }
+        }
+      }
+    },
+    "Good": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bom"
+          }
+        }
+      }
+    },
+    "Good morning": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bom dia"
+          }
+        }
+      }
+    },
+    "Heart awake": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coração acordado"
+          }
+        }
+      }
+    },
+    "Heart rate variability": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variabilidade cardíaca"
+          }
+        }
+      }
+    },
+    "Heart still asleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coração ainda dormindo"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horas"
+          }
+        }
+      }
+    },
+    "I'm already up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já acordei"
+          }
+        }
+      }
+    },
+    "I'm awake": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordei"
+          }
+        }
+      }
+    },
+    "In bed": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na cama"
+          }
+        }
+      }
+    },
+    "In the 30 minutes before the alarm, the watch vibrates when you move in light sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nos 30 minutos antes do alarme, o relógio vibra quando você se mexe no sono leve."
+          }
+        }
+      }
+    },
+    "Interruptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupções"
+          }
+        }
+      }
+    },
+    "It only counts with the watch on your wrist.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só conta com o relógio no pulso."
+          }
+        }
+      }
+    },
+    "Kilo reads your nights from Apple Health: the stages, your heart and your breathing. Turn on Sleep in the Health app and wear the watch to bed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Kilo lê suas noites no app Saúde: as fases, o coração e a respiração. Ative o Sono no app Saúde e durma com o relógio."
+          }
+        }
+      }
+    },
+    "Last two weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimas duas semanas"
+          }
+        }
+      }
+    },
+    "Lowest %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mínima %lld"
+          }
+        }
+      }
+    },
+    "Next alarm %@. For five full cycles, go to bed by %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo alarme %@. Para cinco ciclos completos, deite até %@."
+          }
+        }
+      }
+    },
+    "Next night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima noite"
+          }
+        }
+      }
+    },
+    "Night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noite"
+          }
+        }
+      }
+    },
+    "Once there are two workouts after a full night and two after a short one, Kilo compares how much you lift.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando houver dois treinos depois de uma noite completa e dois depois de uma noite curta, o Kilo compara quanto você levanta."
+          }
+        }
+      }
+    },
+    "Open Kilo here at night to arm it": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o Kilo aqui à noite para armar"
+          }
+        }
+      }
+    },
+    "Open Kilo on the watch tonight so it can wake you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o Kilo no relógio hoje à noite para ele poder te acordar."
+          }
+        }
+      }
+    },
+    "Poor": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruim"
+          }
+        }
+      }
+    },
+    "Previous night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noite anterior"
+          }
+        }
+      }
+    },
+    "Prove I got up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provar que levantei"
+          }
+        }
+      }
+    },
+    "Put the watch on": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloque o relógio"
+          }
+        }
+      }
+    },
+    "REM": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono"
+          }
+        }
+      }
+    },
+    "Sleep and training": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono e treino"
+          }
+        }
+      }
+    },
+    "Sleep score %@ of 100": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota do sono %@ de 100"
+          }
+        }
+      }
+    },
+    "Sleep with your Apple Watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durma com o Apple Watch"
+          }
+        }
+      }
+    },
+    "Smart alarm on": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarme inteligente ligado"
+          }
+        }
+      }
+    },
+    "Smart alarm on the watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarme inteligente no relógio"
+          }
+        }
+      }
+    },
+    "Something is off its usual. Train, and listen to your body.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo está fora do normal. Treine, mas escute o seu corpo."
+          }
+        }
+      }
+    },
+    "Stage": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fase"
+          }
+        }
+      }
+    },
+    "Stages": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fases"
+          }
+        }
+      }
+    },
     "Confirm": {
       "extractionState": "manual",
       "localizations": {
@@ -5674,6 +6356,402 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passos"
+          }
+        }
+      }
+    },
+    "Target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta"
+          }
+        }
+      }
+    },
+    "The iPhone alarm was called off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O alarme do iPhone foi cancelado."
+          }
+        }
+      }
+    },
+    "The watch didn't see you get up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio não viu você levantar."
+          }
+        }
+      }
+    },
+    "The watch measured nothing else this night.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio não mediu mais nada nesta noite."
+          }
+        }
+      }
+    },
+    "The watch was off the wrist for a while.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio ficou fora do pulso por um tempo."
+          }
+        }
+      }
+    },
+    "The watch woke you at %@, at the end of the window.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio te acordou às %@, no fim da janela."
+          }
+        }
+      }
+    },
+    "The watch woke you at %@, in light sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio te acordou às %@, no sono leve."
+          }
+        }
+      }
+    },
+    "This night has no stages: it was recorded without an Apple Watch on the wrist.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noite não tem fases: foi gravada sem o Apple Watch no pulso."
+          }
+        }
+      }
+    },
+    "Until you do, the iPhone alarm still rings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Até lá, o alarme do iPhone continua valendo."
+          }
+        }
+      }
+    },
+    "Up at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pé às %@"
+          }
+        }
+      }
+    },
+    "Up at %@, %@ later": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pé às %@, %@ depois"
+          }
+        }
+      }
+    },
+    "Usual %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal: %@"
+          }
+        }
+      }
+    },
+    "Volume compared with the same routine, %lld and %lld workouts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume comparado com a mesma rotina, %lld e %lld treinos."
+          }
+        }
+      }
+    },
+    "Waking up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despertar"
+          }
+        }
+      }
+    },
+    "Went back to bed %lld times": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltou para a cama %lld vezes"
+          }
+        }
+      }
+    },
+    "Wrist temperature": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura do pulso"
+          }
+        }
+      }
+    },
+    "You're up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você levantou"
+          }
+        }
+      }
+    },
+    "Your body at night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu corpo à noite"
+          }
+        }
+      }
+    },
+    "Your body is as usual. Train as planned.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu corpo está normal. Treine como planejado."
+          }
+        }
+      }
+    },
+    "Your body seems to be fighting something. Still leave home, but keep the workout light.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu corpo parece estar lutando contra algo. Saia de casa mesmo assim, mas faça um treino leve."
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "Exact time": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horário exato"
+          }
+        }
+      }
+    },
+    "Wake up from": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordar a partir de"
+          }
+        }
+      }
+    },
+    "Window": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Janela"
+          }
+        }
+      }
+    },
+    "Today's readiness": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prontidão do dia"
+          }
+        }
+      }
+    },
+    "Go heavy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pode puxar"
+          }
+        }
+      }
+    },
+    "Train as planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino normal"
+          }
+        }
+      }
+    },
+    "Go light": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega leve"
+          }
+        }
+      }
+    },
+    "Well rested: a good day to add weight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bem descansado: bom dia para subir a carga."
+          }
+        }
+      }
+    },
+    "Keep the usual weights.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha as cargas de sempre."
+          }
+        }
+      }
+    },
+    "Still leave home and train, with lighter weights or fewer sets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saia de casa e treine mesmo assim, com menos carga ou menos séries."
+          }
+        }
+      }
+    },
+    "Slept %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dormiu %@"
+          }
+        }
+      }
+    },
+    "Sleep debt of %@ this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dívida de sono de %@ na semana"
+          }
+        }
+      }
+    },
+    "Your body is off its usual at night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu corpo está fora do normal à noite"
+          }
+        }
+      }
+    },
+    "Trained %lld days in a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinou %lld dias seguidos"
+          }
+        }
+      }
+    },
+    "Good night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boa noite"
           }
         }
       }
@@ -6074,35 +7152,24 @@
         }
       }
     },
-    "Or use your own Claude key, kept in this iPhone's keychain and used first. Either way, your messages, your week and your workouts are sent to Anthropic's API.": {
+    "Or use your own Claude key, kept in this iPhone's keychain and used first. Either way, your messages, your week, your workouts and your last nights of sleep are sent to Anthropic's API.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ou use sua própria chave da Claude, guardada no chaveiro deste iPhone e usada primeiro. Dos dois jeitos, suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
+            "value": "Ou use sua própria chave da Claude, guardada no chaveiro deste iPhone e usada primeiro. Dos dois jeitos, suas mensagens, sua semana, seus treinos e suas últimas noites de sono são enviados à API da Anthropic."
           }
         }
       }
     },
-    "With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement and commitment days, without you asking each time.": {
+    "With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement, sleep and commitment days, without you asking each time.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ele tiver a chave da Claude, o Kilo fala pelo seu servidor. Ele também recebe uma cópia dos treinos, rotinas, movimento das séries e dias do compromisso, sem você precisar pedir."
-          }
-        }
-      }
-    },
-    "The alarm rings between 8 and 12, and until you leave home only the apps you choose stay open. The oath uses the front camera; the image never leaves the iPhone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O alarme toca entre 8h e 12h, e até você sair de casa só os apps que você escolher ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
+            "value": "Se ele tiver a chave da Claude, o Kilo fala pelo seu servidor. Ele também recebe uma cópia dos treinos, rotinas, movimento das séries, sono e dias do compromisso, sem você precisar pedir."
           }
         }
       }

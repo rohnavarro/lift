@@ -16,7 +16,21 @@ enum WakeShared {
     static var rules: CommitmentRules {
         var rules = store.rules
         if isDemo { rules.changes.append(RuleChange(kind: .vacations, at: .distantPast, day: "0000-01-01", vacations: [])) }
+        rules.wakeWindow = wakeWindow
         return rules
+    }
+
+    /// The wake window chosen in Settings, in minutes after midnight; 8:00 to 8:30 by default.
+    static var wakeWindow: ClosedRange<Int> {
+        get {
+            let start = defaults.object(forKey: "wake.windowStart") as? Int ?? CommitmentRules().wakeWindow.lowerBound
+            let length = defaults.object(forKey: "wake.windowLength") as? Int ?? 30
+            return start...start + length
+        }
+        set {
+            defaults.set(newValue.lowerBound, forKey: "wake.windowStart")
+            defaults.set(newValue.upperBound - newValue.lowerBound, forKey: "wake.windowLength")
+        }
     }
 
     /// UI tests in the simulator: the alarm rang a minute ago, with no vacation, so the oath and the lock show on any date.
@@ -82,9 +96,6 @@ enum WakeShared {
         get { defaults.data(forKey: "wake.allowed").flatMap { try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0) } ?? .init() }
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "wake.allowed") }
     }
-
-    /// Written by the coach (front C) the evening before.
-    static var suggestedWakeTime: Date? { defaults.object(forKey: "suggestedWakeTime") as? Date }
 
     /// Written by the coach (front C); paragraphs are separated by a blank line.
     static var oath: String? { defaults.string(forKey: "oath").flatMap { $0.isEmpty ? nil : $0 } }

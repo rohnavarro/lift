@@ -2,7 +2,9 @@ name: CI
 on:
   push:
     branches: [main, next]
+    paths-ignore: ["docs/**", "*.md"]
   pull_request:
+    paths-ignore: ["docs/**", "*.md"]
 
 # No secrets here: this workflow also runs on pull requests from forks.
 permissions:

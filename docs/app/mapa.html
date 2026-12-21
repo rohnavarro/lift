@@ -101,7 +101,7 @@ footer{color:var(--dim);font-size:14px}
       <div><strong>5</strong><span>dias por semana de meta</span></div>
       <div><strong>200 m</strong><span>longe de casa já conta</span></div>
       <div><strong>20 min</strong><span>na academia para valer academia</span></div>
-      <div><strong>8–12h</strong><span>janela do alarme</span></div>
+      <div><strong>8–8h30</strong><span>janela do alarme</span></div>
       <div><strong>15h</strong><span>o Kilo puxa conversa</span></div>
       <div><strong>2 faltas</strong><span>seguidas = dia de punição</span></div>
     </div>
@@ -129,7 +129,7 @@ footer{color:var(--dim);font-size:14px}
           <text x="105" y="212" text-anchor="middle" font-weight="600">Balança</text><text x="105" y="232" text-anchor="middle" fill="#B9B2C8">peso + impedâncias</text>
           <text x="105" y="352" text-anchor="middle" font-weight="600">Apple Saúde</text><text x="105" y="372" text-anchor="middle" fill="#B9B2C8">sono, peso, refeições</text>
           <text x="445" y="74" text-anchor="middle" font-weight="700" font-size="17">iPhone · app Kilo</text>
-          <text x="330" y="110">Treino · Histórico · Kilo · Refeições</text>
+          <text x="330" y="110">Treino · Refeições · Sono · Kilo</text>
           <text x="330" y="140" fill="#B9B2C8">Alarme, bloqueio, juramento</text>
           <text x="330" y="164" fill="#B9B2C8">Cerca de casa e academia</text>
           <text x="330" y="200">App Group, lido pelas extensões:</text>
@@ -208,8 +208,8 @@ footer{color:var(--dim);font-size:14px}
 {
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const steps = [
-  ['21h', 'Remarca o alarme', 'Lê o sono do Apple Saúde: ciclos de 90 min desde que dormiu (+15 min), o primeiro fim de ciclo com 5 ciclos dentro de 8h–12h. Sem dado: mediana das noites, depois o horário sugerido pelo Kilo, depois 8h.'],
-  ['8–12h', 'Alarme toca', 'AlarmKit toca mesmo no silencioso. Só em dia de treino, dia obrigatório ou dia de punição. Ao parar, os apps ficam bloqueados, menos os que você escolheu.'],
+  ['21h', 'Remarca o alarme', 'Lê o sono do Apple Saúde: ciclos de 90 min desde que dormiu (+15 min), o primeiro fim de ciclo com 5 ciclos dentro da janela (8h–8h30 por padrão). Sem fim de ciclo na janela ou sem dado: toca no fim dela. O relógio pode acordar antes, no sono leve.'],
+  ['8–8h30', 'Alarme toca', 'AlarmKit toca mesmo no silencioso. Só em dia de treino, dia obrigatório ou dia de punição. Ao parar, os apps ficam bloqueados, menos os que você escolheu.'],
   ['manhã', 'Relatório de ontem, se faltou', 'Ontem foi dia de treino sem prova e sem relatório? A tela cheia pede os gatilhos, o que aconteceu e o plano de hoje. Não fecha.', 1],
   ['manhã', 'Juramento', 'O texto passa a 2,5 palavras por segundo só enquanto a câmera frontal vê você olhando. Mostra o plano de ontem. Não desbloqueia nada.'],
   ['saída', 'Saiu de casa', 'Mais de 200 m de casa: o dia conta e os apps voltam. Em dia de punição só vale a academia: 20 min dentro de 100 m.'],
@@ -228,7 +228,7 @@ const areas = [
   ['Compromisso', [['Alarme pelo sono', N], ['Bloqueio de apps (Screen Time)', N], ['Juramento com o olhar', N], ['Cerca de casa e academia', N], ['Relatório julgado pela Claude', N], ['Dia de punição', N], ['Widget da semana', N], ['Prova "treino registrado"', X]]],
   ['Kilo, o coach', [['Chat (chave própria ou servidor)', N], ['Lê treinos, refeições, corpo', N], ['Propõe juramento, rotina, refeição', N], ['Avisos ao longo do dia', N], ['Melhor horário de amanhã', N]]],
   ['Refeições', [['Busca em 587 alimentos', N], ['Código de barras', N], ['Foto ou texto estimados por IA', N], ['Meta do dia', N], ['Grava no Apple Saúde', N]]],
-  ['Corpo e sono', [['Balança Bluetooth em segundo plano', N], ['Composição corporal', N], ['Peso no Apple Saúde', X], ['Aba Sono e nota', P], ['Despertador inteligente no relógio', P], ['Prova de que levantou', P]]],
+  ['Corpo e sono', [['Balança Bluetooth em segundo plano', N], ['Composição corporal', N], ['Peso no Apple Saúde', X], ['Aba Sono, nota e prontidão', N], ['Despertador inteligente no relógio', N], ['Prova de que levantou', N]]],
   ['Servidor e PC', [['Cópia de tudo em SQLite', N], ['Comprovante assinado', N], ['Página web do dia', N], ['Proxy da Claude', N], ['Programa do PC', X], ['TestFlight / App Store', X]]]
 ];
 const label = {'': 'na next', pr: 'PR aberto', no: 'falta'};

@@ -292,7 +292,7 @@ private struct ClaudeSection: View {
         } header: {
             Text(verbatim: "Claude")
         } footer: {
-            Text("Or use your own Claude key, kept in this iPhone's keychain and used first. Either way, your messages, your week and your workouts are sent to Anthropic's API.")
+            Text("Or use your own Claude key, kept in this iPhone's keychain and used first. Either way, your messages, your week, your workouts and your last nights of sleep are sent to Anthropic's API.")
         }
     }
 
@@ -336,7 +336,7 @@ private struct ServerSection: View {
         } header: {
             Text("Your server")
         } footer: {
-            Text("With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement and commitment days, without you asking each time.")
+            Text("With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement, sleep and commitment days, without you asking each time.")
         }
     }
 }

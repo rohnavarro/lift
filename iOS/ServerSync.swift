@@ -145,7 +145,7 @@ final class ServerSync {
     }
 
     private func unsent() -> [(url: URL, changed: Date)] {
-        (LocalFiles.all() + [WatchPayload.url, BathroomScale.url]).compactMap { url in
+        (LocalFiles.all() + [WatchPayload.url, BathroomScale.url, SleepData.url]).compactMap { url in
             guard let changed = try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date,
                   sent[url.lastPathComponent] != changed else { return nil }
             return (url, changed)

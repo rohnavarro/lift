@@ -19,6 +19,7 @@ struct TrainingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     WeekStrip(days: library.workouts.map(\.startedAt))
+                    WeekScore()
                     if let log = active.log {
                         Button { showsWorkout = true } label: { RunningCard(log: log) }.buttonStyle(.plain)
                     } else {
@@ -168,6 +169,21 @@ private struct RunningCard: View {
 }
 
 /// The current week, with the days trained filled in.
+/// The commitment's score, the same as the widget's.
+private struct WeekScore: View {
+    @State private var status = CommitmentStore.shared.status
+
+    var body: some View {
+        CommitmentView(family: .accessoryRectangular, status: status)
+            .padding()
+            .background(.fill.tertiary, in: .rect(cornerRadius: 16))
+            .onAppear { status = CommitmentStore.shared.status }
+            .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in
+                status = CommitmentStore.shared.status
+            }
+    }
+}
+
 private struct WeekStrip: View {
     let days: [Date]
 

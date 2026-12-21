@@ -128,4 +128,17 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Iniciar"])
         record(in: app)
     }
+
+    @MainActor func testShowsTheCommitment() {
+        let app = launch("-commitmentSample")
+        // On vacation days the score says so instead.
+        let line = NSPredicate(format: "label IN %@", ["Hoje é obrigatório", "Férias"])
+        XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 20))
+        capture("commitment-training")
+        tap(app.buttons["Ajustes"].firstMatch)
+        let home = app.buttons["Marcar casa aqui"]
+        for _ in 0..<6 where !home.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(home.isHittable)
+        capture("commitment-settings")
+    }
 }

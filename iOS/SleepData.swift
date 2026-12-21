@@ -54,7 +54,11 @@ final class SleepData {
 
     func load() async {
         mornings = Self.wakeRecords()
-        guard HKHealthStore.isHealthDataAvailable(), !isLoading else { return }
+        #if targetEnvironment(simulator)
+        if CommandLine.arguments.contains("-demoSleep") { return showDemo() }
+        #endif
+        // UI tests ask for no permissions.
+        guard HKHealthStore.isHealthDataAvailable(), !isLoading, !CommandLine.arguments.contains("-uiTest") else { return }
         isLoading = true
         defer { isLoading = false }
         await Self.authorize()
@@ -126,4 +130,39 @@ final class SleepData {
             options: options)
         return try? await descriptor.result(for: health)
     }
+
+    #if targetEnvironment(simulator)
+    /// Two weeks of made-up nights for the UI tests' screenshots: the simulator has no watch and no sleep.
+    private func showDemo() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let today = calendar.startOfDay(for: .now)
+        var segments: [SleepSegment] = []
+        for back in 1...14 {
+            let morning = calendar.date(byAdding: .day, value: -back + 1, to: today)!
+            let late = back % 4 == 0 ? 75.0 : Double(back % 3) * 10
+            var t = morning.addingTimeInterval((-45 + late) * 60)
+            // Five cycles of core, deep, core and REM, deep early in the night and REM late, with one short awakening.
+            for cycle in 0..<5 {
+                let deep = Double(max(5, 35 - cycle * 8)), rem = Double(10 + cycle * 6)
+                for (stage, minutes) in [(SleepStage.core, 25.0), (.deep, deep), (.core, 25 - deep / 2), (.rem, rem)] {
+                    segments.append(SleepSegment(start: t, end: t.addingTimeInterval(minutes * 60), stage: stage, source: "demo"))
+                    t = t.addingTimeInterval(minutes * 60)
+                }
+                if cycle == 2 {
+                    segments.append(SleepSegment(start: t, end: t.addingTimeInterval(6 * 60), stage: .awake, source: "demo"))
+                    t = t.addingTimeInterval(6 * 60)
+                }
+            }
+        }
+        nights = Sleep.nights(from: segments).enumerated().map { i, night in
+            var night = night
+            night.vitals = NightVitals(
+                heartRate: i == 13 ? 58 : 51 + Double(i % 3), lowestHeartRate: 46, hrv: i == 13 ? 44 : 58 + Double(i % 5),
+                respiratoryRate: 14.2, wristTemperature: 34.6, oxygen: 0.97)
+            return night
+        }
+        isEmpty = false
+    }
+    #endif
 }

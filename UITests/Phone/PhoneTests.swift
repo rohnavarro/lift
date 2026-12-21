@@ -284,4 +284,24 @@ final class PhoneTests: XCTestCase {
         for _ in 0..<4 where !footer.isHittable { app.swipeUp(velocity: .slow) }
         capture("commitment-settings")
     }
+
+    @MainActor func testShowsTheSleep() {
+        let app = launch("-demoSleep")
+        tap(app.buttons["Sono"].firstMatch)
+        XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Seu corpo à noite"].exists)
+        capture("sleep-1")
+        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+        capture("sleep-2")
+        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.staticTexts["Sono e treino"].waitForExistence(timeout: 5))
+        capture("sleep-3")
+    }
+
+    @MainActor func testSleepWithoutNightsInvitesToSleepWithTheWatch() {
+        let app = launch()
+        tap(app.buttons["Sono"].firstMatch)
+        XCTAssertTrue(app.staticTexts["Durma com o Apple Watch"].waitForExistence(timeout: 20))
+        capture("sleep-empty")
+    }
 }

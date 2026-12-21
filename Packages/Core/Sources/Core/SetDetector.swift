@@ -3,8 +3,9 @@ import Foundation
 /// Streams motion samples and reports sets and reps as they happen.
 ///
 /// Samples are resampled by their timestamps onto a grid of at most 25 Hz. Everything else runs on that grid:
-/// a one-second activity level finds the set, and about twice a second the set so far is analysed the way
-/// analysis/reps.py analyses a whole recording, so a live count can also drop. `ended` recounts the finished set once, so it is the number to trust.
+/// a one-second activity level finds the set, and about twice a second the set so far is analysed as a whole,
+/// so a live count can also drop. `ended` recounts the finished set once, so it is the number to trust.
+/// analysis/reps.py mirrors that final count: change both.
 public struct SetDetector: Sendable {
     public enum Event: Equatable, Sendable { case started, rep(Int), ended(reps: Int) }
 
@@ -79,7 +80,7 @@ public struct SetDetector: Sendable {
     public init(parameters: DetectorParameters, rate: Double = 100) {
         p = parameters
         self.rate = min(25, max(rate, 1))
-        preroll = Int(self.rate / 2)  // the activity window looks back; reps.py's looks both ways
+        preroll = Int(self.rate / 2)  // the activity window looks back
         window = [Double](repeating: 0, count: Int(self.rate))
     }
 

@@ -94,7 +94,8 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             if result.confirmed == true { exercises[e].sets[s].confirmed = true }
         } else if result.reps > 0 {
             exercises[e].sets[s].reps = result.reps
-            exercises[e].sets[s].counted = result.reps
+            // Reps the user confirmed were not counted by a sensor: the watch's Done with nothing detected.
+            exercises[e].sets[s].counted = result.confirmed == true ? nil : result.reps
             exercises[e].sets[s].repSizes = result.sizes
             exercises[e].sets[s].ranges = result.ranges
             // Rest started when the set ended, even when the news arrived later.

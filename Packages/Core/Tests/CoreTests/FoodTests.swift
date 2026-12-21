@@ -67,6 +67,36 @@ private func at(_ day: String, hour: Int = 12) -> Date {
     #expect(log.myFoods.count == 1)
 }
 
+@Test func theSameDishEstimatedAgainIsTheSameFood() {
+    var log = FoodLog()
+    func estimate(_ name: String, kcal: Double, protein: Double = 6, portions: [Portion] = []) -> Food {
+        Food(id: UUID().uuidString, name: name, source: .estimate, per100g: Nutrients(kcal: kcal, protein: protein, carbs: 30, fat: 4), portions: portions)
+    }
+    func add(_ food: Food) { log.log(FoodEntry(food: food, grams: 300, meal: .dinner, at: .now)) }
+    let plate = Portion(label: "1 prato", grams: 300)
+    let first = estimate("Macarrão da vó", kcal: 180, portions: [plate])
+    add(first)
+    add(estimate("macarrao  DA VO", kcal: 200))
+    #expect(log.entries.map(\.food.id) == [first.id, first.id])
+    #expect(log.myFoods.count == 1 && log.myFoods[0].per100g.kcal == 200 && log.myFoods[0].portions == [plate])
+    #expect(log.usual().map(\.count) == [2])
+    // Too different in energy or in a macro, or another name: another food.
+    add(estimate("Macarrão da vó", kcal: 260))
+    add(estimate("Macarrão da vó", kcal: 200, protein: 14))
+    add(estimate("Macarrão", kcal: 200))
+    #expect(log.myFoods.count == 4)
+}
+
+@Test func theGoalFollowsTheSuggestionUntilTyped() {
+    let suggestion = NutritionGoal.suggested(weightKg: 80, heightCm: 180, age: 30, male: true).daily
+    let other = Nutrients(kcal: 2000, protein: 150, carbs: 200, fat: 60)
+    #expect(NutritionGoal(daily: other, custom: false).typed(over: suggestion) == nil)
+    #expect(NutritionGoal(daily: suggestion, custom: true).typed(over: other) == suggestion)
+    // Saved without the flag.
+    #expect(NutritionGoal(daily: suggestion).typed(over: suggestion) == nil)
+    #expect(NutritionGoal(daily: other).typed(over: suggestion) == other)
+}
+
 @Test func theStoreKeepsTheLogOnDisk() {
     let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/food-log.json")
     let store = FoodLogStore(url: url)

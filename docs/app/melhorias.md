@@ -48,7 +48,7 @@ Ordem: primeiro o que anula o compromisso, depois o que trava ou confunde, depoi
 - **Dois motores de treino** fazem a mesma coisa: `WorkoutRun`/`WorkoutModel` (só relógio) e `WorkoutLog`/`FollowModel` (com iPhone). Por isso séries do relógio sozinho perdem a qualidade da rep, aceitam 0 reps e não vão ao Hevy sozinhas.
 - **Correções de reps não chegam às gravações**, então a calibração não aprende com os treinos.
 - **Treino só no iPhone** (ou todo contado pelo iPhone, nas pernas) não grava nada no Apple Saúde.
-- **A análise em Python** (`analysis/`) ficou para trás da versão Swift.
+- ~~A análise em Python ficou para trás da versão Swift~~ (resolvido no PR #26; os números de acerto ainda vêm de dados sintéticos).
 - **Regras compiladas e duplicadas:** férias e dias de treino estão no Swift e no Python; mudar exige build novo.
 - **Sem teste:** `WakeShared`, `EmergencyExit`, `MissReviewView`, `CoachSession`, `CommitmentLocation` (visita à academia), `ServerSync`, `BathroomScale`, `Nutrition.estimate`, Open Food Facts.
 - **`PRIVACY.md` desatualizado:** não fala de foto de refeição (servidor → Anthropic), código de barras (Open Food Facts), refeições no Saúde; manda ligar a balança em Ajustes, mas ela fica em Histórico → Corpo.

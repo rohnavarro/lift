@@ -1,4 +1,9 @@
-"""Set detection and rep counting. Only numpy: this is what gets ported to Swift."""
+"""Set detection and rep counting, as the app does it. Only numpy.
+
+Mirrors Packages/Core/Sources/Core: SetDetector.swift, the defaults of DetectorParameters.swift and the parts of
+RepRange.swift that decide which peaks are reps. It gives the count of each finished set (`ended`), not the live
+count, and has no calibration. A change to the counting there must be made here too.
+"""
 
 import json
 from dataclasses import dataclass
@@ -6,6 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 
 ACC, ROT, GRAV = slice(0, 3), slice(3, 6), slice(6, 9)
+QUAT = slice(9, 13)
 GROUPS = (ACC, 0.02), (ROT, 0.1), (GRAV, 0.03)  # below these levels a sensor is mostly noise
 
 # First guesses, tuned on synthetic data only. Recalibrate with real recordings.
@@ -14,6 +20,15 @@ ENTER, EXIT = 0.045, 0.03  # activity level that starts / ends a set
 MAX_PAUSE_S = 3.0  # a longer pause ends the set
 MIN_SET_S = 3.0
 MIN_REP_S, MAX_REP_S = 1.0, 8.0
+PEAK_HEIGHT, PEAK_DISTANCE = 0.35, 0.7
+# While training the app ends a set when the pattern breaks, and waits longer for a pause (`endingByPattern`).
+BY_PATTERN = {"max_pause": 6.0, "max_break": 2.5}
+
+MAX_SET_S = 300.0
+MAX_GAP_S = 10.0
+LONGEST_SETUP_S = 8
+LONGEST_FIRST_PAUSE = 2.0  # in reps
+LEFT_POSTURE_S, LEFT_POSTURE_MARGIN = 1.0, 0.15
 
 
 @dataclass
@@ -21,8 +36,16 @@ class Recording:
     info: dict
     rate: float  # measured, not requested
     t: np.ndarray
-    x: np.ndarray  # acc, rot, gravity (9 columns), evenly resampled
+    x: np.ndarray  # acc, rot, gravity and attitude quaternion (13 columns), as recorded
     hr: np.ndarray  # rows of (t, bpm)
+
+
+@dataclass
+class Set:
+    reps: list  # when each one was marked (s)
+    start: float
+    end: float  # of the data that was counted
+    ended_at: float  # when the detector noticed
 
 
 def load(path):
@@ -36,9 +59,7 @@ def load(path):
         raise ValueError(f"{path}: not enough samples")
     t = raw[:, 0]
     rate = 1 / np.median(np.diff(t))
-    grid = np.arange(t[0], t[-1], 1 / rate)
-    x = np.column_stack([np.interp(grid, t, raw[:, i]) for i in range(1, 10)])
-    return Recording(info, rate, grid, x, raw[~np.isnan(raw[:, -1])][:, [0, -1]])
+    return Recording(info, rate, t, raw[:, 1:-1], raw[~np.isnan(raw[:, -1])][:, [0, -1]])
 
 
 def lowpass(x, rate, cutoff):
@@ -55,28 +76,17 @@ def lowpass(x, rate, cutoff):
     return y
 
 
-def activity(x, rate):
-    """One-second RMS of movement, mixing g and rad/s."""
-    power = (x[:, ACC] ** 2).sum(1) + (0.1**2) * (x[:, ROT] ** 2).sum(1)
-    n = max(1, round(rate))
-    return np.sqrt(np.convolve(power, np.ones(n) / n, mode="same"))
-
-
-def find_set(x, rate):
-    """(start, end) sample indexes of the longest active stretch, or None."""
-    level = activity(x, rate)
-    best, start, last = None, None, 0
-    for i, value in enumerate(np.append(level, np.zeros(int(MAX_PAUSE_S * rate) + 2))):
-        if start is None:
-            if value > ENTER:
-                start = last = i
-        elif value > EXIT:
-            last = i
-        elif i - last > MAX_PAUSE_S * rate:
-            if best is None or last - start > best[1] - best[0]:
-                best = (start, last)
-            start = None
-    return best if best and best[1] - best[0] >= MIN_SET_S * rate else None
+def highpass(x, rate, cutoff):
+    """Second-order Butterworth."""
+    k = np.tan(np.pi * cutoff / rate)
+    norm = 1 / (1 + np.sqrt(2) * k + k * k)
+    a1, a2 = 2 * (k * k - 1) * norm, (1 - np.sqrt(2) * k + k * k) * norm
+    y = np.empty_like(x)
+    x1 = x2 = y1 = y2 = 0.0
+    for i, x0 in enumerate(x):
+        y[i] = norm * (x0 - 2 * x1 + x2) - a1 * y1 - a2 * y2
+        x1, x2, y1, y2 = x0, x1, y[i], y1
+    return y
 
 
 def without_drift(x, width):
@@ -87,14 +97,39 @@ def without_drift(x, width):
     return x - (sums[end] - sums[start]) / (end - start)[:, None]
 
 
-def rep_signal(x, rate):
-    """(signal, period in samples): the clearest view of the movement, and how long one rep takes.
+def dominant_axis(columns):
+    """Principal axis of three columns, by power iteration on their covariance."""
+    cov = columns.T @ columns
+    v = np.array([1, 0.5, 0.25])
+    for _ in range(100):
+        w = cov @ v
+        norm = np.linalg.norm(w)
+        if norm == 0:
+            break
+        v = w / norm
+    return v
 
-    Lifting and lowering can look alike to one sensor, which would count a rep twice. A rep is over when
-    every sensor repeats at once: halfway through, the rotation has the opposite sign.
+
+def find_peaks(signal, distance, height):
+    """Highest local maxima above `height`, at least `distance` samples apart."""
+    found = [i for i in range(1, len(signal) - 1) if signal[i - 1] < signal[i] >= signal[i + 1] and signal[i] > height]
+    kept = []
+    for i in sorted(found, key=lambda i: -signal[i]):
+        if all(abs(i - j) >= distance for j in kept):
+            kept.append(i)
+    return sorted(kept)
+
+
+def rep_peaks(x, rate):
+    """(peak rows, rows per rep) of the clearest view of the movement in `x`, or None.
+
+    Lifting and lowering can look alike to one sensor, which would count a rep twice. A rep is over when every
+    sensor repeats at once: halfway through, the rotation has the opposite sign.
     """
     n = len(x)
-    low, high = int(MIN_REP_S * rate), min(int(MAX_REP_S * rate), n // 2)
+    low, high = max(1, int(MIN_REP_S * rate)), min(int(MAX_REP_S * rate), n * 3 // 5)
+    if low >= high:
+        return None
     groups = []
     for group, quietest in GROUPS:
         smooth = lowpass(x[:, group], rate, CUTOFF_HZ)
@@ -116,19 +151,14 @@ def rep_signal(x, rate):
         return signal[period:] @ signal[:-period] / (signal @ signal)
 
     # Raising the arm or slowly tilting it can outweigh the reps, so only what changes within a rep counts here.
-    groups = [without_drift(g, period * 3 // 2) for g in groups]
-    signals = [g @ np.linalg.svd(g, full_matrices=False)[2][0] for g in groups]
-    return max(signals, key=regularity), period
-
-
-def find_peaks(signal, distance, height):
-    """Highest local maxima above `height`, at least `distance` samples apart."""
-    found = [i for i in range(1, len(signal) - 1) if signal[i - 1] < signal[i] >= signal[i + 1] and signal[i] > height]
-    kept = []
-    for i in sorted(found, key=lambda i: -signal[i]):
-        if all(abs(i - j) >= distance for j in kept):
-            kept.append(i)
-    return sorted(kept)
+    held = [without_drift(g, period * 3 // 2) for g in groups]
+    signal = max((g @ dominant_axis(g) for g in held), key=regularity)
+    # The axis sign is arbitrary; use the side with the higher peaks, not counting the odd extreme one.
+    if -np.percentile(signal, 2) > np.percentile(signal, 98):
+        signal = -signal
+    found = find_peaks(signal, PEAK_DISTANCE * period, PEAK_HEIGHT * np.percentile(signal, 98))
+    found = drop_moves_around_the_set(x, found, period)
+    return drop_release(x, rate, found, period), period
 
 
 def drop_moves_around_the_set(x, peaks, period):
@@ -154,7 +184,7 @@ def oddness(x, rate, peaks, period):
         if group == GRAV:  # how the device is held drifts during a set
             moves -= np.nanmean(moves, 1, keepdims=True)
         typical = np.nanmedian(moves, 0)
-        total += np.nanmean(((moves - typical) ** 2).sum(2), 1) / typical.var(0).sum()
+        total += np.nanmean(((moves - typical) ** 2).sum(2), 1) / max(typical.var(0).sum(), 1e-9)
         used += 1
     return total / used
 
@@ -172,19 +202,256 @@ def drop_release(x, rate, peaks, period):
     return peaks[:end]
 
 
-def count_reps(x, rate):
-    """(peak indexes, (start, end)) for the set inside a recording."""
-    span = find_set(x, rate)
-    if span is None:
-        return [], None
-    found = rep_signal(x[slice(*span)], rate)
-    if found is None:
-        return [], span
-    signal, period = found
-    # The axis sign is arbitrary; use the side with the higher peaks, not counting the odd extreme one.
-    if -np.percentile(signal, 2) > np.percentile(signal, 98):
-        signal = -signal
-    peaks = find_peaks(signal, 0.7 * period, 0.35 * np.percentile(signal, 98))
-    peaks = drop_moves_around_the_set(x[slice(*span)], peaks, period)
-    peaks = drop_release(x[slice(*span)], rate, peaks, period)
-    return [span[0] + i for i in peaks], span
+def rep_ranges(world, rate, period, count):
+    """Rows of (turning row, cm out, cm back), one per rep, or None when the device barely moved from its place.
+
+    See `repRanges` in RepRange.swift. `world` has the acceleration of each row in g, z along gravity.
+    """
+    n = len(world)
+    if count <= 0 or n <= period or period < 4:
+        return None
+    beat = rate / period  # reps per second
+    columns = world * 981
+    columns = columns - columns.mean(0)
+    # Shaking is faster than the reps, and leaning slower.
+    steady = lowpass(highpass(columns, rate, 0.5 * beat), rate, min(2.5 * beat, rate / 4))
+    forward = dominant_axis(steady * [1, 1, 0])[:2]
+    # Gravity makes up and down the more precise one, so it wins a draw.
+    is_level = ((steady[:, :2] @ forward) ** 2).sum() > (steady[:, 2] ** 2).sum()
+    line = columns[:, :2] @ forward if is_level else columns[:, 2]
+
+    def without_slow_drift(y):
+        return highpass(highpass(y, rate, 0.35 * beat)[::-1], rate, 0.35 * beat)[::-1]
+
+    padding = np.zeros(3 * period)  # the zeros around it let the filter settle
+    all_speed = without_slow_drift(np.cumsum(np.concatenate([padding, line, padding])) / rate)
+    all_positions = without_slow_drift(np.cumsum(all_speed) / rate)
+    inside = slice(len(padding), len(padding) + n)
+    speed, position = all_speed[inside], all_positions[inside]
+    amplitude = np.percentile(position, 90) - np.percentile(position, 10)
+
+    def quietest(i):
+        reach = max(1, period // 20)
+        start = max(0, i - reach)
+        return start + int(np.argmin(np.abs(speed[start : i + reach + 1])))
+
+    def distance(start, end):
+        if end - start < 3:
+            return 0.0
+        v = np.cumsum(line[start : end + 1]) / rate
+        return abs((v - v[0] - np.linspace(0, v[-1] - v[0], len(v))).sum() / rate)
+
+    # Each rep goes to a far point and back. Which side is far depends on the exercise: it is the one reached first.
+    best = None
+    for s in (position, -position):
+        far = find_peaks(s, 3 * period / 5, np.percentile(s, 50) + 0.1 * amplitude)
+        # Standing still before the first rep is not a turning point.
+        far = [i for i in far if s[i] - s[max(0, i - period) : i + 1].min() > 0.3 * amplitude]
+        if not far or abs(len(far) - count) > 2 or (best and far[0] >= best[0][0]):
+            continue
+        best = []
+        for k, peak in enumerate(far):
+            before = far[k - 1] if k > 0 else max(0, peak - period)
+            after = far[k + 1] if k + 1 < len(far) else min(n - 1, peak + period)
+            start, end = before + int(np.argmin(s[before : peak + 1])), peak + int(np.argmin(s[peak : after + 1]))
+            turn = quietest(peak)
+            # The filter takes about 6% off the distance.
+            out = (distance(quietest(start), turn) + 1.06 * (s[peak] - s[start])) / 2
+            back = (distance(turn, quietest(end)) + 1.06 * (s[peak] - s[end])) / 2
+            best.append((peak, out, back))
+    if best is None or np.median([max(out, back) for _, out, back in best]) < 15:
+        return None
+    return best
+
+
+def whole_reps(ranges):
+    """Putting the weight down goes out and barely comes back. None for movements too short to tell."""
+    if np.median([out for _, out, _ in ranges]) < 20:
+        return None
+    usual = np.median([back for *_, back in ranges])
+    count = len(ranges)
+    while count > max(0, len(ranges) - 2) and ranges[count - 1][2] < 0.6 * usual:
+        count -= 1
+    return count
+
+
+def clean_ends(peaks, period, world, rate):
+    """The peaks of a whole set, without those of getting the weight into place or of stopping."""
+    # Grabbing the weight, when no rep followed it for the time of two.
+    while len(peaks) >= 4 and peaks[1] - peaks[0] > LONGEST_FIRST_PAUSE * period:
+        peaks = peaks[1:]
+    moves = rep_ranges(world, rate, period, len(peaks))
+    if moves is None:
+        return peaks
+    outs = [out for _, out, _ in moves]
+    setup_allowed = True
+    whole = whole_reps(moves) if len(peaks) >= 4 else None
+    if whole is not None and len(peaks) - whole == 1:
+        # A rep's top at either end of the set can peak once more as the set starts or stops: the mark nearer the
+        # edge is the extra one. A half rep at the end, short both ways, is the extra one however long the user
+        # then stood still, and getting the weight into place can still be left out at the start.
+        to_end = len(world) - 1 - peaks[-1]
+        half_at_end = whole < len(moves) and outs[-1] < 0.6 * np.median(outs)
+        setup_allowed = half_at_end
+        if not half_at_end and peaks[0] < to_end:
+            peaks = peaks[1:]
+        elif to_end >= 0.1 * period:
+            peaks = peaks[:-1]
+    # The first one is only the weight getting to where the set starts: its way out was far shorter than usual,
+    # and it came at another pace than the others. Short movements, like curls, aren't measured well enough to tell.
+    if setup_allowed and len(peaks) >= 4 and len(moves) >= 4:
+        usual, gaps = np.median(outs), np.diff(peaks)
+        pace = np.median(gaps)
+        if (
+            usual >= 30 and outs[0] < 0.4 * usual
+            and 2 * abs(peaks[0] - moves[0][0]) < period
+            and abs(gaps[0] - pace) > 0.15 * pace
+        ):
+            peaks = peaks[1:]
+    return peaks
+
+
+def left_posture(x, rate, peaks):
+    """The arm came down, or reached for the watch: for a while now, held unlike at any moment of the reps."""
+    recent = len(x) - int(LEFT_POSTURE_S * rate)
+    if not peaks or peaks[-1] >= recent:
+        return False
+    distance = np.linalg.norm(x[:, GRAV] - np.median(x[peaks][:, GRAV], 0), axis=1)
+    return bool((distance[recent:] > distance[peaks[0] : peaks[-1] + 1].max() + LEFT_POSTURE_MARGIN).all())
+
+
+def world_acceleration(v):
+    """Level x and y come from the attitude, whose quaternion turns the device into the world; without one they are zero."""
+    ax, ay, az = v[ACC]
+    vertical = v[ACC] @ v[GRAV]
+    if len(v) < 13 or not np.isfinite(v[QUAT]).all():
+        return np.array([0, 0, vertical])
+    w, x, y, z = v[QUAT]
+    return np.array([
+        (1 - 2 * (y * y + z * z)) * ax + 2 * (x * y - w * z) * ay + 2 * (x * z + w * y) * az,
+        2 * (x * y + w * z) * ax + (1 - 2 * (x * x + z * z)) * ay + 2 * (y * z - w * x) * az,
+        vertical,
+    ])
+
+
+class Detector:
+    """`SetDetector`, fed one recorded sample at a time. Finished sets pile up in `sets`."""
+
+    def __init__(self, rate, max_pause=MAX_PAUSE_S, max_break=None):
+        self.rate = min(25, max(rate, 1))
+        self.max_pause, self.max_break = max_pause, max_break
+        self.preroll = int(self.rate / 2)
+        self.window = [0.0] * int(self.rate)
+        self.window_sum, self.head = 0.0, 0
+        self.times, self.rows, self.world = [], [], []  # one entry per grid row; only the preroll while idle
+        self.world_sum, self.world_count = np.zeros(3), 0
+        self.active = self.started = False
+        self.last_active = self.until_analysis = 0
+        self.previous, self.next_grid = None, 0.0
+        self.sets = []
+
+    def append(self, t, values):
+        """Samples that are out of order, repeated or non-finite are ignored."""
+        if not (np.isfinite(t) and np.isfinite(values[:9]).all() and (self.previous is None or t > self.previous[0])):
+            return
+        step = 1 / self.rate
+        self.world_sum += world_acceleration(values)
+        self.world_count += 1
+        if self.previous is None or t - self.previous[0] > MAX_GAP_S:
+            self.end()  # a gap this long loses the set
+            self.next_grid = t + step
+            self.advance(t, values[:9])
+        else:
+            a_t, a = self.previous
+            while self.next_grid <= t:
+                f = (self.next_grid - a_t) / (t - a_t)
+                self.advance(self.next_grid, a[:9] + f * (values[:9] - a[:9]))
+                self.next_grid += step
+        self.previous = t, values
+
+    def advance(self, t, row):
+        power = row[ACC] @ row[ACC] + 0.01 * (row[ROT] @ row[ROT])
+        self.window_sum += power - self.window[self.head]
+        self.window[self.head] = power
+        self.head = (self.head + 1) % len(self.window)
+        level = (max(self.window_sum, 0) / len(self.window)) ** 0.5
+
+        self.times.append(t)
+        self.rows.append(row)
+        if self.world_count:
+            self.world.append(self.world_sum / self.world_count)
+        else:
+            self.world.append(self.world[-1] if self.world else np.zeros(3))
+        self.world_sum, self.world_count = np.zeros(3), 0
+        rows = len(self.rows)
+        if not self.active:
+            if level <= ENTER:
+                self.keep_preroll()
+                return
+            self.active = True
+            self.last_active = rows - 1
+        elif level > EXIT:
+            self.last_active = rows - 1
+        if not self.started and self.last_active >= self.preroll + int(MIN_SET_S * self.rate):
+            self.started = True
+            self.until_analysis = 0
+        if rows - 1 - self.last_active > int(self.max_pause * self.rate) or rows >= MAX_SET_S * self.rate:
+            self.end()
+        elif self.started and self.max_break is not None:
+            self.until_analysis -= 1
+            if self.until_analysis <= 0:
+                self.until_analysis = int(self.rate / 2)
+                self.check_break()
+
+    def set_rows(self):
+        """Rows of the set in progress, without the stillness after the last movement."""
+        return max(1, self.last_active + 1 - self.preroll)
+
+    def check_break(self):
+        """Ends the set when, for a few reps' time, no movement was like the reps so far."""
+        rows = len(self.rows)
+        found = rep_peaks(np.array(self.rows[: self.set_rows() if self.last_active < rows - 1 else rows]), self.rate)
+        if found is None or len(found[0]) < 4:
+            return
+        peaks, period = found
+        left = left_posture(np.array(self.rows), self.rate, peaks)
+        if rows - 1 - peaks[-1] > self.max_break * period or left:
+            if left or not self.forget_setup():
+                self.end()
+
+    def forget_setup(self):
+        """Picking up the weight can hide the reps after it. Leaves it out when the reps go on without it."""
+        rows = len(self.rows)
+        for seconds in range(1, LONGEST_SETUP_S + 1):
+            cut = int(seconds * self.rate)
+            if rows - cut <= int(2 * MIN_SET_S * self.rate) or self.last_active <= cut:
+                return False
+            found = rep_peaks(np.array(self.rows[cut:]), self.rate)
+            if found and len(found[0]) >= 2 and rows - cut - 1 - found[0][-1] <= self.max_break / 2 * found[1]:
+                del self.times[:cut], self.rows[:cut], self.world[:cut]
+                self.last_active -= cut
+                return True
+        return False
+
+    def keep_preroll(self):
+        extra = max(0, len(self.rows) - self.preroll - 1)
+        del self.times[:extra], self.rows[:extra], self.world[:extra]
+
+    def end(self):
+        """Ends a set in progress, recounting it whole."""
+        if self.started:
+            n = self.set_rows()
+            found = rep_peaks(np.array(self.rows[:n]), self.rate)
+            peaks = clean_ends(*found, np.array(self.world[:n]), self.rate) if found else []
+            self.sets.append(Set([self.times[i] for i in peaks], self.times[0], self.times[n - 1], self.times[-1]))
+        self.keep_preroll()
+        self.active = self.started = False
+
+
+def count_sets(t, x, rate, **parameters):
+    """The sets found in a recording. `x` has 9 or 13 columns; `parameters` can be `BY_PATTERN`."""
+    detector = Detector(rate, **parameters)
+    for ti, values in zip(t, x):
+        detector.append(ti, values)
+    detector.end()
+    return detector.sets

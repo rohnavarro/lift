@@ -46,6 +46,8 @@ struct MissReviewView: View {
     @State private var phase = Phase.writing
     @State private var verdict: ReviewJudge.Verdict?
     @State private var pending = WakeShared.pending
+    /// The last send of a penalty day's report never reached Claude.
+    @State private var unreached = false
 
     private let rules = WakeShared.emergencyRules
 
@@ -102,6 +104,10 @@ struct MissReviewView: View {
 
     @ViewBuilder private var form: some View {
         if let waiting { countdown(waiting) }
+        if unreached {
+            Text("Couldn't reach Claude. On a penalty day waiting doesn't unlock: your report is saved. Send it again once online, or go to the gym.")
+                .font(.headline)
+        }
         if let verdict { Text(verdict.answer).font(.title3.weight(.semibold)).foregroundStyle(.orange) }
         field("Triggers: what pulled you away", text: $triggers, note: verdict?.triggers, id: "review-triggers")
         field("What happened", text: $whatHappened, note: verdict?.whatHappened, id: "review-what")
@@ -165,7 +171,7 @@ struct MissReviewView: View {
             if pending.accepted {
                 Text("Penalty day: the apps unlock 60 minutes after the report is accepted.").font(.headline)
             } else {
-                Text("Couldn't reach Claude. The long wait applies: 60 minutes.").font(.headline)
+                Text("Couldn't reach Claude. The long wait applies: 3 hours.").font(.headline)
             }
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(pending.releaseAt.timeIntervalSince(context.date).rounded(.up)))
@@ -187,6 +193,7 @@ struct MissReviewView: View {
         let review = review
         WakeShared.setDraft(review, for: day)
         phase = .sending
+        unreached = false
         let store = WakeShared.store
         do {
             let reply: String
@@ -222,12 +229,14 @@ struct MissReviewView: View {
                 phase = .writing
             }
         } catch {
-            // No Claude: the long wait starts once; sending again stays open while it runs.
-            if waiting == nil {
-                let p = WakeShared.Pending(day: day, unlock: purpose == .unlockToday, releaseAt: .now + rules.offlineWait)
+            // No Claude: the long wait starts once, if the day allows one; sending again stays open.
+            let wait = rules.unjudgedWait(purpose, penalty: WakeShared.penalty())
+            if let wait, waiting == nil {
+                let p = WakeShared.Pending(day: day, unlock: purpose == .unlockToday, releaseAt: .now + wait)
                 WakeShared.pending = p
                 pending = p
             }
+            unreached = wait == nil
             phase = .writing
         }
     }

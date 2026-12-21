@@ -11,8 +11,8 @@ struct KiloFace: View {
 
     static func mood(_ status: WeekStatus) -> Mood {
         if status.isVacation { return .asleep }
-        if status.doneToday { return .happy }
-        return status.mustGoToday ? .stern : .open
+        if status.unlockedToday { return .happy }
+        return status.mustGoToday || status.gymDue ? .stern : .open
     }
 
     var body: some View {
@@ -155,6 +155,7 @@ struct CoachView: View {
     private var summary: LocalizedStringKey {
         if status.isVacation { return "Vacation." }
         if status.mustGoToday { return "Today can't be skipped." }
+        if status.gymDue { return "Left home — the gym unlocks today" }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
     }

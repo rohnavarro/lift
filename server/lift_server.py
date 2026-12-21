@@ -28,6 +28,11 @@ from ed25519 import public_key, sign
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
 MAX_CLAUDE_BYTES = 1_000_000  # the coach sends its brief and the last 30 lines of chat, far less
 CLAUDE_URL = "https://api.anthropic.com/v1/messages"
+# The proxy spends the server's key, so it takes only what the app sends (Core/Claude.swift). Change them together.
+CLAUDE_MODELS = {"claude-opus-5-5"}
+MAX_CLAUDE_TOKENS = 4000  # the coach's tool loop, the app's largest
+CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_choice", "output_config", "fallbacks",
+                 "cache_control"}
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 
@@ -119,6 +124,39 @@ def check_day(name, info):
     if review is not None and not (isinstance(review, dict) and is_number(review.get("at")) and all(
             isinstance(review.get(k), str) for k in ("triggers", "whatHappened", "plan"))):
         raise ValueError("bad review")
+
+
+def unique_keys(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
+def claude_refusal(body):
+    """Why this Messages API call isn't one the app makes, or None when it is."""
+    try:
+        # A repeated key could be read one way here and another by the API.
+        call = json.loads(body, object_pairs_hook=unique_keys)
+    except (ValueError, RecursionError):
+        return "bad JSON"
+    if not isinstance(call, dict) or not call.keys() <= CLAUDE_FIELDS:
+        return "field not allowed"
+    model, tokens, tools = call.get("model"), call.get("max_tokens"), call.get("tools", [])
+    if not isinstance(model, str) or model not in CLAUDE_MODELS:
+        return "model not allowed"
+    if type(tokens) is not int or not 1 <= tokens <= MAX_CLAUDE_TOKENS:
+        return "max_tokens not allowed"
+    # Fallbacks can name other models, and Anthropic's own tools (they have a "type") are billed apart.
+    if call.get("fallbacks", "default") != "default":
+        return "fallbacks not allowed"
+    if not isinstance(tools, list) or not all(isinstance(t, dict) and "type" not in t for t in tools):
+        return "tools not allowed"
+    return None
+
+
+def server_zone(environ):
+    """The zone days turn in; the iPhone's unless TZ says otherwise."""
+    return ZoneInfo(environ.get("TZ") or "America/Sao_Paulo")
 
 
 def describe(name, body):
@@ -394,6 +432,8 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             body = self.rfile.read(int(length))
             if len(body) < int(length):
                 return self.reply(400)
+            if refusal := claude_refusal(body):
+                return self.send("application/json", json.dumps({"error": refusal}), status=400)
             headers = {"x-api-key": claude_key, "content-type": "application/json"}
             for header in ("anthropic-version", "anthropic-beta"):
                 if self.headers.get(header):
@@ -422,7 +462,7 @@ if __name__ == "__main__":
     seed = load_key(os.environ.get("LIFT_KEY", "/data/signing.key"))
     print("public key", base64.b64encode(public_key(seed)).decode(), flush=True)  # public
     connect(database).close()
-    zone = ZoneInfo(os.environ.get("TZ", "UTC"))
+    zone = server_zone(os.environ)
     foods = food_estimate.load_foods(os.environ.get("FOODS_PATH", food_estimate.DEFAULT_FOODS))
     food = food_estimate.make_estimator(foods, os.environ.get("ANTHROPIC_API_KEY", ""),
                                         os.environ.get("FOOD_MODEL") or food_estimate.DEFAULT_MODEL)

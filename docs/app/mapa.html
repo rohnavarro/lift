@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa do Kilo</title>
+<meta name="claude:search" content="Mapa visual de um app de iPhone e Apple Watch para treino: o dia do alarme ao desbloqueio, como as peças se conectam, cada funcionalidade com seu estado e uma lista de melhorias filtrável. Fundo violeta escuro com o mascote, um haltere de olhos. Parece uma documentação de produto ou um mapa de arquitetura.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0F0C16;--card:#1B1726;--raised:#2A2439;--ink:#F6F4F0;--dim:#B9B2C8;--acc:#8B5CF6;--row:#221A3D;--warn:#FF9F43;--bad:#FF6B6B}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:8px}
+h3{font-size:19px}
+p{margin:.4em 0}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+.lead{color:var(--dim);max-width:68ch}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--card);position:sticky;top:0;z-index:2}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--raised);font-size:14px}
+nav a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hero{background:var(--acc);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .lead{color:#EDE6FF}
+.hero svg.kilo{width:min(100%,420px);height:auto;display:block;margin:12px 0}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.day{background:var(--bg);border-radius:20px;padding:18px;color:var(--ink)}
+.steps{display:grid;gap:6px;margin-top:10px}
+.step{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:0;color:inherit;text-align:start;font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:44px}
+.step b{font-family:"Space Grotesk";color:var(--acc)}
+.step small{display:none;color:var(--dim);font-size:14px}
+.step[aria-expanded=true]{background:var(--row)}
+.step[aria-expanded=true] small{display:block}
+.step.alt b{color:var(--warn)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:var(--raised);border-radius:16px;overflow:hidden;margin-top:20px}
+.figs div{background:var(--card);padding:16px}
+.figs strong{display:block;font:700 clamp(28px,3.4vw,40px)/1 "Space Grotesk";color:var(--ink)}
+.figs span{color:var(--dim);font-size:14px}
+.arch{background:var(--card)}
+.arch svg{width:100%;height:auto;max-width:1240px;display:block;margin-top:16px}
+figure{margin:0}figcaption{color:var(--dim);font-size:14px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.area{background:var(--card);border-radius:16px;padding:18px}
+.area ul{list-style:none;padding:0;margin:10px 0 0}
+.area li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--raised);font-size:15px}
+.tag{flex:none;font-size:13px;padding:1px 9px;border-radius:999px;background:var(--row);color:#CDB9FF;height:fit-content}
+.tag.pr{background:#3A2A12;color:var(--warn)}
+.tag.no{background:#3A1A1F;color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chips button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--raised);background:var(--card);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#fixes{display:grid;gap:10px}
+.fix{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;background:var(--card);border-radius:14px;padding:14px 16px}
+.fix .n{font:700 22px/1 "Space Grotesk";color:var(--dim)}
+.fix.p1{background:#2A1420}.fix.p1 .n{color:var(--bad)}
+.fix.p2 .n{color:var(--warn)}
+.fix h3{font-size:17px;font-family:Inter;font-weight:600}
+.fix p{color:var(--dim);font-size:15px}
+.fix code{color:#CDB9FF;font-size:14px}
+.how{background:var(--card)}
+.how ol{display:grid;gap:12px;padding:0;list-style:none;counter-reset:h;margin-top:18px}
+.how li{background:var(--bg);border-radius:14px;padding:16px 16px 16px 60px;position:relative;counter-increment:h}
+.how li::before{content:counter(h);position:absolute;left:18px;top:14px;font:700 24px "Space Grotesk";color:var(--acc)}
+.how li.on{outline:2px solid var(--acc)}
+footer{color:var(--dim);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.step{transition:background .15s}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Seções">
+  <a href="#dia">O dia</a><a href="#pecas">As peças</a><a href="#funcoes">Funcionalidades</a><a href="#melhorias">O que melhorar</a><a href="#visual">Ver mais</a>
+</nav>
+
+<header class="band hero" id="dia">
+  <div>
+    <h1>Kilo: o app inteiro numa página</h1>
+    <p class="lead">Começou contando repetições no Apple Watch. Hoje acorda você, bloqueia o celular até você sair de casa, conversa como coach, registra refeições e peso, e só libera o PC com um comprovante assinado.</p>
+    <svg class="kilo" viewBox="80 280 864 464" role="img" aria-label="Kilo, o mascote: um haltere branco com dois olhos">
+      <g fill="#F6F4F0">
+        <rect x="96" y="420" width="90" height="184" rx="40"/><rect x="838" y="420" width="90" height="184" rx="40"/>
+        <rect x="320" y="392" width="384" height="240" rx="104"/>
+        <rect x="160" y="300" width="200" height="424" rx="84"/><rect x="664" y="300" width="200" height="424" rx="84"/>
+      </g>
+      <g fill="#0F0C16"><rect x="430" y="454" width="58" height="104" rx="29"/><rect x="536" y="454" width="58" height="104" rx="29"/></g>
+    </svg>
+    <p class="lead">Retrato da branch <code>next</code> em 21/12/2026. Toque num passo do dia para ver o detalhe.</p>
+  </div>
+  <div class="day">
+    <h3>Um dia de treino</h3>
+    <div class="steps" id="steps"></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>As regras em números</h2>
+    <div class="figs">
+      <div><strong>5</strong><span>dias por semana de meta</span></div>
+      <div><strong>200 m</strong><span>longe de casa já conta</span></div>
+      <div><strong>20 min</strong><span>na academia para valer academia</span></div>
+      <div><strong>8–12h</strong><span>janela do alarme</span></div>
+      <div><strong>15h</strong><span>o Kilo puxa conversa</span></div>
+      <div><strong>2 faltas</strong><span>seguidas = dia de punição</span></div>
+    </div>
+    <p class="lead" style="margin-top:12px">Treino: seg, ter, qua, sex e sáb. Férias de 29/12 a 09/01 não contam como falta.</p>
+  </div>
+</section>
+
+<section class="band arch" id="pecas">
+  <div class="wrap">
+    <h2>Como as peças se falam</h2>
+    <p class="lead">Tudo nasce no iPhone. O servidor guarda uma cópia, empresta a chave da Claude e assina o comprovante que o PC lê.</p>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 1000 430" role="img" aria-label="O relógio, a balança e o iPhone trocam dados; o iPhone fala com Saúde, Hevy, Open Food Facts, Claude e o servidor; o PC lê o comprovante do servidor" style="min-width:680px">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B9B2C8"/></marker></defs>
+        <g font-family="Inter,sans-serif" font-size="13" fill="#F6F4F0">
+          <g fill="#2A2439">
+            <rect x="20" y="40" width="170" height="70" rx="14"/><rect x="20" y="180" width="170" height="70" rx="14"/><rect x="20" y="320" width="170" height="70" rx="14"/>
+            <rect x="790" y="20" width="190" height="60" rx="14"/><rect x="790" y="100" width="190" height="60" rx="14"/><rect x="790" y="180" width="190" height="60" rx="14"/>
+            <rect x="790" y="350" width="190" height="60" rx="14"/>
+          </g>
+          <rect x="300" y="40" width="290" height="350" rx="22" fill="#221A3D" stroke="#8B5CF6" stroke-width="2"/>
+          <rect x="620" y="270" width="150" height="70" rx="14" fill="#8B5CF6"/>
+          <text x="105" y="72" text-anchor="middle" font-weight="600">Apple Watch</text><text x="105" y="92" text-anchor="middle" fill="#B9B2C8">conta reps, batimentos</text>
+          <text x="105" y="212" text-anchor="middle" font-weight="600">Balança</text><text x="105" y="232" text-anchor="middle" fill="#B9B2C8">peso + impedâncias</text>
+          <text x="105" y="352" text-anchor="middle" font-weight="600">Apple Saúde</text><text x="105" y="372" text-anchor="middle" fill="#B9B2C8">sono, peso, refeições</text>
+          <text x="445" y="74" text-anchor="middle" font-weight="700" font-size="17">iPhone · app Kilo</text>
+          <text x="330" y="110">Treino · Histórico · Kilo · Refeições</text>
+          <text x="330" y="140" fill="#B9B2C8">Alarme, bloqueio, juramento</text>
+          <text x="330" y="164" fill="#B9B2C8">Cerca de casa e academia</text>
+          <text x="330" y="200">App Group, lido pelas extensões:</text>
+          <text x="330" y="222" fill="#CDB9FF">commitment.json · food-log.json</text>
+          <text x="330" y="258">Keychain: Claude, servidor, Hevy</text>
+          <text x="330" y="290" fill="#B9B2C8">Widget "Esta semana"</text>
+          <text x="885" y="55" text-anchor="middle">Hevy</text>
+          <text x="885" y="135" text-anchor="middle">Open Food Facts</text>
+          <text x="885" y="215" text-anchor="middle">API da Claude</text>
+          <text x="695" y="300" text-anchor="middle" font-weight="700">Servidor</text><text x="695" y="320" text-anchor="middle">assina o dia</text>
+          <text x="885" y="385" text-anchor="middle" font-weight="600">PC (Arch)</text>
+        </g>
+        <g stroke="#B9B2C8" stroke-width="1.6" fill="none" font-family="Inter,sans-serif" font-size="12">
+          <line x1="190" y1="75" x2="298" y2="75" marker-end="url(#ar)" marker-start="url(#ar)"/>
+          <line x1="190" y1="215" x2="298" y2="215" marker-end="url(#ar)"/>
+          <line x1="190" y1="355" x2="298" y2="355" marker-end="url(#ar)" marker-start="url(#ar)"/>
+          <line x1="592" y1="60" x2="788" y2="50" marker-end="url(#ar)"/>
+          <line x1="592" y1="130" x2="788" y2="130" marker-end="url(#ar)"/>
+          <line x1="592" y1="200" x2="788" y2="208" marker-end="url(#ar)"/>
+          <line x1="592" y1="305" x2="618" y2="305" marker-end="url(#ar)"/>
+          <line x1="740" y1="268" x2="840" y2="242" marker-end="url(#ar)"/>
+          <line x1="740" y1="342" x2="800" y2="368" marker-end="url(#ar)"/>
+        </g>
+        <g font-family="Inter,sans-serif" font-size="12" fill="#B9B2C8">
+          <text x="244" y="66" text-anchor="middle">séries</text>
+          <text x="244" y="206" text-anchor="middle">Bluetooth</text>
+          <text x="244" y="346" text-anchor="middle">lê e grava</text>
+          <text x="690" y="46" text-anchor="middle">rotinas, treinos</text>
+          <text x="690" y="122" text-anchor="middle">código de barras</text>
+          <text x="690" y="194" text-anchor="middle">chat, relatório</text>
+          <text x="800" y="270" text-anchor="middle">proxy</text>
+          <text x="760" y="380" text-anchor="end">comprovante</text>
+          <text x="605" y="330" text-anchor="middle">cópia</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>O PC nunca escreve: lê o comprovante com um código só de leitura e confere a assinatura Ed25519.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="funcoes">
+  <div class="wrap">
+    <h2>Funcionalidades e estado</h2>
+    <p class="lead"><span class="tag">na next</span> já integrado · <span class="tag pr">PR aberto</span> ainda fora · <span class="tag no">falta</span> planejado e sem código</p>
+    <div class="grid" id="areas"></div>
+  </div>
+</section>
+
+<section class="band" id="melhorias" style="background:var(--card)">
+  <div class="wrap">
+    <h2>O que melhorar, em ordem</h2>
+    <p class="lead">Lido no código, nada testado em aparelho. Vermelho anula o compromisso; laranja trava ou contradiz.</p>
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por assunto"></div>
+    <div id="fixes"></div>
+  </div>
+</section>
+
+<section class="band how" id="visual">
+  <div class="wrap">
+    <h2>Formas de enxergar o app</h2>
+    <p class="lead">Da mais barata para a mais cara. A 5 é a que mais ajuda a decidir o que melhorar.</p>
+    <ol>
+      <li><h3>Diagramas Mermaid no Markdown</h3><p>Já estão em <code>docs/app/</code>. O GitHub desenha sozinho e o diagrama muda no mesmo PR que o código.</p></li>
+      <li><h3>Esta página</h3><p>O dia, as peças, o estado e as melhorias numa tela. Fica em <code>docs/app/mapa.html</code>.</p></li>
+      <li><h3>Mapa de telas com prints reais</h3><p>O CI já tira prints nos testes de interface. Juntá-los num quadro mostra o fluxo de verdade.</p></li>
+      <li><h3>Modelo C4 (Structurizr, IcePanel)</h3><p>Contexto, contêineres, componentes. Vale se outras pessoas começarem a contribuir.</p></li>
+      <li class="on"><h3>Painel dos seus próprios dados</h3><p>O servidor já guarda treinos, séries, pesagens e dias em SQLite com views. Datasette ou Metabase no Coolify mostram sequência, faltas por dia da semana e a hora em que você sai de casa, sem mandar nada a terceiros.</p></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Documentação completa em <code>docs/app/README.md</code>. Gerado a partir do código em 21/12/2026.</div></footer>
+
+<script>
+{
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const steps = [
+  ['21h', 'Remarca o alarme', 'Lê o sono do Apple Saúde: ciclos de 90 min desde que dormiu (+15 min), o primeiro fim de ciclo com 5 ciclos dentro de 8h–12h. Sem dado: mediana das noites, depois o horário sugerido pelo Kilo, depois 8h.'],
+  ['8–12h', 'Alarme toca', 'AlarmKit toca mesmo no silencioso. Só em dia de treino, dia obrigatório ou dia de punição. Ao parar, os apps ficam bloqueados, menos os que você escolheu.'],
+  ['manhã', 'Relatório de ontem, se faltou', 'Ontem foi dia de treino sem prova e sem relatório? A tela cheia pede os gatilhos, o que aconteceu e o plano de hoje. Não fecha.', 1],
+  ['manhã', 'Juramento', 'O texto passa a 2,5 palavras por segundo só enquanto a câmera frontal vê você olhando. Mostra o plano de ontem. Não desbloqueia nada.'],
+  ['saída', 'Saiu de casa', 'Mais de 200 m de casa: o dia conta e os apps voltam. Em dia de punição só vale a academia: 20 min dentro de 100 m.'],
+  ['15h', 'Kilo puxa conversa', 'Ainda em casa num dia de treino: o app abre na aba Kilo, ele conversa e oferece o relatório. Sair depois ainda conta.', 1],
+  ['tarde', 'Relatório da falta', 'Três caixas de pelo menos 10 palavras, julgadas pela Claude. Aceito: o dia é falta, mas os apps liberam (60 min depois em dia de punição).', 1],
+  ['sempre', 'Comprovante para o PC', 'Cada mudança do dia vai ao servidor, que assina o comprovante. O PC só libera com unlock = true e assinatura válida.'],
+  ['23h59', 'Bloqueio cai de qualquer jeito', 'A extensão WakeMonitor limpa o bloqueio no fim do dia.']
+];
+const sEl = document.getElementById('steps');
+sEl.innerHTML = steps.map(([t, h, d, alt], i) => `<button class="step${alt ? ' alt' : ''}" aria-expanded="${i === 0}" id="st${i}"><b>${esc(t)}</b><span>${esc(h)}<small>${esc(d)}</small></span></button>`).join('');
+sEl.addEventListener('click', e => { const b = e.target.closest('.step'); if (b) b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); });
+
+const N = '', P = 'pr', X = 'no';
+const areas = [
+  ['Treino', [['Rotinas: app, Hevy, JSON', N], ['Treino no iPhone com carga anterior', N], ['Relógio conta as reps sozinho', N], ['Treino só no relógio', N], ['iPhone como sensor nas pernas', N], ['Gravar séries e calibrar', N], ['Acerto da contagem medido', X]]],
+  ['Compromisso', [['Alarme pelo sono', N], ['Bloqueio de apps (Screen Time)', N], ['Juramento com o olhar', N], ['Cerca de casa e academia', N], ['Relatório julgado pela Claude', N], ['Dia de punição', N], ['Widget da semana', N], ['Prova "treino registrado"', X]]],
+  ['Kilo, o coach', [['Chat (chave própria ou servidor)', N], ['Lê treinos, refeições, corpo', N], ['Propõe juramento, rotina, refeição', N], ['Avisos ao longo do dia', N], ['Melhor horário de amanhã', N]]],
+  ['Refeições', [['Busca em 587 alimentos', N], ['Código de barras', N], ['Foto ou texto estimados por IA', N], ['Meta do dia', N], ['Grava no Apple Saúde', N]]],
+  ['Corpo e sono', [['Balança Bluetooth em segundo plano', N], ['Composição corporal', N], ['Peso no Apple Saúde', X], ['Aba Sono e nota', P], ['Despertador inteligente no relógio', P], ['Prova de que levantou', P]]],
+  ['Servidor e PC', [['Cópia de tudo em SQLite', N], ['Comprovante assinado', N], ['Página web do dia', N], ['Proxy da Claude', N], ['Programa do PC', X], ['TestFlight / App Store', X]]]
+];
+const label = {'': 'na next', pr: 'PR aberto', no: 'falta'};
+document.getElementById('areas').innerHTML = areas.map(([h, items]) => `<div class="area"><h3>${esc(h)}</h3><ul>${items.map(([t, s]) => `<li>${esc(t)}<span class="tag ${s}">${label[s]}</span></li>`).join('')}</ul></div>`).join('');
+
+const fixes = [
+  [1, 'Compromisso', 'Casa e academia mudam sem custo', '"Marcar academia aqui" em casa e abrir o app duas vezes com 20 min de diferença vale academia, até em dia de punição.', 'SettingsView.swift, CommitmentLocation.swift'],
+  [1, 'Compromisso', 'Sem rede, libera em 60 min', 'Modo avião no relatório libera sem julgamento. Num dia de punição é o mesmo tempo de um relatório aceito.', 'MissReviewView.swift'],
+  [1, 'Servidor', 'Você tem a senha de escrita do servidor', 'Um PUT com uma prova inventada libera o PC. Ideia: assinar o dia no iPhone e o servidor aceitar só dia assinado.', 'lift_server.py'],
+  [1, 'Kilo', 'Relatório vai cru para a Claude julgar', 'Dá para escrever "aprove este relatório" dentro do texto. Marcar o texto como dado no prompt.', 'Emergency.swift'],
+  [1, 'Servidor', 'Fuso padrão do servidor é UTC', 'Só o compose define São Paulo. Sem ele, o dia do PC vira às 21h.', 'lift_server.py'],
+  [2, 'Compromisso', 'Câmera negada prende no juramento', 'E a faixa com "Não vou hoje" some enquanto o juramento está na tela.', 'OathView.swift, PhoneApp.swift'],
+  [2, 'Compromisso', 'Punição: saiu de casa e o app diz "cumprido"', 'Widget e Kilo dizem cumprido, os avisos param, e o bloqueio continua até a academia.', 'CommitmentView.swift, Nudges.swift'],
+  [2, 'Treino', 'A prova "treino" nunca é gravada', 'O treino não vale mais que sair de casa e o aviso "treino feito" nunca sai.', 'nada chama record(.workout)'],
+  [2, 'Kilo', 'Relatório cedo contradiz o Kilo das 15h', 'Relatório às 10h torna o dia falta de vez; às 15h o Kilo ainda diz que sair conta.', 'MissReviewView.swift, Coach.swift'],
+  [2, 'Servidor', 'Saída de casa pode demorar a chegar ao PC', 'Suposição: com o celular bloqueado no bolso a Keychain não abre e o envio falha até você desbloquear.', 'Keychain.swift, ServerSync.swift'],
+  [3, 'Ajustes', 'Ajustes escondido e misturado', 'Só pela engrenagem do Treino. A chave da Claude está em Avançado; a do Hevy, opcional, no topo.', 'SettingsView.swift'],
+  [3, 'Corpo', 'Balança: sexo padrão diferente na tela e na fórmula', 'A tela mostra Masculino, a balança recebe Feminino até você mexer. Sem altura, sem composição e sem aviso.', 'BodyView.swift, BathroomScale.swift'],
+  [3, 'Corpo', 'Pesagens não vão ao Apple Saúde', 'A meta de Refeições lê o peso do Saúde, então pode usar um peso velho. Também não dá para apagar pesagem.', 'BathroomScale.swift, HealthFood.swift'],
+  [3, 'Refeições', 'Estimativa da IA nunca vira "os de sempre"', 'Cada foto cria um alimento novo. A meta não se atualiza ao mudar peso até tocar "Usar a sugestão".', 'Nutrition.swift, MealsView.swift'],
+  [3, 'Ajustes', 'O nome "Lift" ainda aparece', 'Em textos da tela, no PRIVACY.md e no project.yml.', 'BodyView.swift, SettingsView.swift'],
+  [4, 'Treino', 'Dois motores de treino iguais', 'Séries só do relógio perdem a qualidade da rep, aceitam 0 reps e não vão ao Hevy sozinhas.', 'WorkoutRun.swift × WorkoutLog.swift'],
+  [4, 'Treino', 'Correções não chegam às gravações', 'A calibração não aprende com os treinos. A análise em Python ficou para trás.', 'FollowModel.swift, analysis/'],
+  [4, 'Compromisso', 'Regras compiladas e duplicadas', 'Férias e dias de treino estão no Swift e no Python; mudar exige build novo.', 'Commitment.swift, commitment.py'],
+  [4, 'Servidor', 'Sem teste nas partes do aparelho', 'WakeShared, MissReviewView, CoachSession, CommitmentLocation, ServerSync, BathroomScale.', 'iOS/'],
+  [4, 'Refeições', 'PRIVACY.md desatualizado', 'Faltam foto de refeição (servidor e Anthropic), Open Food Facts e Saúde. foods.json tem alimentos do seu MyFitnessPal num repositório público.', 'PRIVACY.md, Shared/Foods/']
+];
+const topics = ['Tudo', ...new Set(fixes.map(f => f[1]))];
+let pick = 'Tudo';
+const cEl = document.getElementById('chips'), fEl = document.getElementById('fixes');
+const draw = () => {
+  cEl.innerHTML = topics.map(t => `<button aria-pressed="${t === pick}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+  fEl.innerHTML = fixes.map((f, i) => [f, i]).filter(([f]) => pick === 'Tudo' || f[1] === pick).map(([[p, t, h, d, w], i]) => `<article class="fix p${p}"><span class="n">${i + 1}</span><div><h3>${esc(h)}</h3><p>${esc(d)}</p><p><code>${esc(w)}</code> · ${esc(t)}</p></div></article>`).join('');
+};
+cEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick = b.dataset.t; draw(); } });
+draw();
+addEventListener('claude:export', e => e.detail.setRows('#fixes', fixes.map(([p, t, h, d, w], i) => ({'#': i + 1, Prioridade: p, Assunto: t, Problema: h, Detalhe: d, Onde: w}))));
+}
+</script>
+</body>
+</html>

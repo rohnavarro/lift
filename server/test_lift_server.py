@@ -302,19 +302,20 @@ class ServerTest(unittest.TestCase):
         self.put_day("2026-12-09", 0, triggers="Phone in bed; <b>late</b>")
         self.put_day("2026-12-16", 0, triggers="phone in bed, rain")
         self.put_day("2026-12-17", 1, [{"reason": "<script>x</script>", "approved": False, "at": 788000000}])
-        for path in (f"/{SECRET}/", f"/{SECRET}"):
-            status, header, text = self.get(path)
-            self.assertEqual(status, 200)
-            self.assertTrue(header("Content-Type").startswith("text/html"))
-            self.assertEqual(header("Referrer-Policy"), "no-referrer")
-            self.assertIn("3/5", text)
-            self.assertIn("Streak", text)
-            self.assertIn("&lt;script&gt;x&lt;/script&gt;", text)
-            self.assertNotIn("<script>", text)
-            self.assertIn("rain · slept late · phone away", text)  # this week's review
-            self.assertNotIn("<b>late</b>", text)  # last week's isn't listed, and is escaped anyway
-            self.assertIn("phone in bed ×2", text)
-            self.assertNotIn("Write yesterday's review", text)
+        status, header, _ = self.get(f"/{SECRET}")  # relative links need the slash
+        self.assertEqual((status, header("Location")), (308, f"{SECRET}/"))
+        status, header, text = self.get(f"/{SECRET}/")
+        self.assertEqual(status, 200)
+        self.assertTrue(header("Content-Type").startswith("text/html"))
+        self.assertEqual(header("Referrer-Policy"), "no-referrer")
+        self.assertIn("3/5", text)
+        self.assertIn("Streak", text)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", text)
+        self.assertNotIn("<script>", text)
+        self.assertIn("rain · slept late · phone away", text)  # this week's review
+        self.assertNotIn("<b>late</b>", text)  # last week's isn't listed, and is escaped anyway
+        self.assertIn("phone in bed ×2", text)
+        self.assertNotIn("Write yesterday's review", text)
         self.assertIn("Esta semana", self.get(f"/{SECRET}/", "pt-BR")[2])
 
     def test_load_key(self):

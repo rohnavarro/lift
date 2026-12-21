@@ -10,8 +10,8 @@ O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa
 - **Meta:** 5 dias por semana, de segunda a domingo. É a regra principal: qualquer dia conta.
 - **Rotina:** treino segunda, terça, quarta, sexta e sábado; quinta e domingo são descanso (`trainingDays`). O alarme só toca em dia de treino, ou num descanso que virou obrigatório.
 - **Nunca 2 faltas seguidas:** falta é um dia de treino sem sair de casa. Depois de uma falta, o dia seguinte é obrigatório (`mustGoToday`), mesmo que seja descanso. Pular um descanso não é falta.
-- **Prazo para sair: 15h.** Normalmente sai antes das 12h; treino à noite nunca. Sair de casa a partir das 15h não conta (`leaveBy`), e o dia de treino já é falta.
-- **Relatório da falta:** no dia em que você faltar, o Kilo pede o relatório às 15h: os gatilhos que te puxaram, o que aconteceu e o plano para amanhã não repetir. A partir das 15h ele já é obrigatório e continua obrigatório na manhã seguinte: nada desbloqueia (nem o celular, nem o PC) até ele existir. O plano aparece na manhã seguinte junto com o juramento (`MissReview`, `reviewDue`, `lastPlan`).
+- **15h:** normalmente sai antes das 12h e nunca depois das 15h. Às 15h de um dia de treino ainda em casa, o Kilo sabe que você não saiu e começa a conversa (`checkInHour`, `checkInDue`). Sair depois ainda conta.
+- **Relatório da falta:** no dia em que você faltar, o Kilo puxa o relatório já nessa conversa das 15h: os gatilhos que te puxaram, o que aconteceu e o plano para amanhã não repetir. Se o dia acabar sem saída e sem relatório, ele vira obrigatório na manhã seguinte: nada desbloqueia (nem o celular, nem o PC) até ele existir. O plano aparece na manhã seguinte junto com o juramento (`MissReview`, `reviewDue`, `lastPlan`).
 - **Mínimo do dia:** num dia ruim, o mínimo é sair de casa. O coach propõe esse mínimo em vez de zerar a semana.
 - **Férias:** de 2026-12-29 a 2027-01-09. A meta da semana cai na proporção dos dias de férias, e um dia de férias nunca conta como falta.
 - **Recompensa, não punição:** o PC libera a sessão quando o dia está cumprido.

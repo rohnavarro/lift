@@ -78,20 +78,22 @@ private func at(_ day: String, _ hour: Int) -> Date {
     return saoPaulo.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hour))!
 }
 
-@Test func leavingHomeAfterTheDeadlineDoesNotCount() {
+@Test func theCoachChecksInAt15OnATrainingDayStillAtHome() {
     let store = temporaryStore()
-    store.record(.leftHome, on: "2026-12-15", at: at("2026-12-15", 15), calendar: saoPaulo)
-    #expect(store.proof(on: "2026-12-15") == .none)
-    store.record(.leftHome, on: "2026-12-15", at: at("2026-12-15", 14), calendar: saoPaulo)
+    #expect(!store.checkInDue(at: at("2026-12-15", 14), calendar: saoPaulo))
+    #expect(store.checkInDue(at: at("2026-12-15", 15), calendar: saoPaulo))
+    #expect(!store.checkInDue(at: at("2026-12-17", 16), calendar: saoPaulo))
+    // Leaving late still counts.
+    store.record(.leftHome, on: "2026-12-15", at: at("2026-12-15", 17))
     #expect(store.proof(on: "2026-12-15") == .leftHome)
+    #expect(!store.checkInDue(at: at("2026-12-15", 18), calendar: saoPaulo))
 }
 
-@Test func aMissNeedsItsReviewTheSameAfternoonOrTheNextDay() {
+@Test func aMissNeedsItsReviewTheNextDay() {
     let store = temporaryStore()
     let morning = at("2026-12-14", 9)
-    store.record(.leftHome, on: "2026-12-14", at: morning, calendar: saoPaulo)
-    #expect(store.reviewDue(at: at("2026-12-15", 14), calendar: saoPaulo) == nil)
-    #expect(store.reviewDue(at: at("2026-12-15", 15), calendar: saoPaulo) == "2026-12-15")
+    store.record(.leftHome, on: "2026-12-14", at: morning)
+    #expect(store.reviewDue(at: at("2026-12-15", 20), calendar: saoPaulo) == nil)
     #expect(store.reviewDue(at: at("2026-12-16", 9), calendar: saoPaulo) == "2026-12-15")
     store.recordReview(MissReview(triggers: "phone in bed", whatHappened: "slept at 4", plan: "phone charges in the kitchen", at: morning), on: "2026-12-15")
     #expect(store.reviewDue(at: at("2026-12-16", 9), calendar: saoPaulo) == nil)

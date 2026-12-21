@@ -111,9 +111,7 @@ public final class CommitmentStore: @unchecked Sendable {
     public var status: WeekStatus { status() }
 
     /// Keeps the best proof of the day; leaving home or reaching the gym also keeps the first time you left.
-    /// A proof of today from `rules.leaveBy` on is ignored: the day is already decided.
-    public func record(_ proof: Proof, on day: String, at: Date, calendar: Calendar = .current) {
-        if day == Days.key(at, in: calendar.timeZone) && calendar.component(.hour, from: at) >= rules.leaveBy { return }
+    public func record(_ proof: Proof, on day: String, at: Date) {
         change { contents in
             var entry = contents.days[day] ?? CommitmentDay()
             entry.proof = max(entry.proof, proof)
@@ -130,12 +128,16 @@ public final class CommitmentStore: @unchecked Sendable {
 
     public func recordReview(_ review: MissReview, on day: String) { change { $0.days[day, default: CommitmentDay()].review = review } }
 
-    /// The missed day whose review is still unwritten: today once `rules.leaveBy` passed without leaving on a training day,
-    /// else yesterday after a miss. Nothing else unlocks until it is written.
+    /// From `rules.checkInHour` on a training day you haven't left: the coach starts talking, and the review can be written already.
+    public func checkInDue(at now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        let today = Days.key(now, in: calendar.timeZone)
+        return calendar.component(.hour, from: now) >= rules.checkInHour && rules.isTrainingDay(today)
+            && proof(on: today) < rules.minimumProof && days[today]?.review == nil
+    }
+
+    /// The missed day whose review is still unwritten: yesterday after a miss. Nothing else unlocks until it is written.
     public func reviewDue(at now: Date = Date(), calendar: Calendar = .current) -> String? {
         let today = Days.key(now, in: calendar.timeZone)
-        if calendar.component(.hour, from: now) >= rules.leaveBy && rules.isTrainingDay(today)
-            && proof(on: today) < rules.minimumProof && days[today]?.review == nil { return today }
         let yesterday = Days.adding(-1, to: today)
         return status(today: today).missedYesterday && days[yesterday]?.review == nil ? yesterday : nil
     }

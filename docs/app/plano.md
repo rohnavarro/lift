@@ -58,7 +58,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | ✅ | [#43](https://github.com/rohnavarro/lift/pull/43) |
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ✅ | [#39](https://github.com/rohnavarro/lift/pull/39) |
-| 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | 👀 📱 | [#44](https://github.com/rohnavarro/lift/pull/44) |
+| 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ✅ 📱 | [#44](https://github.com/rohnavarro/lift/pull/44) |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
@@ -147,3 +147,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: #38 (3.1, balança) mergeado na `next`: pesagem vai ao Apple Saúde, apagar pesagem, aviso sem altura, sexo padrão único. Editar pesagem ficou de fora (apague e pese de novo). 4.4 começou.
 - 2026-12-21: 4.4 abriu o #44: treino sem sessão no relógio vai ao Apple Saúde pelo iPhone (só início e fim). O relógio avisa quando ele mesmo grava, para não duplicar; relógio e iPhone precisam estar na mesma versão.
 - 2026-12-21: #43 (4.1) mergeado na `next`, com a correção da hora do relatório aceito na punição.
+- 2026-12-21: #44 (4.4) mergeado na `next`. Fechado o pedido "faça todos": 2.1, 2.5, 2.8, 3.1, 3.4, 3.6, 4.1, 4.3 e 4.4 na `next`. Sobram 4.2 e 5.1, e os que esperam decisão (1.4, 2.7, 3.5, 4.5, 5.2).

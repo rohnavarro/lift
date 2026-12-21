@@ -76,7 +76,16 @@ struct EmergencyView: View {
                     .frame(minHeight: 180)
                     .disabled(phase == .sending)
                     .accessibilityLabel(Text("Reason"))
-                Text("\(count) of \(rules.minimumWords) words").font(.footnote).foregroundStyle(.secondary)
+                Group {
+                    if count == rules.minimumWords - 1 {
+                        Text("One more word needed")
+                    } else if count < rules.minimumWords {
+                        Text("\(rules.minimumWords - count) more words needed")
+                    } else {
+                        Text("\(count) words (minimum \(rules.minimumWords))")
+                    }
+                }
+                .font(.footnote).foregroundStyle(.secondary)
                 Button { Task { await send() } } label: { phase == .sending ? Text("Asking…") : Text("Send") }
                     .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
                     .disabled(refusal != nil || phase == .sending)
@@ -96,6 +105,13 @@ struct EmergencyView: View {
                     .accessibilityLabel(Text(Duration.seconds(left), format: .units(allowed: [.minutes, .seconds], width: .wide)))
             }
             Text("The day counts as missed.").foregroundStyle(.secondary)
+            // The wait is for thinking it over: what this week stands at, and what you promised this morning.
+            let week = CommitmentStore.shared.status
+            Text("This week: \(week.done) of \(week.goal) days").font(.headline)
+            ScrollView {
+                Text(WakeShared.oath ?? OathView.provisional).frame(maxWidth: .infinity, alignment: .leading).card()
+            }
+            close
         } else {
             Text("Unlocked.").font(.title.bold())
             close

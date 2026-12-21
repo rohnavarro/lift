@@ -7,7 +7,8 @@ import ManagedSettings
 /// What the app and its extensions share about the wake-up, through the App Group.
 enum WakeShared {
     static let group = CommitmentStore.appGroup
-    static let defaults = UserDefaults(suiteName: group) ?? .standard
+    /// The demo keeps its state apart, so other UI tests never see the lock.
+    static let defaults = UserDefaults(suiteName: isDemo ? "\(group).demo" : group) ?? .standard
     static var rules: CommitmentRules {
         var rules = CommitmentStore.shared.rules
         if isDemo { rules.vacations = [] }
@@ -24,12 +25,10 @@ enum WakeShared {
     }()
 
     static func startDemo() {
+        defaults.removePersistentDomain(forName: "\(group).demo")
         alarm = .now - 60
-        oathDay = nil
-        emergencyDay = nil
-        releasedDay = nil
-        pending = nil
     }
+
     static let emergencyRules = EmergencyRules()
     /// Only the wake-up writes to this store, so clearing it never touches other restrictions.
     static let shield = ManagedSettingsStore(named: .init("wake"))

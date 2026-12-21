@@ -19,14 +19,19 @@ extension CommitmentRules {
     /// The nudges of `day`, in time order, given its status.
     public func nudges(on day: String, status: WeekStatus) -> [PlannedNudge] {
         var nudges: [PlannedNudge] = []
-        if !status.doneToday && !status.isVacation {
+        // A rest day is never pushed, unless it cannot be skipped.
+        if !status.doneToday && !status.isVacation && (status.plannedToday || status.mustGoToday) {
             nudges.append(PlannedNudge(kind: .midday, hour: 12, minute: 30))
             if status.mustGoToday {
                 nudges.append(PlannedNudge(kind: .mustGo, hour: 17, minute: 0))
                 nudges.append(PlannedNudge(kind: .lastCall, hour: 20, minute: 30))
             }
         }
-        if !isVacation(Days.adding(1, to: day)) { nudges.append(PlannedNudge(kind: .eve, hour: 21, minute: 30)) }
+        // Tomorrow's best time only matters when tomorrow is for training, or a must after missing today.
+        let tomorrow = Days.adding(1, to: day)
+        if !isVacation(tomorrow) && (isTrainingDay(tomorrow) || (status.plannedToday && !status.doneToday)) {
+            nudges.append(PlannedNudge(kind: .eve, hour: 21, minute: 30))
+        }
         return nudges
     }
 }

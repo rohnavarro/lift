@@ -21,6 +21,8 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(rules.streak(today: "2027-01-11", proofs: days) == 3)
     #expect(rules.streak(today: "2026-12-17", proofs: proofs) == 0)
     #expect(rules.streak(today: "2026-12-17", proofs: [:]) == 0)
+    // Thursday is a rest day: not going neither counts nor breaks it.
+    #expect(rules.streak(today: "2026-12-18", proofs: ["2026-12-16": .leftHome, "2026-12-17": .none, "2026-12-18": .leftHome]) == 2)
 }
 
 @Test func systemHasThePersonaAndTheData() {
@@ -32,7 +34,9 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(system.contains("## Data\nNow: 2026-12-17 (Thursday) 14:05\n"))
     #expect(system.contains("This week: 2 of 5 done. Today: not done yet. Today cannot be skipped: yes (missed yesterday)."))
     #expect(system.contains("Streak: 0 days."))
-    #expect(system.contains("- 2026-12-17 Thu: today, not done yet"))
+    #expect(system.contains("Routine: training on Mon, Tue, Wed, Fri, Sat; rest on Thu, Sun. Today is a rest day."))
+    #expect(system.contains("- 2026-12-17 Thu: today, rest day"))
+    #expect(system.contains("- 2026-12-13 Sun: rest\n"))
     #expect(system.contains("- 2026-12-16 Wed: missed\n"))
     #expect(system.contains("- 2026-12-15 Tue: trained (workout recorded)"))
     #expect(system.contains("- 2026-12-14 Mon: left home"))
@@ -40,8 +44,8 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 }
 
 @Test func emergenciesShowTheirReason() {
-    let system = brief(emergencies: ["2026-12-13": "flu, fever"]).system
-    #expect(system.contains("- 2026-12-13 Sun: missed, emergency: \"flu, fever\""))
+    let system = brief(emergencies: ["2026-12-16": "flu, fever"]).system
+    #expect(system.contains("- 2026-12-16 Wed: missed, emergency: \"flu, fever\""))
 }
 
 @Test func daysBeforeTheFirstProofAreNotListed() {

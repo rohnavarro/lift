@@ -587,6 +587,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(len(self.query("SELECT day FROM nights")), 3)
 
     def test_a_database_from_before_the_meals_still_opens(self):
+        self.path += ".old"  # setUp made the other one with every view
         db = sqlite3.connect(self.path)
         db.executescript("CREATE TABLE files (name TEXT PRIMARY KEY, received_at TEXT NOT NULL, app TEXT, info TEXT NOT NULL,"
                          " body BLOB NOT NULL); INSERT INTO files VALUES ('payload.json', '', NULL, '{}', x'7b7d');")

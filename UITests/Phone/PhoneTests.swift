@@ -222,12 +222,13 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(notGoing.waitForNonExistence(timeout: 40))
 
         tap(app.buttons["Ajustes"].firstMatch)
-        let next = any("Próximo alarme", in: app)
+        // The wake-up section, below home and gym.
+        let apps = app.buttons["Apps abertos de manhã"]
         XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
-        for _ in 0..<4 where !next.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(next.isHittable)
+        for _ in 0..<4 where !apps.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(apps.isHittable)
+        XCTAssertTrue(any("Próximo alarme", in: app).exists)
         capture("wake-5-settings")
-        XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
     }
 
     /// A penalty day after two misses in a row: the oath says why, only the gym unlocks,

@@ -19,10 +19,10 @@ struct CommitmentProvider: TimelineProvider {
         CommitmentStore.shared.reload()
         let now = Date.now
         let midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
-        let entries = [
-            CommitmentEntry(date: now, snapshot: CommitmentSnapshot()),
-            CommitmentEntry(date: midnight, snapshot: CommitmentSnapshot(today: Days.key(midnight))),
-        ]
+        // The line changes at the deadline to leave home, and again at midnight.
+        let deadline = Calendar.current.date(bySettingHour: CommitmentStore.shared.rules.leaveBy, minute: 0, second: 0, of: now)
+        let entries = ([now] + [deadline].compactMap { $0 }.filter { $0 > now } + [midnight])
+            .map { CommitmentEntry(date: $0, snapshot: CommitmentSnapshot(at: $0)) }
         completion(Timeline(entries: entries, policy: .after(midnight)))
     }
 }

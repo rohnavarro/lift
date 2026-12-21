@@ -3037,6 +3037,17 @@
           }
         }
       }
+    },
+    "Leave by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sair até %@"
+          }
+        }
+      }
     }
   }
 }

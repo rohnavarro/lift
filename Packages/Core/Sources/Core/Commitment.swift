@@ -15,6 +15,8 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     public var homeRadiusMeters = 200.0
     /// The planned gym days, 1 for Monday through 7 for Sunday. The goal still counts any day; a planned day skipped is a miss.
     public var trainingDays: Set<Int> = [1, 2, 3, 5, 6]
+    /// Leaving home from this hour on no longer counts: the day is decided by then. Training at night never happens.
+    public var leaveBy = 15
     /// The alarm rings inside this window, in hours of the day.
     public var wakeWindow = 8...12
     /// Days that neither count nor fail, both ends included.

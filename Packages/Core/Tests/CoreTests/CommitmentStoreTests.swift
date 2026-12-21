@@ -68,15 +68,35 @@ private final class Counter: @unchecked Sendable { var value = 0 }
     #expect(try String(contentsOf: store.url, encoding: .utf8) == "not json")
 }
 
-@Test func aMissNeedsItsReviewTheNextDay() {
+private let saoPaulo: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+    return calendar
+}()
+private func at(_ day: String, _ hour: Int) -> Date {
+    let p = day.split(separator: "-").map { Int($0)! }
+    return saoPaulo.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hour))!
+}
+
+@Test func leavingHomeAfterTheDeadlineDoesNotCount() {
     let store = temporaryStore()
-    let at = Date(timeIntervalSince1970: 1_000)
-    store.record(.leftHome, on: "2026-12-14", at: at)
-    store.record(.none, on: "2026-12-15", at: at)
-    #expect(store.reviewDue(today: "2026-12-15") == nil)
-    #expect(store.reviewDue(today: "2026-12-16") == "2026-12-15")
-    store.recordReview(MissReview(triggers: "phone in bed", whatHappened: "slept at 4", plan: "phone charges in the kitchen", at: at), on: "2026-12-15")
-    #expect(store.reviewDue(today: "2026-12-16") == nil)
+    store.record(.leftHome, on: "2026-12-15", at: at("2026-12-15", 15), calendar: saoPaulo)
+    #expect(store.proof(on: "2026-12-15") == .none)
+    store.record(.leftHome, on: "2026-12-15", at: at("2026-12-15", 14), calendar: saoPaulo)
+    #expect(store.proof(on: "2026-12-15") == .leftHome)
+}
+
+@Test func aMissNeedsItsReviewTheSameAfternoonOrTheNextDay() {
+    let store = temporaryStore()
+    let morning = at("2026-12-14", 9)
+    store.record(.leftHome, on: "2026-12-14", at: morning, calendar: saoPaulo)
+    #expect(store.reviewDue(at: at("2026-12-15", 14), calendar: saoPaulo) == nil)
+    #expect(store.reviewDue(at: at("2026-12-15", 15), calendar: saoPaulo) == "2026-12-15")
+    #expect(store.reviewDue(at: at("2026-12-16", 9), calendar: saoPaulo) == "2026-12-15")
+    store.recordReview(MissReview(triggers: "phone in bed", whatHappened: "slept at 4", plan: "phone charges in the kitchen", at: morning), on: "2026-12-15")
+    #expect(store.reviewDue(at: at("2026-12-16", 9), calendar: saoPaulo) == nil)
+    // Wednesday was missed too; Thursday is a rest day, so only Wednesday's review is due.
+    #expect(store.reviewDue(at: at("2026-12-17", 16), calendar: saoPaulo) == "2026-12-16")
     #expect(store.lastPlan(before: "2026-12-16") == "phone charges in the kitchen")
     #expect(store.lastPlan(before: "2026-12-15") == nil)
 }

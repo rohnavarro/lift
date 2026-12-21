@@ -2,7 +2,7 @@ import Core
 import Foundation
 import HealthKit
 
-/// Logged food, water and weighings in Apple Health: one food correlation per entry, one water sample per bottle, weight and body fat per weighing. Failures are silent: Health is a copy, the app keeps the record.
+/// Logged food, water, weighings and the workouts the watch didn't record, in Apple Health: one food correlation per entry, one water sample per bottle, weight and body fat per weighing, one strength session per workout. Failures are silent: Health is a copy, the app keeps the record.
 enum HealthFood {
     private static let store = HKHealthStore()
 
@@ -30,7 +30,8 @@ enum HealthFood {
         do {
             // Correlation types can't be requested (HealthKit raises): the food correlation rides on its quantity types.
             try await store.requestAuthorization(
-                toShare: Set(written.map { HKQuantityType($0) }), read: [HKQuantityType(.bodyMass)])
+                toShare: Set(written.map { HKQuantityType($0) as HKSampleType } + [HKObjectType.workoutType()]),
+                read: [HKQuantityType(.bodyMass)])
             return true
         } catch {
             return false
@@ -82,6 +83,30 @@ enum HealthFood {
 
     private static func syncIdentifier(_ weighing: Weighing, _ identifier: HKQuantityTypeIdentifier) -> String {
         "weighing-\(Int(weighing.date.timeIntervalSince1970 * 1000))-\(identifier.rawValue)"
+    }
+
+    /// Start and end only: there is no heart rate, and the app doesn't estimate calories.
+    static func save(_ workout: CompletedWorkout) async {
+        // Not for UI tests: the sheet would cover the screen.
+        guard !CommandLine.arguments.contains("-uiTest"), await authorize() else { return }
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        configuration.locationType = .indoor
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        do {
+            try await builder.beginCollection(at: workout.startedAt)
+            try await builder.addMetadata(
+                [HKMetadataKeySyncIdentifier: workout.id.uuidString, HKMetadataKeySyncVersion: 1])
+            try await builder.endCollection(at: workout.endedAt)
+            _ = try await builder.finishWorkout()
+        } catch {
+            builder.discardWorkout()
+        }
+    }
+
+    static func delete(_ workout: CompletedWorkout) async {
+        guard !CommandLine.arguments.contains("-uiTest") else { return }
+        await delete([workout.id.uuidString], of: [HKObjectType.workoutType()])
     }
 
     /// A food entry or a bottle of water.

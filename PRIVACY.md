@@ -18,7 +18,7 @@ O Kilo não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Balança:** a balança fica na aba Refeições, no cartão Corpo. Ao tocar em **Conectar balança**, o app conversa pelo Bluetooth com a balança Relaxmedic quando você sobe nela, mesmo fechado, até você tocar em **Desconectar balança**. Ele manda à balança a sua altura, idade, sexo e último peso, porque ela só mede com isso, e guarda no iPhone cada pesagem: peso, impedâncias e a composição corporal calculada a partir delas. Com um servidor seu, as pesagens vão para lá junto com o resto. Cada pesagem também vai para o Apple Health.
 
-**Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ele também lê o seu último peso e os passos e as calorias ativas do dia, para o resumo e a aba Refeições. Ao salvar um treino, grava no Apple Health uma sessão de musculação com os dados coletados durante ela, como a frequência cardíaca. Ele também grava lá as refeições que você registra (calorias, proteína, carboidratos e gordura), cada garrafa de água (2 L) e cada pesagem da balança (peso e, quando calculado, percentual de gordura); apagar no app apaga a cópia. Fotos de refeição não são gravadas no Apple Health.
+**Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ele também lê o seu último peso e os passos e as calorias ativas do dia, para o resumo e a aba Refeições. Ao salvar um treino, grava no Apple Health uma sessão de musculação: o relógio, com os dados coletados durante ela, como a frequência cardíaca; sem treino aberto no relógio, o iPhone, só com o início e o fim. Apagar o treino no app apaga a cópia que o iPhone gravou. Ele também grava lá as refeições que você registra (calorias, proteína, carboidratos e gordura), cada garrafa de água (2 L) e cada pesagem da balança (peso e, quando calculado, percentual de gordura); apagar no app apaga a cópia. Fotos de refeição não são gravadas no Apple Health.
 
 **Despertar e bloqueio:** o app lê o seu sono no Apple Health para marcar o alarme da manhã no fim de um ciclo; o sono não sai do iPhone. Com o Tempo de Uso, ele bloqueia os apps que você não escolheu, desde o alarme até você sair de casa. O iOS não mostra ao Kilo quais apps você tem nem quais escolheu: o app só guarda códigos opacos, no iPhone.
 
@@ -32,7 +32,7 @@ O Kilo não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Clima e sono:** para sugerir o horário de treinar amanhã, o app pede a previsão do tempo da sua casa ao Apple Weather (WeatherKit) e lê o seu sono no Apple Health. O sono da última noite também aparece no recado do Kilo e nos lembretes. O sono não sai do iPhone.
 
-**Como apagar:** apague gravações e treinos no iPhone, ou apague o app. O que já foi para o Hevy ou para o Apple Health deve ser apagado lá. Remova as chaves do Hevy e da Claude e o endereço do servidor em Ajustes antes de apagar o app, porque o iPhone pode mantê-los.
+**Como apagar:** apague gravações e treinos no iPhone, ou apague o app. O que já foi para o Hevy, ou o que o relógio gravou no Apple Health, deve ser apagado lá. Remova as chaves do Hevy e da Claude e o endereço do servidor em Ajustes antes de apagar o app, porque o iPhone pode mantê-los.
 
 Dúvidas: [abra uma issue](https://github.com/rohnavarro/lift/issues). Issues são públicas; não inclua dados de saúde.
 
@@ -56,7 +56,7 @@ Kilo has no account, ads, analytics or tracking. The developer has no server and
 
 **Scale:** the scale lives in the Meals tab, in the Body card. When you tap **Connect scale** there, the app talks over Bluetooth to the Relaxmedic scale when you step on it, even when closed, until you tap **Disconnect scale**. It sends the scale your height, age, sex and last weight, because it only measures with them, and keeps each weighing on the iPhone: weight, impedances and the body composition computed from them. With a server of yours, weighings go there with the rest. Each weighing also goes to Apple Health.
 
-**Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. It also reads your latest weight and the day's steps and active calories, for the summary and the Meals tab. When you save a workout, it writes a strength training session to Apple Health with the data collected during it, such as heart rate. It also writes there the meals you log (calories, protein, carbs and fat), each bottle of water (2 L) and each scale weighing (weight and, when computed, body fat percentage); deleting one in the app deletes the copy. Meal photos are not written to Apple Health.
+**Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. It also reads your latest weight and the day's steps and active calories, for the summary and the Meals tab. When you save a workout, a strength training session is written to Apple Health: by the watch, with the data collected during it, such as heart rate; without a workout on the watch, by the iPhone, with only its start and end. Deleting the workout in the app deletes the copy the iPhone wrote. It also writes there the meals you log (calories, protein, carbs and fat), each bottle of water (2 L) and each scale weighing (weight and, when computed, body fat percentage); deleting one in the app deletes the copy. Meal photos are not written to Apple Health.
 
 **Wake-up and lock:** the app reads your sleep from Apple Health to set the morning alarm at the end of a cycle; your sleep never leaves the iPhone. With Screen Time, it locks the apps you didn't choose, from the alarm until you leave home. iOS doesn't tell Kilo which apps you have or which you chose: the app only keeps opaque codes, on the iPhone.
 
@@ -70,6 +70,6 @@ Kilo has no account, ads, analytics or tracking. The developer has no server and
 
 **Weather and sleep:** to suggest tomorrow's time to train, the app asks Apple Weather (WeatherKit) for the forecast at your home and reads your sleep from Apple Health. Last night's sleep also shows up in Kilo's word of the day and reminders. Your sleep never leaves the iPhone.
 
-**How to delete it:** delete recordings and workouts on the iPhone, or delete the app. Anything already in Hevy or Apple Health must be deleted there. Remove the Hevy and Claude keys and the server address in Settings before deleting the app, because the iPhone may keep them.
+**How to delete it:** delete recordings and workouts on the iPhone, or delete the app. Anything already in Hevy, or written to Apple Health by the watch, must be deleted there. Remove the Hevy and Claude keys and the server address in Settings before deleting the app, because the iPhone may keep them.
 
 Questions: [open an issue](https://github.com/rohnavarro/lift/issues). Issues are public; do not include health data.

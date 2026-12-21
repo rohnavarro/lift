@@ -48,6 +48,9 @@ struct FinishView: View {
 
     private func save(_ workout: CompletedWorkout) async {
         isSaving = true
+        var workout = workout
+        // The watch may have started recording after this screen opened.
+        if active.log?.watchRecords == true { workout.writesHealth = nil }
         guard library.save(workout) else {
             isSaving = false
             return

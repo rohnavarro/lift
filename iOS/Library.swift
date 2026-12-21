@@ -96,8 +96,19 @@ final class Library: NSObject {
             return false
         }
         CommitmentStore.shared.record(workout)
+        if workout.writesHealth == true { Task { await HealthFood.save(workout) } }
         reload()
         return true
+    }
+
+    /// The news that the watch records a workout can arrive after this iPhone saved it: then the iPhone's copy in Health goes.
+    func watchRecorded(_ startedAt: Date) {
+        for var workout in workouts where workout.startedAt == startedAt && workout.writesHealth == true {
+            workout.writesHealth = nil
+            try? LocalFiles.write(workout)
+            Task { [workout] in await HealthFood.delete(workout) }
+            reload()
+        }
     }
 
     func save(catalog new: [CatalogExercise]) {
@@ -108,6 +119,7 @@ final class Library: NSObject {
 
     func delete(_ workout: CompletedWorkout) {
         try? FileManager.default.removeItem(at: LocalFiles.directory.appending(path: "\(workout.id.uuidString).json"))
+        if workout.writesHealth == true { Task { await HealthFood.delete(workout) } }
         reload()
     }
 
@@ -240,6 +252,8 @@ struct WatchNews: Sendable {
     var movement: SetDetector.Movement?
     /// When the workout to finish started.
     var finish: Date?
+    /// When the workout the watch is recording to Apple Health started.
+    var records: Date?
 
     init(_ message: [String: Any]) {
         result = (message["result"] as? Data).flatMap { try? JSONDecoder().decode(SetResult.self, from: $0) }
@@ -247,6 +261,7 @@ struct WatchNews: Sendable {
         bpm = message["bpm"] as? Double
         movement = (message["movement"] as? Data).flatMap { try? JSONDecoder().decode(SetDetector.Movement.self, from: $0) }
         finish = message["finish"] as? Date
+        records = message["records"] as? Date
     }
 }
 

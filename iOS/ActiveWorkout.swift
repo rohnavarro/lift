@@ -57,7 +57,12 @@ final class ActiveWorkout {
     }
 
     private func receive(_ news: WatchNews) {
+        if let start = news.records { library.watchRecorded(start) }
         guard var log else { return }
+        if news.records == log.startedAt {
+            log.watchRecords = true
+            change(to: log)
+        }
         if let bpm = news.bpm { self.bpm = Int(bpm) }
         if let reps = news.reps { liveReps = reps > 0 ? reps : nil }
         if let movement = news.movement, liveReps != nil { self.movement = movement }

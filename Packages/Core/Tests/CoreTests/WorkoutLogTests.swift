@@ -176,3 +176,17 @@ private let history = [
     #expect(log.exercises[1].isSettled)
     #expect(log.current() == nil)
 }
+
+@Test func theIPhoneWritesToHealthOnlyWhatTheWatchDoesNot() throws {
+    var log = WorkoutLog(plan: plan())
+    log.setDone(log.exercises[0].sets[0].id, true)
+    #expect(log.finished()?.writesHealth == true)
+    log.watchRecords = true
+    // Survives the app closing in the middle of the workout.
+    log = try JSONDecoder().decode(WorkoutLog.self, from: JSONEncoder().encode(log))
+    #expect(try #require(log.finished()).writesHealth == nil)
+    // Nor a workout done only on the watch.
+    var run = WorkoutRun(plan: plan())
+    run.complete(reps: 8, weightKg: nil)
+    #expect(try #require(run.finished()).writesHealth == nil)
+}

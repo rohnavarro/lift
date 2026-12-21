@@ -2,7 +2,7 @@ import XCTest
 
 final class PhoneTests: XCTestCase {
     @MainActor func testWholeWorkout() {
-        let app = launch()
+        let app = launch("-scaleSample")
         XCTAssertTrue(app.staticTexts["Superiores A"].firstMatch.waitForExistence(timeout: 30))
         // Left over when a previous attempt failed halfway.
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
@@ -45,7 +45,17 @@ final class PhoneTests: XCTestCase {
         let saved = any("1 × Supino reto (barra)", in: app)
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         capture("6-history")
-        saved.tap()
+
+        // The body: weight, its trend and the scale, from the top of History. A swipe from the edge goes back.
+        tap(any("Corpo", in: app))
+        let findScale = app.buttons["Procurar outra balança"]
+        XCTAssertTrue(findScale.waitForExistence(timeout: 10))
+        XCTAssertTrue(any("Últimos 30 dias", in: app).exists)
+        capture("6-body")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
+        tap(saved)
         XCTAssertTrue(app.buttons["Enviar ao Hevy"].waitForExistence(timeout: 10))
         capture("7-detail")
 
@@ -96,14 +106,21 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Braços"].waitForExistence(timeout: 10))
 
         tap(app.buttons["Ajustes"].firstMatch)
-        XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
+        let hevy = app.secureTextFields["Chave de API"]
+        for _ in 0..<4 where !hevy.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(hevy.isHittable)
+        capture("9-settings")
+        openAdvanced(in: app)
         let server = app.secureTextFields["Endereço do servidor"]
         tap(server)
         server.typeText("http://example.com/x")
         tap(app.buttons["Conectar"])
         XCTAssertTrue(any("Este endereço não funciona", in: app).waitForExistence(timeout: 10))
-        capture("9-settings")
-        tap(app.buttons["Gravações"].firstMatch)
+        capture("9-settings-advanced")
+        let recordings = app.buttons["Gravações"]
+        for _ in 0..<5 where !recordings.isHittable { app.swipeUp() }
+        tap(recordings.firstMatch)
         XCTAssertTrue(any("8 reps", in: app).waitForExistence(timeout: 10))
     }
 
@@ -111,6 +128,7 @@ final class PhoneTests: XCTestCase {
     @MainActor func testCoachChatOathAndKey() {
         let app = launch()
         tap(app.buttons["Ajustes"].firstMatch)
+        openAdvanced(in: app)
         let key = app.secureTextFields["claude-key"]
         if key.waitForExistence(timeout: 10) {
             tap(key)
@@ -204,10 +222,13 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(notGoing.waitForNonExistence(timeout: 40))
 
         tap(app.buttons["Ajustes"].firstMatch)
-        let next = any("Próximo alarme", in: app)
-        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        // The wake-up section, below home and gym.
+        let apps = app.buttons["Apps abertos de manhã"]
+        XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !apps.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(apps.isHittable)
+        XCTAssertTrue(any("Próximo alarme", in: app).exists)
         capture("wake-5-settings")
-        XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
     }
 
     /// A penalty day after two misses in a row: the oath says why, only the gym unlocks,
@@ -243,6 +264,14 @@ final class PhoneTests: XCTestCase {
         capture("penalty-3-wait")
     }
 
+    /// Kilo's key, the server and the counting, at the bottom of Settings.
+    @MainActor private func openAdvanced(in app: XCUIApplication) {
+        let advanced = app.buttons["Avançado"]
+        XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
+        for _ in 0..<5 where !advanced.isHittable { app.swipeUp() }
+        tap(advanced)
+    }
+
     @MainActor private func fill(_ app: XCUIApplication, _ answers: [(String, String)]) {
         for (field, text) in answers {
             tap(app.descendants(matching: .any)[field].firstMatch)
@@ -266,8 +295,8 @@ final class PhoneTests: XCTestCase {
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
         tap(app.buttons["Ajustes"].firstMatch)
+        openAdvanced(in: app)
         // Rows below the fold of a Form don't exist until they are scrolled to.
-        XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
         for _ in 0..<5 where !app.buttons["Gravações"].exists { app.swipeUp() }
         tap(app.buttons["Gravações"].firstMatch)
         tap(app.buttons["Usar iPhone como sensor"].firstMatch)
@@ -286,7 +315,6 @@ final class PhoneTests: XCTestCase {
         let home = app.buttons["Marcar casa aqui"]
         for _ in 0..<6 where !home.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(home.isHittable)
-        // Up to the widget preview, below the buttons.
         let footer = app.staticTexts["Sair de casa já conta o dia. A localização fica só neste iPhone."]
         for _ in 0..<4 where !footer.isHittable { app.swipeUp(velocity: .slow) }
         capture("commitment-settings")

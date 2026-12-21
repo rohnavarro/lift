@@ -1729,17 +1729,6 @@
         }
       }
     },
-    "Add test routine": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adicionar rotina de teste"
-          }
-        }
-      }
-    },
     "Add the first exercise to start logging.": {
       "extractionState": "manual",
       "localizations": {
@@ -2627,28 +2616,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toque em Contar aqui no iPhone e posicione ele"
-          }
-        }
-      }
-    },
-    "Test": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teste"
-          }
-        }
-      }
-    },
-    "Test routine added": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rotina de teste adicionada"
           }
         }
       }
@@ -3775,17 +3742,6 @@
         }
       }
     },
-    "Read my scale": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ler minha balança"
-          }
-        }
-      }
-    },
     "Height (cm)": {
       "extractionState": "manual",
       "localizations": {
@@ -3863,17 +3819,6 @@
         }
       }
     },
-    "Waiting for you to step on it": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando você subir na balança"
-          }
-        }
-      }
-    },
     "Measuring…": {
       "extractionState": "manual",
       "localizations": {
@@ -3881,17 +3826,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medindo…"
-          }
-        }
-      }
-    },
-    "Last weighing": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Última pesagem"
           }
         }
       }
@@ -4948,6 +4882,171 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustar refeição"
+          }
+        }
+      }
+    },
+    "%@ in 30 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ em 30 dias"
+          }
+        }
+      }
+    },
+    "Add counting check routine": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar rotina para conferir a contagem"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avançado"
+          }
+        }
+      }
+    },
+    "Body": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo"
+          }
+        }
+      }
+    },
+    "Body fat, muscle and water are calculated from these.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A gordura, os músculos e a água são calculados com esses dados."
+          }
+        }
+      }
+    },
+    "Connect scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar balança"
+          }
+        }
+      }
+    },
+    "Connected. Step on it to weigh yourself": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectada. Suba nela para se pesar"
+          }
+        }
+      }
+    },
+    "Counting check": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferir contagem"
+          }
+        }
+      }
+    },
+    "Disconnect scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar balança"
+          }
+        }
+      }
+    },
+    "Kilo's Claude key, your server and the rep counting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chave da Claude do Kilo, o seu servidor e a contagem de repetições."
+          }
+        }
+      }
+    },
+    "Last 30 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 30 dias"
+          }
+        }
+      }
+    },
+    "Routine added": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotina adicionada"
+          }
+        }
+      }
+    },
+    "Weighings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesagens"
+          }
+        }
+      }
+    },
+    "You": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você"
+          }
+        }
+      }
+    },
+    "Your weight and body fat show up here after each weighing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu peso e sua gordura corporal aparecem aqui depois de cada pesagem."
           }
         }
       }

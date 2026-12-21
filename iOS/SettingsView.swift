@@ -79,18 +79,22 @@ struct SettingsView: View {
 private struct CommitmentSection: View {
     @State private var hasHome = false
     @State private var gym = Place.redFitVilaMatilde
+    @State private var homeChange: PlaceChange?
+    @State private var gymChange: PlaceChange?
     @State private var isLocating = false
     @State private var notFound = false
 
     var body: some View {
         Section {
             LabeledContent("Home") { Text(hasHome ? "Marked" : "Not marked").foregroundStyle(.secondary) }
+            if homeChange != nil { pending(.home) }
             Button("Set home to here") { locate { await CommitmentLocation.shared.setHomeHere() } }
             LabeledContent("Gym") {
                 if let name = gym.name { Text(verbatim: name).foregroundStyle(.secondary) } else { Text("Marked on the map").foregroundStyle(.secondary) }
             }
+            if gymChange != nil { pending(.gym) }
             Button("Set gym to here") { locate { await CommitmentLocation.shared.setGymHere() } }
-            if gym != .redFitVilaMatilde {
+            if (gymChange?.place ?? gym) != .redFitVilaMatilde {
                 Button("Use RedFit Vila Matilde") {
                     CommitmentLocation.shared.useDefaultGym()
                     refreshPlaces()
@@ -101,7 +105,7 @@ private struct CommitmentSection: View {
         } header: {
             Text("Commitment")
         } footer: {
-            Text("Leaving home counts as going out. Location stays on this iPhone.")
+            Text("Leaving home counts as going out. A new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.")
         }
         .disabled(isLocating)
         .onAppear(perform: refreshPlaces)
@@ -110,6 +114,20 @@ private struct CommitmentSection: View {
     private func refreshPlaces() {
         hasHome = CommitmentStore.shared.home != nil
         gym = CommitmentStore.shared.gym
+        homeChange = CommitmentStore.shared.pendingChange(.home)
+        gymChange = CommitmentStore.shared.pendingChange(.gym)
+    }
+
+    private func pending(_ kind: PlaceChange.Kind) -> some View {
+        LabeledContent {
+            Button("Cancel change") {
+                CommitmentStore.shared.cancelChange(kind)
+                refreshPlaces()
+            }
+            .buttonStyle(.borderless)
+        } label: {
+            Text("Counts from tomorrow").foregroundStyle(.orange)
+        }
     }
 
     private func locate(_ find: @escaping () async -> Bool) {

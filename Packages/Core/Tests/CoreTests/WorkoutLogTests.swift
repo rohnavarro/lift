@@ -97,6 +97,12 @@ private let history = [
     #expect(log.exercises[0].sets[1].confirmed == nil, "nothing was counted to confirm")
     log.apply(SetResult(setID: UUID(), reps: 3, sizes: []))
     #expect(log.doneSets == 1)
+
+    // Done on the watch with nothing detected.
+    let third = log.exercises[0].sets[2].id
+    log.apply(SetResult(setID: third, reps: 8, sizes: [], confirmed: true))
+    #expect(log.exercises[0].sets[2].isDone)
+    #expect(log.exercises[0].sets[2].counted == nil)
 }
 
 @Test func addsExercisesAndSets() {

@@ -34,6 +34,7 @@ MAX_CLAUDE_TOKENS = 4000  # the coach's tool loop, the app's largest
 CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_choice", "output_config", "fallbacks",
                  "cache_control"}
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
+PLACE_NAME = re.compile(r"place-\d+\.json")
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 
 TEXT = {
@@ -41,12 +42,15 @@ TEXT = {
                vacation="Vacation", week="This week", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
                none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", penalty="penalty day: only the gym unlocks",
                reviews="Reviews this week", repeated="Triggers that repeat",
-               later="later", now="today"),
+               later="later", now="today",
+               places="Home and gym changes, last 30 days", home="home", gym="gym", counts="counts from", cancelled="change cancelled"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
                none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", penalty="dia de punição: só a academia libera",
                reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
-               later="depois", now="hoje"),
+               later="depois", now="hoje",
+               places="Mudanças de casa e academia, últimos 30 dias", home="casa", gym="academia", counts="vale a partir de",
+               cancelled="mudança cancelada"),
 }
 PROOFS = ["none", "leftHome", "atGym", "workout"]
 DER_PREFIX = bytes.fromhex("302a300506032b6570032100")  # SubjectPublicKeyInfo of an Ed25519 key
@@ -101,6 +105,12 @@ SELECT substr(name, 12, 10) AS day, datetime((info ->> '$.review.at') + 97830720
        info ->> '$.review.triggers' AS triggers, info ->> '$.review.whatHappened' AS what_happened,
        info ->> '$.review.plan' AS plan
 FROM files WHERE name GLOB 'commitment-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json' AND info -> 'review' IS NOT NULL;
+DROP VIEW IF EXISTS place_changes;
+CREATE VIEW place_changes AS
+SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind' AS kind, info ->> 'day' AS day,
+       info ->> '$.place.latitude' AS latitude, info ->> '$.place.longitude' AS longitude, info ->> '$.place.name' AS name,
+       info ->> 'cancel' AS cancel
+FROM files WHERE name GLOB 'place-[0-9]*.json';
 """
 
 
@@ -124,6 +134,17 @@ def check_day(name, info):
     if review is not None and not (isinstance(review, dict) and is_number(review.get("at")) and all(
             isinstance(review.get(k), str) for k in ("triggers", "whatHappened", "plan"))):
         raise ValueError("bad review")
+
+
+def check_place(info):
+    """Raises ValueError when a change of home or gym isn't what the app sends."""
+    place, day = info.get("place"), info.get("day")
+    if not (info.get("kind") in ("home", "gym") and is_number(info.get("at")) and isinstance(info.get("cancel"), bool)
+            and isinstance(day, str) and isinstance(place, dict)
+            and is_number(place.get("latitude")) and is_number(place.get("longitude"))
+            and isinstance(place.get("name", ""), str)):
+        raise ValueError("bad place change")
+    date.fromisoformat(day)
 
 
 def unique_keys(pairs):
@@ -169,6 +190,8 @@ def describe(name, body):
             raise ValueError("not an object")
         if DAY_NAME.fullmatch(name):
             check_day(name, info)
+        elif PLACE_NAME.fullmatch(name):
+            check_place(info)
         return json.dumps(info)
     first, _, rest = text.partition("\n")
     if not first.startswith("# "):
@@ -237,8 +260,9 @@ def repeated(triggers):
     return [(word, n) for word, n in counts.most_common() if n > 1]
 
 
-def page(t, today, counted, rows, state, token, reviews, due):
-    """The web page, as HTML. `rows` are the emergencies, already local; `reviews` are (day, triggers, what happened, plan)."""
+def page(t, today, counted, rows, state, token, reviews, due, places):
+    """The web page, as HTML. `rows` are the emergencies and `places` the changes of home and gym, their times already local;
+    `reviews` are (day, triggers, what happened, plan)."""
     marks = []
     for d in commitment.week(today):
         if counted.get(d, 0) >= commitment.MINIMUM_PROOF:
@@ -265,6 +289,10 @@ def page(t, today, counted, rows, state, token, reviews, due):
         lines.append(f"<p>{t['rest'].capitalize()}</p>")
     emergencies = "".join(f"<li>{when} · {t['approved'] if ok else t['refused']} · {html.escape(why)}</li>"
                           for when, ok, why in rows) or f"<li>{t['none']}</li>"
+    changes = "".join(
+        f"<li>{when} · {t[kind]} · {html.escape(name or f'{lat:.4f}, {lon:.4f}')} · "
+        f"{t['cancelled'] if cancel else t['counts'] + ' ' + day}</li>"
+        for when, kind, day, lat, lon, name, cancel in places) or f"<li>{t['none']}</li>"
     monday = commitment.week(today)[0]
     week_reviews = "".join(f"<li>{d[5:]} · {' · '.join(html.escape(x) for x in texts)}</li>"
                            for d, *texts in reviews if d >= monday) or f"<li>{t['none']}</li>"
@@ -286,6 +314,8 @@ def page(t, today, counted, rows, state, token, reviews, due):
 <ul>{triggers}</ul>
 <h2>{t['emergencies']}</h2>
 <ul>{emergencies}</ul>
+<h2>{t['places']}</h2>
+<ul>{changes}</ul>
 <h2>{t['pc']}</h2>
 <p><code>/{token}/today</code><br><code>/key</code></p>
 </body></html>
@@ -360,10 +390,15 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             reviews = self.read("SELECT day, triggers, what_happened, plan FROM reviews ORDER BY day")[0]
             state = commitment.status(today, counted)
             reviewed = any(d == commitment.add_days(-1, today) for d, *_ in reviews)
-            local = [(datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d %H:%M"),
-                      bool(ok), why) for _, at, why, ok in rows]
+            def when(at):
+                return datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d %H:%M")
+
+            local = [(when(at), bool(ok), why) for _, at, why, ok in rows]
+            places = self.read("SELECT at, kind, day, latitude, longitude, name, cancel FROM place_changes "
+                               "WHERE at >= ? ORDER BY at DESC", since)[0]
+            places = [(when(at), *rest) for at, *rest in places]
             t = TEXT["pt" if self.headers.get("Accept-Language", "").lower().startswith("pt") else "en"]
-            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed),
+            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places),
                       ("Referrer-Policy", "no-referrer"))
 
         def do_GET(self):

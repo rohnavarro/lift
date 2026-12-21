@@ -285,6 +285,8 @@ struct GoalSheet: View {
     @Environment(Nutrition.self) private var nutrition
     @Environment(\.dismiss) private var dismiss
     @AppStorage("goal.weightKg") private var weight = 75.0
+    /// When the last Apple Health sample used as the weight was taken, in seconds since 1970.
+    @AppStorage("goal.weightDate") private var weightDate = 0.0
     @AppStorage("goal.heightCm") private var height = 175.0
     @AppStorage("goal.age") private var age = 30.0
     @AppStorage("goal.male") private var male = true
@@ -338,15 +340,20 @@ struct GoalSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        nutrition.setGoal(NutritionGoal(daily: daily))
+                        nutrition.setGoal(NutritionGoal(daily: daily, custom: custom != nil))
                         dismiss()
                     }
                     .disabled(daily.kcal <= 0)
                 }
             }
             .task {
-                custom = nutrition.log.goal?.daily
-                if let latest = await HealthFood.latestWeightKg() { weight = (latest * 10).rounded() / 10 }
+                // Before Health changes the weight, which an old goal without the flag is compared with.
+                custom = nutrition.log.goal?.typed(over: suggested)
+                // Health only replaces the weight with a sample newer than the last one used, so a weight typed here stays until the next weigh-in.
+                if let latest = await HealthFood.latestWeight(), weight <= 0 || latest.at.timeIntervalSince1970 > weightDate {
+                    weight = (latest.kg * 10).rounded() / 10
+                    weightDate = latest.at.timeIntervalSince1970
+                }
             }
         }
     }

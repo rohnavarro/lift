@@ -23,3 +23,17 @@ With the bathroom scale on, the app sends `weighings.json`, every weighing so fa
 ## Claude
 
 With `ANTHROPIC_API_KEY` in the environment (see `docker-compose.yml`), `POST https://YOUR-SERVER/PASSWORD/claude` passes the body to Anthropic's Messages API with that key and returns the reply, so the key never goes to the iPhone. When Settings has no Claude key, the app's coach and judgments go through here. Without the variable it answers 503. Bodies over 1 MB are refused, and nothing is stored.
+
+## Food estimates
+
+`POST https://YOUR-SERVER/PASSWORD/food/estimate` with JSON `{"text": "...", "image": "<base64 JPEG>", "meal": "lunch"}` (text or image, or both; `meal` is `breakfast`, `lunch`, `snack` or `dinner`) asks Claude what is on the plate and how much. It answers a `FoodEstimate` (`Packages/Core/Sources/Core/Food.swift`):
+
+```json
+{"items": [{"name": "Feijão preto com caldo", "grams": 140, "portion": "1 concha", "match": "taco:feijao-preto-caseiro",
+            "per100g": {"kcal": 90, "protein": 4.5, "carbs": 12, "fat": 2.5}, "confidence": 0.85}],
+ "note": "Não deu para ver se tem óleo"}
+```
+
+- Claude gets the bundled food list (`Shared/Foods/foods.json`) as a catalog; when it names a catalog id in `match`, the server puts in that food's numbers. Grams are kept between 1 and 3000, confidence between 0 and 1.
+- `ANTHROPIC_API_KEY` goes in `.env`; without it the endpoint answers 503. `FOOD_MODEL` changes the model (default `claude-opus-5-5`). `FOODS_PATH` moves the food list; the image bakes in `Shared/Foods/foods.json`, so rebuild after changing it.
+- The image is at most 5,000,000 base64 characters (about 3.7 MB of JPEG); a bad request answers 400, and a failed or slow (30 s) call to Claude answers 502.

@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from ed25519 import public_key, verify
+from food_estimate import DEFAULT_MODEL, make_estimator
 from lift_server import connect, load_key, make_handler, read_token
 
 SEED = bytes(range(32))
@@ -20,6 +21,14 @@ WORKOUT = {
     "id": "A", "title": "Upper", "startedAt": 787917600, "endedAt": 787921200,
     "exercises": [{"name": "Press", "sets": [{"reps": 7, "weightKg": 20, "counted": 8, "confirmed": True, "ranges": [{"out": 50, "back": 51}]},
                                              {"reps": 8, "type": "warmup"}]}]}
+FOODS = {
+    "taco:feijao-preto-caseiro": {"id": "taco:feijao-preto-caseiro", "name": "Feijão preto caseiro", "source": "table",
+                                  "per100g": {"kcal": 90, "protein": 4.5, "carbs": 12, "fat": 2.5},
+                                  "portions": [{"label": "1 concha", "grams": 140}]},
+    "mfp:farofa": {"id": "mfp:farofa", "name": "Farofa pronta", "brand": "Yoki", "source": "label",
+                   "per100g": {"kcal": 406, "protein": 1.5, "carbs": 80, "fat": 9}, "portions": []},
+}
+JPEG = base64.b64encode(b"\xff\xd8\xff\xe0 not really a photo").decode()
 RECORDING = '# {"schema":1,"id":"B","name":"Press","reps":8,"placement":"wrist","startedAt":"2026-12-20T18:05:01Z"}\n' \
             "t,ax\n0.0,0.1\n35.16,0.2\n"
 
@@ -30,7 +39,10 @@ class ServerTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = str(Path(folder.name) / "lift.db")
         self.now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
-        handler = make_handler(self.path, SECRET, SEED, ZoneInfo("America/Sao_Paulo"), lambda: self.now)
+        self.sent, self.answer = [], {"items": []}
+        self.food = make_estimator(FOODS, "key", call=self.call)
+        handler = make_handler(self.path, SECRET, SEED, ZoneInfo("America/Sao_Paulo"), lambda: self.now,
+                               food=lambda raw: self.food(raw))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.port = server.server_port
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -51,6 +63,22 @@ class ServerTest(unittest.TestCase):
         result = response.status, response.getheader, response.read().decode()
         connection.close()
         return result
+
+    def call(self, body, key):
+        """Stands in for the Anthropic API."""
+        self.sent.append((body, key))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return {"stop_reason": "end_turn", "content": [{"type": "thinking", "thinking": ""},
+                                                       {"type": "text", "text": json.dumps(self.answer)}]}
+
+    def estimate(self, body, secret=SECRET):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port)
+        connection.request("POST", f"/{secret}/food/estimate", body if isinstance(body, bytes) else json.dumps(body).encode())
+        response = connection.getresponse()
+        text = response.read().decode()
+        connection.close()
+        return response.status, json.loads(text) if text else None
 
     def receipt(self, secret=None):
         status, _, body = self.get(f"/{secret or read_token(SECRET)}/today")
@@ -231,6 +259,64 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(len(seed), 32)
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             self.assertEqual(load_key(path), seed)
+
+    def test_food_estimate_from_text(self):
+        self.answer = {"items": [
+            {"name": "Feijão preto com caldo", "grams": 140, "portion": "1 concha", "match": "taco:feijao-preto-caseiro",
+             "per100g": {"kcal": 1, "protein": 1, "carbs": 1, "fat": 1}, "confidence": 0.9},
+            {"name": "Arroz branco", "grams": 5000, "match": "taco:inventado",
+             "per100g": {"kcal": 128, "protein": 2.5, "carbs": 28, "fat": -1}, "confidence": 1.4},
+            {"name": "Farofa", "grams": 0, "match": "mfp:farofa",
+             "per100g": {"kcal": 0, "protein": 0, "carbs": 0, "fat": 0}, "confidence": -0.2}],
+            "note": "Óleo no feijão"}
+        status, body = self.estimate({"text": " uma concha de feijão, arroz e farofa ", "meal": "lunch"})
+        self.assertEqual(status, 200)
+        bean, rice, farofa = body["items"]
+        self.assertEqual(bean, {"name": "Feijão preto com caldo", "grams": 140, "portion": "1 concha",
+                                "match": "taco:feijao-preto-caseiro", "confidence": 0.9,
+                                "per100g": {"kcal": 90, "protein": 4.5, "carbs": 12, "fat": 2.5}})
+        self.assertNotIn("match", rice)  # an id the catalog doesn't have
+        self.assertEqual((rice["grams"], rice["confidence"], rice["per100g"]["fat"], rice["per100g"]["kcal"]), (3000, 1, 0, 128))
+        self.assertEqual((farofa["grams"], farofa["confidence"], farofa["per100g"]["kcal"]), (1, 0, 406))
+        self.assertEqual(body["note"], "Óleo no feijão")
+
+        sent, key = self.sent[0]
+        self.assertEqual((key, sent["model"]), ("key", DEFAULT_MODEL))
+        self.assertEqual(sent["output_config"]["format"]["type"], "json_schema")
+        catalog = sent["system"][-1]
+        self.assertEqual(catalog["cache_control"], {"type": "ephemeral"})
+        self.assertIn("taco:feijao-preto-caseiro | Feijão preto caseiro | - | 90/4.5/12/2.5 | 1 concha=140g", catalog["text"])
+        self.assertIn("mfp:farofa | Farofa pronta | Yoki | 406/1.5/80/9 | -", catalog["text"])
+        content = sent["messages"][0]["content"]
+        self.assertEqual([c["type"] for c in content], ["text"])
+        self.assertIn("almoço", content[0]["text"])
+        self.assertIn("Descrição: uma concha de feijão, arroz e farofa", content[0]["text"])
+
+    def test_food_estimate_from_photo(self):
+        status, body = self.estimate({"image": JPEG})
+        self.assertEqual((status, body), (200, {"items": []}))
+        content = self.sent[0][0]["messages"][0]["content"]
+        self.assertEqual(content[0], {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": JPEG}})
+        self.assertEqual(content[1]["type"], "text")
+        self.assertEqual(self.sent[0][0]["system"][-1]["cache_control"], {"type": "ephemeral"})
+
+    def test_food_estimate_refuses(self):
+        self.assertEqual(self.estimate({"text": "arroz"}, secret="wrong")[0], 404)
+        for body in (b"not json", [], {}, {"text": "  "}, {"text": 3}, {"text": "arroz", "meal": "brunch"},
+                     {"image": "not base64!"}, {"image": base64.b64encode(b"\x89PNG....").decode()},
+                     {"image": "/9j/" + "A" * 5_000_000}):
+            self.assertEqual(self.estimate(body)[0], 400, body if len(str(body)) < 100 else "big image")
+        self.assertEqual(self.sent, [])
+        self.food = make_estimator(FOODS, "")
+        self.assertEqual(self.estimate({"text": "arroz"}), (503, {"error": "ANTHROPIC_API_KEY is not set"}))
+
+    def test_food_estimate_upstream_failures(self):
+        for answer in (TimeoutError(), OSError("down"), {"items": [{"name": "x"}]}):
+            self.answer = answer
+            self.assertEqual(self.estimate({"text": "arroz"})[0], 502)
+        self.call = lambda body, key: {"stop_reason": "refusal", "content": []}
+        self.food = make_estimator(FOODS, "key", call=self.call)
+        self.assertEqual(self.estimate({"text": "arroz"})[0], 502)
 
 
 

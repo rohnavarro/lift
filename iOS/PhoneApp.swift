@@ -10,6 +10,7 @@ struct PhoneApp: App {
     @State private var counter: LiveCounter
     @State private var coach: CoachSession
     @State private var scale: BathroomScale
+    @State private var nutrition = Nutrition()
 
     @State private var wake = Date.now
     @State private var justifies = false
@@ -47,6 +48,7 @@ struct PhoneApp: App {
         WindowGroup {
             TabView(selection: $tab) {
                 Tab("Training", systemImage: "dumbbell", value: 0) { TrainingView() }
+                Tab("Meals", systemImage: "fork.knife", value: 3) { MealsView() }
                 Tab("History", systemImage: "calendar", value: 1) { HistoryView() }
                 Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right", value: 2) { CoachView() }
             }
@@ -109,6 +111,7 @@ struct PhoneApp: App {
             .environment(counter)
             .environment(coach)
             .environment(scale)
+            .environment(nutrition)
         }
         .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
             await WakeAlarm.reschedule()

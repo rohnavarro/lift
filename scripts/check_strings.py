@@ -7,7 +7,9 @@ from pathlib import Path
 
 root = Path(__file__).parent.parent
 # Literals that look like sentences but are never shown.
-IGNORED = {"Watch", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "Teste Lift", "% · %"}
+IGNORED = {"Watch", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "Teste Lift", "% · %",
+           # Kilo is the name; the rest are units, HTTP and error text no one reads in the app.
+           "Kilo", "% g", "% kcal", "% %", "% % · %", "% × % · %", "POST", "Content-Type", "User-Agent", "Lift/1.0 (iOS)", "HTTP %", "Unreadable answer"}
 
 
 def placeholders(text):

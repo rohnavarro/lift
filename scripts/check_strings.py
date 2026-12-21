@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).parent.parent
 # Literals that look like sentences but are never shown.
-IGNORED = {"Watch", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "Teste Lift", "Oath", "% · %"}
+IGNORED = {"Watch", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "Teste Lift", "% · %"}
 
 
 def placeholders(text):

@@ -12,11 +12,9 @@ enum EmergencyExit {
     }
 }
 
-// shortcut: always fails, so every request takes the long wait, until front C merges ClaudeClient; then:
-// guard let key = Keychain.read(.claudeAPIKey) else { throw URLError(.userAuthenticationRequired) }
-// return try await ClaudeClient(apiKey: key).send(system: system, messages: [.init(.user, message)], maxTokens: 300)
 private func judge(_ system: String, _ message: String) async throws -> String {
-    throw URLError(.userAuthenticationRequired)
+    guard let key = Keychain.read(.claudeAPIKey) else { throw URLError(.userAuthenticationRequired) }
+    return try await ClaudeClient(apiKey: key).send(system: system, messages: [.init(.user, message)], maxTokens: 300)
 }
 
 /// The way out of the block, with its rules: see "Saída de emergência" in docs/compromisso.md.

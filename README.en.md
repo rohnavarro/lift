@@ -26,6 +26,12 @@ Start an empty workout or one from a routine. The iPhone shows each set with the
 
 Create routines in the app, import yours from Hevy (requires Hevy Pro) or use a JSON file like [this example](Packages/Core/Tests/CoreTests/plan-example.json). They also show up on the watch, to train without the iPhone.
 
+## Sleep
+
+The Sleep tab reads your nights from Apple Health: the stages (from the Apple Watch itself), a sleep score, heart rate, heart rate variability, breathing, wrist temperature and blood oxygen, each compared with your own last two weeks. It also compares how much you lift after a full night and after a short one.
+
+On the watch, the smart alarm vibrates in the 30 minutes before the alarm, when it feels light sleep. Then the watch checks that you got up (steps, an awake heart and the watch on your wrist) before calling off the iPhone's alarm, and vibrates again if you go back to bed. How it works and what still needs calibrating: [docs/sono.md](docs/sono.md) (Portuguese).
+
 ## Recording a good set
 
 1. On the watch, open **Record a set**, choose the exercise and tap **Start**.

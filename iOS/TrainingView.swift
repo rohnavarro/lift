@@ -5,6 +5,7 @@ import SwiftUI
 struct TrainingView: View {
     @Environment(Library.self) private var library
     @Environment(ActiveWorkout.self) private var active
+    @Environment(SleepData.self) private var sleep
     @State private var importsFile = false
     @State private var isImporting = false
     @State private var showsWorkout = false
@@ -22,6 +23,9 @@ struct TrainingView: View {
                     Mascot(mood: trainedToday ? .happy : .normal).frame(height: 72).frame(maxWidth: .infinity)
                     WeekStrip(days: library.workouts.map(\.startedAt))
                     WeekScore()
+                    if let readiness = Readiness.of(day: Days.key(.now), nights: sleep.nights, workouts: library.workouts) {
+                        ReadinessCard(readiness: readiness)
+                    }
                     if let log = active.log {
                         Button { showsWorkout = true } label: { RunningCard(log: log) }.buttonStyle(.plain)
                     } else {

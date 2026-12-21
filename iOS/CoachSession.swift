@@ -170,7 +170,8 @@ import SwiftUI
             memory: memory,
             reviews: store.days.compactMapValues(\.review),
             reviewDue: store.reviewDue(),
-            routineMisses: store.routineMisses())
+            routineMisses: store.routineMisses(),
+            nights: SleepData.saved().map(\.night))
     }
 
     private func save() {

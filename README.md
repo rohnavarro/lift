@@ -26,6 +26,12 @@ Comece um treino vazio ou a partir de uma rotina. O iPhone mostra cada série co
 
 Crie rotinas no app, importe as suas do Hevy (exige Hevy Pro) ou use um arquivo JSON como [este exemplo](Packages/Core/Tests/CoreTests/plan-example.json). Elas também aparecem no relógio, para treinar sem o iPhone.
 
+## Sono
+
+A aba Sono lê suas noites do Apple Health: as fases (do próprio Apple Watch), a nota do sono, os batimentos, a variabilidade cardíaca, a respiração, a temperatura do pulso e o oxigênio, cada um comparado com o seu normal das últimas duas semanas. Ela também compara quanto você levanta depois de uma noite completa e de uma noite curta.
+
+No relógio, o alarme inteligente vibra nos 30 minutos antes do alarme, quando sente sono leve. Depois, o relógio confere que você levantou (passos, coração acordado e relógio no pulso) antes de cancelar o alarme do iPhone, e vibra de novo se você voltar para a cama. Como funciona e o que ainda falta calibrar: [docs/sono.md](docs/sono.md).
+
 ## Como gravar uma boa série
 
 1. No relógio, abra **Gravar uma série**, escolha o exercício e toque em **Iniciar**.

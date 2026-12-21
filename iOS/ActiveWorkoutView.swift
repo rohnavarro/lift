@@ -245,7 +245,7 @@ private struct WorkoutStats: View {
 
     var body: some View {
         TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
-            HStack(alignment: .top) {
+            Stats(alignment: .top) {
                 if let end = log.restEndsAt, end > context.date {
                     Menu {
                         Button("Skip rest", systemImage: "forward.end") { log.restEndsAt = nil }

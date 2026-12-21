@@ -65,6 +65,7 @@ struct HomeView: View {
     @Environment(WatchLink.self) private var link
     @State private var path: [Route] = []
     @State private var saved = WorkoutModel.saved()
+    @State private var confirmsDiscard = false
     @State private var alarm = SmartAlarm.shared
     @Environment(\.scenePhase) private var scenePhase
 
@@ -90,10 +91,13 @@ struct HomeView: View {
                 if let saved {
                     Section("Unfinished workout") {
                         NavigationLink(value: Route.resume) { row("\(saved.plan.name)", "pause.circle.fill", .orange) }
-                        Button("Discard", role: .destructive) {
-                            WorkoutModel.deleteSaved()
-                            self.saved = nil
-                        }
+                        Button("Discard", role: .destructive) { confirmsDiscard = true }
+                            .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                                Button("Discard workout", role: .destructive) {
+                                    WorkoutModel.deleteSaved()
+                                    self.saved = nil
+                                }
+                            }
                     }
                 }
                 if sensors.isWorkoutActive {

@@ -158,9 +158,11 @@ private struct WaterRow: View {
 private struct GoalRings: View {
     let total: Nutrients
     let goal: Nutrients
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 4) {
+        let columns = typeSize.isAccessibilitySize ? 2 : 4
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: columns), spacing: 16) {
             Ring(title: "Calories", eaten: total.kcal, goal: goal.kcal, unit: "")
             Ring(title: "Protein", eaten: total.protein, goal: goal.protein, unit: "g")
             Ring(title: "Carbs", eaten: total.carbs, goal: goal.carbs, unit: "g")
@@ -177,15 +179,19 @@ private struct Ring: View {
     let goal: Double
     let unit: String
     @ScaledMetric(relativeTo: .body) private var size = 62.0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Two of the largest rings don't fit side by side; normal sizes stay under the cap.
+        let side = min(size, 140)
+        let lines: Int? = typeSize.isAccessibilitySize ? nil : 1
         let left = goal - eaten
         let over = left < -0.5
         let share = goal > 0 ? min(eaten / goal, 1) : 0
         let amount = unit.isEmpty ? String(Int(abs(left).rounded())) : "\(Int(abs(left).rounded())) \(unit)"
         let target = unit.isEmpty ? String(Int(goal.rounded())) : "\(Int(goal.rounded())) \(unit)"
         VStack(spacing: 6) {
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(lines).minimumScaleFactor(0.7)
             ZStack {
                 Circle().stroke(Color.raised, lineWidth: 6)
                 Circle().trim(from: 0, to: share)
@@ -195,11 +201,11 @@ private struct Ring: View {
                     .font(.number(.subheadline)).lineLimit(1).minimumScaleFactor(0.5).padding(8)
                     .contentTransition(.numericText())
             }
-            .frame(width: size, height: size)
+            .frame(width: side, height: side)
             .animation(.snappy, value: eaten)
             (over ? Text("\(amount) over") : Text("\(amount) left"))
                 .font(.caption2).foregroundStyle(over ? Color.partial : Color.secondary)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(lines).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)

@@ -57,6 +57,7 @@ class ServerTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = str(Path(folder.name) / "lift.db")
+        connect(self.path).close()  # As the server does before it listens: requests racing to create it find it locked.
         self.now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
         self.sent, self.answer = [], {"items": []}
         self.food = make_estimator(FOODS, "key", call=self.call)

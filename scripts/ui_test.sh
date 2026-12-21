@@ -3,14 +3,16 @@
 #   scripts/ui_test.sh phone|watch [xcodebuild test options, like -only-testing:PhoneUITests/PhoneTests/testPenaltyDay]
 set -euo pipefail
 case "${1:-}" in
-phone) scheme=PhoneApp sdk=iphonesimulator platform="iOS Simulator" match="iPhone" bundle=dev.rodrigonava.lift ;;
+phone) scheme=PhoneApp sdk=iphonesimulator platform="iOS Simulator" match="iPhone 16" bundle=dev.rodrigonava.lift ;;
 watch) scheme=WatchApp sdk=watchsimulator platform="watchOS Simulator" match="Apple Watch" bundle=dev.rodrigonava.lift.watchkitapp ;;
 *) echo "usage: $0 phone|watch [test options]" >&2; exit 1 ;;
 esac
 id=$(xcrun simctl list devices available -j | python3 -c "
 import json, sys
-devices = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('$match')]
-print(devices[-1]['udid'])")
+devices = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'] == '$match' or '$match' == 'Apple Watch' and d['name'].startswith('$match')]
+print(devices[-1]['udid'] if devices else '')")
+# The app is for one iPhone 16; the runner doesn't always come with one.
+[ -n "$id" ] || id=$(xcrun simctl create "$match" com.apple.CoreSimulator.SimDeviceType.iPhone-16)
 # The first boot takes minutes and xcodebuild waits for it, unless it builds for no simulator in particular.
 xcrun simctl bootstatus "$id" -b >/dev/null & boot=$!
 out="screenshots/$1"; derived="build-ui-$1"; shift

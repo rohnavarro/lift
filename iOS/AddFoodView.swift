@@ -390,7 +390,7 @@ struct NutrientSummary: View {
     let nutrients: Nutrients
 
     var body: some View {
-        HStack {
+        Stats {
             Stat(title: "Calories", value: Text(verbatim: "\(Int(nutrients.kcal.rounded()))"), font: .number(.title))
             Stat(title: "Protein", value: Text(verbatim: "\(Int(nutrients.protein.rounded())) g"))
             Stat(title: "Carbs", value: Text(verbatim: "\(Int(nutrients.carbs.rounded())) g"))

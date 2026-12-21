@@ -4,6 +4,8 @@
 
 O Kilo é um coach que **fala pouco e cobra muito**. O app é escuro, os números são grandes, o violeta aparece pouco e quem dá personalidade é o mascote.
 
+**Para quem é:** uma pessoa só, o Rodrigo, num iPhone 16 com letra no tamanho normal. Desenhe e confira nesse aparelho. Os itens da auditoria sobre texto grande e VoiceOver não são prioridade.
+
 Fontes: [`Shared/Palette.swift`](../../Shared/Palette.swift), [`iOS/Style.swift`](../../iOS/Style.swift), [`Shared/Mascot.swift`](../../Shared/Mascot.swift). O estudo de marca (`docs/brand/index.html`, `paletas.html`, `animacoes.html`) ainda não está no git; onde ele diverge do código (cartão de 24 pt lá, 20 pt aqui; animações que não foram feitas), vale o código.
 
 ## Cores
@@ -142,15 +144,15 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 
 ### P0
 
-- [ ] **Juramento não rola** · `iOS/OathView.swift:65` (a pilha) e `:126`. Com texto em tamanho de acessibilidade, ainda mais em dia de punição, o cabeçalho e os cartões tomam a tela: o texto do juramento (único `ScrollView`, `:116`) é esmagado e "Não vou hoje" pode sair da tela, sem como rolar até ele nem arrastar para fechar. **Correção:** rolar a tela inteira (cabeçalho e cartões junto com o texto) e prender "Não vou hoje" com `safeAreaInset(edge: .bottom)`.
+- [x] **Juramento não rola** · `iOS/OathView.swift:65` (a pilha) e `:126`. Com texto em tamanho de acessibilidade, ainda mais em dia de punição, o cabeçalho e os cartões tomam a tela: o texto do juramento (único `ScrollView`, `:116`) é esmagado e "Não vou hoje" pode sair da tela, sem como rolar até ele nem arrastar para fechar. **Correção:** rolar a tela inteira (cabeçalho e cartões junto com o texto) e prender "Não vou hoje" com `safeAreaInset(edge: .bottom)`.
 
 ### P1
 
-- [ ] **Anéis de macros estouram** · `iOS/MealsView.swift:179`, `:198`. Quatro anéis lado a lado com 62 pt que escalam com o texto: cabem no padrão, mas a partir de `.accessibility1` somam mais que a largura do cartão e são cortados. **Correção:** grade 2×2 quando `isAccessibilitySize`.
-- [ ] **Tabela de séries corta número** · `iOS/ExerciseCards.swift:149`, `:234`, `:289`. Colunas de largura fixa e campo de `height: 40` com `.title3`: com texto grande, peso e reps ficam cortados justo na hora de registrar. **Correção:** `minHeight`, larguras com `@ScaledMetric` e linha em duas alturas nos tamanhos de acessibilidade.
-- [ ] **`Stat` encolhe o que o usuário aumentou** · `iOS/Style.swift:75`, usado com 4 colunas em `ActiveWorkoutView.swift:241`, `WeekSection.swift:168` e `AddFoodView.swift:389`. `lineLimit(1)` + `minimumScaleFactor(0.6)` devolvem o número quase ao tamanho normal e depois põem "…". **Correção:** 2 colunas (ou empilhado) nos tamanhos de acessibilidade, sem o fator de escala.
-- [ ] **Botão desabilitado parece ligado** · `iOS/Style.swift:17`. `PillButtonStyle` não lê `isEnabled`; "Enviar" no relatório (`MissReviewView.swift:117`) parece pronto e não responde. `RoutineDetail.swift:73` já contorna na mão. **Correção:** `@Environment(\.isEnabled)` no estilo, opacidade 0,4, e apagar o remendo.
-- [ ] **Relógio apaga treino num toque** · `Watch/WatchApp.swift:68`. "Descartar" no treino não terminado apaga as séries sem perguntar (no iPhone pergunta). **Correção:** `confirmationDialog`.
+- [x] **Anéis de macros estouram** · `iOS/MealsView.swift:179`, `:198`. Quatro anéis lado a lado com 62 pt que escalam com o texto: cabem no padrão, mas a partir de `.accessibility1` somam mais que a largura do cartão e são cortados. **Correção:** grade 2×2 quando `isAccessibilitySize`.
+- [x] **Tabela de séries corta número** · `iOS/ExerciseCards.swift:149`, `:234`, `:289`. Colunas de largura fixa e campo de `height: 40` com `.title3`: com texto grande, peso e reps ficam cortados justo na hora de registrar. **Correção:** `minHeight`, larguras com `@ScaledMetric` e linha em duas alturas nos tamanhos de acessibilidade.
+- [x] **`Stat` encolhe o que o usuário aumentou** · `iOS/Style.swift:75`, usado com 4 colunas em `ActiveWorkoutView.swift:241`, `WeekSection.swift:168` e `AddFoodView.swift:389`. `lineLimit(1)` + `minimumScaleFactor(0.6)` devolvem o número quase ao tamanho normal e depois põem "…". **Correção:** 2 colunas (ou empilhado) nos tamanhos de acessibilidade, sem o fator de escala.
+- [x] **Botão desabilitado parece ligado** · `iOS/Style.swift:17`. `PillButtonStyle` não lê `isEnabled`; "Enviar" no relatório (`MissReviewView.swift:117`) parece pronto e não responde. `RoutineDetail.swift:73` já contorna na mão. **Correção:** `@Environment(\.isEnabled)` no estilo, opacidade 0,4, e apagar o remendo.
+- [x] **Relógio apaga treino num toque** · `Watch/WatchApp.swift:68`. "Descartar" no treino não terminado apaga as séries sem perguntar (no iPhone pergunta). **Correção:** `confirmationDialog`.
 
 ### P2
 

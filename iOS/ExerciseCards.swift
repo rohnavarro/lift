@@ -15,6 +15,9 @@ struct ExerciseCards: View {
     var only: UUID?
 
     @State private var replaced: UUID?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Only for the two-line row: the header and the rows share it.
+    @ScaledMetric private var setWidth = 40.0
 
     var body: some View {
         ForEach(log.exercises.filter { only == nil || $0.id == only }) { exercise in
@@ -144,13 +147,33 @@ struct ExerciseCards: View {
         .pickerStyle(.menu)
     }
 
+    @ViewBuilder
     private func columns(_ set: some View, _ previous: some View, _ kg: some View, _ reps: some View, _ check: some View) -> some View {
-        HStack(spacing: 8) {
-            set.frame(width: 40)
-            if history != nil { previous.frame(maxWidth: .infinity) }
-            kg.frame(maxWidth: history == nil ? .infinity : 76)
-            reps.frame(maxWidth: history == nil ? .infinity : 60)
-            if history != nil { check.frame(width: 44) }
+        // With large text the numbers get a line of their own.
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 4) {
+                HStack(spacing: 8) {
+                    set.frame(width: setWidth)
+                    if history != nil {
+                        previous.frame(maxWidth: .infinity)
+                        check
+                    } else {
+                        Spacer()
+                    }
+                }
+                HStack(spacing: 8) {
+                    kg.frame(maxWidth: .infinity)
+                    reps.frame(maxWidth: .infinity)
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                set.frame(width: 40)
+                if history != nil { previous.frame(maxWidth: .infinity) }
+                kg.frame(maxWidth: history == nil ? .infinity : 76)
+                reps.frame(maxWidth: history == nil ? .infinity : 60)
+                if history != nil { check.frame(width: 44) }
+            }
         }
     }
 
@@ -168,13 +191,13 @@ struct ExerciseCards: View {
             columns(
                 typeMenu(index, set, exercise),
                 Text(previous.map { "\(($0.weightKg ?? 0).formatted()) × \($0.reps)" } ?? "–")
-                    .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7),
+                    .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7),
                 NumberField(title: "Weight in kg, set \(index + 1)", value: field(\.weightKg), allowsDecimals: true),
                 NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
                 Button { closeKeyboard(); log.setDone(set.id, !set.isDone) } label: {
                     Image(systemName: "checkmark").font(.headline)
                         .foregroundStyle(set.isDone ? Color.onDone : .secondary)
-                        .frame(width: 44, height: 40)
+                        .frame(minWidth: 44, minHeight: 40)
                         .background(set.isDone ? Color.done : .raised, in: .rect(cornerRadius: 10))
                 }
                 .disabled((set.reps ?? 0) == 0)
@@ -231,7 +254,7 @@ struct ExerciseCards: View {
                 case .dropset: Text("D").foregroundStyle(Color.plate)
                 }
             }
-            .font(.number(.title3)).frame(width: 40, height: 40)
+            .font(.number(.title3)).frame(minWidth: 40, minHeight: 40)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Options for set \(index + 1)"))
@@ -286,7 +309,7 @@ private struct NumberField: View {
             .multilineTextAlignment(.center)
             .font(.number(.title3))
             .focused($isFocused)
-            .frame(height: 40)
+            .frame(minHeight: 40)
             .background(Color.raised, in: .rect(cornerRadius: 10))
             .onAppear { text = shown }
             .onChange(of: isFocused) { text = isFocused ? "" : shown }

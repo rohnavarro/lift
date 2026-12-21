@@ -91,7 +91,7 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 7.1 | Fim do treino em sequência (Duolingo): números, recordes e músculos entram um de cada vez, com toque no relógio de pulso do celular (haptic) a cada card e mais forte num recorde; sem animação com Reduzir Movimento | Sonnet | 🔄 | |
+| 7.1 | Fim do treino em sequência (Duolingo): números, recordes e músculos entram um de cada vez, com uma vibração leve a cada card e mais forte num recorde; sem animação com Reduzir Movimento | Sonnet | 🔄 | |
 | 7.2 | Marco da semana: quando a semana do compromisso fecha completa, o card da semana comemora uma vez (Kilo feliz + haptic); dias comuns ficam quietos | Sonnet | 🔄 | |
 | 7.3 | `docs/brand/DESIGN.md`: cores, tipografia, componentes, movimento e voz num arquivo só, tirado da `Palette`, da `Style` e de `docs/brand`; auditoria P0–P3 de acessibilidade (texto grande, toque, VoiceOver) como lista no fim | Sonnet | 🔄 | |
 | 7.4 | Tom do bloqueio e do dia de punição como Opal e Gentler Streak: cobrar sem humilhar | Opus desenha | ❓ Rodrigo olha os shots do Opal e do Gentler Streak no 60fps antes | |

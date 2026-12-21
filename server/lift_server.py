@@ -4,18 +4,39 @@ The app does PUT /<secret>/<file name> with a finished workout (json), the movem
 (payload.json). Every file is kept whole; `workouts`, `sets` and `recordings` are views of them for queries.
 """
 
+import base64
 import csv
 import hmac
+import html
 import json
 import os
 import re
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from zoneinfo import ZoneInfo
+
+import commitment
+from ed25519 import public_key, sign
 
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
+DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
+
+TEXT = {
+    "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
+               vacation="Vacation", week="This week", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
+               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed",
+               later="later", now="today"),
+    "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
+               vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
+               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou",
+               later="depois", now="hoje"),
+}
+PROOFS = ["none", "leftHome", "atGym", "workout"]
+DER_PREFIX = bytes.fromhex("302a300506032b6570032100")  # SubjectPublicKeyInfo of an Ed25519 key
 
 # Views are made again on every start, so a new column reaches databases made before it.
 # Swift encodes the dates of a workout as seconds since 2001, 978307200 in Unix time.
@@ -41,7 +62,37 @@ SELECT name AS file, coalesce(info ->> 'name', info ->> 'exercise') AS exercise,
        info ->> 'exercise' IS NOT NULL AS reps_confirmed, info ->> 'placement' AS placement,
        datetime(info ->> 'startedAt') AS started_at, info ->> 'seconds' AS seconds, app
 FROM files WHERE info ->> 'schema' IS NOT NULL;
+DROP VIEW IF EXISTS commitment_days;
+CREATE VIEW commitment_days AS
+SELECT substr(name, 12, 10) AS day, info ->> 'proof' AS proof,
+       datetime((info ->> 'leftHomeAt') + 978307200, 'unixepoch') AS left_home_at,
+       coalesce(json_array_length(info, '$.emergencies'), 0) AS emergencies,
+       EXISTS (SELECT 1 FROM json_each(info, '$.emergencies') e WHERE e.value ->> 'approved') AS approved_emergency
+FROM files WHERE name GLOB 'commitment-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json';
+DROP VIEW IF EXISTS emergencies;
+CREATE VIEW emergencies AS
+SELECT substr(f.name, 12, 10) AS day, datetime((e.value ->> 'at') + 978307200, 'unixepoch') AS at,
+       e.value ->> 'reason' AS reason, e.value ->> 'approved' AS approved
+FROM files f, json_each(f.info, '$.emergencies') e WHERE f.name GLOB 'commitment-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json';
 """
+
+
+def is_number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def check_day(name, info):
+    """Raises ValueError when a commitment day file isn't what the app sends."""
+    date.fromisoformat(name[11:21])
+    proof, left, emergencies = info.get("proof"), info.get("leftHomeAt"), info.get("emergencies", [])
+    if not isinstance(proof, int) or isinstance(proof, bool) or not 0 <= proof <= 3:
+        raise ValueError("bad proof")
+    if left is not None and not is_number(left):
+        raise ValueError("bad leftHomeAt")
+    if not isinstance(emergencies, list) or not all(
+            isinstance(e, dict) and isinstance(e.get("reason"), str) and isinstance(e.get("approved"), bool)
+            and is_number(e.get("at")) for e in emergencies):
+        raise ValueError("bad emergencies")
 
 
 def describe(name, body):
@@ -51,6 +102,8 @@ def describe(name, body):
         info = json.loads(text)
         if not isinstance(info, dict):
             raise ValueError("not an object")
+        if DAY_NAME.fullmatch(name):
+            check_day(name, info)
         return json.dumps(info)
     first, _, rest = text.partition("\n")
     if not first.startswith("# "):
@@ -69,7 +122,95 @@ def connect(path):
     return db
 
 
-def make_handler(path, secret):
+def proofs(db):
+    """{day: counted proof}; an approved emergency makes the day a miss."""
+    return {day: 0 if approved else proof for day, proof, approved in
+            db.execute("SELECT day, proof, approved_emergency FROM commitment_days")}
+
+
+def load_key(path):
+    """The 32-byte signing seed; made on first use."""
+    if not os.path.exists(path):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(os.urandom(32))
+    with open(path, "rb") as f:
+        seed = f.read()
+    if len(seed) != 32:
+        sys.exit(f"{path} must have exactly 32 bytes")
+    return seed
+
+
+def read_token(secret):
+    """Read-only token for the PC, so it never holds the write secret."""
+    return hmac.new(secret.encode(), b"read", "sha256").hexdigest()[:32]
+
+
+def streak(today, counted):
+    """Consecutive weeks meeting the goal; all-vacation weeks are skipped."""
+    monday = commitment.week(today)[0]
+    if not counted:
+        return 0
+    first = min(counted)
+    now = commitment.status(today, counted)
+    if now["done"] < now["goal"]:
+        monday = commitment.add_days(-7, monday)
+    total = 0
+    while (sunday := commitment.add_days(6, monday)) >= first:
+        week = commitment.status(sunday, counted)
+        if week["goal"]:
+            if week["done"] < week["goal"]:
+                break
+            total += 1
+        monday = commitment.add_days(-7, monday)
+    return total
+
+
+def page(t, today, counted, rows, state, token):
+    """The web page, as HTML. `rows` are the emergencies, already local."""
+    marks = []
+    for d in commitment.week(today):
+        if counted.get(d, 0) >= commitment.MINIMUM_PROOF:
+            mark = t["ok"]
+        elif commitment.is_vacation(d):
+            mark = t["vacation"]
+        else:
+            mark = t["now"] if d == today else t["missed"] if d < today else t["later"]
+        marks.append(f"<li>{d[5:]} · {mark}</li>")
+    lines = [f"<p>{t['done'] if state['doneToday'] else t['pending']}</p>"]
+    if state["mustGoToday"]:
+        lines.append(f"<p><b>{t['must']}</b></p>")
+    if state["isVacation"]:
+        lines.append(f"<p>{t['vacation']}</p>")
+    emergencies = "".join(f"<li>{when} · {t['approved'] if ok else t['refused']} · {html.escape(why)}</li>"
+                          for when, ok, why in rows) or f"<li>{t['none']}</li>"
+    return f"""<!doctype html>
+<html lang="{t['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{t['title']}</title>
+<style>body{{font:18px system-ui;max-width:30em;margin:1em auto;padding:0 1em}}li{{margin:.2em 0}}code{{word-break:break-all}}</style>
+</head><body>
+<h1>{t['title']}</h1>
+<h2>{t['today']} · {today}</h2>
+{''.join(lines)}
+<h2>{t['week']} · {state['done']}/{state['goal']}</h2>
+<ul>{''.join(marks)}</ul>
+<h2>{t['streak']}: {streak(today, counted)}</h2>
+<h2>{t['emergencies']}</h2>
+<ul>{emergencies}</ul>
+<h2>{t['pc']}</h2>
+<p><code>/{token}/today</code><br><code>/key</code></p>
+</body></html>
+"""
+
+
+def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.utc)):
+    public = public_key(seed)
+    token = read_token(secret)
+
+    @lru_cache(maxsize=64)
+    def signature(receipt):
+        return base64.b64encode(sign(seed, receipt.encode())).decode()
+
     class Handler(BaseHTTPRequestHandler):
         timeout = 60
 
@@ -80,8 +221,63 @@ def make_handler(path, secret):
             self.end_headers()
             self.close_connection = True
 
+        def send(self, kind, text, *headers):
+            body = text.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            for name, value in headers:
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(body)
+            self.close_connection = True
+
+        def read(self, sql, *args):
+            db = connect(path)
+            try:
+                return db.execute(sql, args).fetchall(), proofs(db)
+            finally:
+                db.close()
+
+        def receipt(self):
+            now = clock().astimezone(zone)
+            today = now.date().isoformat()
+            rows, counted = self.read("SELECT approved_emergency FROM commitment_days WHERE day = ?", today)
+            state = commitment.status(today, counted)
+            until = datetime.combine(now.date() + timedelta(days=1), time(), zone).isoformat()
+            return json.dumps({
+                "day": today, "proof": PROOFS[counted.get(today, 0)], "done": state["doneToday"],
+                "mustGoToday": state["mustGoToday"], "vacation": state["isVacation"],
+                "emergency": bool(rows and rows[0][0]), "unlock": state["doneToday"] or state["isVacation"],
+                "validUntil": until}, sort_keys=True, separators=(",", ":"))
+
+        def web(self):
+            now = clock().astimezone(zone)
+            today = now.date().isoformat()
+            since = commitment.add_days(-30, today)
+            rows, counted = self.read("SELECT day, at, reason, approved FROM emergencies WHERE day >= ? ORDER BY at DESC", since)
+            local = [(datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d %H:%M"),
+                      bool(ok), why) for _, at, why, ok in rows]
+            t = TEXT["pt" if self.headers.get("Accept-Language", "").lower().startswith("pt") else "en"]
+            self.send("text/html; charset=utf-8", page(t, today, counted, local, commitment.status(today, counted), token),
+                      ("Referrer-Policy", "no-referrer"))
+
         def do_GET(self):
-            self.reply(204 if self.path == "/health" else 404)
+            given, _, rest = self.path.removeprefix("/").partition("/")
+            if self.path == "/health":
+                self.reply(204)
+            elif self.path == "/key":
+                der = base64.encodebytes(DER_PREFIX + public).decode()
+                self.send("text/plain", f"-----BEGIN PUBLIC KEY-----\n{der}-----END PUBLIC KEY-----\n")
+            elif hmac.compare_digest(given.encode(), token.encode()) and rest == "today":
+                text = self.receipt()
+                self.send("application/json", json.dumps({"receipt": text, "signature": signature(text)}))
+            elif hmac.compare_digest(given.encode(), secret.encode()) and rest == "":
+                self.web()
+            else:
+                self.reply(404)
 
         def do_PUT(self):
             given, _, name = self.path.removeprefix("/").partition("/")
@@ -121,5 +317,8 @@ if __name__ == "__main__":
     if len(key) < 24:
         sys.exit("LIFT_SECRET must have at least 24 characters")
     database = os.environ.get("LIFT_DB", "/data/lift.db")
+    seed = load_key(os.environ.get("LIFT_KEY", "/data/signing.key"))
+    print("public key", base64.b64encode(public_key(seed)).decode(), flush=True)  # public
     connect(database).close()
-    ThreadingHTTPServer(("0.0.0.0", 8080), make_handler(database, key)).serve_forever()
+    zone = ZoneInfo(os.environ.get("TZ", "UTC"))
+    ThreadingHTTPServer(("0.0.0.0", 8080), make_handler(database, key, seed, zone)).serve_forever()

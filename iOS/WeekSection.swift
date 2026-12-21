@@ -51,6 +51,8 @@ struct WeekSection: View {
             }
             .accessibilityIdentifier("consistency")
 
+            if status.isWeekComplete { WeekDone(week: week[0]) }
+
             DaySummary(
                 date: Days.noon(day), now: now,
                 line: line(day, today: today, state: states[day] ?? .planned, status: status, rules: rules),
@@ -115,6 +117,44 @@ struct WeekSection: View {
         .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
         .accessibilityValue(Text(state.title))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// The goal is met. Kilo hops and the iPhone taps once per week; after that the row just stays.
+private struct WeekDone: View {
+    /// Its Monday.
+    let week: String
+    @AppStorage("weekCelebrated") private var celebrated = ""
+    @State private var hops = 0
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // Still in UI tests, like Mascot.
+        let still = reduceMotion || CommandLine.arguments.contains("-uiTest")
+        HStack(spacing: 12) {
+            Mascot(mood: .happy, animated: false)
+                .frame(width: 52, height: 28)
+                .keyframeAnimator(initialValue: 0.0, trigger: hops) { kilo, y in
+                    kilo.offset(y: still ? 0 : y)
+                } keyframes: { _ in
+                    CubicKeyframe(-12, duration: 0.18)
+                    CubicKeyframe(0, duration: 0.18)
+                    CubicKeyframe(-6, duration: 0.14)
+                    CubicKeyframe(0, duration: 0.14)
+                }
+            Text("Week done.").font(.headline).foregroundStyle(Color.done)
+        }
+        .padding(.vertical, 4)
+        .sensoryFeedback(.success, trigger: hops)
+        // The task is cancelled off screen, so another tab or the background doesn't use up the week's one time.
+        // shortcut: a sheet or cover over this tab still counts as on screen; the goal is met by leaving home, rarely with one up.
+        .task(id: scenePhase) {
+            guard scenePhase == .active, celebrated != week else { return }
+            guard (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
+            celebrated = week
+            hops += 1
+        }
     }
 }
 

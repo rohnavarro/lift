@@ -49,3 +49,24 @@ private let rules = CommitmentRules()
     // Back on Sunday 2027-01-10: the vacation day before it is not a miss.
     #expect(!rules.status(today: "2027-01-10", proofs: ["2027-01-09": .none]).missedYesterday)
 }
+
+@Test func theWeekIsCompleteOnceTheGoalIsMet() {
+    var proofs = Dictionary(uniqueKeysWithValues: [14, 15, 16, 18].map { ("2026-12-\($0)", Proof.leftHome) })
+    #expect(!rules.status(today: "2026-12-19", proofs: proofs).isWeekComplete)
+    // Saturday, planned, is skipped and Sunday, a rest day, makes the fifth: any day counts.
+    proofs["2026-12-20"] = .leftHome
+    #expect(rules.status(today: "2026-12-20", proofs: proofs).isWeekComplete)
+    // All vacation: the goal is zero.
+    #expect(!rules.status(today: "2027-01-06", proofs: [:]).isWeekComplete)
+    // Only Monday is open: the goal drops to one.
+    #expect(rules.status(today: "2026-12-28", proofs: ["2026-12-28": .leftHome]).isWeekComplete)
+}
+
+@Test func theWeekIsNotCheeredWhileTheGymIsDue() {
+    var rules = CommitmentRules()
+    rules.weeklyGoal = 1
+    // Tuesday and Wednesday missed, so leaving home on Thursday meets the goal but still owes the gym.
+    let proofs: [String: Proof] = ["2026-12-13": .leftHome, "2026-12-17": .leftHome]
+    #expect(!rules.status(today: "2026-12-17", proofs: proofs).isWeekComplete)
+    #expect(rules.status(today: "2026-12-17", proofs: proofs.merging(["2026-12-17": .atGym]) { _, b in b }).isWeekComplete)
+}

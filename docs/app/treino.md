@@ -28,6 +28,7 @@ flowchart LR
 
 ### Topo da aba Treino
 - Semana de segunda a domingo (`iOS/WeekSection.swift`, `Core/Consistency.swift`): treinou, faltou, punição ou descanso em cada dia, sequência e placar. Treinou = o compromisso conta o dia, ou há um treino salvo nele. Dia de punição só fecha com a academia ou um treino.
+- **Semana feita:** quando o placar chega à meta (qualquer dia conta, meta menor em semana com férias; `WeekStatus.isWeekComplete`), o Kilo aparece no cartão com "Semana feita." Na primeira vez da semana ele pula e o iPhone vibra; depois fica parado. Sem pulo com Reduzir Movimento. Não aparece numa semana toda de férias, nem enquanto um dia de punição ainda pede a academia.
 - Tocar num dia mostra calorias ativas e passos do Apple Saúde, volume, séries e os treinos dele.
 
 ### Treino pelo iPhone

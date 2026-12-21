@@ -629,6 +629,17 @@
         }
       }
     },
+    "Left home — the gym unlocks today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa — hoje só a academia libera"
+          }
+        }
+      }
+    },
     "Leg curl": {
       "extractionState": "manual",
       "localizations": {
@@ -889,6 +900,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No aparelho"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today. Bag on, go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera. Mochila nas costas e vá."
           }
         }
       }
@@ -2803,6 +2825,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você saiu de casa. Hoje já conta!"
+          }
+        }
+      }
+    },
+    "You left home. Today only the gym unlocks: go!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
           }
         }
       }

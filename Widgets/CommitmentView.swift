@@ -32,6 +32,7 @@ struct CommitmentView: View {
 
     private var line: LocalizedStringKey {
         if status.isVacation { "Vacation" }
+        else if status.gymDue { "Left home — the gym unlocks today" }
         else if status.doneToday { "Done today" }
         else if !status.penalty.isEmpty { "Penalty day: gym only" }
         else if status.mustGoToday { "Today is a must" }
@@ -95,7 +96,7 @@ struct CommitmentView: View {
                 Text(verbatim: score).font(.system(size: 44, weight: .bold, design: .rounded))
                 Text(line)
                     .font(.subheadline)
-                    .foregroundStyle((status.mustGoToday || !status.penalty.isEmpty) && !status.doneToday ? Color.orange : Color.secondary)
+                    .foregroundStyle((status.mustGoToday || !status.penalty.isEmpty) && !status.unlockedToday ? Color.orange : Color.secondary)
                 review.font(.subheadline)
                 Spacer(minLength: 0)
                 week

@@ -93,6 +93,10 @@ def check_day(name, info):
             isinstance(e, dict) and isinstance(e.get("reason"), str) and isinstance(e.get("approved"), bool)
             and is_number(e.get("at")) for e in emergencies):
         raise ValueError("bad emergencies")
+    review = info.get("review")
+    if review is not None and not (isinstance(review, dict) and is_number(review.get("at")) and all(
+            isinstance(review.get(k), str) for k in ("triggers", "whatHappened", "plan"))):
+        raise ValueError("bad review")
 
 
 def describe(name, body):

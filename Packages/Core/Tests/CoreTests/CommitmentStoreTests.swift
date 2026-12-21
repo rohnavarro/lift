@@ -67,3 +67,16 @@ private final class Counter: @unchecked Sendable { var value = 0 }
     store.record(.atGym, on: "2026-12-15", at: Date())
     #expect(try String(contentsOf: store.url, encoding: .utf8) == "not json")
 }
+
+@Test func aMissNeedsItsReviewTheNextDay() {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_000)
+    store.record(.leftHome, on: "2026-12-14", at: at)
+    store.record(.none, on: "2026-12-15", at: at)
+    #expect(store.reviewDue(today: "2026-12-15") == nil)
+    #expect(store.reviewDue(today: "2026-12-16") == "2026-12-15")
+    store.recordReview(MissReview(triggers: "phone in bed", whatHappened: "slept at 4", plan: "phone charges in the kitchen", at: at), on: "2026-12-15")
+    #expect(store.reviewDue(today: "2026-12-16") == nil)
+    #expect(store.lastPlan(before: "2026-12-16") == "phone charges in the kitchen")
+    #expect(store.lastPlan(before: "2026-12-15") == nil)
+}

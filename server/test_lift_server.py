@@ -114,6 +114,11 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT day, at, reason, approved FROM emergencies"),
                          [("2026-12-20", "2025-12-21 08:53:20", "sick", 1), ("2026-12-20", "2025-12-21 08:53:20", "tired", 0)])
 
+    def test_commitment_day_review(self):
+        review = {"triggers": "phone in bed", "whatHappened": "slept at 4", "plan": "phone in the kitchen", "at": 788000000}
+        self.assertEqual(self.put("commitment-2026-12-15.json", json.dumps({"proof": 0, "review": review})), 204)
+        self.assertNotEqual(self.put("commitment-2026-12-16.json", json.dumps({"proof": 0, "review": {"plan": 1}})), 204)
+
     def test_takes_the_day_as_swift_encodes_it(self):
         # Core's CommitmentCasesTests checks that the app encodes a day exactly like this file.
         body = (Path(__file__).resolve().parent.parent / "Packages/Core/Tests/CoreTests/fixtures/commitment-day.json").read_text()

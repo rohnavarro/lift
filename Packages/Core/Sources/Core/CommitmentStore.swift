@@ -31,6 +31,23 @@ public struct Place: Codable, Equatable, Sendable {
     public static let redFitVilaMatilde = Place(latitude: -23.5458458, longitude: -46.5132166, name: "RedFit Vila Matilde")
 }
 
+/// Written after a missed day, so the next one goes differently.
+public struct MissReview: Codable, Equatable, Sendable {
+    /// What pulled you away: the triggers.
+    public var triggers: String
+    public var whatHappened: String
+    /// What you will do so tomorrow doesn't go the same way.
+    public var plan: String
+    public var at: Date
+
+    public init(triggers: String, whatHappened: String, plan: String, at: Date) {
+        self.triggers = triggers
+        self.whatHappened = whatHappened
+        self.plan = plan
+        self.at = at
+    }
+}
+
 /// What is known about one day.
 public struct CommitmentDay: Codable, Equatable, Sendable {
     /// The best proof recorded that day.
@@ -38,6 +55,8 @@ public struct CommitmentDay: Codable, Equatable, Sendable {
     /// The first time you left home that day.
     public var leftHomeAt: Date?
     public var emergencies: [Emergency] = []
+    /// Written after missing this day.
+    public var review: MissReview?
 
     public init() {}
 
@@ -105,6 +124,19 @@ public final class CommitmentStore: @unchecked Sendable {
 
     public func recordEmergency(reason: String, approved: Bool, at: Date) {
         change { $0.days[Days.key(at), default: CommitmentDay()].emergencies.append(Emergency(reason: reason, approved: approved, at: at)) }
+    }
+
+    public func recordReview(_ review: MissReview, on day: String) { change { $0.days[day, default: CommitmentDay()].review = review } }
+
+    /// The missed day whose review is still unwritten: yesterday after a miss. Nothing else unlocks until it is written.
+    public func reviewDue(today: String = Days.key(Date())) -> String? {
+        let yesterday = Days.adding(-1, to: today)
+        return status(today: today).missedYesterday && days[yesterday]?.review == nil ? yesterday : nil
+    }
+
+    /// The plan written after the last miss before `today`, to read in the morning.
+    public func lastPlan(before today: String = Days.key(Date())) -> String? {
+        days.filter { $0.key < today && $0.value.review != nil }.max { $0.key < $1.key }?.value.review?.plan
     }
 
     public func setHome(_ place: Place) { change { $0.home = place } }

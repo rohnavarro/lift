@@ -17,7 +17,7 @@ O iPhone manda cada dia para o [servidor do Lift](../server/README.md). O servid
 ## O comprovante
 
 ```json
-{"receipt": "{\"day\":\"2026-12-21\",\"done\":true,\"emergency\":false,\"mustGoToday\":false,\"proof\":\"leftHome\",\"rest\":false,\"reviewDue\":false,\"unlock\":true,\"vacation\":false,\"validUntil\":\"2026-12-22T00:00:00-03:00\"}",
+{"receipt": "{\"day\":\"2026-12-21\",\"done\":true,\"emergency\":false,\"penalty\":[],\"mustGoToday\":false,\"proof\":\"leftHome\",\"rest\":false,\"reviewDue\":false,\"unlock\":true,\"vacation\":false,\"validUntil\":\"2026-12-22T00:00:00-03:00\"}",
  "signature": "base64 de 64 bytes"}
 ```
 
@@ -33,7 +33,8 @@ A assinatura cobre exatamente os bytes UTF-8 da string `receipt`. Confira a assi
 | `emergency` | Houve saída de emergência aprovada hoje. O dia é falta. |
 | `rest` | Dia de descanso: fora dos dias de treino (seg, ter, qua, sex e sáb) e fora das férias. |
 | `reviewDue` | Ontem foi dia de treino perdido e o relatório da falta ainda não foi escrito no app. |
-| `unlock` | Sem `reviewDue`, e com `done`, `vacation` ou `rest` sem `mustGoToday`. **É o único campo que decide** se libera. |
+| `penalty` | Dia de punição e por quê: `twoInARow` (duas faltas seguidas) e/ou `weekLost` (a semana não fecha mais a meta). Lista vazia nos outros dias. |
+| `unlock` | Sem `reviewDue`, e: em dia de punição, só com `proof` `atGym` ou `workout`; nos outros dias, com `done`, `vacation` ou `rest` sem `mustGoToday`. **É o único campo que decide** se libera. |
 | `validUntil` | Meia-noite seguinte, com fuso. Depois disso o comprovante não vale mais. |
 
 O mesmo conteúdo sempre gera o mesmo comprovante, então pode buscar a cada minuto sem custo.
@@ -85,6 +86,7 @@ openssl pkeyutl -verify -pubin -inkey /etc/lift/key.pem -rawin -in receipt.txt -
 - **Hoje** é o dia local em `America/Sao_Paulo`, o mesmo fuso do iPhone e do servidor, e vira à meia-noite. Mantenha o relógio do PC certo (NTP). Comprovante de outro dia não vale, nem guardado em disco.
 - **Libera** quando um comprovante de hoje, com assinatura válida, tem `unlock: true`. A sessão aberta não cai à meia-noite: só a próxima abertura pede o comprovante do novo dia.
 - **Relatório da falta:** com `reviewDue`, o PC continua travado, mesmo com o dia de hoje cumprido, até o relatório de ontem (gatilhos, o que aconteceu e o plano) ser escrito no app e chegar ao servidor. Mostre isso na tela.
+- **Dia de punição** (`penalty` não vazio): o PC fica travado o dia inteiro e só libera com a prova `atGym` ou maior. Sair de casa não basta. Mostre o motivo na tela.
 - **Descanso:** num dia de descanso que não é obrigatório, o PC libera sem prova. Se faltou ontem (ou a semana precisa do dia), o descanso vira obrigatório e só libera com o dia cumprido.
 - **Ainda não cumprido:** mostre por quê (`mustGoToday`, `emergency`) e tente de novo a cada minuto. Sair de casa chega ao servidor alguns minutos depois, quando o iPhone manda o dia.
 - **Assinatura errada ou dia errado:** não libera. Não é falha de rede, é resposta adulterada.

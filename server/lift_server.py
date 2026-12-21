@@ -29,12 +29,12 @@ NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
                vacation="Vacation", week="This week", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
-               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first",
+               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", penalty="penalty day: only the gym unlocks",
                reviews="Reviews this week", repeated="Triggers that repeat",
                later="later", now="today"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
-               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem",
+               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", penalty="dia de punição: só a academia libera",
                reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
                later="depois", now="hoje"),
 }
@@ -197,12 +197,16 @@ def page(t, today, counted, rows, state, token, reviews, due):
             mark = t["rest"]
         else:
             mark = t["now"] if d == today else t["missed"] if d < today else t["later"]
+        if d <= today and commitment.status(d, counted)["penalty"]:
+            mark += f" · {t['penalty']}"
         marks.append(f"<li>{d[5:]} · {mark}</li>")
     lines = [f"<p>{t['done'] if state['doneToday'] else t['pending']}</p>"]
     if due:
         lines.append(f"<p><b>{t['due']}</b></p>")
     if state["mustGoToday"]:
         lines.append(f"<p><b>{t['must']}</b></p>")
+    if state["penalty"]:
+        lines.append(f"<p><b>{t['penalty'].capitalize()}</b></p>")
     if state["isVacation"]:
         lines.append(f"<p>{t['vacation']}</p>")
     elif not state["plannedToday"]:
@@ -288,9 +292,11 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             return json.dumps({
                 "day": today, "proof": PROOFS[counted.get(today, 0)], "done": state["doneToday"],
                 "mustGoToday": state["mustGoToday"], "vacation": state["isVacation"],
-                "emergency": bool(emergency), "rest": rest, "reviewDue": due,
+                "emergency": bool(emergency), "rest": rest, "reviewDue": due, "penalty": state["penalty"],
                 # A rest day that isn't a must is free: reward, not punishment.
-                "unlock": not due and (state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"])),
+                # On a penalty day only reaching the gym unlocks; leaving home is not enough.
+                "unlock": not due and (counted.get(today, 0) >= 2 if state["penalty"] else
+                                       state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"])),
                 "validUntil": until}, sort_keys=True, separators=(",", ":"))
 
         def web(self):

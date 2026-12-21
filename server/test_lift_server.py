@@ -147,12 +147,23 @@ class ServerTest(unittest.TestCase):
         self.put_day("2026-12-16", 0, triggers="phone")
         body, receipt = self.receipt()
         self.assertEqual(receipt, {"day": "2026-12-17", "proof": "leftHome", "done": True, "mustGoToday": False, "vacation": False,
-                                   "emergency": False, "rest": True, "reviewDue": False, "unlock": True,
+                                   "emergency": False, "rest": True, "reviewDue": False, "penalty": [], "unlock": True,
                                    "validUntil": "2026-12-18T00:00:00-03:00"})
         self.assertEqual(self.receipt()[0], body)
         self.put_day("2026-12-17", 1, [{"reason": "x", "approved": True, "at": 788000000}])
         receipt = self.receipt()[1]
         self.assertEqual((receipt["proof"], receipt["done"], receipt["emergency"], receipt["unlock"]), ("none", False, True, False))
+
+    def test_penalty_day_needs_the_gym(self):
+        for day, proof in [("2026-12-14", 1), ("2026-12-15", 0), ("2026-12-17", 1)]:
+            self.put_day(day, proof)
+        self.put_day("2026-12-16", 0, triggers="phone")  # reviewed, so only the penalty is left
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["penalty"], receipt["done"], receipt["reviewDue"], receipt["unlock"]),
+                         (["twoInARow"], True, False, False))
+        self.put_day("2026-12-17", 2)
+        self.assertTrue(self.receipt()[1]["unlock"])
+        self.assertIn("penalty day: only the gym unlocks", self.get(f"/{SECRET}/")[2])
 
     def test_receipt_on_a_rest_day(self):
         self.now = datetime(2026, 12, 24, 15, 0, tzinfo=timezone.utc)  # Thursday

@@ -6,10 +6,7 @@ import WeatherKit
 
 /// The evening before: tomorrow's best time to train, from the weather at home, the weekday, the streak and the user's sleep.
 enum Tomorrow {
-    /// Read by the alarm as its fallback: a contract with another team, exactly this key in `CommitmentStore.appGroup`.
-    static let wakeKey = "suggestedWakeTime"
-
-    /// Computes tomorrow's best time and saves the wake time (a `Date`) in the App Group.
+    /// Computes tomorrow's best time to train and when to sleep to wake at the window's start.
     static func plan(store: CommitmentStore = .shared) async -> BestTime {
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
@@ -17,15 +14,13 @@ enum Tomorrow {
         let weekday = (calendar.component(.weekday, from: tomorrow) + 5) % 7 + 1
 
         let status = store.status(today: Days.key(tomorrow))
-        let best = store.rules.bestTime(
+        let best = WakeShared.rules.bestTime(
             forecast: await forecast(store.home, on: tomorrow),
             weekday: weekday,
             streak: store.rules.streak(today: todayKey, proofs: store.days.mapValues(\.counted)),
             mustGo: status.mustGoToday || !status.penalty.isEmpty,
             usualBedtime: await usualBedtime()
         )
-        let wake = tomorrow.addingTimeInterval(TimeInterval(best.wake * 60))
-        UserDefaults(suiteName: CommitmentStore.appGroup)?.set(wake, forKey: wakeKey)
         return best
     }
 
@@ -70,9 +65,10 @@ enum Tomorrow {
         try? await HKHealthStore().requestAuthorization(toShare: [], read: [HKCategoryType(.sleepAnalysis)])
     }
 
-    /// nil when Health has nothing for last night, or the app may not read it. It never leaves the iPhone.
+    /// nil when Health has nothing for last night, or the app may not read it.
     static func lastNight() async -> LastNight? {
-        LastNight(asleep: await asleep(since: Date().addingTimeInterval(-2 * 24 * 3600)), today: Days.key(Date()))
+        let segments = await SleepData.segments(since: Date().addingTimeInterval(-2 * 24 * 3600)) ?? []
+        return LastNight(Sleep.nights(from: segments), today: Days.key(Date()))
     }
 
     /// The times asleep that Health holds since `start`, oldest first.

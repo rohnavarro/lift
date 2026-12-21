@@ -85,7 +85,9 @@ public final class CommitmentStore: @unchecked Sendable {
     public static let didChange = Notification.Name("CommitmentStore.didChange")
     public static let shared = CommitmentStore(url: defaultURL)
 
-    public let rules: CommitmentRules
+    /// The rules as they stand now, with the changes made so far. Follows `reload()`.
+    public var rules: CommitmentRules { lock.withLock { stored.rules(over: base) } }
+    private let base: CommitmentRules
     public let url: URL
     private let lock = NSLock()
     private var stored = Contents()
@@ -98,6 +100,14 @@ public final class CommitmentStore: @unchecked Sendable {
         var gym: Place?
         /// Append-only, oldest first. Optional so files written before it still load.
         var changes: [PlaceChange]?
+        /// Changes of the training days and the vacations, append-only, oldest first. Optional so older files still load.
+        var ruleChanges: [RuleChange]?
+
+        func rules(over base: CommitmentRules) -> CommitmentRules {
+            var rules = base
+            rules.changes += ruleChanges ?? []
+            return rules
+        }
 
         /// The last change whose day has arrived wins.
         func place(_ kind: PlaceChange.Kind, on day: String) -> Place? {
@@ -128,7 +138,7 @@ public final class CommitmentStore: @unchecked Sendable {
 
     public init(url: URL, rules: CommitmentRules = CommitmentRules()) {
         self.url = url
-        self.rules = rules
+        base = rules
         stored = read() ?? Contents()
     }
 
@@ -143,6 +153,9 @@ public final class CommitmentStore: @unchecked Sendable {
 
     /// Every change of home and gym, oldest first. Sent to the server.
     public var placeChanges: [PlaceChange] { lock.withLock { stored.changes ?? [] } }
+
+    /// Every change of the training days and the vacations, oldest first. Sent to the server.
+    public var ruleChanges: [RuleChange] { lock.withLock { stored.ruleChanges ?? [] } }
 
     /// The change of `kind` that doesn't count yet.
     public func pendingChange(_ kind: PlaceChange.Kind, on day: String = Days.key(Date())) -> PlaceChange? {
@@ -197,6 +210,7 @@ public final class CommitmentStore: @unchecked Sendable {
     public func routineMisses(today: String = Days.key(Date()), weeks: Int = 3) -> Int {
         let monday = Days.week(of: today)[0]
         let first = days.keys.min() ?? monday
+        let rules = self.rules
         return (1...weeks * 7).map { Days.adding(-$0, to: monday) }
             .filter { $0 >= first && rules.isTrainingDay($0) && proof(on: $0) < rules.minimumProof }.count
     }
@@ -214,6 +228,33 @@ public final class CommitmentStore: @unchecked Sendable {
     public func cancelChange(_ kind: PlaceChange.Kind, at: Date = Date()) {
         let today = Days.key(at)
         if let current = kind == .home ? home(on: today) : gym(on: today) { set(kind, current, at: at) }
+    }
+
+    /// The training days from the next Monday on, since the goal is weekly: that is the weekly goal too. At least one stays.
+    /// Asking for what is in force today drops a pending change. false when `days` is empty or isn't weekdays.
+    @discardableResult public func setTrainingDays(_ days: Set<Int>, at: Date = Date()) -> Bool {
+        guard !days.isEmpty, days.isSubset(of: Set(1...7)) else { return false }
+        return change { contents in
+            let rules = contents.rules(over: base), today = Days.key(at), monday = CommitmentRules.nextMonday(after: today)
+            guard days != rules.trainingDays(on: monday) else { return }
+            contents.ruleChanges = (contents.ruleChanges ?? []) + [RuleChange(
+                kind: .trainingDays, at: at, day: monday, cancel: days == rules.trainingDays(on: today), trainingDays: days.sorted())]
+        }
+    }
+
+    /// The whole list of vacations from tomorrow on. Today and the days before never change (`CommitmentRules.allowsVacations`).
+    /// Asking for what is in force today drops a pending change. false when it isn't allowed.
+    @discardableResult public func setVacations(_ list: [ClosedRange<String>], at: Date = Date()) -> Bool {
+        let list = CommitmentRules.merged(list), today = Days.key(at)
+        var allowed = false
+        change { contents in
+            let rules = contents.rules(over: base)
+            allowed = rules.allowsVacations(list, today: today)
+            guard allowed, list != rules.vacations(on: Days.adding(1, to: today)) else { return }
+            contents.ruleChanges = (contents.ruleChanges ?? []) + [RuleChange(
+                kind: .vacations, at: at, day: Days.adding(1, to: today), cancel: list == rules.vacations(on: today), vacations: list)]
+        }
+        return allowed
     }
 
     private func set(_ kind: PlaceChange.Kind, _ place: Place, at: Date) {

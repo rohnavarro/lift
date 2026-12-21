@@ -412,5 +412,489 @@
    "plannedToday": true,
    "penalty": []
   }
+ },
+ {
+  "name": "training days change from their Monday: the new week asks 3",
+  "today": "2026-12-23",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "expect": {
+   "done": 1,
+   "goal": 3,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": []
+  }
+ },
+ {
+  "name": "training days change from their Monday: the week before keeps its goal of 5",
+  "today": "2026-12-20",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "expect": {
+   "done": 3,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": [
+    "twoInARow",
+    "weekLost"
+   ]
+  }
+ },
+ {
+  "name": "training days change from their Monday: the Saturday before was still a planned day",
+  "today": "2026-12-21",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 1,
+   "2026-12-17": 1,
+   "2026-12-18": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "expect": {
+   "done": 0,
+   "goal": 3,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "twoInARow"
+   ]
+  }
+ },
+ {
+  "name": "a day dropped from the training days is no miss",
+  "today": "2026-12-26",
+  "proofs": {
+   "2026-12-21": 1,
+   "2026-12-22": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "expect": {
+   "done": 2,
+   "goal": 3,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a day added to the training days is a miss",
+  "today": "2026-12-23",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  ],
+  "expect": {
+   "done": 1,
+   "goal": 7,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "weekLost"
+   ]
+  }
+ },
+ {
+  "name": "the same Monday twice: the later change wins",
+  "today": "2026-12-22",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2
+    ]
+   },
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-21",
+    "trainingDays": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "expect": {
+   "done": 1,
+   "goal": 4,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": []
+  }
+ },
+ {
+  "name": "the change with the later day wins whatever the log order",
+  "today": "2026-12-16",
+  "proofs": {
+   "2026-12-14": 1
+  },
+  "rules": [
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-14",
+    "trainingDays": [
+     1
+    ]
+   },
+   {
+    "kind": "trainingDays",
+    "day": "2026-12-07",
+    "trainingDays": [
+     1,
+     2
+    ]
+   }
+  ],
+  "expect": {
+   "done": 1,
+   "goal": 1,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a vacation added lowers the goal of its week",
+  "today": "2026-12-23",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-22",
+    "vacations": [
+     [
+      "2026-12-29",
+      "2027-01-09"
+     ],
+     [
+      "2026-12-23",
+      "2026-12-24"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 1,
+   "goal": 4,
+   "isVacation": true,
+   "missedYesterday": true,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a vacation added: the day before it is a normal day",
+  "today": "2026-12-22",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-22",
+    "vacations": [
+     [
+      "2026-12-29",
+      "2027-01-09"
+     ],
+     [
+      "2026-12-23",
+      "2026-12-24"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 1,
+   "goal": 4,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a vacation added: a miss before it stays a miss",
+  "today": "2026-12-22",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-22",
+    "vacations": [
+     [
+      "2026-12-29",
+      "2027-01-09"
+     ],
+     [
+      "2026-12-23",
+      "2026-12-27"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 0,
+   "goal": 2,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "weekLost"
+   ]
+  }
+ },
+ {
+  "name": "a vacation shortened: its old last days count again",
+  "today": "2027-01-03",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-22",
+    "vacations": [
+     [
+      "2026-12-29",
+      "2027-01-02"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 0,
+   "goal": 2,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a vacation removed: its days are normal",
+  "today": "2026-12-30",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-22",
+    "vacations": []
+   }
+  ],
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "twoInARow"
+   ]
+  }
+ },
+ {
+  "name": "a vacation moved later: the days it left are normal",
+  "today": "2026-12-30",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-22",
+    "vacations": [
+     [
+      "2027-01-05",
+      "2027-01-10"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "twoInARow"
+   ]
+  }
+ },
+ {
+  "name": "a week half in a vacation added",
+  "today": "2026-12-27",
+  "proofs": {
+   "2026-12-21": 1,
+   "2026-12-22": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-21",
+    "vacations": [
+     [
+      "2026-12-29",
+      "2027-01-09"
+     ],
+     [
+      "2026-12-23",
+      "2026-12-26"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 2,
+   "goal": 3,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": []
+  }
+ },
+ {
+  "name": "a week all in a vacation added has no goal",
+  "today": "2026-12-24",
+  "proofs": {
+   "2026-12-14": 1
+  },
+  "rules": [
+   {
+    "kind": "vacations",
+    "day": "2026-12-20",
+    "vacations": [
+     [
+      "2026-12-29",
+      "2027-01-09"
+     ],
+     [
+      "2026-12-21",
+      "2026-12-27"
+     ]
+    ]
+   }
+  ],
+  "expect": {
+   "done": 0,
+   "goal": 0,
+   "isVacation": true,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": false,
+   "penalty": []
+  }
  }
 ]

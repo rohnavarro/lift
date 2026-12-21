@@ -45,7 +45,7 @@ private let records = CoachRecords(
                 warmupRestSeconds: 45, sets: [PlannedSet(reps: 8, weightKg: 60)]),
         ], weekdays: [1]),
     ],
-    catalog: [CatalogExercise(title: "Leg Press", pattern: .legMachine, hevyTemplateID: "H9")])
+    catalog: [CatalogExercise(title: "Leg Press", pattern: .legMachine, hevyTemplateID: "H9")], rules: CommitmentRules())
 
 private func toolUse(_ id: String, _ name: String, _ input: String) -> String {
     #"{"type":"tool_use","id":"\#(id)","name":"\#(name)","input":\#(input)}"#
@@ -87,7 +87,7 @@ private let thinking = #"{"type":"thinking","thinking":"","signature":"sig"}"#
     }
     // Every tool that changes something only proposes.
     #expect(names.allSatisfy { $0.hasPrefix("get_") || $0.hasPrefix("propose_") })
-    #expect(CoachBrief(today: "2026-12-21", time: "10:00", language: "pt-BR").system.contains("Out of your reach"))
+    #expect(CoachBrief(today: "2026-12-21", time: "10:00", language: "pt-BR", rules: CommitmentRules()).system.contains("Out of your reach"))
 }
 
 @Test func readsThenAnswers() async throws {

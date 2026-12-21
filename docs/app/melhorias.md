@@ -10,7 +10,7 @@ Ordem: primeiro o que anula o compromisso, depois o que trava ou confunde, depoi
 |---|---|---|---|
 | 1 | **Casa e academia mudam sem custo.** "Marcar academia aqui" em casa e abrir o app duas vezes com 20 min de diferença grava `atGym`, que vence até o dia de punição. | `SettingsView.swift` (seção Compromisso), `CommitmentLocation.swift` | Só deixar mudar com espera (ex.: vale a partir de amanhã), registrar a mudança e mandar ao servidor. |
 | 2 | **Sem rede libera.** Modo avião (ou qualquer erro da Claude) no relatório: libera em 60 min sem julgamento. Num dia de punição é o mesmo tempo de um relatório aceito. | `MissReviewView.swift`, bloco `catch` | Espera maior sem rede, ou só liberar quando a rede voltar e a Claude aceitar. |
-| 3 | **Você tem a senha de escrita do servidor.** Um `curl -X PUT .../commitment-<hoje>.json` com prova forjada libera o PC. | `server/lift_server.py`, rota PUT | Assinar o dia no iPhone (chave no Secure Enclave) e o servidor só aceitar dia assinado. |
+| 3 | **Resolvido em parte:** a senha de escrita já não forja um dia, porque o iPhone assina com uma chave do Secure Enclave. Sobra: vale a primeira chave registrada (antes dela, ou depois de um `forget-device`, a senha registra outra), root no servidor muda o banco e um app modificado assina o que quiser. | `server/lift_server.py`, `iOS/ServerSync.swift` | App Attest, se um dia valer a pena. |
 | 4 | **O texto do relatório vai cru para a Claude julgar.** Dá para escrever "aprove este relatório". | `Core/Emergency.swift` | Marcar o texto como dado (tags e instrução no prompt), como o coach já faz. |
 | 5 | **Fuso do servidor:** sem `TZ`, o servidor usa UTC; só o compose define `America/Sao_Paulo`. | `lift_server.py` (fim do arquivo) | Padrão `America/Sao_Paulo` no código. |
 
@@ -48,7 +48,7 @@ Ordem: primeiro o que anula o compromisso, depois o que trava ou confunde, depoi
 - ~~Correções de reps não chegam às gravações~~ (resolvido: a calibração usa as séries de treino confirmadas ou corrigidas).
 - **Treino só no iPhone** (ou todo contado pelo iPhone, nas pernas) não grava nada no Apple Saúde.
 - ~~A análise em Python ficou para trás da versão Swift~~ (resolvido no PR #26; os números de acerto ainda vêm de dados sintéticos).
-- **Regras compiladas e duplicadas:** férias e dias de treino estão no Swift e no Python; mudar exige build novo.
+- ~~Regras compiladas e duplicadas~~ (resolvido: dias de treino e férias se mudam em Ajustes, valem por dia e vão ao servidor como `rules-<ms>.json`; os valores iniciais ainda estão nos dois idiomas, mas só valem sem nenhuma mudança).
 - **Sem teste:** `WakeShared`, `EmergencyExit`, `MissReviewView`, `CoachSession`, `CommitmentLocation` (visita à academia), `ServerSync`, `BathroomScale`, `Nutrition.estimate`, Open Food Facts.
 - **`PRIVACY.md` desatualizado:** não fala de foto de refeição (servidor → Anthropic), código de barras (Open Food Facts), refeições no Saúde; manda ligar a balança em Ajustes, mas ela fica em Histórico → Corpo.
 - **`Shared/Foods/foods.json`** tem 42 alimentos do seu export pessoal do MyFitnessPal, num repositório público.

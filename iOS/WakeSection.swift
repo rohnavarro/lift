@@ -13,6 +13,8 @@ struct WakeSection: View {
     @State private var picking = false
     @State private var failed = false
     @State private var alarmsAllowed = AlarmManager.shared.authorizationState == .authorized
+    @State private var windowStart = Calendar.current.startOfDay(for: .now).addingTimeInterval(TimeInterval(WakeShared.wakeWindow.lowerBound * 60))
+    @State private var windowLength = WakeShared.wakeWindow.upperBound - WakeShared.wakeWindow.lowerBound
 
     private var ready: Bool { WakeShared.isDemo || (screenTime.authorizationStatus == .approved && alarmsAllowed) }
 
@@ -22,6 +24,11 @@ struct WakeSection: View {
                 Button("Turn on wake-up") { Task { await turnOn() } }
                 if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(.orange) }
             } else {
+                DatePicker("Wake up from", selection: $windowStart, displayedComponents: .hourAndMinute)
+                Picker("Window", selection: $windowLength) {
+                    Text("Exact time").tag(0)
+                    ForEach([15, 30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
+                }
                 LabeledContent("Next alarm") {
                     if let alarm = WakeShared.alarm {
                         Text(alarm, format: .dateTime.weekday().hour().minute())
@@ -38,9 +45,18 @@ struct WakeSection: View {
                 }
             }
         } footer: {
-            Text("The alarm rings between 8 and 12, and until you leave home only the apps you choose stay open. The oath uses the front camera; the image never leaves the iPhone.")
+            Text("The same time every day: inside the window, the watch wakes you in light sleep, and the alarm rings at its end at the latest. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.")
         }
         .onChange(of: allowed) { WakeShared.allowed = allowed }
+        .onChange(of: windowStart) { saveWindow() }
+        .onChange(of: windowLength) { saveWindow() }
+    }
+
+    private func saveWindow() {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: windowStart)
+        let start = (parts.hour ?? 8) * 60 + (parts.minute ?? 0)
+        WakeShared.wakeWindow = start...start + windowLength
+        Task { await WakeAlarm.reschedule() }
     }
 
     private func turnOn() async {

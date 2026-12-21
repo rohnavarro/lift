@@ -8,7 +8,7 @@ public struct Plan: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var unsupported: [String]?
     /// When it was last changed, here or in Hevy. nil when unknown.
     public var updatedAt: Date?
-    /// The days it is trained on, numbered as `CommitmentRules.trainingDays`. nil until chosen.
+    /// The days it is trained on, numbered as `CommitmentRules.trainingDays(on:)`. nil until chosen.
     public var weekdays: Set<Int>?
 
     public init(

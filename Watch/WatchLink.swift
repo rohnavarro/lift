@@ -19,6 +19,7 @@ final class WatchLink: NSObject {
         super.init()
         WCSession.default.delegate = self
         WCSession.default.activate()
+        SmartAlarm.shared.link = self
         #if targetEnvironment(simulator)
         if CommandLine.arguments.contains("-demoFollow") { workout = .demo }
         #endif
@@ -69,6 +70,21 @@ final class WatchLink: NSObject {
             return
         }
         session.sendMessage(message, replyHandler: nil) { _ in WCSession.default.transferUserInfo(message) }
+    }
+
+    /// Queued when the iPhone is out of reach: it calls off the iPhone's alarm and starts the morning there.
+    func sendWake(_ news: WakeNews) {
+        guard let data = try? JSONEncoder().encode(news) else { return }
+        send(["wakeUp": data])
+    }
+
+    func sendArmed(_ alarm: Date) { send(["armed": alarm]) }
+
+    /// The morning's plan rides in the application context, next to the workout. Empty data means no alarm.
+    private nonisolated func receiveWake(in context: [String: Any]) {
+        guard let data = context["wake"] as? Data else { return }
+        let plan = try? JSONDecoder().decode(WakePlan.self, from: data)
+        Task { @MainActor in SmartAlarm.shared.update(plan) }
     }
 
     /// Only worth something right now.
@@ -125,6 +141,7 @@ extension WatchLink: WCSessionDelegate {
     ) {
         sendPending()
         receiveWorkout(in: session.receivedApplicationContext)
+        receiveWake(in: session.receivedApplicationContext)
         Task { @MainActor in self.askForWorkout() }
     }
 
@@ -134,6 +151,7 @@ extension WatchLink: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         receiveWorkout(in: applicationContext)
+        receiveWake(in: applicationContext)
     }
 
     nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {

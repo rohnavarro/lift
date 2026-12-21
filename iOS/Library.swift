@@ -227,13 +227,14 @@ final class Library: NSObject {
         let session = WCSession.default
         guard WCSession.isSupported(), session.activationState == .activated, session.isWatchAppInstalled,
               let data = try? JSONEncoder().encode(new) else { return }
-        try? session.updateApplicationContext(["workout": data])
+        session.updateContext("workout", data)
         if session.isReachable { session.sendMessage(["workout": data], replyHandler: nil) }
     }
 
     /// The watch may have been out of reach, or still installing Lift, when the workout started.
     private func sendAgain() {
         sendPayload()
+        WakeAlarm.tellWatch()
         if let remote { send(remote) }
     }
 
@@ -271,8 +272,30 @@ private extension [Plan] {
     }
 }
 
+extension WCSession {
+    /// The context is replaced whole on every update, so the workout and the morning's plan are kept side by side.
+    func updateContext(_ key: String, _ value: Data) {
+        guard WCSession.isSupported(), activationState == .activated, isWatchAppInstalled else { return }
+        var context = applicationContext
+        guard context[key] as? Data != value else { return }
+        context[key] = value
+        try? updateApplicationContext(context)
+    }
+}
+
 extension Library: WCSessionDelegate {
+    /// The morning, from the watch: armed for an alarm, or the user got up. Both may arrive with the app in the background.
+    private nonisolated func receiveWake(_ message: [String: Any]) {
+        if let armed = message["armed"] as? Date {
+            Task { @MainActor in WakeAlarm.watchArmedFor = armed }
+        }
+        if let data = message["wakeUp"] as? Data, let news = try? JSONDecoder().decode(WakeNews.self, from: data) {
+            Task { @MainActor in await WakeAlarm.watchSawUp(news) }
+        }
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        receiveWake(message)
         let news = WatchNews(message)
         Task { @MainActor in self.onWatchNews?(news) }
     }
@@ -290,6 +313,7 @@ extension Library: WCSessionDelegate {
 
     /// A set counted while the iPhone was out of reach.
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        receiveWake(userInfo)
         let news = WatchNews(userInfo)
         Task { @MainActor in self.onWatchNews?(news) }
     }

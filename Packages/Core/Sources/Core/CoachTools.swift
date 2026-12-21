@@ -15,7 +15,7 @@ public struct CoachRecords: Sendable {
 
     public init(
         now: Date = Date(), workouts: [CompletedWorkout] = [], plans: [Plan] = [], catalog: [CatalogExercise] = [], food: FoodLog = FoodLog(),
-        weighings: [Weighing] = [], days: [String: CommitmentDay] = [:], rules: CommitmentRules = CommitmentRules(), oath: String? = nil
+        weighings: [Weighing] = [], days: [String: CommitmentDay] = [:], rules: CommitmentRules, oath: String? = nil
     ) {
         self.now = now
         self.workouts = workouts
@@ -63,7 +63,7 @@ public enum CoachTools {
         tool("get_body", "Weighings from the user's bathroom scale, newest first: weight and body composition from bioimpedance. Defaults to the last 90 days.", #"""
         {"type":"object","properties":{"from":{"type":"string","description":"First day, yyyy-MM-dd"},"to":{"type":"string","description":"Last day, yyyy-MM-dd"}},"additionalProperties":false}
         """#),
-        tool("get_commitment", "The commitment: its rules (read only), the oath, and each day in the range with its proof, emergencies and miss report. Defaults to the last 28 days.", #"""
+        tool("get_commitment", "The commitment: its rules in force today and any change waiting (read only), the oath, and each day in the range with its proof, emergencies and miss report. Defaults to the last 28 days.", #"""
         {"type":"object","properties":{"from":{"type":"string","description":"First day, yyyy-MM-dd"},"to":{"type":"string","description":"Last day, yyyy-MM-dd; at most 92 days after from"}},"additionalProperties":false}
         """#),
         tool("propose_oath", "Proposes saving the oath, new or renewed. The user sees it on a card and decides; nothing changes until they tap Confirm.", #"""
@@ -263,10 +263,11 @@ public enum CoachTools {
         let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         return .object([
             "rules": .object([
-                "weekly_goal": .number(Double(rules.weeklyGoal)),
-                "training_days": .array(rules.trainingDays.sorted().map { .string(names[$0 - 1]) }),
+                "weekly_goal": .number(Double(rules.weeklyGoal(on: records.today))),
+                "training_days": .array(rules.trainingDays(on: records.today).sorted().map { .string(names[$0 - 1]) }),
                 "home_radius_m": .number(rules.homeRadiusMeters),
-                "vacations": .array(rules.vacations.map { .string("\($0.lowerBound) to \($0.upperBound)") }),
+                "vacations": .array(rules.vacations(on: records.today).map { .string("\($0.lowerBound) to \($0.upperBound)") }),
+                "changes_waiting": CoachBrief.pendingRules(rules, today: records.today).map(JSON.string) ?? .null,
             ]),
             "oath": records.oath.map(JSON.string) ?? .null,
             "days": .array(days),

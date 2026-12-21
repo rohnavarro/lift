@@ -9,10 +9,9 @@ import UserNotifications
     private static var lastProof = Proof.none
     private static var library: Library?
 
-    /// Call once from the App's init: asks permission, listens to the store (also when the app is woken in the background by a location event) and plans the day.
+    /// Call once from the App's init: listens to the store (also when the app is woken in the background by a location event) and plans the day.
     static func start(library: Library) {
         Self.library = library
-        Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
         let store = CommitmentStore.shared
         lastProof = store.days[Days.key(Date())]?.proof ?? .none
         NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
@@ -64,6 +63,13 @@ import UserNotifications
             }
         }
         scheduleRefresh()
+    }
+
+    /// Asked from the coach's screen, not at launch, so the first screen is never covered by system prompts.
+    static func askPermissions() async {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        await Tomorrow.askForSleep()
+        await refresh()
     }
 
     /// For the background refresh, which has no view to take the library from.

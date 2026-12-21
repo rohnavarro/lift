@@ -64,12 +64,16 @@ enum Tomorrow {
             }
     }
 
+    static func askForSleep() async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        try? await HKHealthStore().requestAuthorization(toShare: [], read: [HKCategoryType(.sleepAnalysis)])
+    }
+
     /// The median start of the last nights' sleep, in minutes after midnight; nil with fewer than 3 nights.
     private static func usualBedtime() async -> Int? {
         guard HKHealthStore.isHealthDataAvailable() else { return nil }
         let health = HKHealthStore()
         let type = HKCategoryType(.sleepAnalysis)
-        _ = try? await health.requestAuthorization(toShare: [], read: [type])
 
         let end = Date()
         let start = end.addingTimeInterval(-8 * 24 * 3600)

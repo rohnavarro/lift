@@ -1927,6 +1927,39 @@
         }
       }
     },
+    "All exercises": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos os exercícios"
+          }
+        }
+      }
+    },
+    "One exercise at a time": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um exercício por vez"
+          }
+        }
+      }
+    },
+    "Previous exercise": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercício anterior"
+          }
+        }
+      }
+    },
     "Add exercise": {
       "extractionState": "manual",
       "localizations": {

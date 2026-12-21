@@ -1883,6 +1883,17 @@
         }
       }
     },
+    "Week done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana feita."
+          }
+        }
+      }
+    },
     "Why is today a penalty day?": {
       "extractionState": "manual",
       "localizations": {

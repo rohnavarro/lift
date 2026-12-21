@@ -56,6 +56,9 @@ public struct WeekStatus: Equatable, Sendable {
     public let unlockedToday: Bool
     /// Left home on a penalty day: the day counts, but only the gym unlocks it.
     public var gymDue: Bool { doneToday && !unlockedToday }
+    /// The week's goal is met: any day counts toward it, planned or not. A week that is all vacation has no goal to meet,
+    /// and while the gym is still due there is nothing to cheer.
+    public var isWeekComplete: Bool { goal > 0 && done >= goal && !gymDue }
 
     /// What the widget says about today. `reported`: today's miss report is filed, so nothing asks to leave anymore.
     public func todayLine(reported: Bool) -> TodayLine {

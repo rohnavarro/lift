@@ -19,27 +19,6 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Home") { Text(hasHome ? "Marked" : "Not marked").foregroundStyle(.secondary) }
-                    Button("Set home to here") { locate { await CommitmentLocation.shared.setHomeHere() } }
-                    LabeledContent("Gym") {
-                        if let name = gym.name { Text(verbatim: name).foregroundStyle(.secondary) } else { Text("Marked on the map").foregroundStyle(.secondary) }
-                    }
-                    Button("Set gym to here") { locate { await CommitmentLocation.shared.setGymHere() } }
-                    if gym != .redFitVilaMatilde {
-                        Button("Use RedFit Vila Matilde") {
-                            CommitmentLocation.shared.useDefaultGym()
-                            refreshPlaces()
-                        }
-                    }
-                    if isLocating { ProgressView() }
-                    if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(.orange) }
-                } header: {
-                    Text("Commitment")
-                } footer: {
-                    Text("Leaving home counts as going out. Location stays on this iPhone.")
-                }
-                .disabled(isLocating)
-                Section {
                     if hasKey {
                         Label("API key saved", systemImage: "checkmark")
                         Button("Remove key", role: .destructive) { store(nil) }
@@ -88,6 +67,27 @@ struct SettingsView: View {
                 } footer: {
                     Text("Seven sets per exercise, each imitating a case that is hard to count: picking up the weight, a pause, slow last reps.")
                 }
+                Section {
+                    LabeledContent("Home") { Text(hasHome ? "Marked" : "Not marked").foregroundStyle(.secondary) }
+                    Button("Set home to here") { locate { await CommitmentLocation.shared.setHomeHere() } }
+                    LabeledContent("Gym") {
+                        if let name = gym.name { Text(verbatim: name).foregroundStyle(.secondary) } else { Text("Marked on the map").foregroundStyle(.secondary) }
+                    }
+                    Button("Set gym to here") { locate { await CommitmentLocation.shared.setGymHere() } }
+                    if gym != .redFitVilaMatilde {
+                        Button("Use RedFit Vila Matilde") {
+                            CommitmentLocation.shared.useDefaultGym()
+                            refreshPlaces()
+                        }
+                    }
+                    if isLocating { ProgressView() }
+                    if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(.orange) }
+                } header: {
+                    Text("Commitment")
+                } footer: {
+                    Text("Leaving home counts as going out. Location stays on this iPhone.")
+                }
+                .disabled(isLocating)
                 Section {
                     Text("Version \(Bundle.main.version)").foregroundStyle(.secondary)
                 } footer: {

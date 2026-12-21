@@ -209,3 +209,16 @@ public final class CommitmentStore: @unchecked Sendable {
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "commitment.json")
     }
 }
+
+/// Reaching the gym counts only after staying a while, so walking past it does not.
+public struct GymVisit: Equatable, Sendable {
+    public static let minimumStay: TimeInterval = 20 * 60
+    public var enteredAt: Date
+
+    public init(enteredAt: Date) { self.enteredAt = enteredAt }
+
+    /// The day the visit counts for, once it lasted long enough by `now`.
+    public func countedDay(at now: Date, in zone: TimeZone = .current) -> String? {
+        now.timeIntervalSince(enteredAt) >= Self.minimumStay ? Days.key(enteredAt, in: zone) : nil
+    }
+}

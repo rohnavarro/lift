@@ -114,3 +114,14 @@ private func at(_ day: String, _ hour: Int) -> Date {
     #expect(store.routineMisses(today: "2026-12-21") == 8)
     #expect(store.routineMisses(today: "2026-12-14") == 4)
 }
+
+@Test func aGymVisitCountsOnlyAfterTwentyMinutes() {
+    let zone = TimeZone(identifier: "America/Sao_Paulo")!
+    // 23:50 local on 2026-12-14.
+    let entered = Date(timeIntervalSince1970: 1_797_303_000)
+    let visit = GymVisit(enteredAt: entered)
+    #expect(Days.key(entered, in: zone) == "2026-12-14")
+    #expect(visit.countedDay(at: entered.addingTimeInterval(19 * 60), in: zone) == nil)
+    // Past midnight, it still counts for the day you arrived.
+    #expect(visit.countedDay(at: entered.addingTimeInterval(20 * 60), in: zone) == "2026-12-14")
+}

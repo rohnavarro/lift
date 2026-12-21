@@ -211,6 +211,28 @@ public struct LoggedSet: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// Sets in a row with the same type, load and reps.
+public struct SetGroup: Equatable, Sendable {
+    public var count: Int
+    public var type: SetType?
+    public var weightKg: Double?
+    public var reps: Int?
+}
+
+extension LoggedExercise {
+    /// For a short description such as "3 × 10 · 60 kg".
+    public var setGroups: [SetGroup] {
+        sets.reduce(into: []) { groups, set in
+            let group = SetGroup(count: 1, type: set.type, weightKg: set.weightKg, reps: set.reps)
+            if let last = groups.last, last.type == group.type, last.weightKg == group.weightKg, last.reps == group.reps {
+                groups[groups.count - 1].count += 1
+            } else {
+                groups.append(group)
+            }
+        }
+    }
+}
+
 extension [CompletedWorkout] {
     /// The sets of this exercise the last time it was done.
     public func lastTime(_ exercise: LoggedExercise) -> (date: Date, sets: [CompletedSet])? {
@@ -283,14 +305,20 @@ public struct CatalogExercise: Codable, Equatable, Hashable, Identifiable, Senda
     public var title: String
     /// Hevy's name for the main muscle, such as "upper_back".
     public var muscle: String?
+    /// Hevy's names for the other muscles it works. nil in a catalog saved before they were kept.
+    public var otherMuscles: [String]?
     public var pattern: MovementPattern?
     public var hevyTemplateID: String?
 
     public var id: String { hevyTemplateID ?? title }
 
-    public init(title: String, muscle: String? = nil, pattern: MovementPattern?, hevyTemplateID: String? = nil) {
+    public init(
+        title: String, muscle: String? = nil, otherMuscles: [String]? = nil, pattern: MovementPattern?,
+        hevyTemplateID: String? = nil
+    ) {
         self.title = title
         self.muscle = muscle
+        self.otherMuscles = otherMuscles
         self.pattern = pattern
         self.hevyTemplateID = hevyTemplateID
     }

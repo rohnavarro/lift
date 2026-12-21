@@ -78,11 +78,12 @@ enum HealthFood {
         }
     }
 
-    static func latestWeightKg() async -> Double? {
+    static func latestWeight() async -> (kg: Double, at: Date)? {
         guard await authorize() else { return nil }
         let query = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(.bodyMass))],
             sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
-        return try? await query.result(for: store).first?.quantity.doubleValue(for: .gramUnit(with: .kilo))
+        guard let sample = try? await query.result(for: store).first else { return nil }
+        return (sample.quantity.doubleValue(for: .gramUnit(with: .kilo)), sample.endDate)
     }
 }

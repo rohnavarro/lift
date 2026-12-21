@@ -169,6 +169,10 @@ class ServerTest(unittest.TestCase):
                           ("2026-12-23", "2025-12-21 22:00:00", "2025-12-22 05:40:00", 7.25, 60, 75.0, 25.0, 2, None, None, None)])
         self.assertEqual(self.put("sleep.json", json.dumps({"night": night})), 422)
 
+    def test_effort_notes(self):
+        self.assertEqual(self.put("effort-notes.json", json.dumps([{"file": "row_8reps.csv", "reserve": 0}])), 204)
+        self.assertEqual(self.put("effort-notes.json", "{}"), 422)
+
     def test_wakeups(self):
         record = {"day": "2026-12-22", "alarm": 788074800, "windowStart": 788073000, "rangAt": 788073600, "reason": "movement",
                   "stoppedAt": 788073660, "upAt": 788073900, "dozed": [788074500], "offWrist": False, "sleepingHeartRate": 51,

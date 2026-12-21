@@ -11,6 +11,8 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
     public var restEndsAt: Date?
     /// The exercise whose sets come next.
     public var focus: UUID?
+    /// The watch's workout session is recording this one, so it reaches Apple Health from there.
+    public var watchRecords: Bool?
 
     public init(title: String, startedAt: Date = Date(), exercises: [LoggedExercise] = []) {
         self.title = title
@@ -119,9 +121,10 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             }
             return sets.isEmpty ? nil : CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
         }
-        return done.isEmpty ? nil : CompletedWorkout(
-            id: id, title: title, startedAt: startedAt, endedAt: date, exercises: done
-        )
+        guard !done.isEmpty else { return nil }
+        var workout = CompletedWorkout(id: id, title: title, startedAt: startedAt, endedAt: date, exercises: done)
+        if watchRecords != true { workout.writesHealth = true }
+        return workout
     }
 
     /// The routine being edited, as a plan.

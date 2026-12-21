@@ -116,6 +116,9 @@ struct HomeView: View {
                     path = [.follow]
                 }
             }
+            .onChange(of: sensors.isWorkoutActive ? link.workout?.startedAt : nil, initial: true) { _, start in
+                if let start { link.sendRecords(start) }
+            }
             .onAppear {
                 link.onWorkoutEnded = { save in Task { await sensors.endWorkout(save: save) } }
             }

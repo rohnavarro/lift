@@ -1,3 +1,4 @@
+import Core
 import Foundation
 import Observation
 import UIKit
@@ -14,8 +15,19 @@ final class ServerSync {
     @ObservationIgnored private var sent = UserDefaults.standard.dictionary(forKey: "sentToServer") as? [String: Date] ?? [:] {
         didSet { UserDefaults.standard.set(sent, forKey: "sentToServer") }
     }
+    /// The body last sent for each commitment day, so a day that changes is sent again.
+    @ObservationIgnored private var sentDays = UserDefaults.standard.dictionary(forKey: "sentDaysToServer") as? [String: Data] ?? [:] {
+        didSet { UserDefaults.standard.set(sentDays, forKey: "sentDaysToServer") }
+    }
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        // Leaving home must reach the server soon: the PC unlocks with it.
+        NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.sync() }
+        }
+    }
 
     /// nil removes the address. Returns false when it can't be used.
     func setAddress(_ new: String?) -> Bool {
@@ -27,6 +39,7 @@ final class ServerSync {
         hasAddress = new != nil
         failed = false
         sent = [:]
+        sentDays = [:]
         Task { await sync() }
         return true
     }
@@ -43,16 +56,25 @@ final class ServerSync {
         failed = false
         // Looks again after each one, as more may have arrived.
         while true {
+            let days = unsentDays()
             let files = unsent()
-            waiting = files.count
-            guard let file = files.first(where: { !refused.contains($0.url.lastPathComponent) }) else { break }
-            let name = file.url.lastPathComponent
+            waiting = days.count + files.count
+            // Days first: they are small, and the PC waits for today's.
+            let day = days.first { !refused.contains($0.name) }
+            let file = day == nil ? files.first(where: { !refused.contains($0.url.lastPathComponent) }) : nil
+            guard let name = day?.name ?? file?.url.lastPathComponent else { break }
             var request = URLRequest(url: address.appending(path: name), timeoutInterval: 30)
             request.httpMethod = "PUT"
-            let response = try? await URLSession.shared.upload(for: request, fromFile: file.url).1 as? HTTPURLResponse
+            let response: HTTPURLResponse?
+            if let day {
+                response = try? await URLSession.shared.upload(for: request, from: day.body).1 as? HTTPURLResponse
+            } else {
+                response = try? await URLSession.shared.upload(for: request, fromFile: file!.url).1 as? HTTPURLResponse
+            }
             guard Keychain.read(.serverAddress).flatMap(URL.init(string:)) == address else { break }
             switch response?.statusCode {
-            case .some(200..<300): sent[name] = file.changed
+            case .some(200..<300):
+                if let day { sentDays[day.key] = day.body } else if let file { sent[name] = file.changed }
             case 400, 413, 422:  // only this file
                 refused.insert(name)
                 failed = true
@@ -67,6 +89,16 @@ final class ServerSync {
         guard background != .invalid else { return }
         UIApplication.shared.endBackgroundTask(background)
         background = .invalid
+    }
+
+    /// Each day as `commitment-yyyy-MM-dd.json`, the way the server reads it (server/lift_server.py).
+    private func unsentDays() -> [(key: String, name: String, body: Data)] {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return CommitmentStore.shared.days.sorted { $0.key > $1.key }.compactMap { key, day in
+            guard let body = try? encoder.encode(day), sentDays[key] != body else { return nil }
+            return (key, "commitment-\(key).json", body)
+        }
     }
 
     private func unsent() -> [(url: URL, changed: Date)] {

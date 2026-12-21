@@ -8,7 +8,28 @@ import ManagedSettings
 enum WakeShared {
     static let group = CommitmentStore.appGroup
     static let defaults = UserDefaults(suiteName: group) ?? .standard
-    static var rules: CommitmentRules { CommitmentStore.shared.rules }
+    static var rules: CommitmentRules {
+        var rules = CommitmentStore.shared.rules
+        if isDemo { rules.vacations = [] }
+        return rules
+    }
+
+    /// UI tests in the simulator: the alarm rang a minute ago, with no vacation, so the oath and the lock show on any date.
+    static let isDemo: Bool = {
+        #if targetEnvironment(simulator)
+        CommandLine.arguments.contains("-demoWake")
+        #else
+        false
+        #endif
+    }()
+
+    static func startDemo() {
+        alarm = .now - 60
+        oathDay = nil
+        emergencyDay = nil
+        releasedDay = nil
+        pending = nil
+    }
     static let emergencyRules = EmergencyRules()
     /// Only the wake-up writes to this store, so clearing it never touches other restrictions.
     static let shield = ManagedSettingsStore(named: .init("wake"))

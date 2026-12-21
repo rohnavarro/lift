@@ -21,6 +21,7 @@ struct PhoneApp: App {
     private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !WakeShared.oathDue() }
 
     init() {
+        if WakeShared.isDemo { WakeShared.startDemo() }
         let sensors = Sensors()
         let library = Library()
         _library = State(initialValue: library)

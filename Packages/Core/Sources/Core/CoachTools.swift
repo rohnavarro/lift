@@ -313,7 +313,8 @@ public enum CoachTools {
                 hevyTemplateID: known?.hevyTemplateID, restSeconds: rest ?? 90, sets: sets)
         }
         return .plan(
-            Plan(id: planID, name: name, exercises: exercises, unsupported: old?.unsupported, updatedAt: records.now),
+            Plan(id: planID, name: name, exercises: exercises, unsupported: old?.unsupported, updatedAt: records.now,
+                weekdays: old?.weekdays),
             isNew: old == nil)
     }
 

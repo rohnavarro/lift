@@ -135,7 +135,7 @@ final class Library: NSObject {
     func add(_ plans: [Plan]) -> Int {
         let mine = Dictionary(payload.plans.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let newer = plans.filter { (mine[$0.id]?.updatedAt ?? .distantPast) <= ($0.updatedAt ?? .distantFuture) }
-        update { for plan in newer { $0.plans.replace(plan.keepingWarmupRest(of: mine[plan.id])) } }
+        update { for plan in newer { $0.plans.replace(plan.keepingLocalSettings(of: mine[plan.id])) } }
         return plans.count - newer.count
     }
 

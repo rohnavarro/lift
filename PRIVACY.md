@@ -22,7 +22,11 @@ O Lift não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Saída de emergência:** para julgar um pedido, o app manda à API da Claude (Anthropic), com a chave que você colocou, o motivo que você escreveu, a sua semana de treinos e os motivos das últimas 8 semanas. Sem chave, nada é enviado.
 
-**Como apagar:** apague gravações e treinos no iPhone, ou apague o app. O que já foi para o Hevy ou para o Apple Health deve ser apagado lá. Remova a chave do Hevy e o endereço do servidor em Ajustes antes de apagar o app, porque o iPhone pode mantê-los.
+**Coach:** se você colocar uma chave da Claude em Ajustes, o Kilo, o coach do app, conversa pela API da Claude (Anthropic) com essa chave. Cada mensagem do chat vai para lá junto com as mensagens recentes, a sua semana, os dias dos últimos 28 dias (se você saiu de casa, chegou à academia ou treinou), os motivos das emergências, os seus últimos treinos (nome, séries, carga e duração) e o seu juramento. As notas que você cola para montar o juramento também vão. O mesmo contexto vai quando o app escreve as notificações do dia. Sem chave, nada é enviado e as notificações usam frases prontas. A conversa fica no iPhone.
+
+**Clima e sono:** para sugerir o horário de treinar amanhã, o app pede a previsão do tempo da sua casa ao Apple Weather (WeatherKit) e lê o seu sono no Apple Health. O sono não sai do iPhone.
+
+**Como apagar:** apague gravações e treinos no iPhone, ou apague o app. O que já foi para o Hevy ou para o Apple Health deve ser apagado lá. Remova as chaves do Hevy e da Claude e o endereço do servidor em Ajustes antes de apagar o app, porque o iPhone pode mantê-los.
 
 Dúvidas: [abra uma issue](https://github.com/rohnavarro/lift/issues). Issues são públicas; não inclua dados de saúde.
 
@@ -50,6 +54,10 @@ Lift has no account, ads, analytics or tracking. The developer has no server and
 
 **Emergency exit:** to judge a request, the app sends Claude's API (Anthropic), with the key you entered, the reason you wrote, your training week and the reasons from the last 8 weeks. Without a key, nothing is sent.
 
-**How to delete it:** delete recordings and workouts on the iPhone, or delete the app. Anything already in Hevy or Apple Health must be deleted there. Remove the Hevy key and the server address in Settings before deleting the app, because the iPhone may keep them.
+**Coach:** if you enter a Claude key in Settings, Kilo, the app's coach, talks through Claude's API (Anthropic) with that key. Each chat message is sent there with the recent messages, your week, the last 28 days (whether you left home, reached the gym or trained), the reasons of your emergencies, your latest workouts (name, sets, load and duration) and your oath. The notes you paste to build the oath are sent too. The same context is sent when the app writes the day's notifications. Without a key, nothing is sent and the notifications use ready-made lines. The conversation stays on the iPhone.
+
+**Weather and sleep:** to suggest tomorrow's time to train, the app asks Apple Weather (WeatherKit) for the forecast at your home and reads your sleep from Apple Health. Your sleep never leaves the iPhone.
+
+**How to delete it:** delete recordings and workouts on the iPhone, or delete the app. Anything already in Hevy or Apple Health must be deleted there. Remove the Hevy and Claude keys and the server address in Settings before deleting the app, because the iPhone may keep them.
 
 Questions: [open an issue](https://github.com/rohnavarro/lift/issues). Issues are public; do not include health data.

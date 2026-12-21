@@ -321,6 +321,17 @@
         }
       }
     },
+    "Done and logged. See you tomorrow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito e registrado. Até amanhã."
+          }
+        }
+      }
+    },
     "End workout": {
       "extractionState": "manual",
       "localizations": {
@@ -383,6 +394,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fique em posição e espere a vibração."
+          }
+        }
+      }
+    },
+    "Go to bed earlier than usual.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vá dormir mais cedo que o normal."
+          }
+        }
+      }
+    },
+    "Halfway through the day. Shall we go?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metade do dia já foi. Bora?"
           }
         }
       }
@@ -537,6 +570,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Kilo, o coach, fala pela Claude. A chave fica no chaveiro deste iPhone. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
+          }
+        }
+      }
+    },
+    "Last call: a walk around the block saves the day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última chamada: uma volta no quarteirão salva o dia."
           }
         }
       }
@@ -706,6 +750,17 @@
         }
       }
     },
+    "No two misses in a row: put your shoes on and step out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada de duas faltas seguidas: calça o tênis e sai."
+          }
+        }
+      }
+    },
     "No workout session: keep the screen on while recording.": {
       "extractionState": "manual",
       "localizations": {
@@ -801,6 +856,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opções"
+          }
+        }
+      }
+    },
+    "Out the door. That's the hardest part done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa. A parte mais difícil já foi."
           }
         }
       }
@@ -1113,6 +1179,17 @@
         }
       }
     },
+    "Still time. Leave home for ten minutes and today counts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda dá tempo. Sai de casa por dez minutos e hoje conta."
+          }
+        }
+      }
+    },
     "Stop": {
       "extractionState": "manual",
       "localizations": {
@@ -1120,6 +1197,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parar"
+          }
+        }
+      }
+    },
+    "Ten minutes out of the house already count. Go now?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dez minutos fora de casa já contam. Vai agora?"
           }
         }
       }
@@ -1212,6 +1300,17 @@
         }
       }
     },
+    "Today can't be skipped. The minimum is leaving home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje não dá para pular. O mínimo é sair de casa."
+          }
+        }
+      }
+    },
     "Today is done.": {
       "extractionState": "manual",
       "localizations": {
@@ -1219,6 +1318,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje está cumprido."
+          }
+        }
+      }
+    },
+    "Tomorrow: train at %@, wake up at %@, go to bed at %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amanhã: treino às %@, acorde às %@ e vá dormir às %@."
           }
         }
       }
@@ -1318,6 +1428,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Treino finalizado"
+          }
+        }
+      }
+    },
+    "Workout recorded. That's what consistency looks like.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino registrado. Constância é isso."
           }
         }
       }
@@ -1428,6 +1549,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicionar exercício"
+          }
+        }
+      }
+    },
+    "You can go to bed a bit later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode ir dormir um pouco mais tarde."
           }
         }
       }
@@ -2550,6 +2682,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Treino no iPhone"
+          }
+        }
+      }
+    },
+    "You left home. Today already counts!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa. Hoje já conta!"
           }
         }
       }

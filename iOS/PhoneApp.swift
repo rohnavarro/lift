@@ -33,14 +33,15 @@ struct PhoneApp: App {
         }
         CommitmentLocation.shared.start()
         _coach = State(initialValue: CoachSession(library: library))
+        CoachNotifications.start(library: library)
     }
 
     var body: some Scene {
         WindowGroup {
             TabView {
-                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right") { CoachView() }
                 Tab("Training", systemImage: "dumbbell") { TrainingView() }
                 Tab("History", systemImage: "calendar") { HistoryView() }
+                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right") { CoachView() }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
@@ -74,6 +75,7 @@ struct PhoneApp: App {
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }
                 Task { await CommitmentLocation.shared.checkNow() }
+                Task { await CoachNotifications.reschedule(library: library) }
             }
             .tint(.plate)
             .preferredColorScheme(.dark)
@@ -88,5 +90,6 @@ struct PhoneApp: App {
             await WakeAlarm.reschedule()
             await WakeAlarm.scheduleRefresh()
         }
+        .backgroundTask(.appRefresh(CoachNotifications.refreshTask)) { await CoachNotifications.refresh() }
     }
 }

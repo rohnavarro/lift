@@ -99,7 +99,7 @@ struct CoachView: View {
         .sheet(isPresented: $showsSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView() }
         .sheet(isPresented: $showsNotes) {
             NotesSheet { notes in
-                ask(Coach.oathRequest(notes: notes, current: session.oath), shown: "Here are my notes. Let's write my oath.")
+                ask(Coach.oathRequest(notes: notes, current: session.oath), shown: String(localized: "Here are my notes. Let's write my oath."))
             }
         }
         .sheet(isPresented: $showsOath) { OathSheet(oath: session.oath ?? "") }
@@ -147,7 +147,7 @@ struct CoachView: View {
         Menu {
             Button("Paste notes from ChatGPT") { showsNotes = true }
             if let oath = session.oath {
-                Button("Renew my oath") { ask(Coach.oathRequest(notes: nil, current: oath), shown: "Let's renew my oath.") }
+                Button("Renew my oath") { ask(Coach.oathRequest(notes: nil, current: oath), shown: String(localized: "Let's renew my oath.")) }
                 Button("Show my oath") { showsOath = true }
             }
         } label: {

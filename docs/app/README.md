@@ -86,10 +86,10 @@ flowchart LR
 iPhone: 4 abas
 ├─ Treino: semana e sequência, resumo do dia, rotinas com prévia, histórico, treino ativo, iPhone como sensor, engrenagem → Ajustes
 ├─ Histórico: cartão Corpo (balança) + treinos
-├─ Kilo: chat, cartões de proposta, menu Juramento
+├─ Kilo: chat, cartões de proposta, menu Juramento, engrenagem → Ajustes
 └─ Refeições: semana, metas, 4 refeições, adicionar
 Por cima de tudo: relatório de ontem ou juramento (manhã), faixa "Bloqueado" + "Não vou hoje"
-Ajustes: Compromisso (casa, academia) · Despertar · Hevy · Avançado (Claude, servidor, gravações, calibrar)
+Ajustes (uma linha cada, com o estado): Casa e academia · Despertar · Kilo (servidor, chave da Claude) · Hevy · Contagem de reps (gravações, calibrar, rotina de conferência)
 
 Relógio: treino do iPhone (abre sozinho) · gravar · treino interrompido · rotinas · gravar uma série
 Widget "Esta semana": tela inicial e tela de bloqueio

@@ -14,6 +14,7 @@ struct CoachView: View {
     @State private var message: LocalizedStringKey?
     @State private var hasKey = true
     @State private var showsSettings = false
+    @State private var showsKiloSettings = false
     @State private var showsNotes = false
     @State private var showsOath = false
     @State private var checkInDue = false
@@ -58,11 +59,17 @@ struct CoachView: View {
             .screen()
             .navigationTitle(Text(verbatim: Coach.name))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .primaryAction) { oathMenu } }
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    oathMenu
+                    Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                }
+            }
             .safeAreaInset(edge: .bottom) { inputBar }
         }
         .messageAlert($message)
         .sheet(isPresented: $showsSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView() }
+        .sheet(isPresented: $showsKiloSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView(page: .kilo) }
         .sheet(isPresented: $showsNotes) {
             NotesSheet { notes in
                 ask(Coach.oathRequest(notes: notes, current: session.oath), shown: String(localized: "Here are my notes. Let's write my oath."))
@@ -178,8 +185,8 @@ struct CoachView: View {
             .background(Color.black)
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Add your Claude key in Settings to talk to \(Coach.name).")
-                Button("Open Settings") { showsSettings = true }.buttonStyle(PillButtonStyle(isPrimary: true))
+                Text("Connect your server or add a Claude key to talk to \(Coach.name).")
+                Button("Open Settings") { showsKiloSettings = true }.buttonStyle(PillButtonStyle(isPrimary: true))
             }
             .card()
             .padding(.horizontal).padding(.vertical, 8)

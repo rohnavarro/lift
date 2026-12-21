@@ -142,6 +142,8 @@ public struct CompletedExercise: Codable, Equatable, Sendable {
 }
 
 public struct CompletedSet: Codable, Equatable, Sendable {
+    /// The set of the iPhone's workout, which its recording points to. nil from the watch alone or from Hevy.
+    public var id: UUID?
     public var reps: Int
     public var weightKg: Double?
     public var type: SetType?
@@ -154,8 +156,9 @@ public struct CompletedSet: Codable, Equatable, Sendable {
 
     public init(
         reps: Int, weightKg: Double?, type: SetType? = nil, repSizes: [Double]? = nil, ranges: [RepRange]? = nil,
-        counted: Int? = nil, confirmed: Bool? = nil
+        counted: Int? = nil, confirmed: Bool? = nil, id: UUID? = nil
     ) {
+        self.id = id
         self.counted = counted
         self.confirmed = confirmed
         self.reps = reps

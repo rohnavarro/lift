@@ -117,6 +117,9 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT exercise, reps, reps_confirmed, started_at, seconds FROM recordings"),
                          [("Press", 8, 0, "2026-12-20 18:05:01", 35.2)])
         self.assertEqual(self.query("SELECT body FROM files WHERE name = 'press_8reps.csv'"), [(RECORDING.encode(),)])
+        # A set of a workout once the user has confirmed or corrected it: sent again, with its label.
+        self.assertEqual(self.put("press_8reps.csv", RECORDING.replace("{", '{"confirmed":true,', 1)), 204)
+        self.assertEqual(self.query("SELECT reps_confirmed FROM recordings"), [(1,)])
 
     def test_weighings(self):
         composition = {"fatPercent": 18.5, "musclePercent": 76.2, "waterPercent": 59.8, "visceralFat": 7, "boneKg": 3.4,

@@ -66,7 +66,7 @@ private let history = [
     log = try JSONDecoder().decode(WorkoutLog.self, from: JSONEncoder().encode(log))
     let done = try #require(log.finished(at: day(6)))
     #expect(done.exercises.map(\.name) == ["bench", "row"])
-    #expect(done.exercises[0].sets == [CompletedSet(reps: 8, weightKg: 60)])
+    #expect(done.exercises[0].sets == [CompletedSet(reps: 8, weightKg: 60, id: bench[1])])
     #expect((done.setCount, done.volumeKg) == (2, 880))
     #expect(WorkoutLog(plan: plan()).finished() == nil)
 }

@@ -3653,6 +3653,72 @@
           }
         }
       }
+    },
+    "Yesterday's miss": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A falta de ontem"
+          }
+        }
+      }
+    },
+    "Write it down before the oath. Nothing unlocks until you do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escreva antes do juramento. Nada desbloqueia até você escrever."
+          }
+        }
+      }
+    },
+    "What pulled you away?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que te puxou?"
+          }
+        }
+      }
+    },
+    "What happened?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que aconteceu?"
+          }
+        }
+      }
+    },
+    "Your plan so today goes differently": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu plano para hoje ser diferente"
+          }
+        }
+      }
+    },
+    "Your plan: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu plano: %@"
+          }
+        }
+      }
     }
   }
 }

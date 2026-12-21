@@ -9,8 +9,12 @@ enum WakeShared {
     static let group = CommitmentStore.appGroup
     /// The demo keeps its state apart, so other UI tests never see the lock.
     static let defaults = UserDefaults(suiteName: isDemo ? "\(group).demo" : group) ?? .standard
+    /// The demo writes to its own file, so UI tests never leave days, emergencies or reviews in the real one.
+    static let store = isDemo ? CommitmentStore(url: demoStore) : .shared
+    private static let demoStore = FileManager.default.temporaryDirectory.appending(path: "demo-commitment.json")
+
     static var rules: CommitmentRules {
-        var rules = CommitmentStore.shared.rules
+        var rules = store.rules
         if isDemo { rules.vacations = [] }
         return rules
     }
@@ -26,6 +30,7 @@ enum WakeShared {
 
     static func startDemo() {
         defaults.removePersistentDomain(forName: "\(group).demo")
+        try? FileManager.default.removeItem(at: demoStore)
         alarm = .now - 60
     }
 
@@ -91,16 +96,16 @@ enum WakeShared {
 
     /// Whether today counts already. Reads the file again, since an extension's process may outlive many changes.
     static func doneToday(_ now: Date = .now) -> Bool {
-        CommitmentStore.shared.reload()
-        return CommitmentStore.shared.proof(on: today(now)) >= rules.minimumProof
+        store.reload()
+        return store.proof(on: today(now)) >= rules.minimumProof
     }
 
     /// Every past emergency, approved or not, oldest first.
-    static var history: [Emergency] { CommitmentStore.shared.emergencies }
+    static var history: [Emergency] { store.emergencies }
 
     /// An approved one makes the day a miss and goes to the server with the store.
     static func recordEmergency(reason: String, approved: Bool, at date: Date) {
-        CommitmentStore.shared.recordEmergency(reason: reason, approved: approved, at: date)
+        store.recordEmergency(reason: reason, approved: approved, at: date)
     }
 
     /// Today's alarm rang and its oath is still unread.
@@ -110,8 +115,18 @@ enum WakeShared {
         return !rules.isVacation(day) && !doneToday(now)
     }
 
+    /// The missed day whose review must be written once today's alarm rang. Not even leaving home or an emergency skips it.
+    static func reviewDue(_ now: Date = .now) -> String? {
+        let day = today(now)
+        guard let alarm, Days.key(alarm) == day, now >= alarm else { return nil }
+        // The demo misses yesterday on any date, until the review is written.
+        if isDemo { return store.days[Days.adding(-1, to: day)]?.review == nil ? Days.adding(-1, to: day) : nil }
+        return store.reviewDue(today: day)
+    }
+
     static func shouldBlock(_ now: Date = .now) -> Bool {
         let day = today(now)
+        if reviewDue(now) != nil { return true }
         return Wake.shouldBlock(
             now: now, alarm: alarm.flatMap { Days.key($0) == day ? $0 : nil }, doneToday: doneToday(now),
             isVacation: rules.isVacation(day), released: releasedDay == day)

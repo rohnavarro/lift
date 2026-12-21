@@ -158,3 +158,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: 1.4 abriu o #47: dias e mudanças de lugar assinados com uma chave do Secure Enclave; depois da primeira chave, o servidor recusa o que vier sem assinatura. Testar um dia de verdade no iPhone logo depois do deploy.
 - 2026-12-21: #46 (3.5, Ajustes) mergeado na `next`, telas conferidas. 4.5 começou em cima do #47: dias de treino valem a partir da segunda seguinte, férias a partir de amanhã, a meta da semana passa a ser o número de dias de treino e o passado não muda.
 - 2026-12-21: #49 (5.2, painel) mergeado na `next`. Aparece em `/data` depois do redeploy.
+- 2026-12-21: #48 junta a `main` (sono) na `next`, já com os Ajustes e o painel novos; os rodapés de Ajustes voltaram a avisar que o sono vai ao servidor e à Claude. Falta o CI. A ordem é #48, depois #47, depois 4.5.

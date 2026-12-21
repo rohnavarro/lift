@@ -44,10 +44,10 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
+| 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | 🔄 📱 | |
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
-| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | 🔄 | |
+| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | 👀 | [#37](https://github.com/rohnavarro/lift/pull/37) |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
 | 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | 🔄 | |
 
@@ -120,3 +120,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: onda 6 inteira na `next` (#24, #27, #25, #28, #29, #33), CI verde com tudo junto. Falta o Rodrigo testar no iPhone. Pendências: diagramas do `docs/app/README.md` ainda mostram a aba Histórico; o treino terminado pelo relógio não mostra o resumo; o chat do Kilo não vê os dias das rotinas.
 - 2026-12-21: #32 (2.4 e 2.6) refeito sobre os avisos novos da onda 6 e mergeado na `next`: depois do relatório nenhum aviso pede para sair de casa (os de água, comida, peso e sono continuam), e o aviso das 21h30 olha o status real de amanhã.
 - 2026-12-21: Rodrigo pediu "faça todos": 2.1, 2.5, 2.8 (+3.6, escudo na punição) com Sonnet e 3.4 com Haiku, em paralelo. 3.1 (balança) entra quando um terminar.
+- 2026-12-21: 3.4 abriu o #37 (o Opus trocou também o nome no prompt do Kilo). Peso da balança não ia ao Apple Saúde: entra no 3.1, que começou.

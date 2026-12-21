@@ -11,38 +11,33 @@ private func at(_ day: String, _ hour: Int, _ minute: Int = 0) -> Date {
     let p = day.split(separator: "-").map { Int($0)! }
     return calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hour, minute: minute))!
 }
-// A rest day, so these pass `mustGo`.
-private func alarm(asleep: Date? = nil, suggested: Date? = nil, day: String = "2026-12-17") -> Date? {
-    Wake.alarm(on: day, rules: rules, mustGo: true, asleepAt: asleep, suggested: suggested, in: zone)
+// A rest day, so these pass `mustGo`. The default window is 8:00 to 8:30.
+private func alarm(asleep: Date? = nil, day: String = "2026-12-17", rules: CommitmentRules = rules) -> Date? {
+    Wake.alarm(on: day, rules: rules, mustGo: true, asleepAt: asleep, in: zone)
 }
 
 @Test func restDaysRingOnlyWhenTheyAreAMust() {
-    #expect(Wake.alarm(on: "2026-12-17", rules: rules, asleepAt: nil, suggested: nil, in: zone) == nil)
-    #expect(Wake.alarm(on: "2026-12-18", rules: rules, asleepAt: nil, suggested: nil, in: zone) == at("2026-12-18", 8))
+    #expect(Wake.alarm(on: "2026-12-17", rules: rules, asleepAt: nil, in: zone) == nil)
+    #expect(Wake.alarm(on: "2026-12-18", rules: rules, asleepAt: nil, in: zone) == at("2026-12-18", 8, 30))
 }
 
-@Test func sleepAt23RingsAtTheFirstSixthCycle() {
+@Test func aCycleEndingInsideTheWindowRingsThere() {
     #expect(alarm(asleep: at("2026-12-16", 23)) == at("2026-12-17", 8, 15))
 }
 
-@Test func lateSleepNeedsFiveCycles() {
-    #expect(alarm(asleep: at("2026-12-17", 3)) == at("2026-12-17", 10, 45))
+@Test func noCycleInsideRingsAtTheWindowsEnd() {
+    // Cycles end at 7:45 and 9:15.
+    #expect(alarm(asleep: at("2026-12-17", 0)) == at("2026-12-17", 8, 30))
+    #expect(alarm(asleep: at("2026-12-17", 8)) == at("2026-12-17", 8, 30))
+    #expect(alarm() == at("2026-12-17", 8, 30))
 }
 
-@Test func sleepingPastTheWindowTakesTheLastCycleInIt() {
-    #expect(alarm(asleep: at("2026-12-17", 8)) == at("2026-12-17", 11, 15))
-    #expect(alarm(asleep: at("2026-12-17", 11)) == at("2026-12-17", 12))
-}
-
-@Test func suggestionIsClampedToTheWindow() {
-    #expect(alarm(suggested: at("2026-12-17", 9, 30)) == at("2026-12-17", 9, 30))
-    #expect(alarm(suggested: at("2026-12-17", 6)) == at("2026-12-17", 8))
-    #expect(alarm(suggested: at("2026-12-17", 15)) == at("2026-12-17", 12))
-    #expect(alarm(suggested: at("2026-12-18", 10)) == at("2026-12-17", 8))
-}
-
-@Test func noDataRingsAtTheWindowStart() {
-    #expect(alarm() == at("2026-12-17", 8))
+@Test func aWiderWindowStillNeedsFiveCycles() {
+    var wide = CommitmentRules()
+    wide.wakeWindow = 8 * 60...12 * 60
+    #expect(alarm(asleep: at("2026-12-17", 3), rules: wide) == at("2026-12-17", 10, 45))
+    #expect(alarm(asleep: at("2026-12-17", 8), rules: wide) == at("2026-12-17", 11, 15))
+    #expect(Wake.windowStart(on: "2026-12-17", rules: wide, in: zone) == at("2026-12-17", 8))
 }
 
 @Test func vacationNeverRings() {

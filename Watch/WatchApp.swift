@@ -74,7 +74,7 @@ struct HomeView: View {
                 if link.workout != nil {
                     NavigationLink(value: Route.follow) { row("Workout on the iPhone", "iphone", .done) }
                 }
-                if let plan = alarm.plan, plan.alarm > .now.addingTimeInterval(-3 * 3600), plan.alarm < .now.addingTimeInterval(36 * 3600) {
+                if let plan = nearPlan, isNight(plan) {
                     morning(plan)
                 }
                 Section {
@@ -111,6 +111,9 @@ struct HomeView: View {
                     }
                 }
                 NavigationLink(value: Route.recordings) { row("Record a set", "waveform.path", .cyan) }
+                if let plan = nearPlan, !isNight(plan) {
+                    morning(plan)
+                }
             }
             .navigationTitle("Kilo")
             .navigationDestination(for: Route.self) { route in
@@ -156,11 +159,31 @@ struct HomeView: View {
         }
     }
 
+    /// The alarm worth showing: from 3 hours after it until 36 hours before, never during a workout.
+    private var nearPlan: WakePlan? {
+        guard link.workout == nil, !sensors.isWorkoutActive, let plan = alarm.plan,
+              plan.alarm > .now.addingTimeInterval(-3 * 3600), plan.alarm < .now.addingTimeInterval(36 * 3600) else { return nil }
+        return plan
+    }
+
+    /// From 20:00 until the alarm, the alarm comes first: opening Kilo at bedtime is how it gets armed.
+    private func isNight(_ plan: WakePlan) -> Bool {
+        plan.alarm > .now && plan.alarm < .now.addingTimeInterval(14 * 3600)
+            && (Calendar.current.component(.hour, from: .now) >= 20 || Calendar.current.isDate(.now, inSameDayAs: plan.alarm))
+    }
+
     /// The next alarm, whether the watch is ready for it, and the way to prove getting up before it rings.
     private func morning(_ plan: WakePlan) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 2) {
-                Text(plan.alarm, format: .dateTime.weekday().hour().minute()).font(.headline)
+                if plan.window > 0 {
+                    let from = plan.alarm.addingTimeInterval(-plan.window).formatted(date: .omitted, time: .shortened)
+                    Text(verbatim: "\(from) – \(plan.alarm.formatted(date: .omitted, time: .shortened))")
+                        .font(isNight(plan) ? .title3.bold() : .headline)
+                } else {
+                    Text(plan.alarm, format: .dateTime.hour().minute()).font(isNight(plan) ? .title3.bold() : .headline)
+                }
+                Text(plan.alarm, format: .dateTime.weekday(.wide)).font(.footnote).foregroundStyle(.secondary)
                 if alarm.armedFor == plan.alarm {
                     Text(plan.window > 0 ? LocalizedStringKey("Smart alarm on") : "Alarm on the watch").font(.footnote).foregroundStyle(.green)
                 } else {
@@ -171,7 +194,7 @@ struct HomeView: View {
                 Button { alarm.stop() } label: { row("I'm already up", "sun.max.fill", .yellow) }
             }
         } header: {
-            Text("Alarm")
+            Text(isNight(plan) ? LocalizedStringKey("Good night") : "Alarm")
         }
     }
 

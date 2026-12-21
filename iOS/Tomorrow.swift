@@ -6,25 +6,20 @@ import WeatherKit
 
 /// The evening before: tomorrow's best time to train, from the weather at home, the weekday, the streak and the user's sleep.
 enum Tomorrow {
-    /// Read by the alarm as its fallback: a contract with another team, exactly this key in `CommitmentStore.appGroup`.
-    static let wakeKey = "suggestedWakeTime"
-
-    /// Computes tomorrow's best time and saves the wake time (a `Date`) in the App Group.
+    /// Computes tomorrow's best time to train and when to sleep to wake at the window's start.
     static func plan(store: CommitmentStore = .shared) async -> BestTime {
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
         let todayKey = Days.key(Date())
         let weekday = (calendar.component(.weekday, from: tomorrow) + 5) % 7 + 1
 
-        let best = store.rules.bestTime(
+        let best = WakeShared.rules.bestTime(
             forecast: await forecast(store.home, on: tomorrow),
             weekday: weekday,
             streak: store.rules.streak(today: todayKey, proofs: store.days.mapValues(\.counted)),
             mustGo: store.status(today: Days.key(tomorrow)).mustGoToday,
             usualBedtime: await usualBedtime()
         )
-        let wake = tomorrow.addingTimeInterval(TimeInterval(best.wake * 60))
-        UserDefaults(suiteName: CommitmentStore.appGroup)?.set(wake, forKey: wakeKey)
         return best
     }
 

@@ -159,7 +159,7 @@ public struct CoachBrief: Sendable {
         The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. At \(rules.checkInHour):00 on a training day still at home, you know they have not left, so you start the conversation; leaving later still counts, so a late exit is still welcome. Miss reports are written in the app's form, judged apart, and are the only way to unlock the apps without leaving home: point to the form, never write a report in the chat. Read the past ones to name the triggers that repeat.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
         On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly.
-        Sleep from the Apple Watch is in the data when there is any. After a short night or a body off its usual (a faster heart, a warm wrist), keep the day but suggest an easier workout; never use sleep as a reason to skip leaving home.
+        Sleep from the Apple Watch is in the data when there is any. After a short night or a body off its usual (a faster heart, a warm wrist), keep the day but suggest an easier workout; never use sleep as a reason to skip leaving home. Today's readiness, when there is one, is push (go heavy), normal or easy (lighter weights or fewer sets): follow it.
         When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules or the routine, grant emergencies or unlock anything: you may only propose, and the user decides.
         Write like a text message: one to four short sentences, no lists or headings unless asked, at most one emoji. Never invent facts that are not in the data. Reply in \(language).
 
@@ -210,6 +210,9 @@ public struct CoachBrief: Sendable {
                 lines.append(line)
             }
             lines.append("Sleep debt over 7 nights: \(hours(Sleep.debt(nights, until: nights.last!.day))).")
+            if let readiness = Readiness.of(day: today, nights: nights, workouts: workouts) {
+                lines.append("Today's readiness (the app shows it too): \(readiness.level.rawValue).")
+            }
         }
         lines.append(oath.map { "Oath:\n\($0)" } ?? "Oath: none yet")
         if let memory { lines.append("What you remember of our earlier chat:\n\(memory)") }

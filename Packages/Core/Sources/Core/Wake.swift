@@ -13,21 +13,23 @@ public enum Wake {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: hour))!
     }
 
+    /// The start of `day`'s wake window.
+    public static func windowStart(on day: String, rules: CommitmentRules, in zone: TimeZone = .current) -> Date {
+        date(day, hour: 0, in: zone).addingTimeInterval(TimeInterval(rules.wakeWindow.lowerBound * 60))
+    }
+
     /// When the alarm rings on `day` ("yyyy-MM-dd" local day): on planned days, and on a rest day only when it is a must. nil otherwise.
-    public static func alarm(on day: String, rules: CommitmentRules, mustGo: Bool = false, asleepAt: Date?, suggested: Date?, in zone: TimeZone = .current) -> Date? {
+    /// Inside the window, at the end of a sleep cycle when one lands there; otherwise at the window's end, and the watch wakes earlier in light sleep.
+    public static func alarm(on day: String, rules: CommitmentRules, mustGo: Bool = false, asleepAt: Date?, in zone: TimeZone = .current) -> Date? {
         if rules.isVacation(day) || !(rules.isTrainingDay(day) || mustGo) { return nil }
-        let start = date(day, hour: rules.wakeWindow.lowerBound, in: zone)
-        let end = date(day, hour: rules.wakeWindow.upperBound, in: zone)
-        guard let asleepAt else {
-            guard let suggested, Days.key(suggested, in: zone) == day else { return start }
-            return min(max(suggested, start), end)
-        }
+        let start = windowStart(on: day, rules: rules, in: zone)
+        let end = start.addingTimeInterval(TimeInterval((rules.wakeWindow.upperBound - rules.wakeWindow.lowerBound) * 60))
+        guard let asleepAt else { return end }
         let first = asleepAt.addingTimeInterval(fallingAsleep + cycle)
         if first > end { return end }
-        // Enough cycles to reach the window: skip ahead to its first candidate.
         let candidates = (1...64).map { (k: $0, at: first.addingTimeInterval(Double($0 - 1) * cycle)) }
         let inside = candidates.filter { $0.at >= start && $0.at <= end }
-        return inside.first { $0.k >= fullCycles }?.at ?? inside.last?.at ?? start
+        return inside.first { $0.k >= fullCycles }?.at ?? inside.last?.at ?? end
     }
 
     /// Tonight's expected sleep start from recent nights' sleep starts: the median of their times of day, placed on the night before `day`. nil when `recent` is empty.

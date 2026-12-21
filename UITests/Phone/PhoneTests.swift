@@ -290,6 +290,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Sono"].firstMatch)
         XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["Seu corpo à noite"].exists)
+        XCTAssertTrue(app.staticTexts["Prontidão do dia"].exists)
         capture("sleep-1")
         for _ in 0..<3 { app.swipeUp(velocity: .slow) }
         capture("sleep-2")

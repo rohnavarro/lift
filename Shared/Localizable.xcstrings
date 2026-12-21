@@ -3104,13 +3104,13 @@
         }
       }
     },
-    "Between 8 and 12, at the end of a sleep cycle. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.": {
+    "The same time every day: inside the window, the watch wakes you in light sleep, and the alarm rings at its end at the latest. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre 8h e 12h, no fim de um ciclo de sono. Até você sair de casa, só os apps que você escolher ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
+            "value": "Todo dia no mesmo horário: dentro da janela, o relógio te acorda no sono leve, e o alarme toca no fim dela no máximo. Até você sair de casa, só os apps escolhidos ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
           }
         }
       }
@@ -5740,6 +5740,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu corpo parece estar lutando contra algo. Saia de casa mesmo assim, mas faça um treino leve."
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "Exact time": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horário exato"
+          }
+        }
+      }
+    },
+    "Wake up from": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordar a partir de"
+          }
+        }
+      }
+    },
+    "Window": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Janela"
+          }
+        }
+      }
+    },
+    "Today's readiness": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prontidão do dia"
+          }
+        }
+      }
+    },
+    "Go heavy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pode puxar"
+          }
+        }
+      }
+    },
+    "Train as planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino normal"
+          }
+        }
+      }
+    },
+    "Go light": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega leve"
+          }
+        }
+      }
+    },
+    "Well rested: a good day to add weight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bem descansado: bom dia para subir a carga."
+          }
+        }
+      }
+    },
+    "Keep the usual weights.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha as cargas de sempre."
+          }
+        }
+      }
+    },
+    "Still leave home and train, with lighter weights or fewer sets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saia de casa e treine mesmo assim, com menos carga ou menos séries."
+          }
+        }
+      }
+    },
+    "Slept %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dormiu %@"
+          }
+        }
+      }
+    },
+    "Sleep debt of %@ this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dívida de sono de %@ na semana"
+          }
+        }
+      }
+    },
+    "Your body is off its usual at night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu corpo está fora do normal à noite"
+          }
+        }
+      }
+    },
+    "Trained %lld days in a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinou %lld dias seguidos"
+          }
+        }
+      }
+    },
+    "Good night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boa noite"
           }
         }
       }

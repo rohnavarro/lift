@@ -19,13 +19,27 @@ O Lift tem três abas de rotina: Treino, Alimentação e Sono. A de Sono analisa
 
 ## Alarme inteligente (`Core/WakeUp.swift`, `Watch/SmartAlarm.swift`)
 
-O alarme do iPhone (AlarmKit, `iOS/WakeAlarm.swift`) continua sendo marcado no fim de um ciclo, dentro da janela da manhã. O relógio recebe esse horário (`WakePlan`, no contexto do WatchConnectivity) e se arma:
+A janela é a mesma todo dia: **8:00 a 8:30** por padrão, e muda em Ajustes → Acordar (início e largura: exata, 15, 30, 45 ou 60 min). Acordar no mesmo horário pesa mais que acertar o ciclo, então o clima não move mais o despertar: ele move o treino, e o horário de dormir sugerido é o início da janela menos 5 ciclos e 15 minutos. O alarme do iPhone (AlarmKit, `iOS/WakeAlarm.swift`) toca no fim de um ciclo se algum cai dentro da janela; senão, no fim dela. O relógio recebe esse horário e a distância até o início da janela (no máximo 30 min) (`WakePlan`, no contexto do WatchConnectivity) e se arma:
 
 1. **Sessão smart alarm.** O watchOS deixa um app rodar até **30 minutos** antes de um alarme, mesmo fechado, lendo movimento e batimentos, e vibrar com `notifyUser` ([Apple](https://developer.apple.com/documentation/watchkit/using-extended-runtime-sessions.md)). Ela só pode ser marcada com o app aberto. Por isso o relógio se arma sempre que o Kilo abre nele, e a aba Sono avisa quando ele ainda não se armou para o próximo alarme.
 2. **Sono leve.** A cada segundo, o desvio da aceleração (`Motion.variation`) acima de 0,01 g conta como pulso em movimento. A cada minuto, `SmartWake.decide` toca se: houve 6 s ou mais de movimento e o batimento subiu 3 bpm sobre a mediana da janela; ou houve movimento dois minutos seguidos; ou 20 s ou mais num minuto. Sem nada disso, toca no fim da janela. As fases do Apple Watch não servem aqui: só chegam ao Saúde depois da noite ([fórum da Apple](https://developer.apple.com/forums/thread/772957)). A ideia vem da actigrafia (Cole-Kripke, Sadeh) e de [Walch et al. 2019](https://github.com/ojwalch/sleep_classifiers), que usou acelerômetro e batimentos do Apple Watch contra polissonografia ([dados](https://physionet.org/content/sleep-accel/1.0.0/)).
 3. **Vibração crescente:** toque subindo a cada 3 s, depois o alerta a cada 2 s, depois a vibração forte a cada segundo.
 
 A ciência de acordar no sono leve é fraca ([revisão de 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10969141)). O ganho certo aqui é a análise e a verificação, não o horário mágico.
+
+## Prontidão do dia (`Core/Readiness.swift`)
+
+De manhã, um veredito em cima das abas Treino e Sono, e no contexto do Kilo: **pode puxar**, **treino normal** ou **pega leve**. O treino nunca some; muda a carga.
+
+| Sinal | Normal | Leve |
+|---|---|---|
+| Sono da noite | < 6,5 h | < 5 h |
+| Nota do sono | < 75 | < 50 |
+| Dívida em 7 noites | > 2 h | > 4 h |
+| Corpo à noite (`VitalNote.advice`) | um sinal fora | dois ou mais, ou pulso quente |
+| Dias seguidos treinando antes de hoje | 3 | 4 ou mais |
+
+Qualquer sinal "leve" decide; senão, qualquer sinal "normal"; sem nenhum, pode puxar. Sem a noite de hoje, não há veredito. Os limites são estimativas a ajustar com o uso, como os do alarme.
 
 ## Provar que levantou (`WakeCheck`)
 

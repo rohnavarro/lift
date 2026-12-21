@@ -70,7 +70,7 @@ enum WakeAlarm {
             // A penalty day rings too, rest day or not.
             let status = WakeShared.store.status(today: day)
             let mustGo = status.mustGoToday || !status.penalty.isEmpty
-            guard let date = Wake.alarm(on: day, rules: WakeShared.rules, mustGo: mustGo, asleepAt: asleep, suggested: WakeShared.suggestedWakeTime),
+            guard let date = Wake.alarm(on: day, rules: WakeShared.rules, mustGo: mustGo, asleepAt: asleep),
                   date > now else { continue }
             next = date
             break
@@ -149,9 +149,10 @@ enum WakeAlarm {
 
     /// The watch rings first and checks that the user got up; the alarm here is the loud backup for when they didn't.
     static func tellWatch() {
+        // The watch may ring from the window's start, never before.
         let plan = nextAlarm.map {
-            WakePlan(alarm: $0, window: smartWindow ? SmartWake.longestWindow : 0, checks: checksGettingUp,
-                     sleepingHeartRate: SleepData.sleepingHeartRate())
+            WakePlan(alarm: $0, window: smartWindow ? max(0, $0.timeIntervalSince(Wake.windowStart(on: Days.key($0), rules: WakeShared.rules))) : 0,
+                     checks: checksGettingUp, sleepingHeartRate: SleepData.sleepingHeartRate())
         }
         WCSession.default.updateContext("wake", plan.flatMap { try? JSONEncoder().encode($0) } ?? Data())
     }

@@ -5667,13 +5667,13 @@
         }
       }
     },
-    "It's 2 p.m. and lunch isn't logged. Eat and write it down.": {
+    "It's 3 p.m. and lunch isn't logged. Eat and write it down.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "São 14h e o almoço não foi registrado. Come e anota."
+            "value": "São 15h e o almoço não foi registrado. Come e anota."
           }
         }
       }

@@ -32,7 +32,7 @@ extension FoodLog {
 
 extension CommitmentRules {
     /// The water nudges of a day, given the hour of each bottle drunk on it. Only bottles drunk before a nudge's hour
-    /// cancel it: once sent it stays in the plan and keeps its place under the cap.
+    /// cancel it.
     public static func waterNudges(hours: [Int], goal: Int = WaterBottle.dailyGoal) -> [PlannedNudge] {
         [(NudgeKind.water, 13, WaterBottle.middayBottles), (.waterLate, 18, goal)].compactMap { kind, hour, due in
             hours.filter { $0 < hour }.count < due ? PlannedNudge(kind: kind, hour: hour, minute: 0) : nil

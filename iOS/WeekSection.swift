@@ -74,7 +74,7 @@ struct WeekSection: View {
 
     private func line(_ day: String, today: String, state: DayState, status: WeekStatus, rules: CommitmentRules) -> LocalizedStringKey {
         if rules.isVacation(day), state != .trained { return "Vacation" }
-        let routine = rules.isVacation(day) ? nil : library.payload.plans.scheduled(on: day)
+        let routine = rules.isTrainingDay(day) ? library.payload.plans.scheduled(on: day) : nil
         if day > today, let routine {
             // Portuguese abbreviates as "qui.", which would read "qui.: ".
             let weekday = Days.noon(day).formatted(.dateTime.weekday(.abbreviated)).trimmingCharacters(in: .punctuationCharacters)
@@ -83,7 +83,7 @@ struct WeekSection: View {
         guard day == today, state != .trained else { return state.title }
         if !status.penalty.isEmpty { return "Penalty day: gym only" }
         if status.mustGoToday { return "Today is a must" }
-        return state == .rest && routine == nil ? "Today is rest" : "Training day today"
+        return state == .rest ? "Today is rest" : "Training day today"
     }
 
     private func dayButton(_ key: String, state: DayState, isToday: Bool, isSelected: Bool) -> some View {

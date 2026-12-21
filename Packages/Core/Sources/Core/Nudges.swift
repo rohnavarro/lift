@@ -16,6 +16,9 @@ public enum NudgeKind: String, Codable, CaseIterable, Sendable {
     /// Behind on water at midday, and again in the evening.
     case water, waterLate
 
+    /// Posted the moment it happens, so it takes a place in the day but silences nothing around it.
+    var isImmediate: Bool { self == .leftHome || self == .workoutDone }
+
     /// Says a number or a fact of the app, so it is written by the app, never by Claude.
     public var isData: Bool { [.lunch, .protein, .weighIn, .bedtime, .water, .waterLate].contains(self) }
 }
@@ -24,14 +27,44 @@ public struct PlannedNudge: Equatable, Sendable {
     public let kind: NudgeKind
     public let hour: Int
     public let minute: Int
+
+    /// After midnight.
+    var time: Int { hour * 60 + minute }
+}
+
+/// What was set to fire, so that a nudge which fired still counts after it leaves the plan.
+public struct NudgeLog: Codable, Equatable, Sendable {
+    /// Day, then kind, to minutes after midnight.
+    private var days: [String: [String: Int]] = [:]
+
+    public init() {}
+
+    /// Before planning again: the pending ones are cancelled, so only what fired today stays.
+    public mutating func keepFired(today: String, minute: Int) {
+        days = [today: (days[today] ?? [:]).filter { $0.value <= minute }]
+    }
+
+    public mutating func add(_ kind: NudgeKind, on day: String, minute: Int) { days[day, default: [:]][kind.rawValue] = minute }
+
+    public func nudges(on day: String) -> [PlannedNudge] {
+        (days[day] ?? [:]).compactMap { raw, time in
+            NudgeKind(rawValue: raw).map { PlannedNudge(kind: $0, hour: time / 60, minute: time % 60) }
+        }
+    }
 }
 
 extension CommitmentRules {
-    /// Data nudges only fill the day up to this many; the commitment's own are never dropped.
-    public static let nudgeCap = 4
+    /// A safety net on the notifications of a day. The commitment's own are never dropped.
+    public static let nudgeCeiling = 6
+    /// Two reminders closer than this, in minutes, are one too many.
+    public static let nudgeSpacing = 120
 
-    /// The nudges of `day`, in time order, given its status and what the app holds about it. Leaving happens in the morning, so the pushes all come before `checkInHour`, the strongest before noon.
-    public func nudges(on day: String, status: WeekStatus, facts: DayFacts? = nil) -> [PlannedNudge] {
+    /// The nudges of `day` still to send, in time order, given its status and what the app holds about it. `delivered`
+    /// already fired that day and `after` is the time now, in minutes after midnight, so what is past is not planned.
+    /// Leaving happens in the morning, so the pushes all come before `checkInHour`, the strongest before noon.
+    public func nudges(
+        on day: String, status: WeekStatus, facts: DayFacts? = nil, delivered: [PlannedNudge] = [], after now: Int = -1
+    ) -> [PlannedNudge] {
         var nudges: [PlannedNudge] = []
         if !status.penalty.isEmpty && !status.unlockedToday { nudges.append(PlannedNudge(kind: .penalty, hour: 9, minute: 0)) }
         // A rest day is never pushed, unless it cannot be skipped. On a penalty day leaving home doesn't end the push: the gym is still due.
@@ -48,16 +81,22 @@ extension CommitmentRules {
         if !isVacation(tomorrow) && (isTrainingDay(tomorrow) || (status.plannedToday && !status.doneToday)) {
             nudges.append(PlannedNudge(kind: .eve, hour: 21, minute: 30))
         }
-        guard let facts, !status.isVacation else { return nudges }
-        // Most pressing first.
-        let water = Self.waterNudges(hours: facts.waterHours)
-        var data = water.filter { $0.kind == .water }
-        if facts.proteinShort != nil { data.append(PlannedNudge(kind: .protein, hour: 20, minute: 0)) }
-        data += water.filter { $0.kind == .waterLate }
-        if facts.proteinGoal != nil && !facts.lunchLogged { data.append(PlannedNudge(kind: .lunch, hour: 14, minute: 0)) }
-        if let days = facts.daysSinceWeighing, days >= 7 { data.append(PlannedNudge(kind: .weighIn, hour: 9, minute: 30)) }
-        if facts.lastNight?.isLate == true { data.append(PlannedNudge(kind: .bedtime, hour: 23, minute: 30)) }
-        nudges += data.prefix(max(0, Self.nudgeCap - nudges.count))
-        return nudges.sorted { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
+        let sent = Set(delivered.map(\.kind))
+        let open = { (nudge: PlannedNudge) in nudge.time > now && !sent.contains(nudge.kind) }
+        nudges = nudges.filter(open)
+        if let facts, !status.isVacation {
+            // Most important first: water and meals, then the scale, then bed.
+            var data = Self.waterNudges(hours: facts.waterHours)
+            if facts.proteinGoal != nil && !facts.lunchLogged { data.append(PlannedNudge(kind: .lunch, hour: 15, minute: 0)) }
+            if facts.proteinShort != nil { data.append(PlannedNudge(kind: .protein, hour: 19, minute: 30)) }
+            if let days = facts.daysSinceWeighing, days >= 7 { data.append(PlannedNudge(kind: .weighIn, hour: 9, minute: 30)) }
+            if facts.lastNight?.isLate == true { data.append(PlannedNudge(kind: .bedtime, hour: 23, minute: 30)) }
+            let spoken = delivered.filter { !$0.kind.isImmediate }
+            for nudge in data.filter(open) where nudges.count + delivered.count < Self.nudgeCeiling
+                && !(nudges + spoken).contains(where: { abs($0.time - nudge.time) < Self.nudgeSpacing }) {
+                nudges.append(nudge)
+            }
+        }
+        return nudges.sorted { $0.time < $1.time }
     }
 }

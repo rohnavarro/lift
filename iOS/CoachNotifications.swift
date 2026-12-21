@@ -10,6 +10,16 @@ import UserNotifications
     private static var library: Library?
     private static var planning: Task<Void, Never>?
 
+    /// Read and written with no await between, so a plan and a notification posted during it don't lose each other's.
+    private static var log: NudgeLog {
+        get { UserDefaults.standard.data(forKey: "coachNudgeLog").flatMap { try? JSONDecoder().decode(NudgeLog.self, from: $0) } ?? NudgeLog() }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "coachNudgeLog") }
+    }
+
+    private static func minute(of date: Date) -> Int {
+        Calendar.current.component(.hour, from: date) * 60 + Calendar.current.component(.minute, from: date)
+    }
+
     /// Call once from the App's init: listens to the store (also when the app is woken in the background by a location event) and plans the day.
     static func start(library: Library) {
         Self.library = library
@@ -58,13 +68,17 @@ import UserNotifications
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let now = minute(of: Date())
+        log.keepFired(today: Days.key(today), minute: now)
         var evening: String?
         let lastNight = await Tomorrow.lastNight()
         for date in [today, tomorrow] {
             let day = Days.key(date)
             // Tomorrow's night has not happened yet.
             let facts = DayFacts.current(day: day, library: library, lastNight: date == today ? lastNight : nil)
-            for nudge in store.rules.nudges(on: day, status: facts.status, facts: facts) {
+            let nudges = store.rules.nudges(
+                on: day, status: facts.status, facts: facts, delivered: log.nudges(on: day), after: date == today ? now : -1)
+            for nudge in nudges {
                 guard let fire = calendar.date(bySettingHour: nudge.hour, minute: nudge.minute, second: 0, of: date),
                       fire > Date() else { continue }
                 var detail: String?
@@ -84,7 +98,8 @@ import UserNotifications
                 let request = UNNotificationRequest(
                     identifier: "coach.\(day).\(nudge.kind.rawValue)", content: content,
                     trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
-                try? await center.add(request)
+                do { try await center.add(request) } catch { continue }
+                log.add(nudge.kind, on: day, minute: nudge.hour * 60 + nudge.minute)
             }
         }
         scheduleRefresh()
@@ -110,6 +125,7 @@ import UserNotifications
     }
 
     private static func post(_ kind: NudgeKind, library: Library) async {
+        log.add(kind, on: Days.key(Date()), minute: minute(of: Date()))
         let content = UNMutableNotificationContent()
         content.title = Coach.name
         content.body = await text(kind, day: Days.key(Date()), detail: nil, library: library)
@@ -163,7 +179,7 @@ import UserNotifications
     /// The reminders that carry a fact of the app, as it is when they are planned; every change plans them again.
     private static func data(_ kind: NudgeKind, facts: DayFacts) -> String? {
         switch kind {
-        case .lunch: String(localized: "It's 2 p.m. and lunch isn't logged. Eat and write it down.")
+        case .lunch: String(localized: "It's 3 p.m. and lunch isn't logged. Eat and write it down.")
         case .protein: facts.proteinShort.map { KiloWord.Line.proteinShort(grams: $0).text }
         case .weighIn: facts.daysSinceWeighing.map { String(localized: "\($0) days without weighing. Step on the scale this morning.") }
         case .bedtime: String(localized: "Last night was too late. Phone down and bed now.")

@@ -50,8 +50,6 @@ public struct DayFacts: Equatable, Sendable {
     public var daysLeft: Int
     /// Today's routine: see `todaysPlan`.
     public var plan: String?
-    /// The routine is today's because of its weekdays, not guessed.
-    public var scheduled: Bool
     public var proteinEaten: Double
     /// nil when no goal is set, so food is not tracked.
     public var proteinGoal: Double?
@@ -72,8 +70,7 @@ public struct DayFacts: Equatable, Sendable {
         status = rules.status(today: day, proofs: proofs)
         streak = rules.streak(today: day, proofs: proofs)
         daysLeft = Days.week(of: day).filter { $0 >= day && !rules.isVacation($0) }.count - (status.doneToday && !status.isVacation ? 1 : 0)
-        plan = Self.todaysPlan(plans: plans, day: day, after: workouts)?.name
-        scheduled = plans.scheduled(on: day) != nil
+        plan = Self.todaysPlan(plans: plans, day: day, rules: rules, after: workouts)?.name
         proteinEaten = food.total(on: day).protein
         proteinGoal = food.goal?.daily.protein
         lunchLogged = food.entries(on: day).contains { $0.meal == .lunch }
@@ -96,18 +93,22 @@ public struct DayFacts: Equatable, Sendable {
         return Int((proteinGoal - proteinEaten).rounded())
     }
 
-    /// The routine whose weekdays contain `day`, so none on the other days. Guessed only while no routine has days.
-    public static func todaysPlan(plans: [Plan], day: String, after workouts: [CompletedWorkout] = []) -> Plan? {
-        guard plans.allSatisfy({ $0.weekdays?.isEmpty ?? true }) else { return plans.scheduled(on: day) }
+    /// On a training day of the commitment, the routine marked for that weekday, else the next of the rotation.
+    /// None on the other days, even if one is marked: they are for rest.
+    public static func todaysPlan(
+        plans: [Plan], day: String, rules: CommitmentRules = CommitmentRules(), after workouts: [CompletedWorkout] = []
+    ) -> Plan? {
+        guard rules.isTrainingDay(day) else { return nil }
+        if let marked = plans.scheduled(on: day) { return marked }
         let name = nextPlan(plans, after: workouts, day: day)
         return plans.first { $0.name == name }
     }
 
-    /// The routine trained longest ago among those trained in the last six weeks, so a rotation follows itself; else the first.
+    /// The routine trained longest ago among those trained in the six weeks before `day`, so a rotation follows itself; else the first.
     static func nextPlan(_ plans: [Plan], after workouts: [CompletedWorkout], day: String) -> String? {
         let since = Days.adding(-42, to: day)
         let last = plans.compactMap { plan -> (String, Date)? in
-            let dates = workouts.filter { $0.title == plan.name && Days.key($0.startedAt) >= since }.map(\.startedAt)
+            let dates = workouts.filter { $0.title == plan.name && (since..<day).contains(Days.key($0.startedAt)) }.map(\.startedAt)
             return dates.max().map { (plan.name, $0) }
         }
         return last.min { $0.1 < $1.1 }?.0 ?? plans.first?.name
@@ -163,7 +164,7 @@ extension DayFacts {
         } else if toGo == 0 {
             (main, mood) = (.weekComplete(done: status.done), .happy)
             names = false
-        } else if status.plannedToday || scheduled {
+        } else if status.plannedToday {
             (main, mood) = (.training(done: status.done, toGo: toGo), .normal)
         } else {
             (main, mood) = (.rest(done: status.done, toGo: toGo), .waiting)

@@ -111,6 +111,7 @@ struct CoachView: View {
         if status.isVacation { return "Vacation." }
         if status.mustGoToday { return "Today can't be skipped." }
         if status.gymDue { return "Left home — the gym unlocks today" }
+        if !status.penalty.isEmpty && !status.unlockedToday { return "Penalty day: gym only" }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
     }

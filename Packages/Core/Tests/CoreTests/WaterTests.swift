@@ -21,7 +21,7 @@ private func noon(_ day: String) -> Date {
     #expect(kinds([9, 12], goal: 3) == [.waterLate])
 }
 
-@Test func aSentWaterNudgeKeepsItsPlace() {
+@Test func onlyBottlesDrunkBeforeItsHourCallANudgeOff() {
     // Drunk after 13h: the midday one already fired, only the evening one is called off.
     #expect(kinds([14, 15]) == [.water])
     #expect(kinds([19, 20]) == [.water, .waterLate])

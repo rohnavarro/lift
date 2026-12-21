@@ -134,9 +134,18 @@ private let status = CommitmentRules().status(today: "2026-12-20", proofs: [:])
 @Test func anAcceptedPenaltyReportWaitsAnHourOrTheShorterRunningWait() {
     let now = noon("2026-12-17")
     let p = PendingReport.penaltyAccepted(day: "2026-12-17", running: nil, at: now, rules: rules)
-    #expect(p == PendingReport(day: "2026-12-17", unlock: true, releaseAt: now + 3600, accepted: true))
+    #expect(p == PendingReport(day: "2026-12-17", unlock: true, releaseAt: now + 3600, accepted: true, sent: now))
     let running = PendingReport(day: "2026-12-17", unlock: true, releaseAt: now + 600)
     #expect(PendingReport.penaltyAccepted(day: "2026-12-17", running: running, at: now, rules: rules).releaseAt == now + 600)
+}
+
+@Test func aPenaltyReportAcceptedAfterMidnightStaysOnItsDay() {
+    let accepted = noon("2026-12-17") - 11 * 3600
+    let p = PendingReport.penaltyAccepted(day: "2026-12-17", running: nil, at: accepted, rules: rules)
+    #expect(p.sentAt(rules: rules) == accepted)
+    // Kept before the send time was stored: the old reckoning.
+    let old = PendingReport(day: "2026-12-17", unlock: true, releaseAt: noon("2026-12-17"))
+    #expect(old.sentAt(rules: rules) == noon("2026-12-17") - 3 * 3600)
 }
 
 @Test func aReleaseDoesNotUnlockADayThatCountsAlready() {

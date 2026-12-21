@@ -45,9 +45,9 @@ public struct SetRecording: Sendable {
         /// The user said `reps` is right, or corrected it, in a workout.
         public var confirmed: Bool?
 
-        /// Under which movement calibration learns from it. nil while `reps` is only what the app counted.
+        /// Under which movement calibration learns from it. nil while `reps` is only what the app counted, or the movement is unknown.
         public var calibrationPattern: MovementPattern? {
-            exercise?.pattern ?? (confirmed == true ? pattern ?? .push : nil)
+            exercise?.pattern ?? (confirmed == true ? pattern : nil)
         }
 
         public init(

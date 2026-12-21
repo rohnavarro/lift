@@ -14,7 +14,7 @@ final class SleepData {
         var score: Int
     }
 
-    static let url = URL.documentsDirectory.appending(path: "sleep.json")
+    nonisolated static let url = URL.documentsDirectory.appending(path: "sleep.json")
     static let keptNights = 30
 
     private(set) var nights: [Night] = SleepData.saved().map(\.night)
@@ -25,18 +25,18 @@ final class SleepData {
 
     private let health = HKHealthStore()
 
-    static func saved() -> [Saved] {
+    nonisolated static func saved() -> [Saved] {
         (try? JSONDecoder().decode([Saved].self, from: Data(contentsOf: url))) ?? []
     }
 
-    static func wakeRecords() -> [WakeRecord] {
+    nonisolated static func wakeRecords() -> [WakeRecord] {
         LocalFiles.all("json").filter { WakeRecord.isFile($0.lastPathComponent) }
             .compactMap { try? JSONDecoder().decode(WakeRecord.self, from: Data(contentsOf: $0)) }
             .sorted { $0.day < $1.day }
     }
 
     /// The median heart rate asleep over the last week, for the watch to tell a sleeping heart from an awake one.
-    static func sleepingHeartRate() -> Double? {
+    nonisolated static func sleepingHeartRate() -> Double? {
         let rates = saved().suffix(7).compactMap { $0.night.vitals?.heartRate }.sorted()
         return rates.isEmpty ? nil : rates[rates.count / 2]
     }

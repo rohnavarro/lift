@@ -234,7 +234,7 @@ private struct VitalsCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(value).font(.number(.body)).foregroundStyle(note == nil ? Color.primary : .partial)
                 if let note {
-                    Text("Usual \(usual(note))").font(.caption).foregroundStyle(.partial)
+                    Text("Usual \(usual(note))").font(.caption).foregroundStyle(Color.partial)
                 } else if let extra {
                     Text(extra).font(.caption).foregroundStyle(.secondary)
                 }
@@ -279,7 +279,7 @@ private struct MorningCard: View {
                 Text("Next alarm \(next.formatted(.dateTime.weekday().hour().minute())). For five full cycles, go to bed by \(bed.formatted(date: .omitted, time: .shortened)).")
                     .font(.subheadline)
                 if WakeAlarm.watchArmedFor != next {
-                    Text("Open Kilo on the watch tonight so it can wake you.").font(.footnote).foregroundStyle(.partial)
+                    Text("Open Kilo on the watch tonight so it can wake you.").font(.footnote).foregroundStyle(Color.partial)
                 }
             }
             Toggle("Smart alarm on the watch", isOn: $smart)
@@ -306,10 +306,10 @@ private struct MorningCard: View {
             let from = record.rangAt ?? record.stoppedAt ?? up
             Text("Up at \(up.formatted(date: .omitted, time: .shortened)), \(sleepDuration(up.timeIntervalSince(from))) later").font(.subheadline)
         } else {
-            Text("The watch didn't see you get up.").font(.subheadline).foregroundStyle(.partial)
+            Text("The watch didn't see you get up.").font(.subheadline).foregroundStyle(Color.partial)
         }
-        if !record.dozed.isEmpty { Text("Went back to bed \(record.dozed.count) times").font(.footnote).foregroundStyle(.partial) }
-        if record.offWrist { Text("The watch was off the wrist for a while.").font(.footnote).foregroundStyle(.partial) }
+        if !record.dozed.isEmpty { Text("Went back to bed \(record.dozed.count) times").font(.footnote).foregroundStyle(Color.partial) }
+        if record.offWrist { Text("The watch was off the wrist for a while.").font(.footnote).foregroundStyle(Color.partial) }
     }
 }
 

@@ -90,7 +90,7 @@ Aba **Kilo** (`iOS/CoachView.swift`, `CoachSession.swift`, `Core/Coach.swift`).
 | GET | `/<leitura>/today` | Comprovante de hoje, assinado. `<leitura>` = HMAC(senha, "read"), só lê |
 | GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios |
 | PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso são validados) |
-| POST | `/<senha>/claude` | Repassa para a Claude com a chave do servidor |
+| POST | `/<senha>/claude` | Repassa para a Claude com a chave do servidor; só aceita o que o app manda (modelo `claude-opus-5-5`, `max_tokens` até 4000), senão 400 |
 | POST | `/<senha>/food/estimate` | Estima uma refeição |
 
 O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`, `unlock` e `validUntil` (meia-noite seguinte), entre outros. O PC confere a assinatura e só olha `unlock`. Detalhes e código de exemplo: [pc.md](../pc.md).

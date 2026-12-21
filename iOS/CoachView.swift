@@ -110,7 +110,8 @@ struct CoachView: View {
             status = CommitmentStore.shared.status
             hasKey = session.hasKey
         }
-        .task { await CoachNotifications.askPermissions() }
+        // The UI tests take screenshots here, which the system prompts would cover.
+        .task { if !CommandLine.arguments.contains("-noPermissions") { await CoachNotifications.askPermissions() } }
     }
 
     private var header: some View {
@@ -220,7 +221,7 @@ private struct NotesSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Paste what ChatGPT answered to the oath prompt. It goes to Claude together with your week.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                TextEditor(text: $notes).scrollContentBackground(.hidden).padding(8).background(Color.raised, in: .rect(cornerRadius: 12))
+                TextEditor(text: $notes).accessibilityIdentifier("oath-notes").scrollContentBackground(.hidden).padding(8).background(Color.raised, in: .rect(cornerRadius: 12))
             }
             .padding()
             .screen()

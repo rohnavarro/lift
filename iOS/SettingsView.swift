@@ -146,7 +146,9 @@ private struct ClaudeSection: View {
                 SecureField("API key", text: $key)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .accessibilityIdentifier("claude-key")
                 Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
+                    .accessibilityIdentifier("claude-key-save")
             }
             if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(.orange) }
         } header: {

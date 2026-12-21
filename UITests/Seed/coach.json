@@ -1,0 +1,39 @@
+[
+  {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "role": "user",
+    "text": "Acordei moído hoje. Acho que vou pular.",
+    "at": 788000000
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "role": "assistant",
+    "text": "Ontem já foi falta, então hoje não dá para pular 😅 O mínimo é sair de casa: dez minutos de caminhada já contam. Calça o tênis?",
+    "at": 788000060
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "role": "user",
+    "text": "Tá bom, vou dar uma volta no quarteirão.",
+    "at": 788000120
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "role": "assistant",
+    "text": "Isso! Se na volta bater o pique, faz só uma série de agachamento e o dia está ganho.",
+    "at": 788000180
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "role": "user",
+    "text": "Write, together with me, a short oath in my language.",
+    "at": 788000240,
+    "shown": "Aqui estão as minhas notas. Vamos escrever o meu juramento."
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "role": "assistant",
+    "text": "Montei com as suas palavras:\n<oath>\nEu treino porque quero ter energia de sobra, não só chegar ao fim do dia.\nCansaço não é motivo para ficar: é o sinal de que eu preciso sair.\n\"Amanhã eu vou\" é a desculpa que mais me derrubou.\nNunca duas faltas seguidas.\nNum dia ruim, o mínimo é sair de casa.\nHoje eu vou.\n</oath>\nQuer trocar alguma linha?",
+    "at": 788000300
+  }
+]

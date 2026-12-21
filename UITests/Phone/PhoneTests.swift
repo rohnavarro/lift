@@ -107,6 +107,37 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(any("8 reps", in: app).waitForExistence(timeout: 10))
     }
 
+    /// Without a network: the chat comes from UITests/Seed/coach.json and nothing is sent to Claude.
+    @MainActor func testCoachChatOathAndKey() {
+        let app = launch("-noPermissions")
+        tap(app.buttons["Ajustes"].firstMatch)
+        let key = app.secureTextFields["claude-key"]
+        if key.waitForExistence(timeout: 10) {
+            tap(key)
+            key.typeText("sk-ant-sem-rede")
+            capture("10-claude-key")
+            tap(app.buttons["claude-key-save"])
+        }
+        XCTAssertTrue(app.buttons["Remover chave"].firstMatch.waitForExistence(timeout: 10))
+        capture("11-claude-key-saved")
+        tap(app.buttons["Pronto"])
+
+        tap(app.buttons["Kilo"].firstMatch)
+        XCTAssertTrue(any("Hoje eu vou.", in: app).waitForExistence(timeout: 10))
+        capture("12-coach-chat")
+        tap(app.buttons["Salvar como meu juramento"])
+        XCTAssertTrue(any("Este é o seu juramento", in: app).waitForExistence(timeout: 10))
+        capture("13-coach-oath-saved")
+
+        tap(app.buttons["Juramento"].firstMatch)
+        tap(app.buttons["Colar notas do ChatGPT"])
+        let notes = app.textViews["oath-notes"]
+        tap(notes)
+        notes.typeText("1. Por que eu quero treinar: ter energia o dia todo.\n4. Desculpas que se repetem: cansaço, amanhã eu vou.")
+        capture("14-coach-oath-notes")
+        tap(app.buttons["Cancelar"])
+    }
+
     /// A row that opens something is one button, labelled with all of its texts.
     @MainActor private func any(_ text: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch

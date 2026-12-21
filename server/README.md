@@ -11,7 +11,7 @@ The whole address is a secret. Query the `workouts`, `sets` and `recordings` vie
 
 ## Commitment
 
-The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json`: the best proof of the day, when you left home, the emergency requests and the review written after a miss. Query the `commitment_days`, `emergencies` and `reviews` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
+The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json`: the best proof of the day, when you left home, the emergency requests and the review written after a miss. Each change of home or gym is sent as `place-<milliseconds>.json` (the place, when it was asked, the day it counts from and whether it cancels a pending change). Query the `commitment_days`, `emergencies`, `reviews` and `place_changes` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
 
 With the bathroom scale on, the app sends `weighings.json`, every weighing so far. Query the `weighings` view: weight, body fat, muscle, water, visceral fat, bone, BMR, metabolic age and the raw impedances.
 

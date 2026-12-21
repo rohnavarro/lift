@@ -31,6 +31,7 @@ flowchart TD
 | Bloqueio | Todos os apps menos os escolhidos. Faixa no app: "Bloqueado até você sair de casa / chegar na academia" e o botão "Não vou hoje". | `WakeShared.swift`, `PhoneApp.swift`, `Extensions/WakeShield` |
 | Sair de casa | Cerca de 200 m em volta de casa (`CLMonitor`). Abrir o app também confere a distância. | `iOS/CommitmentLocation.swift` |
 | Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `CommitmentStore.swift` |
+| Mudar casa ou academia | Em Ajustes → Compromisso. Vale a partir do dia seguinte (dá para cancelar antes), fica no histórico e vai para o servidor. Só a primeira configuração (sem casa, ou sem academia além da RedFit) vale na hora. | `SettingsView.swift`, `CommitmentStore.swift` |
 | Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
 | Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
 | 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. | `CoachSession.swift`, `CoachView.swift` |
@@ -88,8 +89,8 @@ Aba **Kilo** (`iOS/CoachView.swift`, `CoachSession.swift`, `Core/Coach.swift`).
 | GET | `/health` | Está no ar (204) |
 | GET | `/key` | Chave pública Ed25519 (PEM) |
 | GET | `/<leitura>/today` | Comprovante de hoje, assinado. `<leitura>` = HMAC(senha, "read"), só lê |
-| GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios |
-| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso são validados) |
+| GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios, mudanças de casa e academia |
+| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso e mudanças de lugar, `place-<ms>.json`, são validados) |
 | POST | `/<senha>/claude` | Repassa para a Claude com a chave do servidor |
 | POST | `/<senha>/food/estimate` | Estima uma refeição |
 
@@ -99,7 +100,7 @@ O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`
 
 | O quê | Onde |
 |---|---|
-| Dias (prova, hora que saiu, relatórios), casa e academia | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
+| Dias (prova, hora que saiu, relatórios), casa, academia e o histórico das mudanças | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
 | Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, horário sugerido, juramento) | UserDefaults do App Group, chaves `wake.*`, `suggestedWakeTime`, `oath` |
 | Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults |
 | Chaves: Claude, servidor (com a senha), Hevy | Keychain, só neste aparelho e com ele desbloqueado |

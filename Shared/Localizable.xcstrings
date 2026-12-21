@@ -3302,13 +3302,13 @@
         }
       }
     },
-    "Leaving home counts as going out. Location stays on this iPhone.": {
+    "Leaving home counts as going out. A new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sair de casa já conta o dia. A localização fica só neste iPhone."
+            "value": "Sair de casa conta como ter saído. Casa ou academia novas valem a partir de amanhã. A localização fica neste iPhone; com um servidor seu, a casa e a academia também vão para lá."
           }
         }
       }
@@ -5047,6 +5047,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu peso e sua gordura corporal aparecem aqui depois de cada pesagem."
+          }
+        }
+      }
+    },
+    "Counts from tomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vale a partir de amanhã"
+          }
+        }
+      }
+    },
+    "Cancel change": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar mudança"
           }
         }
       }

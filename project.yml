@@ -57,7 +57,7 @@ targets:
         UIBackgroundModes: [fetch, bluetooth-central]
         NSBluetoothAlwaysUsageDescription: Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed.
         NSLocationWhenInUseUsageDescription: Your location tells whether you left home and reached the gym.
-        NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone.
+        NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone and on a server of yours, if you set one.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     entitlements:

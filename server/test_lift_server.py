@@ -179,6 +179,18 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.put(name, json.dumps(body)), 422, body)
         self.assertEqual(self.query("SELECT count(*) FROM files"), [(0,)])
 
+    def test_place_changes(self):
+        change = {"at": 819_500_000.5, "cancel": False, "day": "2026-12-18", "kind": "gym",
+                  "place": {"latitude": -23.6, "longitude": -46.6, "name": "<Gym>"}}
+        self.assertEqual(self.put("place-1797807200500.json", json.dumps(change)), 204)
+        self.assertEqual(self.query("SELECT kind, day, latitude, name, cancel FROM place_changes"),
+                         [("gym", "2026-12-18", -23.6, "<Gym>", 0)])
+        for bad in ({"kind": "work"}, {"day": "tomorrow"}, {"place": {"latitude": "1", "longitude": 2}}, {"cancel": None}):
+            self.assertEqual(self.put("place-1.json", json.dumps(change | bad)), 422, bad)
+        status, _, page = self.get(f"/{SECRET}/", "pt-BR")
+        self.assertEqual(status, 200)
+        self.assertIn("academia · &lt;Gym&gt; · vale a partir de 2026-12-18", page)
+
     def test_receipt(self):
         self.week_of_proofs()
         # Wednesday was missed: even with today done, nothing unlocks until its review is written.

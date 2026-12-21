@@ -114,6 +114,7 @@ struct PhoneApp: App {
             .environment(nutrition)
         }
         .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
+            await CommitmentLocation.shared.applyConditions()
             await WakeAlarm.reschedule()
             await WakeAlarm.scheduleRefresh()
         }

@@ -31,6 +31,19 @@ public struct Place: Codable, Equatable, Sendable {
     public static let redFitVilaMatilde = Place(latitude: -23.5458458, longitude: -46.5132166, name: "RedFit Vila Matilde")
 }
 
+/// A change of home or gym. It is recorded when asked and counts from `day`, so a place can't be moved to where you are.
+public struct PlaceChange: Codable, Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable { case home, gym }
+    public var kind: Kind
+    public var place: Place
+    /// When it was asked.
+    public var at: Date
+    /// The local day it counts from.
+    public var day: String
+    /// Drops a pending change by going back to the place of that day.
+    public var cancel: Bool
+}
+
 /// Written after a missed day, so the next one goes differently.
 public struct MissReview: Codable, Equatable, Sendable {
     /// What pulled you away: the triggers.
@@ -80,8 +93,20 @@ public final class CommitmentStore: @unchecked Sendable {
     /// The JSON file.
     private struct Contents: Codable, Equatable {
         var days: [String: CommitmentDay] = [:]
+        /// The places set before changes were recorded; `changes` applies on top of them.
         var home: Place?
         var gym: Place?
+        /// Append-only, oldest first. Optional so files written before it still load.
+        var changes: [PlaceChange]?
+
+        /// The last change whose day has arrived wins.
+        func place(_ kind: PlaceChange.Kind, on day: String) -> Place? {
+            changes?.last { $0.kind == kind && $0.day <= day }?.place ?? (kind == .home ? home : gym)
+        }
+
+        func pending(_ kind: PlaceChange.Kind, on day: String) -> PlaceChange? {
+            changes?.last { $0.kind == kind }.flatMap { $0.day > day ? $0 : nil }
+        }
     }
 
     public init(url: URL, rules: CommitmentRules = CommitmentRules()) {
@@ -93,9 +118,19 @@ public final class CommitmentStore: @unchecked Sendable {
     /// Keyed by "yyyy-MM-dd". Sent to the server as is.
     public var days: [String: CommitmentDay] { lock.withLock { stored.days } }
 
-    /// Where leaving counts as leaving home; nil until it is set.
-    public var home: Place? { lock.withLock { stored.home } }
-    public var gym: Place { lock.withLock { stored.gym } ?? .redFitVilaMatilde }
+    /// Where leaving counts as leaving home today; nil until it is set.
+    public var home: Place? { home(on: Days.key(Date())) }
+    public var gym: Place { gym(on: Days.key(Date())) }
+    public func home(on day: String) -> Place? { lock.withLock { stored.place(.home, on: day) } }
+    public func gym(on day: String) -> Place { lock.withLock { stored.place(.gym, on: day) } ?? .redFitVilaMatilde }
+
+    /// Every change of home and gym, oldest first. Sent to the server.
+    public var placeChanges: [PlaceChange] { lock.withLock { stored.changes ?? [] } }
+
+    /// The change of `kind` that doesn't count yet.
+    public func pendingChange(_ kind: PlaceChange.Kind, on day: String = Days.key(Date())) -> PlaceChange? {
+        lock.withLock { stored.pending(kind, on: day) }
+    }
 
     /// Every emergency, oldest first.
     public var emergencies: [Emergency] { days.values.flatMap(\.emergencies).sorted { $0.at < $1.at } }
@@ -158,8 +193,29 @@ public final class CommitmentStore: @unchecked Sendable {
         days.filter { $0.key < today && $0.value.review != nil }.max { $0.key < $1.key }?.value.review?.plan
     }
 
-    public func setHome(_ place: Place) { change { $0.home = place } }
-    public func setGym(_ place: Place) { change { $0.gym = place } }
+    public func setHome(_ place: Place, at: Date = Date()) { set(.home, place, at: at) }
+    public func setGym(_ place: Place, at: Date = Date()) { set(.gym, place, at: at) }
+
+    public func cancelChange(_ kind: PlaceChange.Kind, at: Date = Date()) {
+        let today = Days.key(at)
+        if let current = kind == .home ? home(on: today) : gym(on: today) { set(kind, current, at: at) }
+    }
+
+    private func set(_ kind: PlaceChange.Kind, _ place: Place, at: Date) {
+        change { contents in
+            let today = Days.key(at)
+            let unset: Place? = kind == .gym ? .redFitVilaMatilde : nil
+            let current = contents.place(kind, on: today) ?? unset
+            guard place != contents.pending(kind, on: today)?.place ?? current else { return }
+            // First-time setup counts at once, or a new user could not start: until now there was no home,
+            // or no gym other than the default.
+            let everSet = [kind == .home ? contents.home : contents.gym]
+                + (contents.changes ?? []).filter { $0.kind == kind }.map { Optional($0.place) }
+            let now = place == current || everSet.allSatisfy { $0 == nil || $0 == unset }
+            contents.changes = (contents.changes ?? []) + [PlaceChange(
+                kind: kind, place: place, at: at, day: now ? today : Days.adding(1, to: today), cancel: place == current)]
+        }
+    }
 
     /// Reads the file again, for a process that kept the store open while another one wrote.
     public func reload() {

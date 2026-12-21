@@ -110,6 +110,7 @@ struct CoachView: View {
             status = CommitmentStore.shared.status
             hasKey = session.hasKey
         }
+        .task { await CoachNotifications.askPermissions() }
     }
 
     private var header: some View {

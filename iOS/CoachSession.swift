@@ -8,11 +8,30 @@ import SwiftUI
     struct Line: Codable, Identifiable, Equatable {
         var id = UUID()
         var role: ClaudeClient.Message.Role
-        /// What Claude sees.
+        /// What Claude sees, unless `blocks` is set; then only its text, for the chat.
         var text: String
         /// What the chat shows, when it differs (a long request built by the app).
         var shown: String?
         var at = Date()
+        /// Content blocks with tool calls or results; nil for plain text.
+        var blocks: [JSON]?
+        /// Kilo's proposals in this line, by tool_use id: true once confirmed, false for "Not now".
+        var decisions: [String: Bool]?
+
+        init(role: ClaudeClient.Message.Role, text: String, shown: String? = nil, blocks: [JSON]? = nil) {
+            self.role = role
+            self.text = text
+            self.shown = shown
+            self.blocks = blocks
+        }
+
+        init(_ message: ClaudeClient.Message) {
+            self.init(role: message.role, text: message.text, blocks: message.content == [.text(message.text)] ? nil : message.content)
+        }
+
+        var message: ClaudeClient.Message { ClaudeClient.Message(role, blocks ?? [.text(text)]) }
+        /// A user line Claude's context can start from: one without results of calls made before it.
+        var startsTurn: Bool { role == .user && !message.hasToolResults }
     }
 
     private(set) var lines: [Line]
@@ -43,7 +62,13 @@ import SwiftUI
 
     /// The lines sent word for word: those after the memory, starting with one of the user's.
     private var unsummarized: [Line] {
-        Array(lines.filter { $0.at > memoryThrough }.drop { $0.role == .assistant })
+        Array(lines.filter { $0.at > memoryThrough }.drop { !$0.startsTurn })
+    }
+
+    /// Kilo's last line when it still waits for answers: tool calls with no results after them.
+    private var waiting: Line? {
+        guard let last = lines.last, last.role == .assistant, !last.message.toolUses.isEmpty else { return nil }
+        return last
     }
 
     init(library: Library) {
@@ -58,25 +83,64 @@ import SwiftUI
 
     var hasKey: Bool { ClaudeClient.configured() != nil }
 
-    /// nil on success, else the error to show.
+    /// nil on success, else the error to show. Cards still unanswered count as not confirmed.
     func send(_ text: String, shown: String? = nil) async -> LocalizedStringKey? {
+        let results = waiting.map { CoachTools.results(for: $0.message, records: records, decisions: $0.decisions ?? [:]) } ?? []
+        return await talk(Line(role: .user, text: text, shown: shown, blocks: results.isEmpty ? nil : results + [.text(text)]))
+    }
+
+    /// Kilo's proposals in `line`, in order.
+    func proposals(in line: Line) -> [CoachProposal] {
+        line.role == .assistant && line.blocks != nil ? CoachTools.proposals(in: line.message, records: records) : []
+    }
+
+    /// True while the card's buttons work: its line is the last one and the card has no answer yet.
+    func isOpen(_ id: String, in line: Line) -> Bool { line.id == waiting?.id && line.decisions?[id] == nil && !isSending }
+
+    /// A tap on a card: applies the change only on Confirm. Once every card of the line is answered, Kilo goes on.
+    func decide(_ id: String, in line: Line, confirm: Bool) async -> LocalizedStringKey? {
+        guard isOpen(id, in: line), let change = proposals(in: line).first(where: { $0.id == id })?.change,
+              let index = lines.firstIndex(where: { $0.id == line.id }) else { return nil }
+        if confirm { apply(change) }
+        lines[index].decisions = (lines[index].decisions ?? [:]).merging([id: confirm]) { $1 }
+        save()
+        let decided = lines[index]
+        guard proposals(in: decided).allSatisfy({ decided.decisions?[$0.id] != nil }) else { return nil }
+        // The results go as a line of their own; on failure the answers stay and go with the next message.
+        return await talk(Line(role: .user, text: "", blocks: CoachTools.results(for: decided.message, records: records, decisions: decided.decisions ?? [:])))
+    }
+
+    private func apply(_ change: CoachChange) {
+        switch change {
+        case .oath(let text): saveOath(text)
+        case .plan(let plan, _): library.save(plan)
+        case .meal(let entry, let isNew):
+            FoodLogStore.shared.change { log in
+                if isNew { log.log(entry) } else { log.update(entry) }
+            }
+            // Saving the same id again replaces the copy in Health, as the Meals tab does.
+            Task { await HealthFood.save(entry) }
+        }
+    }
+
+    private func talk(_ line: Line) async -> LocalizedStringKey? {
         guard let client = ClaudeClient.configured() else { return "Add your Claude key in Settings." }
-        let line = Line(role: .user, text: text, shown: shown)
         lines.append(line)
         save()
         isSending = true
         defer { isSending = false }
         let brief = brief
         do {
-            // Only appended to between messages, so the API reads all of it but the new line from its cache.
-            let reply = try await client.send(
-                system: brief.system, context: brief.now, messages: unsummarized.map { ClaudeClient.Message($0.role, $0.text) })
-            lines.append(Line(role: .assistant, text: reply))
+            // Only appended to between messages, so the API reads all of it but the new lines from its cache.
+            let added = try await Coach.converse(
+                client: client, system: brief.system, context: brief.now, history: unsummarized.map(\.message), records: records)
+            lines += added.map { Line($0) }
             save()
             await fold(client: client, brief: brief)
             return nil
         } catch {
-            lines.removeAll { $0.id == line.id }
+            // This line and whatever came after it; `save` may have dropped old lines, so go by id.
+            if let index = lines.firstIndex(where: { $0.id == line.id }) { lines.removeSubrange(index...) }
             save()
             if error is URLError { return "No connection. Try again in a moment." }
             switch error as? ClaudeError {
@@ -115,14 +179,14 @@ import SwiftUI
     private func fold(client: ClaudeClient, brief: CoachBrief) async {
         let pending = unsummarized
         guard pending.count > Self.foldAt else { return }
-        // The kept lines must start with one of the user's, as the API requires.
+        // The kept lines must start with one of the user's, as the API requires, and never with results of calls folded away.
         var cut = pending.count - Self.keptLines
-        while cut > 0, pending[cut].role != .user { cut -= 1 }
+        while cut > 0, !pending[cut].startsTurn { cut -= 1 }
         let folded = pending[..<cut]
         guard let last = folded.last,
               let summary = try? await client.send(
                 system: brief.system, context: brief.now,
-                messages: [.init(.user, Coach.summaryRequest(previous: memory, lines: folded.map { .init($0.role, $0.text) }))],
+                messages: [.init(.user, Coach.summaryRequest(previous: memory, lines: folded.filter { !$0.text.isEmpty }.map { .init($0.role, $0.text) }))],
                 maxTokens: 600)
         else { return }
         memory = summary.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -171,6 +235,15 @@ import SwiftUI
             reviews: store.days.compactMapValues(\.review),
             reviewDue: store.reviewDue(),
             routineMisses: store.routineMisses())
+    }
+
+    /// What Kilo's tools read, as it is now.
+    private var records: CoachRecords {
+        let store = CommitmentStore.shared
+        return CoachRecords(
+            workouts: library.workouts, plans: library.payload.plans, catalog: library.catalog, food: FoodLogStore.shared.log,
+            weighings: (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: BathroomScale.url))) ?? [],
+            days: store.days, rules: store.rules, oath: oath)
     }
 
     private func save() {

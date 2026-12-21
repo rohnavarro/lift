@@ -123,9 +123,16 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Pronto"])
 
         tap(app.buttons["Kilo"].firstMatch)
+        // The seeded chat ends with Kilo proposing a plan: a card that changes nothing until Confirm.
+        XCTAssertTrue(any("Nova rotina de treino", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Confirmar"].exists)
+        XCTAssertTrue(app.buttons["Agora não"].exists)
+        capture("12-coach-proposal")
+        let saveOath = app.buttons["Salvar como meu juramento"]
+        for _ in 0..<5 where !saveOath.isHittable { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(any("Hoje eu vou.", in: app).waitForExistence(timeout: 10))
         capture("12-coach-chat")
-        tap(app.buttons["Salvar como meu juramento"])
+        tap(saveOath)
         XCTAssertTrue(any("Este é o seu juramento", in: app).waitForExistence(timeout: 10))
         capture("13-coach-oath-saved")
 

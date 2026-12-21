@@ -46,7 +46,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 |---|---|---|---|---|
 | 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
-| 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | 👀 | [#31](https://github.com/rohnavarro/lift/pull/31) |
+| 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ⬜ | |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
 | 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ⬜ | |
@@ -116,3 +116,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #20 (2.3, prova "treino") mergeado na `next`.
 - 2026-12-21: 6.8 abriu o #33. Almoço passou para 15h e proteína para 19h30, para não caírem na janela de 2 h de outro aviso.
 - 2026-12-21: #22 (casca) e #23 (um exercício por vez) mergeados na `next`. Um Sonnet está atualizando o resto da pilha (#24 → #27 → #25 → #28 → #29 → #33) com a `next`.
+- 2026-12-21: #31 (3.3, alimentos pessoais) mergeado na `next`. Falta: deploy do servidor e subir `my-foods.json`.

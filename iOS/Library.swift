@@ -19,6 +19,11 @@ final class Library: NSObject {
     /// Hevy's exercises, kept for choosing one without a connection.
     private(set) var catalog: [CatalogExercise] = (try? JSONDecoder().decode([CatalogExercise].self, from: Data(contentsOf: catalogFile))) ?? []
     private(set) var sentToHevy = Set(UserDefaults.standard.stringArray(forKey: "sentToHevy") ?? [])
+    /// The best sets in Hevy. nil until imported.
+    private(set) var importedRecords: RecordBook? = try? JSONDecoder().decode(RecordBook.self, from: Data(contentsOf: recordsFile))
+    private(set) var isImportingRecords = false
+    /// The key already tried by the automatic import, so that a failure isn't repeated until the app opens again.
+    @ObservationIgnored private var triedKey: String?
     let server = ServerSync()
     var failedToReceive = false
     var failedToSave = false
@@ -26,6 +31,7 @@ final class Library: NSObject {
     @ObservationIgnored private var remote: RemoteWorkout?
 
     private static let catalogFile = URL.documentsDirectory.appending(path: "catalog.json")
+    private static let recordsFile = URL.documentsDirectory.appending(path: "records.json")
 
     override init() {
         super.init()
@@ -93,6 +99,34 @@ final class Library: NSObject {
     func markSentToHevy(_ workout: CompletedWorkout) {
         sentToHevy.insert(workout.id.uuidString)
         UserDefaults.standard.set(Array(sentToHevy), forKey: "sentToHevy")
+    }
+
+    // MARK: Records
+
+    /// Personal records set by a workout, compared with what Hevy and this iPhone had before it.
+    func records(in workout: CompletedWorkout) -> [PersonalRecord] {
+        var book = importedRecords ?? RecordBook()
+        book.add(workouts)
+        return book.records(in: workout)
+    }
+
+    /// Reads every workout in Hevy, keeping only the best sets. Returns how many were read.
+    func importRecords(key: String) async throws -> Int {
+        isImportingRecords = true
+        defer { isImportingRecords = false }
+        let workouts = try await HevyClient(apiKey: key).workouts()
+        let book = RecordBook(workouts)
+        try JSONEncoder().encode(book).write(to: Self.recordsFile, options: .atomic)
+        importedRecords = book
+        return workouts.count
+    }
+
+    /// The first import, on its own. Settings has a button that also tells what went wrong.
+    func importRecordsIfNeeded() {
+        guard importedRecords == nil, !isImportingRecords, let key = Keychain.read(), key != triedKey else { return }
+        triedKey = key
+        // Not the screen's task: leaving it must not cancel the import.
+        Task { _ = try? await importRecords(key: key) }
     }
 
     // MARK: Plans

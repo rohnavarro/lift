@@ -11,6 +11,10 @@ final class PhoneTests: XCTestCase {
             discard(in: app)
         }
         capture("1-training")
+        tap(app.descendants(matching: .any)["consistency"].firstMatch)
+        XCTAssertTrue(any("Músculos, últimas 4 semanas", in: app).waitForExistence(timeout: 10))
+        capture("1-consistency")
+        app.navigationBars.buttons.firstMatch.tap()
         openRoutine(in: app)
         capture("1-routine")
         tap(app.buttons["Iniciar Superiores A"])
@@ -43,6 +47,11 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
+        // 62.5 kg was done 8 times before, never 10.
+        XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any("1RM estimado", in: app).exists)
+        capture("5-summary")
+        tap(app.buttons["Pronto"])
 
         // History is a row at the bottom of Training.
         let history = app.buttons["Histórico"].firstMatch

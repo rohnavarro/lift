@@ -70,7 +70,8 @@ struct TrainingView: View {
             .messageAlert($message)
         }
         // On the stack, so that it also opens from a routine's preview.
-        .fullScreenCover(isPresented: $showsWorkout) { ActiveWorkoutView() }
+        .workoutCover(isPresented: $showsWorkout)
+        .onAppear { library.importRecordsIfNeeded() }
     }
 
     private var routines: some View {

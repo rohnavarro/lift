@@ -377,6 +377,12 @@ final class PhoneTests: XCTestCase {
             app.typeText(text)
         }
         app.swipeDown(velocity: .slow)
+        // With large text that swipe stays inside the focused field: drag from above it, down over the keyboard.
+        if app.keyboards.firstMatch.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard covers what comes next")
     }
 
     /// A row that opens something is one button, labelled with all of its texts.

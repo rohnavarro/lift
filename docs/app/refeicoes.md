@@ -31,11 +31,15 @@ flowchart LR
 5. **Revisão** (`iOS/FoodReviewView.swift`): renomear, mudar quantidade, apagar, trocar a refeição. Itens com confiança abaixo de 0,6 aparecem marcados. "Adicionar tudo" grava.
 6. **Gravação:** `food-log.json` no App Group e, no Apple Saúde, uma correlação `food` por item com kcal, proteína, carboidrato e gordura (`iOS/HealthFood.swift`). Editar substitui; apagar remove.
 
+**Pratos repetidos:** ao gravar, um item estimado pela IA com o mesmo nome de um já estimado (sem diferenciar acento ou maiúscula, já com o nome corrigido na revisão) e números por 100 g próximos (kcal ±15%, ou ±10 kcal; cada macro ±5 g) vira o mesmo alimento, e assim entra em "Os de sempre". Valem os números da estimativa mais recente. Os erros do servidor aparecem como uma frase curta, nunca a resposta crua.
+
 **Código de barras:** procura primeiro nos seus alimentos, depois na lista embutida, depois no Open Food Facts (direto do iPhone). Produto achado vira "seu alimento".
 
 ## Meta do dia
 
 `NutritionGoal.suggested` (`Core/FoodLog.swift`): Mifflin-St Jeor × 1,4; proteína 2 g/kg; gordura 0,8 g/kg; o resto em carboidrato. Peso, altura, idade, sexo e objetivo ficam em `@AppStorage`; o peso vem do Apple Saúde.
+
+A meta segue a sugestão enquanto você não digitar calorias ou macros: ao abrir a tela e mudar peso, objetivo etc., os números acompanham (grave com "Salvar"). Se você digitar, eles ficam como estão até tocar "Usar a sugestão". O peso do Saúde só substitui o do campo quando há uma pesagem mais nova que a última usada.
 
 ## Lista de alimentos
 

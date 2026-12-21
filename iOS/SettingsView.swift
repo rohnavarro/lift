@@ -1,48 +1,38 @@
 import Core
 import SwiftUI
 
-/// What there is to set up: the commitment, Hevy, and the technical part under Advanced.
+/// One row for each thing to set up, saying how it stands; each opens its own screen.
 struct SettingsView: View {
+    enum Page: Hashable { case places, wake, kilo, hevy, counting }
+
     @Environment(\.dismiss) private var dismiss
-    @State private var key = ""
-    @State private var hasKey = Keychain.read() != nil
-    @State private var keyFailed = false
-    @State private var message: LocalizedStringKey?
     @Environment(Library.self) private var library
+    @State private var path: [Page]
+    /// Bumped each time the list shows: what the rows say comes from the keychain and the stores, which publish nothing.
+    @State private var visits = 0
+
+    init(page: Page? = nil) { _path = State(initialValue: page.map { [$0] } ?? []) }
 
     var body: some View {
-        NavigationStack {
+        _ = visits
+        let store = CommitmentStore.shared
+        let hasHome = store.home != nil
+        let changes = store.pendingChange(.home) != nil || store.pendingChange(.gym) != nil
+        let wakes = WakeSection.isReady
+        let talks = ClaudeClient.configured() != nil
+        return NavigationStack(path: $path) {
             Form {
-                CommitmentSection()
-                WakeSection()
                 Section {
-                    if hasKey {
-                        Label("API key saved", systemImage: "checkmark")
-                        if library.isImportingRecords {
-                            HStack(spacing: 12) {
-                                ProgressView()
-                                Text("Importing records…").foregroundStyle(.secondary)
-                            }
-                        } else {
-                            Button("Import records from Hevy") { Task { await importRecords() } }
-                        }
-                        Button("Remove key", role: .destructive) { store(nil) }
-                    } else {
-                        SecureField("API key", text: $key)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
-                    }
-                    if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(.orange) }
-                } header: {
-                    Text(verbatim: "Hevy")
-                } footer: {
-                    Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
-                }
-                Section {
-                    NavigationLink("Advanced") { AdvancedSettings { dismiss() } }
-                } footer: {
-                    Text("Kilo's Claude key, your server and the rep counting.")
+                    row(.places, Text("Home and gym"), Image(systemName: "house"),
+                        state: !hasHome ? Text("Not marked") : changes ? Text("Changes tomorrow") : Text("Marked"), warns: !hasHome)
+                    row(.wake, Text("Wake up"), Image(systemName: "alarm"),
+                        state: !wakes ? Text("Off") : WakeShared.alarm.map { Text($0, format: .dateTime.weekday().hour().minute()) } ?? Text("No alarm"),
+                        warns: !wakes)
+                    row(.kilo, Text(verbatim: Coach.name), Image(uiImage: PhoneApp.kiloIcon),
+                        state: talks ? Text("Connected") : Text("Not connected"), warns: !talks)
+                    row(.hevy, Text(verbatim: "Hevy"), Image(systemName: "arrow.up.arrow.down"),
+                        state: Keychain.read() != nil ? Text("Connected") : Text("Optional"))
+                    row(.counting, Text("Rep counting"), Image(systemName: "waveform.path"))
                 }
                 Section {
                     Text("Version \(Bundle.main.version)").foregroundStyle(.secondary)
@@ -50,11 +40,97 @@ struct SettingsView: View {
                     Text("The exercise pictures were made with AI and may be wrong in details. Don't learn an exercise from them.")
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Settings")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .messageAlert($message)
+            .toolbar { done }
+            .onAppear { visits += 1 }
+            .navigationDestination(for: Page.self) { screen($0).toolbar { done } }
         }
+    }
+
+    private var done: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+    }
+
+    /// The state goes under the name when large text leaves no room beside it.
+    private func row(_ page: Page, _ name: Text, _ icon: Image, state: Text? = nil, warns: Bool = false) -> some View {
+        let state = state?.foregroundStyle(warns ? Color.partial : Color.secondary)
+        return NavigationLink(value: page) {
+            Label {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        name
+                        Spacer()
+                        state
+                    }
+                    VStack(alignment: .leading) {
+                        name
+                        state
+                    }
+                }
+            } icon: {
+                icon.accessibilityHidden(true)
+            }
+        }
+        .accessibilityIdentifier("settings-\(page)")
+    }
+
+    @ViewBuilder private func screen(_ page: Page) -> some View {
+        switch page {
+        case .places:
+            Form { CommitmentSection() }.navigationTitle("Home and gym")
+        case .wake:
+            Form { WakeSection() }.navigationTitle("Wake up")
+        case .kilo:
+            // The server first: it has the Claude key too.
+            Form {
+                ServerSection(server: library.server)
+                ClaudeSection()
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(Text(verbatim: Coach.name))
+        case .hevy:
+            HevySettings()
+        case .counting:
+            CountingSettings()
+        }
+    }
+}
+
+private struct HevySettings: View {
+    @Environment(Library.self) private var library
+    @State private var key = ""
+    @State private var hasKey = Keychain.read() != nil
+    @State private var keyFailed = false
+    @State private var message: LocalizedStringKey?
+
+    var body: some View {
+        Form {
+            Section {
+                if hasKey {
+                    Label("API key saved", systemImage: "checkmark")
+                    if library.isImportingRecords {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text("Importing records…").foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Button("Import records from Hevy") { Task { await importRecords() } }
+                    }
+                    Button("Remove key", role: .destructive) { store(nil) }
+                } else {
+                    SecureField("API key", text: $key)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
+                }
+                if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(.orange) }
+            } footer: {
+                Text("Optional, needs Hevy Pro; the key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(Text(verbatim: "Hevy"))
+        .messageAlert($message)
     }
 
     private func store(_ new: String?) {
@@ -102,10 +178,8 @@ private struct CommitmentSection: View {
             }
             if isLocating { ProgressView() }
             if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(.orange) }
-        } header: {
-            Text("Commitment")
         } footer: {
-            Text("Leaving home counts as going out. A new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.")
+            Text("Leaving home counts as going out, and a new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.")
         }
         .disabled(isLocating)
         .onAppear(perform: refreshPlaces)
@@ -140,9 +214,7 @@ private struct CommitmentSection: View {
     }
 }
 
-/// Kilo's key and server, and the rep counting: set once, rarely looked at again.
-private struct AdvancedSettings: View {
-    let close: () -> Void
+private struct CountingSettings: View {
     @Environment(Library.self) private var library
     @State private var isCalibrating = false
     @State private var calibrated: Int?
@@ -150,8 +222,6 @@ private struct AdvancedSettings: View {
 
     var body: some View {
         Form {
-            ClaudeSection()
-            ServerSection(server: library.server)
             Section {
                 NavigationLink("Recordings") { RecordingsView() }
                 Button("Calibrate with my recordings") {
@@ -167,8 +237,6 @@ private struct AdvancedSettings: View {
                 } else if let calibrated {
                     if calibrated > 0 { Text("Counting adjusted to you.") } else { Text("The default settings already fit your recordings.") }
                 }
-            } header: {
-                Text("Counting")
             } footer: {
                 Text("Uses the sets you recorded and labeled to adjust the counting to the way you move.")
             }
@@ -182,9 +250,7 @@ private struct AdvancedSettings: View {
                 Text("Seven sets per exercise, each imitating a case that is hard to count: picking up the weight, a pause, slow last reps.")
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Advanced")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
+        .navigationTitle("Rep counting")
     }
 }
 
@@ -210,7 +276,7 @@ private struct ClaudeSection: View {
         } header: {
             Text(verbatim: "Claude")
         } footer: {
-            Text("Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Kilo talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.")
+            Text("Or use your own Claude key, kept in this iPhone's keychain and used first. Either way, your messages, your week and your workouts are sent to Anthropic's API.")
         }
     }
 
@@ -254,7 +320,7 @@ private struct ServerSection: View {
         } header: {
             Text("Your server")
         } footer: {
-            Text("Optional. Sends a copy of your workouts, routines and the movement of each set to a server of your own, without you asking each time.")
+            Text("With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement and commitment days, without you asking each time.")
         }
     }
 }

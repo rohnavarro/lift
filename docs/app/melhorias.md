@@ -28,7 +28,6 @@ Ordem: primeiro o que anula o compromisso, depois o que trava ou confunde, depoi
 
 ## 3. Experiência de uso
 
-- **Ajustes é difícil de achar e mistura assuntos.** Só abre pela engrenagem do Treino (ou pelo Kilo sem chave). A chave da Claude, que o Kilo precisa, está em Avançado; a do Hevy, opcional, está no topo.
 - **Balança:**
   - o sexo aparece "Masculino" por padrão na tela, mas a balança e a fórmula recebem "Feminino" até você mexer (`BodyView.swift` × `BathroomScale.swift`);
   - sem altura, não sai composição e a tela não avisa;

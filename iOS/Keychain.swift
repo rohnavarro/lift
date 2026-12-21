@@ -5,6 +5,8 @@ import Security
 enum Keychain {
     enum Item: String {
         case hevyKey = "hevy-api-key"
+        /// Claude's API key, for the coach.
+        case claudeAPIKey = "claude-api-key"
         /// Has the password of the user's server in it.
         case serverAddress = "server-address"
 

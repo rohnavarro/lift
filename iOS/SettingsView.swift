@@ -35,6 +35,7 @@ struct SettingsView: View {
                     Text("Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
                 }
                 WakeSection()
+                ClaudeSection()
                 ServerSection(server: library.server)
                 Section {
                     NavigationLink("Recordings") { RecordingsView() }
@@ -128,6 +129,37 @@ struct SettingsView: View {
         keyFailed = !Keychain.write(new)
         key = ""
         hasKey = Keychain.read() != nil
+    }
+}
+
+private struct ClaudeSection: View {
+    @State private var key = ""
+    @State private var hasKey = Keychain.read(.claudeAPIKey) != nil
+    @State private var keyFailed = false
+
+    var body: some View {
+        Section {
+            if hasKey {
+                Label("API key saved", systemImage: "checkmark")
+                Button("Remove key", role: .destructive) { store(nil) }
+            } else {
+                SecureField("API key", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
+            }
+            if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(.orange) }
+        } header: {
+            Text(verbatim: "Claude")
+        } footer: {
+            Text("Kilo, the coach, talks through Claude. The key stays in this iPhone's keychain. Your messages, your week and your workouts are sent to Anthropic's API.")
+        }
+    }
+
+    private func store(_ new: String?) {
+        keyFailed = !Keychain.write(new, to: .claudeAPIKey)
+        key = ""
+        hasKey = Keychain.read(.claudeAPIKey) != nil
     }
 }
 

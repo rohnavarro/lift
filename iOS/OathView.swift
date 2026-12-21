@@ -93,6 +93,10 @@ struct OathView: View {
     }
 
     private func begin() async {
+        #if targetEnvironment(simulator)
+        // No camera here: the face counts as found, so the oath reads at its normal pace.
+        last = .now
+        #else
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .denied, .restricted: denied = true; return
         case .notDetermined: if !(await AVCaptureDevice.requestAccess(for: .video)) { denied = true; return }
@@ -100,6 +104,7 @@ struct OathView: View {
         }
         last = .now
         tracker.start()
+        #endif
     }
 
     private func finish() {

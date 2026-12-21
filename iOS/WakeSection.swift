@@ -10,7 +10,7 @@ struct WakeSection: View {
     @State private var failed = false
     @State private var alarmsAllowed = AlarmManager.shared.authorizationState == .authorized
 
-    private var ready: Bool { screenTime.authorizationStatus == .approved && alarmsAllowed }
+    private var ready: Bool { WakeShared.isDemo || (screenTime.authorizationStatus == .approved && alarmsAllowed) }
 
     var body: some View {
         Section {

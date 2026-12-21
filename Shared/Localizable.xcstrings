@@ -3126,17 +3126,6 @@
         }
       }
     },
-    "Emergency": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emergência"
-          }
-        }
-      }
-    },
     "Everything opens again as soon as you leave home. Discord, WhatsApp, Spotify and Lift stay open.": {
       "extractionState": "manual",
       "localizations": {
@@ -3214,17 +3203,6 @@
         }
       }
     },
-    "Reason": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Motivo"
-          }
-        }
-      }
-    },
     "Screen Time wasn't allowed. Try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -3243,39 +3221,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parar alarme"
-          }
-        }
-      }
-    },
-    "The block stays until you leave home.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O bloqueio fica até você sair de casa."
-          }
-        }
-      }
-    },
-    "The day counts as missed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O dia conta como falta."
-          }
-        }
-      }
-    },
-    "This week's emergency was used. Leaving home is the way out.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A emergência desta semana já foi usada. Sair de casa é o caminho."
           }
         }
       }
@@ -3302,17 +3247,6 @@
         }
       }
     },
-    "Unlocked.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liberado."
-          }
-        }
-      }
-    },
     "Wake up": {
       "extractionState": "manual",
       "localizations": {
@@ -3320,28 +3254,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Despertar"
-          }
-        }
-      }
-    },
-    "Why can't you leave home today?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por que você não pode sair de casa hoje?"
-          }
-        }
-      }
-    },
-    "You already asked today. Leaving home is the way out.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você já pediu hoje. Sair de casa é o caminho."
           }
         }
       }
@@ -3665,50 +3577,6 @@
         }
       }
     },
-    "Write it down before the oath. Nothing unlocks until you do.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escreva antes do juramento. Nada desbloqueia até você escrever."
-          }
-        }
-      }
-    },
-    "What pulled you away?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O que te puxou?"
-          }
-        }
-      }
-    },
-    "What happened?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O que aconteceu?"
-          }
-        }
-      }
-    },
-    "Your plan so today goes differently": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seu plano para hoje ser diferente"
-          }
-        }
-      }
-    },
     "Your plan: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3716,6 +3584,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu plano: %@"
+          }
+        }
+      }
+    },
+    "Accepted": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceito"
+          }
+        }
+      }
+    },
+    "Claude reads it before the oath. Nothing unlocks until it is accepted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Claude lê antes do juramento. Nada desbloqueia até ela aceitar."
+          }
+        }
+      }
+    },
+    "Not going today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não vou hoje"
+          }
+        }
+      }
+    },
+    "Not going today?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não vai hoje?"
+          }
+        }
+      }
+    },
+    "Plan so tomorrow doesn't repeat it": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plano para amanhã não repetir"
+          }
+        }
+      }
+    },
+    "Send again once online: accepted, it unlocks right away.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envie de novo quando tiver internet: aceito, libera na hora."
+          }
+        }
+      }
+    },
+    "The apps unlock if Claude accepts this report. The day still counts as missed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os apps liberam se a Claude aceitar este relatório. O dia continua contando como falta."
+          }
+        }
+      }
+    },
+    "Triggers: what pulled you away": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gatilhos: o que te puxou"
+          }
+        }
+      }
+    },
+    "Unlocked. The day counts as missed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liberado. O dia conta como falta."
+          }
+        }
+      }
+    },
+    "What happened": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que aconteceu"
           }
         }
       }

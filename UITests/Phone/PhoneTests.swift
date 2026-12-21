@@ -143,51 +143,58 @@ final class PhoneTests: XCTestCase {
         capture("15-coach-report-read-back")
     }
 
-    /// The morning after the alarm: the oath, the lock, the emergency exit and its settings.
-    @MainActor func testWakeOathEmergencyAndSettings() {
+    /// The morning after a miss: the report Claude must accept (empty, refused, accepted), the oath, the lock,
+    /// today's report that unlocks, and the settings. The demo's Claude refuses a plan with no time in it.
+    @MainActor func testWakeReviewOathUnlockAndSettings() {
         let app = launch("-demoWake")
-        // The demo missed yesterday: its review comes before the oath.
         XCTAssertTrue(app.staticTexts["A falta de ontem"].waitForExistence(timeout: 20))
-        let save = app.buttons["Salvar"]
-        XCTAssertFalse(save.isEnabled)
-        for (field, text) in [
-            ("review-triggers", "Fiquei no celular até as duas da manhã."),
-            ("review-what", "Acordei cansado, adiei e o dia passou."),
-            ("review-plan", "Celular fora do quarto às 23h e sair às 9h."),
-        ] {
-            tap(app.descendants(matching: .any)[field].firstMatch)
-            app.typeText(text)
-        }
+        let send = app.buttons["Enviar"]
+        XCTAssertFalse(send.isEnabled)
+        XCTAssertTrue(app.staticTexts["Faltam 10 palavras"].firstMatch.exists)
+        capture("justify-1-empty")
+        fill(app, [
+            ("review-triggers", "Fiquei no celular até tarde vendo vídeos e perdi a hora de dormir."),
+            ("review-what", "Acordei cansado depois do alarme, adiei a saída várias vezes e o dia passou em casa."),
+            ("review-plan", "Deixar o celular carregando fora do quarto e a mochila pronta na porta antes de dormir."),
+        ])
+        tap(send)
+        XCTAssertTrue(app.staticTexts["Ainda não: falta um plano que dê para conferir."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Diga o horário e o que vai deixar pronto."].exists)
+        capture("justify-2-refused")
+        // The text stays: only the time is added.
+        let plan = app.descendants(matching: .any)["review-plan"].firstMatch
+        tap(plan)
+        plan.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
+        app.typeText(" Deitar às 23h e sair às 9h.")
         app.swipeDown(velocity: .slow)
-        capture("wake-0-review")
-        tap(save)
+        tap(send)
+        XCTAssertTrue(any("Aceito", in: app).waitForExistence(timeout: 10))
+        capture("justify-3-accepted")
+        tap(app.buttons["Continuar"])
+
         XCTAssertTrue(app.staticTexts["Juramento da manhã"].waitForExistence(timeout: 20))
-        XCTAssertTrue(any("Seu plano: Celular fora do quarto", in: app).exists)
+        XCTAssertTrue(any("Seu plano: Deixar o celular", in: app).exists)
         XCTAssertTrue(any("A câmera vê você lendo", in: app).exists)
         sleep(8)
         capture("wake-1-oath")
         // The oath closes itself once read to the end, about 20 s.
-        let emergency = app.buttons["Emergência"]
-        XCTAssertTrue(emergency.waitForExistence(timeout: 90))
+        let notGoing = app.buttons["Não vou hoje"]
+        XCTAssertTrue(notGoing.waitForExistence(timeout: 90))
         XCTAssertTrue(app.staticTexts["Bloqueado até você sair de casa"].exists)
         capture("wake-2-locked")
 
-        tap(emergency)
-        let reason = app.textViews.firstMatch
-        XCTAssertTrue(app.staticTexts["Faltam 25 palavras"].waitForExistence(timeout: 10))
-        tap(reason)
-        reason.typeText(
-            "Acordei com febre de trinta e nove graus e dor no corpo inteiro desde a madrugada, "
-                + "tomei remédio e vou ao médico às dez horas porque a dor de garganta piorou muito.")
-        XCTAssertTrue(app.staticTexts["32 palavras (mínimo 25)"].waitForExistence(timeout: 10))
-        capture("wake-3-reason")
-        // No Claude key in the tests: the request takes the long wait.
-        tap(app.buttons["Enviar"])
-        XCTAssertTrue(app.staticTexts["O dia conta como falta."].waitForExistence(timeout: 20))
-        XCTAssertTrue(any("Vale a espera longa", in: app).exists)
-        XCTAssertTrue(any("Esta semana: 0 de", in: app).exists)
-        capture("wake-4-wait")
+        tap(notGoing)
+        XCTAssertTrue(app.staticTexts["Não vai hoje?"].waitForExistence(timeout: 10))
+        fill(app, [
+            ("review-triggers", "Febre de trinta e nove graus desde a madrugada e dor no corpo inteiro."),
+            ("review-what", "Tomei remédio, liguei para o médico e ele mandou ficar de repouso hoje."),
+            ("review-plan", "Consulta às 10h; amanhã às 9h saio para caminhar se a febre tiver passado."),
+        ])
+        tap(send)
+        XCTAssertTrue(any("Aceito", in: app).waitForExistence(timeout: 10))
+        capture("justify-4-unlocked")
         tap(app.buttons["Fechar"])
+        XCTAssertTrue(notGoing.waitForNonExistence(timeout: 40))
 
         tap(app.buttons["Ajustes"].firstMatch)
         let next = any("Próximo alarme", in: app)
@@ -199,6 +206,14 @@ final class PhoneTests: XCTestCase {
         capture("wake-5-settings")
         XCTAssertTrue(next.isHittable)
         XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
+    }
+
+    @MainActor private func fill(_ app: XCUIApplication, _ answers: [(String, String)]) {
+        for (field, text) in answers {
+            tap(app.descendants(matching: .any)[field].firstMatch)
+            app.typeText(text)
+        }
+        app.swipeDown(velocity: .slow)
     }
 
     /// A row that opens something is one button, labelled with all of its texts.

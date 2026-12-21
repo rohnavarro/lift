@@ -11,7 +11,7 @@ struct PhoneApp: App {
     @State private var coach: CoachSession
 
     @State private var wake = Date.now
-    @State private var asksEmergency = false
+    @State private var justifies = false
     @State private var tab = 0
 
     @Environment(\.scenePhase) private var scenePhase
@@ -51,7 +51,7 @@ struct PhoneApp: App {
                     HStack {
                         Text("Locked until you leave home").font(.subheadline.weight(.semibold))
                         Spacer()
-                        Button("Emergency") { asksEmergency = true }
+                        Button("Not going today") { justifies = true }
                             .buttonStyle(PillButtonStyle())
                     }
                     .padding(.horizontal).padding(.vertical, 8).background(Color.card)
@@ -59,13 +59,15 @@ struct PhoneApp: App {
             }
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
                 if let day = WakeShared.reviewDue() {
-                    MissReviewView(day: day) { wake = .now }
+                    MissReviewView(day: day, purpose: .yesterdaysMiss) { wake = .now }
                 } else {
                     OathView { wake = .now }
                 }
             }
-            .sheet(isPresented: $asksEmergency, onDismiss: { wake = .now }) { EmergencyView { asksEmergency = false } }
-            .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in asksEmergency = true }
+            .sheet(isPresented: $justifies, onDismiss: { wake = .now }) {
+                MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))

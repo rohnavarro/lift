@@ -107,12 +107,29 @@ public final class CommitmentStore: @unchecked Sendable {
         func pending(_ kind: PlaceChange.Kind, on day: String) -> PlaceChange? {
             changes?.last { $0.kind == kind }.flatMap { $0.day > day ? $0 : nil }
         }
+
+        mutating func add(_ proven: Proven) {
+            var entry = days[proven.day] ?? CommitmentDay()
+            entry.proof = max(entry.proof, proven.proof)
+            if proven.proof == .leftHome || proven.proof == .atGym {
+                entry.leftHomeAt = min(entry.leftHomeAt ?? proven.at, proven.at)
+            }
+            days[proven.day] = entry
+        }
+    }
+
+    /// A proof recorded while the file couldn't be read. Kept apart in a file with no protection, which can be written
+    /// before the first unlock; it says nothing about where you were.
+    private struct Proven: Codable {
+        var proof: Proof
+        var day: String
+        var at: Date
     }
 
     public init(url: URL, rules: CommitmentRules = CommitmentRules()) {
         self.url = url
         self.rules = rules
-        stored = Self.load(url)
+        stored = read() ?? Contents()
     }
 
     /// Keyed by "yyyy-MM-dd". Sent to the server as is.
@@ -146,15 +163,10 @@ public final class CommitmentStore: @unchecked Sendable {
     public var status: WeekStatus { status() }
 
     /// Keeps the best proof of the day; leaving home or reaching the gym also keeps the first time you left.
+    /// While the file can't be read, the proof is queued and counts from the next successful read.
     public func record(_ proof: Proof, on day: String, at: Date) {
-        change { contents in
-            var entry = contents.days[day] ?? CommitmentDay()
-            entry.proof = max(entry.proof, proof)
-            if proof == .leftHome || proof == .atGym {
-                entry.leftHomeAt = min(entry.leftHomeAt ?? at, at)
-            }
-            contents.days[day] = entry
-        }
+        let proven = Proven(proof: proof, day: day, at: at)
+        if !change({ $0.add(proven) }) { lock.withLock { enqueue(proven) } }
     }
 
     public func recordEmergency(reason: String, approved: Bool, at: Date) {
@@ -220,41 +232,66 @@ public final class CommitmentStore: @unchecked Sendable {
     }
 
     /// Reads the file again, for a process that kept the store open while another one wrote.
-    public func reload() {
-        let contents = Self.load(url)
-        let changed = lock.withLock {
+    /// false while the file can't be read (before the first unlock, damaged): what was read before is kept.
+    @discardableResult public func reload() -> Bool {
+        let (readable, changed) = lock.withLock {
+            guard let contents = read() else { return (false, false) }
             defer { stored = contents }
-            return stored != contents
+            return (true, stored != contents)
         }
         if changed { NotificationCenter.default.post(name: Self.didChange, object: self) }
+        return readable
     }
 
-    private func change(_ body: (inout Contents) -> Void) {
-        let changed = lock.withLock {
-            // A file that exists but cannot be read (locked before the first unlock, damaged) is never overwritten.
-            let old: Contents
-            if FileManager.default.fileExists(atPath: url.path) {
-                guard let read = try? JSONDecoder().decode(Contents.self, from: Data(contentsOf: url)) else { return false }
-                old = read
-            } else {
-                old = Contents()
-            }
+    /// false when the file can't be read: it is never overwritten then, and nothing changes.
+    @discardableResult private func change(_ body: (inout Contents) -> Void) -> Bool {
+        let (readable, changed) = lock.withLock {
+            guard let old = read() else { return (false, false) }
             var contents = old
             body(&contents)
-            let changed = contents != old
-            if changed {
-                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                // shortcut: a failed write (disk full) loses this change, which is not worth more than a retry by the caller.
-                try? JSONEncoder().encode(contents).write(to: url, options: .atomic)
-            }
-            stored = contents
-            return changed
+            // shortcut: a failed write (disk full) loses this change, which is not worth more than a retry by the caller.
+            if contents != old { try? write(contents) }
+            // Against what was in memory: the read may have brought in queued proofs or another process's writes.
+            defer { stored = contents }
+            return (true, contents != stored)
         }
         if changed { NotificationCenter.default.post(name: Self.didChange, object: self) }
+        return readable
     }
 
-    private static func load(_ url: URL) -> Contents {
-        (try? JSONDecoder().decode(Contents.self, from: Data(contentsOf: url))) ?? Contents()
+    /// The file plus the queued proofs, which move into it; nil when the file exists but can't be read.
+    private func read() -> Contents? {
+        var contents = Contents()
+        if FileManager.default.fileExists(atPath: url.path) {
+            guard let read = try? JSONDecoder().decode(Contents.self, from: Data(contentsOf: url)) else { return nil }
+            contents = read
+        }
+        let queued = queued()
+        if !queued.isEmpty {
+            queued.forEach { contents.add($0) }
+            // The queue goes only once the file has its proofs.
+            if (try? write(contents)) != nil { try? FileManager.default.removeItem(at: queueURL) }
+        }
+        return contents
+    }
+
+    private func write(_ contents: Contents) throws {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(contents).write(to: url, options: .atomic)
+    }
+
+    private var queueURL: URL { url.appendingPathExtension("queue") }
+
+    private func queued() -> [Proven] {
+        (try? JSONDecoder().decode([Proven].self, from: Data(contentsOf: queueURL))) ?? []
+    }
+
+    private func enqueue(_ proven: Proven) {
+        var options: Data.WritingOptions = .atomic
+        #if canImport(Darwin)
+        options.insert(.noFileProtection)
+        #endif
+        try? JSONEncoder().encode(queued() + [proven]).write(to: queueURL, options: options)
     }
 
     /// The App Group container, or the app's own folder where the group is missing (unsigned builds, Linux).

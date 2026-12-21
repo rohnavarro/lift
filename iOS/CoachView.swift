@@ -83,8 +83,16 @@ struct CoachView: View {
                             Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false)
                         }
                         ForEach(session.lines) { line in
-                            Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
+                            // Lines of tool results only have nothing to show.
+                            if !(line.shown ?? line.text).isEmpty {
+                                Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
+                            }
                             if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
+                            ForEach(session.proposals(in: line)) { proposal in
+                                ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
+                                    Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
+                                }
+                            }
                         }
                         if checkInDue { reportShortcut }
                         if session.isSending {
@@ -230,6 +238,66 @@ struct CoachView: View {
                 if clearing { text = typed }
                 message = error
             }
+        }
+    }
+}
+
+/// A change Kilo proposes: nothing happens until Confirm.
+private struct ProposalCard: View {
+    let change: CoachChange
+    /// true once confirmed, false for Not now.
+    let decision: Bool?
+    let isOpen: Bool
+    let onDecide: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            details
+            if isOpen {
+                HStack {
+                    Button("Confirm") { onDecide(true) }.buttonStyle(PillButtonStyle(isPrimary: true))
+                    Button("Not now") { onDecide(false) }.buttonStyle(PillButtonStyle(isPrimary: false))
+                }
+            } else {
+                switch decision {
+                case true?: Label("Confirmed", systemImage: "checkmark").font(.footnote.bold()).foregroundStyle(Color.done)
+                case false?: Label("Left as it was", systemImage: "xmark").font(.footnote.bold()).foregroundStyle(.secondary)
+                case nil: Label("Not answered", systemImage: "minus").font(.footnote.bold()).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Color.plate, lineWidth: 2) }
+    }
+
+    private var title: LocalizedStringKey {
+        switch change {
+        case .oath: "Save as my oath?"
+        case .plan(_, let isNew): isNew ? "New workout plan" : "Change workout plan"
+        case .meal(_, let isNew): isNew ? "Log a meal" : "Change a meal"
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        switch change {
+        case .oath(let text):
+            Text(verbatim: text)
+        case .plan(let plan, _):
+            Text(verbatim: plan.name).font(.subheadline.bold())
+            ForEach(plan.exercises) { exercise in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: exercise.name)
+                    Text(verbatim: exercise.sets.map { set in
+                        (set.reps.map(String.init) ?? "?") + (set.weightKg.map { " × \($0.formatted(.number.precision(.fractionLength(0...1)))) kg" } ?? "")
+                    }.joined(separator: ", "))
+                    .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        case .meal(let entry, _):
+            Text(entry.meal.title).font(.subheadline.bold())
+            Text(verbatim: "\(entry.food.name) · \(entry.amount) · \(Int(entry.nutrients.kcal.rounded())) kcal")
         }
     }
 }

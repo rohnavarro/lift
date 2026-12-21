@@ -12,10 +12,13 @@ final class CommitmentLocation {
     private var session: CLServiceSession?
     private var monitor: CLMonitor?
     private var started = false
+    /// UI tests show fixed days and never ask for the location.
+    private let isSample = CommandLine.arguments.contains("-commitmentSample")
 
     func start() {
         guard !started else { return }
         started = true
+        if isSample { return recordSample() }
         session = CLServiceSession(authorization: .always)
         NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
             WidgetCenter.shared.reloadAllTimelines()
@@ -60,6 +63,7 @@ final class CommitmentLocation {
 
     /// For when monitoring missed it: no Always permission, the app was killed before the event, a bad GPS fix.
     func checkNow() async {
+        guard !isSample else { return }
         guard let here = await currentLocation() else { return }
         guard let home = store.home else {
             // The first place the app sees you is home; Settings fixes it.
@@ -115,6 +119,16 @@ final class CommitmentLocation {
             group.cancelAll()
             return first
         }
+    }
+
+    /// Out three days before yesterday, so yesterday is a miss and today a must.
+    private func recordSample() {
+        let today = Days.key(Date())
+        for offset in 2...4 {
+            let day = Days.adding(-offset, to: today)
+            store.record(.leftHome, on: day, at: Date().addingTimeInterval(Double(-offset) * 86_400))
+        }
+        store.setHome(Place(latitude: -23.55, longitude: -46.51))
     }
 
     private func coordinate(_ place: Place) -> CLLocationCoordinate2D {

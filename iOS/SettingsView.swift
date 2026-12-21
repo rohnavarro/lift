@@ -80,6 +80,16 @@ struct SettingsView: View {
                             refreshPlaces()
                         }
                     }
+                    // What the widgets show.
+                    HStack(spacing: 16) {
+                        CommitmentView(family: .systemSmall, status: CommitmentStore.shared.status)
+                            .padding()
+                            .frame(width: 155, height: 155)
+                            .background(.fill.tertiary, in: .rect(cornerRadius: 22))
+                        CommitmentView(family: .accessoryCircular, status: CommitmentStore.shared.status)
+                            .frame(width: 64, height: 64)
+                    }
+                    .accessibilityElement(children: .combine)
                     if isLocating { ProgressView() }
                     if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(.orange) }
                 } header: {

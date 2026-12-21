@@ -1564,6 +1564,17 @@
         }
       }
     },
+    "Today is a miss. On to tomorrow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje ficou como falta. Bora pensar em amanhã."
+          }
+        }
+      }
+    },
     "Why is today a penalty day?": {
       "extractionState": "manual",
       "localizations": {

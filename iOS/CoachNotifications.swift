@@ -21,7 +21,7 @@ import UserNotifications
                 lastProof = proof
                 if proof == .workout && before < .workout {
                     Task { await post(.workoutDone, library: library) }
-                } else if before == .none && (proof == .leftHome || proof == .atGym) {
+                } else if before == .none && (proof == .leftHome || proof == .atGym) && !store.reportFiled(on: Days.key(Date())) {
                     Task { await post(.leftHome, library: library) }
                 }
                 Task { await reschedule(library: library) }
@@ -41,9 +41,10 @@ import UserNotifications
         let today = calendar.startOfDay(for: Date())
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
         var evening: String?
+        let proofs = store.days.mapValues(\.counted)
         for date in [today, tomorrow] {
             let day = Days.key(date)
-            for nudge in store.rules.nudges(on: day, status: store.status(today: day)) {
+            for nudge in store.rules.nudges(on: day, proofs: proofs, reported: store.reportFiled(on: day)) {
                 guard let fire = calendar.date(bySettingHour: nudge.hour, minute: nudge.minute, second: 0, of: date),
                       fire > Date() else { continue }
                 var detail: String?
@@ -106,7 +107,8 @@ import UserNotifications
             return try await URLSession.shared.data(for: request)
         }) else { return fallback }
 
-        let id = "\(day).\(kind.rawValue)"
+        // The detail is part of the key: tomorrow's time changes when tomorrow becomes a must.
+        let id = "\(day).\(kind.rawValue)\(detail ?? "")"
         var cache = UserDefaults.standard.dictionary(forKey: "coachNudges") as? [String: String] ?? [:]
         if let cached = cache[id] { return cached }
 

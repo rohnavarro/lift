@@ -156,7 +156,7 @@ public struct CoachBrief: Sendable {
         The commitment: leave home and train on \(rules.weeklyGoal) days of every Monday-to-Sunday week; any day counts toward it. Leaving home (more than \(Int(rules.homeRadiusMeters)) m) is enough for a day to count. The routine plans training on some days and rest on the others: a miss is only a training day without leaving home, and the day after a miss cannot be skipped, even a rest day. Vacation days neither count nor fail.
         The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. At \(rules.checkInHour):00 on a training day still at home, you know they have not left, so you start the conversation; leaving later still counts, so a late exit is still welcome. Miss reports are written in the app's form, judged apart, and are the only way to unlock the apps without leaving home: point to the form, never write a report in the chat. Read the past ones to name the triggers that repeat.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
-        On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly.
+        On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly. All of this ends once today's miss report is filed: today is then a miss for good, so never ask the user to leave home to save it, and talk about tomorrow.
         When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules or the routine, grant emergencies or unlock anything: you may only propose, and the user decides.
         Your tools read the user's things: workouts set by set, workout plans, meals and calories, weight and body composition from the scale, and the commitment's days, miss reports and oath. Look things up instead of guessing, without asking first. The data below has only a summary.
         To change something you have only the propose tools: the oath, a workout plan (exercises, sets, target reps and weights), and a meal. Each shows the user a card with Confirm and Not now; nothing changes until they tap Confirm, so never say it is done before the result says so.
@@ -170,18 +170,19 @@ public struct CoachBrief: Sendable {
 
     private var data: String {
         let status = rules.status(today: today, proofs: proofs)
-        let todayLine = status.isVacation ? "vacation" : status.gymDue ? "left home, so it counts, but still locked until the gym" : status.doneToday ? "done" : "not done yet"
+        let reported = reportedToday
+        let todayLine = status.isVacation ? "vacation" : reported ? "missed: the miss report is filed, leaving home no longer saves it" : status.gymDue ? "left home, so it counts, but still locked until the gym" : status.doneToday ? "done" : "not done yet"
         let penalties = status.penalty.map { $0 == .twoInARow ? "two misses in a row" : "the week's goal became out of reach yesterday" }
         let reason = status.missedYesterday ? "missed yesterday" : "the week needs every day left"
         var lines = [
             "Today: \(today) (\(Self.weekday(today, "EEEE"))). The time comes after this prompt.",
-            "This week: \(status.done) of \(status.goal) done. Today: \(todayLine). Today cannot be skipped: \(status.mustGoToday ? "yes (\(reason))" : "no").",
+            "This week: \(status.done) of \(status.goal) done. Today: \(todayLine). Today cannot be skipped: \(status.mustGoToday && !reported ? "yes (\(reason))" : "no").",
             "Routine: training on \(names(true)); rest on \(names(false)). Today is a \(rules.isTrainingDay(today) ? "training" : "rest") day.",
             "Streak: \(rules.streak(today: today, proofs: proofs)) days.",
             "Training days missed in the last 3 full weeks: \(routineMisses) (from \(CommitmentStore.routineMissLimit) on, the routine itself is in question).",
             "Last 28 days, newest first:",
         ]
-        if !penalties.isEmpty {
+        if !penalties.isEmpty && !reported {
             lines.insert("Today is a penalty day (\(penalties.joined(separator: "; "))): only reaching the gym unlocks the apps and the PC today.", at: 2)
         }
         let first = proofs.keys.min() ?? today
@@ -205,8 +206,14 @@ public struct CoachBrief: Sendable {
         return lines.joined(separator: "\n")
     }
 
+    /// Today's miss report is filed and nothing had unlocked the day.
+    private var reportedToday: Bool {
+        reviews[today] != nil && !rules.status(today: today, proofs: proofs).unlockedToday
+    }
+
     private func label(_ day: String) -> String {
         if rules.isVacation(day) { return "vacation" }
+        if day == today && reportedToday { return "today, missed (report filed)" }
         switch proofs[day] ?? .none {
         case .none:
             let planned = rules.isTrainingDay(day)

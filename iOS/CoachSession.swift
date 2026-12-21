@@ -156,7 +156,7 @@ import SwiftUI
         let store = CommitmentStore.shared
         let today = Days.key(Date())
         return [
-            ("coachPenalty", today, !store.status.penalty.isEmpty, Coach.penaltyRequest(), String(localized: "Why is today a penalty day?")),
+            ("coachPenalty", today, !store.status.penalty.isEmpty && !store.reportFiled(on: today), Coach.penaltyRequest(), String(localized: "Why is today a penalty day?")),
             ("coachCheckIn", today, store.checkInDue(), Coach.checkInRequest(), String(localized: "I haven't left home yet.")),
             ("coachRoutine", Days.week(of: today)[0], store.routineMisses() >= CommitmentStore.routineMissLimit,
              Coach.routineRequest(), String(localized: "Let's talk about my routine.")),

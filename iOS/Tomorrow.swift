@@ -16,11 +16,12 @@ enum Tomorrow {
         let todayKey = Days.key(Date())
         let weekday = (calendar.component(.weekday, from: tomorrow) + 5) % 7 + 1
 
+        let status = store.status(today: Days.key(tomorrow))
         let best = store.rules.bestTime(
             forecast: await forecast(store.home, on: tomorrow),
             weekday: weekday,
             streak: store.rules.streak(today: todayKey, proofs: store.days.mapValues(\.counted)),
-            mustGo: store.status(today: Days.key(tomorrow)).mustGoToday,
+            mustGo: status.mustGoToday || !status.penalty.isEmpty,
             usualBedtime: await usualBedtime()
         )
         let wake = tomorrow.addingTimeInterval(TimeInterval(best.wake * 60))

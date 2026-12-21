@@ -7,8 +7,8 @@ public enum NudgeKind: String, Codable, CaseIterable, Sendable {
     case leftHome, workoutDone
     /// The evening before: tomorrow's best time to train.
     case eve
-    /// A training day still at home at `checkInHour`: Kilo starts the miss review.
-    case review
+    /// A training day still at home at `checkInHour`: Kilo starts the talk.
+    case checkIn
 }
 
 public struct PlannedNudge: Equatable, Sendable {
@@ -28,7 +28,7 @@ extension CommitmentRules {
                 nudges.append(PlannedNudge(kind: .mustGo, hour: 11, minute: 0))
                 nudges.append(PlannedNudge(kind: .lastCall, hour: checkInHour - 1, minute: 0))
             }
-            if status.plannedToday { nudges.append(PlannedNudge(kind: .review, hour: checkInHour, minute: 0)) }
+            if status.plannedToday { nudges.append(PlannedNudge(kind: .checkIn, hour: checkInHour, minute: 0)) }
         }
         // Tomorrow's best time only matters when tomorrow is for training, or a must after missing today.
         let tomorrow = Days.adding(1, to: day)

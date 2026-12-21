@@ -90,29 +90,15 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(request.hasSuffix("Best time: 10:00."))
 }
 
-@Test func findsTheReviewInAReply() {
-    let at = Date(timeIntervalSince1970: 1_800_000_000)
-    let reply = """
-    Fechado.
-    <review><triggers>work ran late</triggers><what>stayed on the couch</what><plan>leave at 07:00, bag packed tonight</plan></review>
-    Amanhã eu te cobro.
-    """
-    #expect(Coach.review(in: reply, at: at) == MissReview(triggers: "work ran late", whatHappened: "stayed on the couch", plan: "leave at 07:00, bag packed tonight", at: at))
-    #expect(Coach.shown(reply) == "Fechado.\n\nAmanhã eu te cobro.")
-    #expect(Coach.review(in: "<review><triggers>x</triggers></review>", at: at) == nil)
-    #expect(Coach.review(in: "What pulled you away?", at: at) == nil)
-}
-
-@Test func reviewRequestAsksOneThingAtATime() {
-    let today = Coach.reviewRequest(day: "2026-12-16", today: "2026-12-16")
-    #expect(today.contains("not out yet, what's going on?"))
-    #expect(today.contains("if I'm leaving now, cheer"))
-    #expect(today.contains("the time I leave home, in the morning"))
-    let yesterday = Coach.reviewRequest(day: "2026-12-16", today: "2026-12-17")
-    #expect(yesterday.contains("I missed my training yesterday (2026-12-16)"))
-    #expect(!yesterday.contains("not out yet"))
-    #expect(yesterday.contains("Refuse a vague plan"))
-    #expect(yesterday.contains("past reviews"))
+@Test func checkInPointsToTheFormAndReportsAreReadBack() {
+    let checkIn = Coach.checkInRequest()
+    #expect(checkIn.contains("not out yet, what's going on?"))
+    #expect(checkIn.contains("only way to unlock the apps without leaving home"))
+    #expect(checkIn.contains("Don't write the report with me here."))
+    let report = Coach.reportRequest(day: "2026-12-16", review: MissReview(triggers: "late meeting", whatHappened: "couch", plan: "leave at 07:00", at: Date(timeIntervalSince1970: 0)))
+    #expect(report.hasPrefix("I just wrote the miss report for 2026-12-16."))
+    #expect(report.contains("which ones repeat"))
+    #expect(report.hasSuffix("Triggers: late meeting\nWhat happened: couch\nPlan: leave at 07:00"))
 }
 
 @Test func pastReviewsAndTheDueOneAreInTheData() {
@@ -124,8 +110,8 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     ]
     coach.reviewDue = "2026-12-16"
     let system = coach.system
-    #expect(system.contains("The review of the miss on 2026-12-16 is not written yet."))
-    #expect(system.contains("Past miss reviews, newest first:\n- 2026-12-16: triggers: late meeting; what happened: too tired; plan: leave at 07:00\n- 2026-12-09: triggers: rain"))
+    #expect(system.contains("The miss report for 2026-12-16 is not written yet."))
+    #expect(system.contains("Past miss reports, newest first:\n- 2026-12-16: triggers: late meeting; what happened: too tired; plan: leave at 07:00\n- 2026-12-09: triggers: rain"))
 }
 
 @Test func theMorningPenaltiesAndRoutineMissesAreInTheSystem() {

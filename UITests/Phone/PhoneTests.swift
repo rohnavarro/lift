@@ -137,10 +137,10 @@ final class PhoneTests: XCTestCase {
         capture("14-coach-oath-notes")
         tap(app.buttons["Cancelar"])
 
-        // The miss review is at the top of the seeded chat.
-        for _ in 0..<15 where !any("Relatório da falta", in: app).exists { app.swipeDown() }
-        XCTAssertTrue(any("Relatório da falta", in: app).waitForExistence(timeout: 10))
-        capture("15-coach-miss-review")
+        // At the top of the seeded chat: the 15h check-in and Kilo reading back a miss report.
+        for _ in 0..<15 where !any("Escrevi o relatório da falta.", in: app).exists { app.swipeDown() }
+        XCTAssertTrue(any("Escrevi o relatório da falta.", in: app).waitForExistence(timeout: 10))
+        capture("15-coach-report-read-back")
     }
 
     /// A row that opens something is one button, labelled with all of its texts.

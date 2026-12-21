@@ -56,6 +56,11 @@ private struct Arch: Shape {
     }
 }
 
+extension Notification.Name {
+    /// Kilo's shortcut: the app opens the miss report form, the same one as the lock's button.
+    static let openMissReport = Notification.Name("openMissReport")
+}
+
 struct CoachView: View {
     @Environment(CoachSession.self) private var session
     @State private var status = CommitmentStore.shared.status
@@ -65,6 +70,7 @@ struct CoachView: View {
     @State private var showsSettings = false
     @State private var showsNotes = false
     @State private var showsOath = false
+    @State private var checkInDue = false
 
     var body: some View {
         NavigationStack {
@@ -78,8 +84,8 @@ struct CoachView: View {
                         ForEach(session.lines) { line in
                             Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
                             if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
-                            if line.role == .assistant, let review = Coach.review(in: line.text, at: line.at) { ReviewCard(review: review) }
                         }
+                        if checkInDue { reportShortcut }
                         if session.isSending {
                             Bubble(text: Text("\(Coach.name) is typing…"), isUser: false)
                         }
@@ -106,16 +112,20 @@ struct CoachView: View {
         .sheet(isPresented: $showsOath) { OathSheet(oath: session.oath ?? "") }
         .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in
             status = CommitmentStore.shared.status
+            checkInDue = CommitmentStore.shared.checkInDue()
+            Task { if let error = await session.commentOnNewReport() { message = error } }
         }
         .onAppear {
             status = CommitmentStore.shared.status
+            checkInDue = CommitmentStore.shared.checkInDue()
             hasKey = session.hasKey
         }
         .task {
             // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
             guard !CommandLine.arguments.contains("-uiTest") else { return }
             await CoachNotifications.askPermissions()
-            message = await session.startReviewIfDue()
+            if let error = await session.checkInIfDue() { message = error; return }
+            message = await session.commentOnNewReport()
         }
     }
 
@@ -135,6 +145,18 @@ struct CoachView: View {
         if status.mustGoToday { return "Today can't be skipped." }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
+    }
+
+    /// The way into the miss report form, which belongs to the lock: the only unlock without leaving home.
+    private var reportShortcut: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Staying home today?").font(.headline)
+            Text("The miss report is the only way to unlock the apps without leaving home.").font(.subheadline).foregroundStyle(.secondary)
+            Button("Write the miss report") { NotificationCenter.default.post(name: .openMissReport, object: nil) }
+                .buttonStyle(PillButtonStyle(isPrimary: true))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private func oathCard(_ oath: String) -> some View {
@@ -213,30 +235,6 @@ private struct Bubble: View {
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             .padding(isUser ? .leading : .trailing, 48)
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
-    }
-}
-
-/// The miss review Kilo summed up, as it is saved for the day.
-private struct ReviewCard: View {
-    let review: MissReview
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Miss review", systemImage: "list.bullet.clipboard").font(.headline)
-            row("Triggers", review.triggers)
-            row("What happened", review.whatHappened)
-            row("Plan for tomorrow", review.plan)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
-        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Color.plate, lineWidth: 2) }
-    }
-
-    private func row(_ title: LocalizedStringKey, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption.bold()).foregroundStyle(.secondary)
-            Text(verbatim: text)
-        }
     }
 }
 

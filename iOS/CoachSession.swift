@@ -23,12 +23,17 @@ import SwiftUI
     @ObservationIgnored private let library: Library
     private static let file = URL.documentsDirectory.appending(path: "coach.json")
     private static let oathKey = "oath"
-    private static let reviewAskedKey = "coachReviewAsked"
+    private static let checkInKey = "coachCheckIn"
+    private static let reportSeenKey = "coachReportSeen"
 
     init(library: Library) {
         self.library = library
         lines = (try? JSONDecoder().decode([Line].self, from: Data(contentsOf: Self.file))) ?? []
         oath = UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: Self.oathKey)
+        // Reports written before this version are not news.
+        if UserDefaults.standard.object(forKey: Self.reportSeenKey) == nil {
+            UserDefaults.standard.set(Date(), forKey: Self.reportSeenKey)
+        }
     }
 
     var hasKey: Bool { Keychain.read(.claudeAPIKey) != nil }
@@ -48,9 +53,6 @@ import SwiftUI
                 system: brief.system, messages: recent.map { ClaudeClient.Message($0.role, $0.text) })
             lines.append(Line(role: .assistant, text: reply))
             save()
-            if let day = reviewDay, let review = Coach.review(in: reply, at: Date()) {
-                CommitmentStore.shared.recordReview(review, on: day)
-            }
             return nil
         } catch {
             lines.removeAll { $0.id == line.id }
@@ -64,19 +66,27 @@ import SwiftUI
         }
     }
 
-    /// The missed day to review now: yesterday's unwritten review, or today's training still at home from 15h.
-    var reviewDay: String? {
-        let store = CommitmentStore.shared
-        return store.reviewDue() ?? (store.checkInDue() ? Days.key(Date()) : nil)
+    /// 15h on a training day still at home, and Kilo has not started the talk today.
+    var checkInPending: Bool {
+        CommitmentStore.shared.checkInDue() && UserDefaults.standard.string(forKey: Self.checkInKey) != Days.key(Date())
     }
 
-    /// Kilo opens the review by himself, once at 15h and again the next morning if it was left unwritten.
-    func startReviewIfDue() async -> LocalizedStringKey? {
-        guard hasKey, !isSending, let day = reviewDay else { return nil }
-        let asked = day + "/" + Days.key(Date())
-        guard UserDefaults.standard.string(forKey: Self.reviewAskedKey) != asked else { return nil }
-        let error = await send(Coach.reviewRequest(day: day, today: Days.key(Date())), shown: day == Days.key(Date()) ? String(localized: "I haven't left home yet.") : String(localized: "Let's talk about the missed day."))
-        if error == nil { UserDefaults.standard.set(asked, forKey: Self.reviewAskedKey) }
+    /// Kilo starts the talk by himself, once a day, and points to the miss report form.
+    func checkInIfDue() async -> LocalizedStringKey? {
+        guard hasKey, !isSending, checkInPending else { return nil }
+        let error = await send(Coach.checkInRequest(), shown: String(localized: "I haven't left home yet."))
+        if error == nil { UserDefaults.standard.set(Days.key(Date()), forKey: Self.checkInKey) }
+        return error
+    }
+
+    /// Once a miss report is saved in the form, Kilo reads it back: the triggers, the ones that repeat, the plan.
+    func commentOnNewReport() async -> LocalizedStringKey? {
+        let seen = UserDefaults.standard.object(forKey: Self.reportSeenKey) as? Date ?? .distantPast
+        guard hasKey, !isSending,
+              let latest = CommitmentStore.shared.days.compactMapValues(\.review).filter({ $0.value.at > seen }).max(by: { $0.value.at < $1.value.at })
+        else { return nil }
+        let error = await send(Coach.reportRequest(day: latest.key, review: latest.value), shown: String(localized: "I wrote my miss report."))
+        if error == nil { UserDefaults.standard.set(latest.value.at, forKey: Self.reportSeenKey) }
         return error
     }
 
@@ -99,7 +109,7 @@ import SwiftUI
             workouts: library.workouts,
             oath: oath,
             reviews: store.days.compactMapValues(\.review),
-            reviewDue: reviewDay,
+            reviewDue: store.reviewDue(),
             routineMisses: store.routineMisses())
     }
 

@@ -508,6 +508,17 @@
         }
       }
     },
+    "I wrote my miss report.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrevi o relatório da falta."
+          }
+        }
+      }
+    },
     "Import JSON file": {
       "extractionState": "manual",
       "localizations": {
@@ -651,17 +662,6 @@
         }
       }
     },
-    "Let's talk about the missed day.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bora falar do dia que eu falhei."
-          }
-        }
-      }
-    },
     "Lift counted %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -691,17 +691,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensagem"
-          }
-        }
-      }
-    },
-    "Miss review": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relatório da falta"
           }
         }
       }
@@ -955,17 +944,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cole o que o ChatGPT respondeu ao prompt do juramento. Isso vai para a Claude junto com a sua semana."
-          }
-        }
-      }
-    },
-    "Plan for tomorrow": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plano para amanhã"
           }
         }
       }
@@ -1245,6 +1223,17 @@
         }
       }
     },
+    "Staying home today?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai ficar em casa hoje?"
+          }
+        }
+      }
+    },
     "Still time. Leave home for ten minutes and today counts.": {
       "extractionState": "manual",
       "localizations": {
@@ -1307,6 +1296,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "As chaves do iPhone recusaram a alteração. Tente de novo."
+          }
+        }
+      }
+    },
+    "The miss report is the only way to unlock the apps without leaving home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relatório da falta é o único jeito de liberar os apps sem sair de casa."
           }
         }
       }
@@ -1432,17 +1432,6 @@
         }
       }
     },
-    "Triggers": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gatilhos"
-          }
-        }
-      }
-    },
     "Unfinished workout": {
       "extractionState": "manual",
       "localizations": {
@@ -1505,17 +1494,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando a série"
-          }
-        }
-      }
-    },
-    "What happened": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O que aconteceu"
           }
         }
       }
@@ -1648,6 +1626,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicionar exercício"
+          }
+        }
+      }
+    },
+    "Write the miss report": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrever o relatório da falta"
           }
         }
       }

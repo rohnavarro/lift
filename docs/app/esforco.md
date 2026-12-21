@@ -215,7 +215,7 @@ T1 ─┬─ T2 + gravações do Rodrigo ─→ VAI ─┐
     └─ T3 ───────────────────────────────┴─→ T4 ─→ T5
 ```
 
-**T2 e T3 rodam em paralelo** depois da T1. O resto é em sequência. Rodrigo pode gravar a qualquer momento. Um PR por tarefa para a `next`. Em todas: testes do Core em Docker, `python -m unittest` em `analysis/` e `server/`, `python scripts/check_strings.py`, CI verde e `docs/app/treino.md` atualizado. O app só compila no CI.
+**T2 e T3 rodam em paralelo** depois da T1. O resto é em sequência. Rodrigo pode gravar a qualquer momento. Um PR por tarefa para a `next`. Em todas: testes do Core em Docker, `python -m unittest` em `analysis/` e `server/`, `python scripts/check_strings.py`, CI verde e `docs/app/treino.md` atualizado. O app só compila no CI. Os testes de UI só rodam no PR com o rótulo `ui`: ponha na T3 e na T5.
 
 ### T1 · Core: velocidade de cada rep
 

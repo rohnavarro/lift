@@ -129,7 +129,7 @@ struct CoachView: View {
         if status.isVacation { return "Vacation." }
         if status.mustGoToday { return "Today can't be skipped." }
         if status.doneToday { return "Today is done." }
-        return "Rest is allowed today."
+        return status.plannedToday ? "Training day today." : "Rest day today."
     }
 
     private func oathCard(_ oath: String) -> some View {

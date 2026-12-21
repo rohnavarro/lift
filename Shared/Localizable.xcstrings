@@ -981,13 +981,13 @@
         }
       }
     },
-    "Rest is allowed today.": {
+    "Rest day today.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoje pode descansar."
+            "value": "Hoje é dia de descanso."
           }
         }
       }
@@ -1340,6 +1340,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muitos pedidos ao Hevy. Tente de novo em alguns minutos."
+          }
+        }
+      }
+    },
+    "Training day today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje é dia de treino."
           }
         }
       }
@@ -3104,17 +3115,6 @@
         }
       }
     },
-    "Open Settings": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Ajustes"
-          }
-        }
-      }
-    },
     "Reason": {
       "extractionState": "manual",
       "localizations": {
@@ -3133,17 +3133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Tempo de Uso não foi permitido. Tente de novo."
-          }
-        }
-      }
-    },
-    "Send": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar"
           }
         }
       }

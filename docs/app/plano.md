@@ -27,7 +27,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ✅ | [#17](https://github.com/rohnavarro/lift/pull/17) |
 | 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | ✅ | [#18](https://github.com/rohnavarro/lift/pull/18) |
 | 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ✅ | [#16](https://github.com/rohnavarro/lift/pull/16) |
-| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | 👀 📱 | [#47](https://github.com/rohnavarro/lift/pull/47) |
+| 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ✅ 📱 | [#47](https://github.com/rohnavarro/lift/pull/47) |
 
 ## Onda 2: o que trava ou contradiz
 
@@ -61,7 +61,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ✅ | [#39](https://github.com/rohnavarro/lift/pull/39) |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ✅ 📱 | [#44](https://github.com/rohnavarro/lift/pull/44) |
-| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | 🔄 📱 | |
+| 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ✅ 📱 | [#50](https://github.com/rohnavarro/lift/pull/50) |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
 ## Onda 5: produto
@@ -159,3 +159,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: #46 (3.5, Ajustes) mergeado na `next`, telas conferidas. 4.5 começou em cima do #47: dias de treino valem a partir da segunda seguinte, férias a partir de amanhã, a meta da semana passa a ser o número de dias de treino e o passado não muda.
 - 2026-12-21: #49 (5.2, painel) mergeado na `next`. Aparece em `/data` depois do redeploy.
 - 2026-12-21: #48 junta a `main` (sono) na `next`, já com os Ajustes e o painel novos; os rodapés de Ajustes voltaram a avisar que o sono vai ao servidor e à Claude. Falta o CI. A ordem é #48, depois #47, depois 4.5.
+- 2026-12-21: #50 mergeado na `next`: junta o sono (#48), o dia assinado (#47) e as férias e dias de treino (4.5) num CI só; telas conferidas. Mudança só em documentação não roda mais o CI. A `main` está inteira dentro da `next`: falta o Rodrigo aprovar `next` → `main`, fazer o deploy do servidor e testar no aparelho.

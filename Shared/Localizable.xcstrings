@@ -101,17 +101,6 @@
         }
       }
     },
-    "Add your Claude key in Settings to talk to %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coloque sua chave da Claude nos Ajustes para falar com o %@."
-          }
-        }
-      }
-    },
     "Add your Claude key in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -361,17 +350,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contar exercícios de perna com este iPhone"
-          }
-        }
-      }
-    },
-    "Counting": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contagem"
           }
         }
       }
@@ -783,17 +761,6 @@
         }
       }
     },
-    "Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Kilo talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Kilo, o coach, fala pela Claude. Com um servidor seu que tenha a chave, deixe isto vazio: o Kilo fala pelo servidor. Uma chave salva aqui fica no chaveiro deste iPhone e tem prioridade. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
-          }
-        }
-      }
-    },
     "Last call: a walk around the block saves the day.": {
       "extractionState": "manual",
       "localizations": {
@@ -1142,17 +1109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Ajustes"
-          }
-        }
-      }
-    },
-    "Optional. Requires Hevy Pro. The key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opcional. Exige o Hevy Pro. A chave fica nas chaves deste iPhone. Você escolhe se cada treino também vai para o Hevy."
           }
         }
       }
@@ -3357,17 +3313,6 @@
         }
       }
     },
-    "Optional. Sends a copy of your workouts, routines and the movement of each set to a server of your own, without you asking each time.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opcional. Manda uma cópia dos seus treinos, das rotinas e do movimento de cada série para um servidor seu, sem você precisar pedir."
-          }
-        }
-      }
-    },
     "Remove address": {
       "extractionState": "manual",
       "localizations": {
@@ -3463,17 +3408,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Perguntando…"
-          }
-        }
-      }
-    },
-    "Between 8 and 12, at the end of a sleep cycle. Until you leave home, only the apps you choose stay open. The oath needs the front camera; the image never leaves the iPhone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entre 8h e 12h, no fim de um ciclo de sono. Até você sair de casa, só os apps que você escolher ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
           }
         }
       }
@@ -3676,17 +3610,6 @@
         }
       }
     },
-    "Commitment": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compromisso"
-          }
-        }
-      }
-    },
     "Couldn't find where you are. Try again outside.": {
       "extractionState": "manual",
       "localizations": {
@@ -3738,17 +3661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Casa"
-          }
-        }
-      }
-    },
-    "Leaving home counts as going out. A new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sair de casa conta como ter saído. Casa ou academia novas valem a partir de amanhã. A localização fica neste iPhone; com um servidor seu, a casa e a academia também vão para lá."
           }
         }
       }
@@ -4875,17 +4787,6 @@
         }
       }
     },
-    "Photos and descriptions are read by your server. Add its address in Settings, on the Training tab.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos e descrições são lidas pelo seu servidor. Adicione o endereço dele nos Ajustes, na aba Treino."
-          }
-        }
-      }
-    },
     "Previous week": {
       "extractionState": "manual",
       "localizations": {
@@ -5359,17 +5260,6 @@
         }
       }
     },
-    "Advanced": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avançado"
-          }
-        }
-      }
-    },
     "Body": {
       "extractionState": "manual",
       "localizations": {
@@ -5432,17 +5322,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desconectar balança"
-          }
-        }
-      }
-    },
-    "Kilo's Claude key, your server and the rep counting.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A chave da Claude do Kilo, o seu servidor e a contagem de repetições."
           }
         }
       }
@@ -5883,6 +5762,171 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dias de treino"
+          }
+        }
+      }
+    },
+    "Home and gym": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa e academia"
+          }
+        }
+      }
+    },
+    "Changes tomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muda amanhã"
+          }
+        }
+      }
+    },
+    "Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desligado"
+          }
+        }
+      }
+    },
+    "No alarm": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem alarme"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não conectado"
+          }
+        }
+      }
+    },
+    "Optional": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional"
+          }
+        }
+      }
+    },
+    "Rep counting": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem de reps"
+          }
+        }
+      }
+    },
+    "Optional, needs Hevy Pro; the key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional, exige o Hevy Pro; a chave fica no chaveiro deste iPhone. Você escolhe se cada treino também vai para o Hevy."
+          }
+        }
+      }
+    },
+    "Leaving home counts as going out, and a new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sair de casa já conta, e casa ou academia novas valem a partir de amanhã. A localização fica neste iPhone; com um servidor seu, casa e academia também vão para lá."
+          }
+        }
+      }
+    },
+    "Or use your own Claude key, kept in this iPhone's keychain and used first. Either way, your messages, your week and your workouts are sent to Anthropic's API.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou use sua própria chave da Claude, guardada no chaveiro deste iPhone e usada primeiro. Dos dois jeitos, suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
+          }
+        }
+      }
+    },
+    "With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement and commitment days, without you asking each time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ele tiver a chave da Claude, o Kilo fala pelo seu servidor. Ele também recebe uma cópia dos treinos, rotinas, movimento das séries e dias do compromisso, sem você precisar pedir."
+          }
+        }
+      }
+    },
+    "The alarm rings between 8 and 12, and until you leave home only the apps you choose stay open. The oath uses the front camera; the image never leaves the iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O alarme toca entre 8h e 12h, e até você sair de casa só os apps que você escolher ficam abertos. O juramento usa a câmera frontal; a imagem nunca sai do iPhone."
+          }
+        }
+      }
+    },
+    "Connect your server or add a Claude key to talk to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte seu servidor ou adicione uma chave da Claude para falar com o %@."
+          }
+        }
+      }
+    },
+    "Photos and descriptions are read by your server. Add its address in Settings, under Kilo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos e descrições são lidas pelo seu servidor. Adicione o endereço dele em Ajustes, no Kilo."
           }
         }
       }

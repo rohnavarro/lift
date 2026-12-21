@@ -140,11 +140,21 @@ class ServerTest(unittest.TestCase):
         self.week_of_proofs()
         body, receipt = self.receipt()
         self.assertEqual(receipt, {"day": "2026-12-17", "proof": "leftHome", "done": True, "mustGoToday": False, "vacation": False,
-                                   "emergency": False, "unlock": True, "validUntil": "2026-12-18T00:00:00-03:00"})
+                                   "emergency": False, "rest": True, "unlock": True, "validUntil": "2026-12-18T00:00:00-03:00"})
         self.assertEqual(self.receipt()[0], body)
         self.put_day("2026-12-17", 1, [{"reason": "x", "approved": True, "at": 788000000}])
         receipt = self.receipt()[1]
         self.assertEqual((receipt["proof"], receipt["done"], receipt["emergency"], receipt["unlock"]), ("none", False, True, False))
+
+    def test_receipt_on_a_rest_day(self):
+        self.now = datetime(2026, 12, 24, 15, 0, tzinfo=timezone.utc)  # Thursday
+        for day in ("2026-12-21", "2026-12-22", "2026-12-23"):
+            self.put_day(day, 1)
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["rest"], receipt["mustGoToday"], receipt["done"], receipt["unlock"]), (True, False, False, True))
+        self.put_day("2026-12-23", 0)  # Wednesday missed: Thursday becomes a must
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["rest"], receipt["mustGoToday"], receipt["unlock"]), (True, True, False))
 
     def test_receipt_in_vacation_and_zone(self):
         self.now = datetime(2026, 12, 30, 15, 0, tzinfo=timezone.utc)

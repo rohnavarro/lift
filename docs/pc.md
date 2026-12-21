@@ -17,7 +17,7 @@ O iPhone manda cada dia para o [servidor do Lift](../server/README.md). O servid
 ## O comprovante
 
 ```json
-{"receipt": "{\"day\":\"2026-12-21\",\"done\":true,\"emergency\":false,\"mustGoToday\":false,\"proof\":\"leftHome\",\"unlock\":true,\"vacation\":false,\"validUntil\":\"2026-12-22T00:00:00-03:00\"}",
+{"receipt": "{\"day\":\"2026-12-21\",\"done\":true,\"emergency\":false,\"mustGoToday\":false,\"proof\":\"leftHome\",\"rest\":false,\"unlock\":true,\"vacation\":false,\"validUntil\":\"2026-12-22T00:00:00-03:00\"}",
  "signature": "base64 de 64 bytes"}
 ```
 
@@ -31,7 +31,8 @@ A assinatura cobre exatamente os bytes UTF-8 da string `receipt`. Confira a assi
 | `mustGoToday` | Hoje não dá para faltar (faltou ontem, ou a semana precisa de todos os dias que sobram). |
 | `vacation` | Dia de férias: não conta nem falha. |
 | `emergency` | Houve saída de emergência aprovada hoje. O dia é falta. |
-| `unlock` | `done` ou `vacation`. **É o único campo que decide** se libera. |
+| `rest` | Dia de descanso: fora dos dias de treino (seg, ter, qua, sex e sáb) e fora das férias. |
+| `unlock` | `done`, `vacation`, ou `rest` sem `mustGoToday`. **É o único campo que decide** se libera. |
 | `validUntil` | Meia-noite seguinte, com fuso. Depois disso o comprovante não vale mais. |
 
 O mesmo conteúdo sempre gera o mesmo comprovante, então pode buscar a cada minuto sem custo.
@@ -82,6 +83,7 @@ openssl pkeyutl -verify -pubin -inkey /etc/lift/key.pem -rawin -in receipt.txt -
 
 - **Hoje** é o dia local em `America/Sao_Paulo`, o mesmo fuso do iPhone e do servidor, e vira à meia-noite. Mantenha o relógio do PC certo (NTP). Comprovante de outro dia não vale, nem guardado em disco.
 - **Libera** quando um comprovante de hoje, com assinatura válida, tem `unlock: true`. A sessão aberta não cai à meia-noite: só a próxima abertura pede o comprovante do novo dia.
+- **Descanso:** num dia de descanso que não é obrigatório, o PC libera sem prova. Se faltou ontem (ou a semana precisa do dia), o descanso vira obrigatório e só libera com o dia cumprido.
 - **Ainda não cumprido:** mostre por quê (`mustGoToday`, `emergency`) e tente de novo a cada minuto. Sair de casa chega ao servidor alguns minutos depois, quando o iPhone manda o dia.
 - **Assinatura errada ou dia errado:** não libera. Não é falha de rede, é resposta adulterada.
 - **Sem rede ou servidor fora do ar** (a busca falha, `None` acima): o PC não deve travar por uma falha que não é sua. Depois de **2 horas seguidas** sem conseguir resposta nenhuma, libera em modo "sem rede", com aviso na tela e uma linha num log local. Uma resposta válida que chegue nesse meio-tempo decide de novo.

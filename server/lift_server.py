@@ -28,11 +28,11 @@ NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
                vacation="Vacation", week="This week", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
-               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed",
+               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day",
                later="later", now="today"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
-               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou",
+               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso",
                later="depois", now="hoje"),
 }
 PROOFS = ["none", "leftHome", "atGym", "workout"]
@@ -178,6 +178,8 @@ def page(t, today, counted, rows, state, token):
             mark = t["ok"]
         elif commitment.is_vacation(d):
             mark = t["vacation"]
+        elif not commitment.is_training_day(d):
+            mark = t["rest"]
         else:
             mark = t["now"] if d == today else t["missed"] if d < today else t["later"]
         marks.append(f"<li>{d[5:]} · {mark}</li>")
@@ -186,6 +188,8 @@ def page(t, today, counted, rows, state, token):
         lines.append(f"<p><b>{t['must']}</b></p>")
     if state["isVacation"]:
         lines.append(f"<p>{t['vacation']}</p>")
+    elif not state["plannedToday"]:
+        lines.append(f"<p>{t['rest'].capitalize()}</p>")
     emergencies = "".join(f"<li>{when} · {t['approved'] if ok else t['refused']} · {html.escape(why)}</li>"
                           for when, ok, why in rows) or f"<li>{t['none']}</li>"
     return f"""<!doctype html>
@@ -250,11 +254,14 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             today = now.date().isoformat()
             rows, counted = self.read("SELECT approved_emergency FROM commitment_days WHERE day = ?", today)
             state = commitment.status(today, counted)
+            rest = not state["plannedToday"] and not state["isVacation"]
             until = datetime.combine(now.date() + timedelta(days=1), time(), zone).isoformat()
             return json.dumps({
                 "day": today, "proof": PROOFS[counted.get(today, 0)], "done": state["doneToday"],
                 "mustGoToday": state["mustGoToday"], "vacation": state["isVacation"],
-                "emergency": bool(rows and rows[0][0]), "unlock": state["doneToday"] or state["isVacation"],
+                "emergency": bool(rows and rows[0][0]), "rest": rest,
+                # A rest day that isn't a must is free: reward, not punishment.
+                "unlock": state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"]),
                 "validUntil": until}, sort_keys=True, separators=(",", ":"))
 
         def web(self):

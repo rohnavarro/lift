@@ -120,6 +120,8 @@ struct WorkoutSummary: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var records: [PersonalRecord] = []
     @State private var hops = false
+    /// How far the sequence under Kilo has got: one card per step.
+    @State private var step = 0
     @State private var isSending = false
     @State private var message: LocalizedStringKey?
 
@@ -136,6 +138,7 @@ struct WorkoutSummary: View {
                     Text(comment).font(.headline).multilineTextAlignment(.center)
                     Text(workout.title).font(.subheadline).foregroundStyle(.secondary)
                 }
+                .lands(reached(1))
                 Grid(horizontalSpacing: 12, verticalSpacing: 16) {
                     GridRow {
                         Stat(
@@ -153,6 +156,7 @@ struct WorkoutSummary: View {
                     }
                 }
                 .card()
+                .lands(reached(2), .impact(weight: .light))
                 if !records.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(Array(records.enumerated()), id: \.offset) { _, record in
@@ -160,11 +164,13 @@ struct WorkoutSummary: View {
                         }
                     }
                     .card()
+                    .lands(reached(3), .success)
                 }
-                musclesCard
+                musclesCard.lands(reached(records.isEmpty ? 3 : 4), .impact(weight: .light))
                 if Keychain.read() != nil, !library.sentToHevy.contains(workout.id.uuidString) {
                     Button("Send to Hevy") { Task { await send() } }
                         .buttonStyle(PillButtonStyle(fills: true)).disabled(isSending)
+                        .lands(reached(records.isEmpty ? 4 : 5))
                 }
             }
             .padding()
@@ -178,9 +184,21 @@ struct WorkoutSummary: View {
         .messageAlert($message)
         .task {
             records = library.records(in: workout)
-            if !reduceMotion { hops = true }
+            guard !atOnce else { return }
+            hops = true
+            // The sheet is still sliding up.
+            try? await Task.sleep(for: .seconds(0.3))
+            for next in 1...5 {
+                withAnimation(.easeOut(duration: 0.3)) { step = next }
+                try? await Task.sleep(for: .seconds(0.15))
+            }
         }
     }
+
+    /// No sequence with Reduce Motion, nor in UI tests, where XCTest waits for the app to go idle.
+    private var atOnce: Bool { reduceMotion || CommandLine.arguments.contains("-uiTest") }
+
+    private func reached(_ card: Int) -> Bool { atOnce || step >= card }
 
     private var comment: LocalizedStringKey {
         switch records.count {
@@ -220,6 +238,14 @@ struct WorkoutSummary: View {
         isSending = true
         message = await library.sendToHevy(workout)
         isSending = false
+    }
+}
+
+private extension View {
+    /// Fades and rises into place, with a tap of its own as it lands.
+    func lands(_ isIn: Bool, _ haptic: SensoryFeedback? = nil) -> some View {
+        opacity(isIn ? 1 : 0).offset(y: isIn ? 0 : 16)
+            .sensoryFeedback(trigger: isIn) { _, isIn in isIn ? haptic : nil }
     }
 }
 

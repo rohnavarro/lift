@@ -125,22 +125,33 @@ private let weekly = [plan("Upper 1", on: [1]), plan("Lower 1", on: [2]), plan("
 
 @Test func todaysPlanFollowsTheWeekdays() {
     #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-14")?.name == "Upper 1")
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-17")?.name == "Upper 2")
-    // Wednesday and Sunday have no routine, and nothing is guessed.
-    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16") == nil)
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-18")?.name == "Lower 2")
+    // Thursday rests, even with a routine marked for it, and so does Sunday and a vacation Monday.
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-17") == nil)
     #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-20") == nil)
-    // No routine with days: the guess stays.
-    #expect(DayFacts.todaysPlan(plans: plans + [plan("Arms", on: [])], day: "2026-12-16")?.name == "Push")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2027-01-04") == nil)
 }
 
-@Test func aRoutineOnARestDayOfTheCommitmentIsStillNamed() {
-    // Thursday rests in the default rules, which don't change: only the word does.
+@Test func aTrainingDayWithoutARoutineTakesTheNextOfTheRotation() {
+    // Wednesday and Saturday have none marked: the one trained longest ago.
+    let trained = [("Lower 1", "2026-12-08"), ("Upper 1", "2026-12-14"), ("Upper 2", "2026-12-10"), ("Lower 2", "2026-12-11")]
+        .map { workout($0.0, $0.1) }
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16", after: trained)?.name == "Lower 1")
+    // Training it doesn't change the answer of that day.
+    let after = trained + [workout("Lower 1", "2026-12-16")]
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16", after: after)?.name == "Lower 1")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-19", after: after)?.name == "Upper 2")
+    // No routine with days: the rotation alone, and still none on a rest day.
+    #expect(DayFacts.todaysPlan(plans: plans, day: "2026-12-16")?.name == "Push")
+    #expect(DayFacts.todaysPlan(plans: plans, day: "2026-12-17") == nil)
+}
+
+@Test func theWordAnnouncesNoRoutineOnARestDay() {
+    // Thursday with a routine marked: rest, like the Kilo tab.
     let facts = DayFacts(day: "2026-12-17", proofs: goodWeek.merging(["2026-12-16": .workout]) { $1 }, plans: weekly)
-    #expect(!facts.status.plannedToday)
     let word = facts.word(hour: 9)
-    #expect(word.lines.first == .training(done: 3, toGo: 2))
-    #expect(word.plan == "Upper 2")
-    #expect(DayFacts(day: "2026-12-16", proofs: goodWeek, plans: weekly).word(hour: 9).plan == nil)
+    #expect(word.lines.first == .rest(done: 3, toGo: 2))
+    #expect(word.plan == nil)
 }
 
 @Test func plansSavedBeforeWeekdaysStillDecode() throws {

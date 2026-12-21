@@ -101,6 +101,7 @@ private struct WeekdayPicker: View {
 
     var body: some View {
         let calendar = Calendar.current
+        let trainingDays = CommitmentStore.shared.rules.trainingDays
         VStack(alignment: .leading, spacing: 8) {
             Text("Training days").font(.subheadline).foregroundStyle(.secondary)
             HStack(spacing: 4) {
@@ -108,6 +109,7 @@ private struct WeekdayPicker: View {
                     // Numbered from Monday, 1, to Sunday, 7.
                     let day = index == 0 ? 7 : index
                     let isOn = days.contains(day)
+                    let trains = trainingDays.contains(day)
                     Button { days.formSymmetricDifference([day]) } label: {
                         Text(verbatim: calendar.veryShortStandaloneWeekdaySymbols[index])
                             .font(.headline)
@@ -116,6 +118,9 @@ private struct WeekdayPicker: View {
                             .background(isOn ? Color.done : Color.raised, in: .capsule)
                     }
                     .buttonStyle(.plain)
+                    // Rest days can't be chosen; one chosen before can still be taken out.
+                    .disabled(!trains && !isOn)
+                    .opacity(trains ? 1 : 0.35)
                     .accessibilityLabel(Text(verbatim: calendar.standaloneWeekdaySymbols[index]))
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }

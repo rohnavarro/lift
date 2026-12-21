@@ -88,7 +88,7 @@ struct TrainingView: View {
     private var routines: some View {
         let day = Days.key(now)
         let plans = library.payload.plans
-        let today = CommitmentStore.shared.rules.isVacation(day) ? nil : plans.scheduled(on: day)
+        let today = DayFacts.todaysPlan(plans: plans, day: day, rules: CommitmentStore.shared.rules, after: library.workouts)
         // Today's routine goes first.
         let ordered = today.map { first in [first] + plans.filter { $0.id != first.id } } ?? plans
         return Section {

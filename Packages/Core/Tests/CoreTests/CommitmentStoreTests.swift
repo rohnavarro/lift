@@ -17,6 +17,22 @@ private func temporaryStore() -> CommitmentStore {
     #expect(store.proof(on: "2026-12-15") == .none)
 }
 
+@Test func onlyAWorkoutWithThreeSensorCountedSetsProvesItsDay() {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    func workout(_ counted: [Int?]) -> CompletedWorkout {
+        let sets = counted.map { CompletedSet(reps: 10, weightKg: 20, counted: $0) }
+        return CompletedWorkout(
+            title: "A", startedAt: at, endedAt: at.addingTimeInterval(3_600),
+            exercises: [CompletedExercise(name: "Curl", hevyTemplateID: nil, sets: sets)])
+    }
+    // By hand, too few counted sets, and sets too short to be more than fidgeting.
+    for counted in [[nil, nil, nil, nil], [10, 10, nil], [10, 10, 2]] as [[Int?]] { store.record(workout(counted)) }
+    #expect(store.proof(on: Days.key(at)) == .none)
+    store.record(workout([10, nil, 3, 8]))
+    #expect(store.proof(on: Days.key(at)) == .workout)
+}
+
 @Test func anApprovedEmergencyMakesTheDayAMiss() {
     let store = temporaryStore()
     let at = Date(timeIntervalSince1970: 1_800_000_000)

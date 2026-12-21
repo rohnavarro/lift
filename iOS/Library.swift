@@ -74,6 +74,7 @@ final class Library: NSObject {
             failedToSave = true
             return false
         }
+        CommitmentStore.shared.record(workout)
         reload()
         return true
     }
@@ -236,8 +237,11 @@ extension Library: WCSessionDelegate {
         } catch {
             failed = true
         }
+        // A workout done only on the watch. nil for a recording.
+        let workout = try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: target))
         Task { @MainActor [failed] in
             if failed { self.failedToReceive = true }
+            if let workout { CommitmentStore.shared.record(workout) }
             self.reload()
         }
     }

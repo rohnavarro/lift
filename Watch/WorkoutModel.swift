@@ -18,6 +18,8 @@ final class WorkoutModel {
     private(set) var liveReps: Int?
     var reps = 0
     var weightKg = 0.0
+    /// What a sensor counted in the set being confirmed. nil when none did.
+    @ObservationIgnored private var counted: Int?
 
     @ObservationIgnored private let counter: LiveCounter
     @ObservationIgnored private let link: WatchLink
@@ -70,7 +72,8 @@ final class WorkoutModel {
     /// Also reached by tapping Done, when detection missed the end of the set.
     func confirm() {
         guard step == .lifting else { return }
-        reps = counter.finishSet() ?? (liveReps == 0 ? nil : liveReps) ?? run.plannedSet?.reps ?? 1
+        counted = counter.finishSet() ?? (liveReps == 0 ? nil : liveReps)
+        reps = counted ?? run.plannedSet?.reps ?? 1
         weightKg = run.suggestedWeightKg ?? 0
         step = .confirming
         WKInterfaceDevice.current().play(.stop)
@@ -87,7 +90,7 @@ final class WorkoutModel {
         if exercise.placement == .wrist {
             link.deliver(counter.takeRecording(name: exercise.name, placement: .wrist, reps: reps))
         }
-        run.complete(reps: reps, weightKg: weightKg > 0 ? weightKg : nil)
+        run.complete(reps: reps, weightKg: weightKg > 0 ? weightKg : nil, counted: counted)
         persist()
         guard run.exercise != nil else {
             finish()

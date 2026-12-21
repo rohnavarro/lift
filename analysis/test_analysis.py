@@ -6,9 +6,11 @@ The signals here are synthetic: they check the code, not the real-world accuracy
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
+import reps as app
 from reps import BY_PATTERN, count_sets, load
 
 TESTS = Path(__file__).parent.parent / "Packages/Core/Tests/CoreTests"
@@ -38,12 +40,13 @@ def count(x, rate=RATE, **parameters):
     return count_sets(np.arange(len(x)) / rate, x, rate, **parameters)
 
 
-def press(tops, bottoms):
+def press(tops, bottoms, ups=None, waits={}):
     """Presses of 50 cm with a sensor bias and noise, as in RepRangeTests.swift."""
     height, at = [0.0] * 150, 0.0
-    for top, bottom in zip(tops, bottoms):
-        for target in (top, bottom):
-            height += [at + (target - at) * (1 - np.cos(np.pi * i / 150)) / 2 for i in range(150)]
+    for rep, (top, bottom) in enumerate(zip(tops, bottoms)):
+        height += [at] * waits.get(rep, 0)
+        for target, length in ((top, ups[rep] if ups else 150), (bottom, 150)):
+            height += [at + (target - at) * (1 - np.cos(np.pi * i / length)) / 2 for i in range(length)]
             height += [target] * 20
             at = target
     height += [at] * 400
@@ -123,6 +126,27 @@ class SwiftParityTest(unittest.TestCase):
         for name, (x, reps) in cases.items():
             with self.subTest(name):
                 self.assertEqual([len(s.reps) for s in count(x, **BY_PATTERN)], [reps])
+
+    def test_slowdown(self):
+        """The same numbers as `measuresHowMuchTheLastRepsSlowedDown` in RepRangeTests.swift."""
+
+        def slowdown(ups, waits={}):
+            # The ranges as the app keeps them: of the finished set's rows, for the peaks before the cleaning.
+            with mock.patch.object(app, "clean_ends", wraps=app.clean_ends) as spy:
+                count(press([1] * len(ups), [0] * len(ups), ups, waits))
+            peaks, period, world, rate = spy.call_args.args
+            return app.slowdown(app.rep_ranges(world, rate, period, len(peaks)), len(ups))
+
+        slower = [150] * 8 + [300] * 2  # the last two ways up take twice as long
+        steady, tired, paused = slowdown([150] * 10), slowdown(slower), slowdown(slower, {9: 200})
+        self.assertTrue(np.all(np.abs(steady) < 0.1), steady)
+        self.assertTrue(0.4 < tired[0] < 0.6, tired)
+        np.testing.assert_allclose(paused, tired, atol=0.1)
+        np.testing.assert_allclose(steady, (-0.040, 0.034), atol=0.02)
+        np.testing.assert_allclose(tired, (0.504, 0.042), atol=0.02)
+        np.testing.assert_allclose(paused, (0.528, 0.084), atol=0.02)
+        self.assertIsNone(slowdown([150] * 4))
+        self.assertIsNone(app.slowdown([(0, 40, 40, 50, 50)] * 5, 6))
 
     def test_set_ends_when_the_pattern_breaks(self):
         t = np.arange(4000) / RATE

@@ -203,7 +203,7 @@ def drop_release(x, rate, peaks, period):
 
 
 def rep_ranges(world, rate, period, count):
-    """Rows of (turning row, cm out, cm back), one per rep, or None when the device barely moved from its place.
+    """Rows of (turning row, cm out, cm back, peak cm/s out, peak cm/s back), one per rep, or None when the device barely moved from its place.
 
     See `repRanges` in RepRange.swift. `world` has the acceleration of each row in g, z along gravity.
     """
@@ -235,6 +235,9 @@ def rep_ranges(world, rate, period, count):
         start = max(0, i - reach)
         return start + int(np.argmin(np.abs(speed[start : i + reach + 1])))
 
+    def peak_speed(start, end):
+        return np.abs(speed[min(start, end) : max(start, end) + 1]).max()
+
     def distance(start, end):
         if end - start < 3:
             return 0.0
@@ -255,24 +258,35 @@ def rep_ranges(world, rate, period, count):
             after = far[k + 1] if k + 1 < len(far) else min(n - 1, peak + period)
             start, end = before + int(np.argmin(s[before : peak + 1])), peak + int(np.argmin(s[peak : after + 1]))
             turn = quietest(peak)
+            first, last = quietest(start), quietest(end)
             # The filter takes about 6% off the distance.
-            out = (distance(quietest(start), turn) + 1.06 * (s[peak] - s[start])) / 2
-            back = (distance(turn, quietest(end)) + 1.06 * (s[peak] - s[end])) / 2
-            best.append((peak, out, back))
-    if best is None or np.median([max(out, back) for _, out, back in best]) < 15:
+            out = (distance(first, turn) + 1.06 * (s[peak] - s[start])) / 2
+            back = (distance(turn, last) + 1.06 * (s[peak] - s[end])) / 2
+            best.append((peak, out, back, peak_speed(first, turn), peak_speed(turn, last)))
+    if best is None or np.median([max(row[1], row[2]) for row in best]) < 15:
         return None
     return best
 
 
 def whole_reps(ranges):
     """Putting the weight down goes out and barely comes back. None for movements too short to tell."""
-    if np.median([out for _, out, _ in ranges]) < 20:
+    if np.median([row[1] for row in ranges]) < 20:
         return None
-    usual = np.median([back for *_, back in ranges])
+    usual = np.median([row[2] for row in ranges])
     count = len(ranges)
     while count > max(0, len(ranges) - 2) and ranges[count - 1][2] < 0.6 * usual:
         count -= 1
     return count
+
+
+def slowdown(ranges, reps):
+    """(out, back), as `RepRange.slowdown`, for `rep_ranges` rows that are exactly the `reps` of a set: it has no
+    `fitted` yet, so the last way back is taken as it is.
+    """
+    if ranges is None or len(ranges) != reps or reps < 5:
+        return None
+    speeds = np.array([row[3:] for row in ranges])
+    return tuple(1 - speeds[-2:].mean(0) / np.median(speeds[:3], 0))
 
 
 def clean_ends(peaks, period, world, rate):
@@ -283,7 +297,7 @@ def clean_ends(peaks, period, world, rate):
     moves = rep_ranges(world, rate, period, len(peaks))
     if moves is None:
         return peaks
-    outs = [out for _, out, _ in moves]
+    outs = [row[1] for row in moves]
     setup_allowed = True
     whole = whole_reps(moves) if len(peaks) >= 4 else None
     if whole is not None and len(peaks) - whole == 1:

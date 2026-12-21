@@ -6,10 +6,33 @@ public struct RepRange: Codable, Equatable, Sendable {
     public var out: Double
     /// nil when the last rep can't be told from putting the weight down.
     public var back: Double?
+    /// Peak speed on each way in cm/s, which a pause at either end doesn't change. nil in older workouts.
+    public var outSpeed: Double?
+    public var backSpeed: Double?
 
-    public init(out: Double, back: Double?) {
+    public init(out: Double, back: Double?, outSpeed: Double? = nil, backSpeed: Double? = nil) {
         self.out = out
         self.back = back
+        self.outSpeed = outSpeed
+        self.backSpeed = backSpeed
+    }
+
+    /// How much slower the last reps of a set were than its first ones, each way: 0.5 is half as fast.
+    public struct Slowdown: Equatable, Sendable {
+        public var out: Double
+        public var back: Double
+    }
+
+    /// nil unless the ranges match the reps and at least five speeds are known each way.
+    public static func slowdown(_ ranges: [RepRange]?, reps: Int) -> Slowdown? {
+        func drop(_ speeds: [Double]) -> Double? {
+            guard speeds.count >= 5 else { return nil }
+            let start = percentile(Array(speeds.prefix(3)), 0.5)
+            return start > 0 ? 1 - speeds.suffix(2).reduce(0, +) / 2 / start : nil
+        }
+        guard let kept = ranges.flatMap({ fitted($0, to: reps) }),
+              let out = drop(kept.compactMap(\.outSpeed)), let back = drop(kept.compactMap(\.backSpeed)) else { return nil }
+        return Slowdown(out: out, back: back)
     }
 
     /// Below this share of the full movement a rep was cut short. In simulated vertical sets it finds 84% of the reps
@@ -57,6 +80,7 @@ public struct RepRange: Codable, Equatable, Sendable {
         }
         if let last = kept.last, let back = last.back, let full = full(Array(kept)), back < short * (full.back ?? 0) {
             kept[kept.endIndex - 1].back = nil
+            kept[kept.endIndex - 1].backSpeed = nil
         }
         return Array(kept)
     }
@@ -118,6 +142,9 @@ func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [(tu
         let nearby = max(0, i - reach)...min(n - 1, i + reach)
         return nearby.min { (a: Int, b: Int) -> Bool in abs(speed[a]) < abs(speed[b]) } ?? i
     }
+    func peakSpeed(_ from: Int, _ to: Int) -> Double {
+        speed[min(from, to)...max(from, to)].reduce(0) { max($0, abs($1)) }
+    }
     func distance(_ from: Int, _ to: Int) -> Double {
         guard to - from >= 3 else { return 0 }
         let v: [Double] = integral(Array(line[from...to]), rate: rate)
@@ -142,10 +169,12 @@ func repRanges(_ world: [Double], rate: Double, period: Int, count: Int) -> [(tu
             let to = k + 1 < far.count ? far[k + 1] : min(n - 1, far[k] + period)
             let start = (from...far[k]).min { s[$0] < s[$1] }!, end = (far[k]...to).min { s[$0] < s[$1] }!
             let turn = quietest(near: far[k])
+            let first = quietest(near: start), last = quietest(near: end)
             // The filter takes about 6% off the distance.
             return (far[k], RepRange(
-                out: (distance(quietest(near: start), turn) + 1.06 * (s[far[k]] - s[start])) / 2,
-                back: (distance(turn, quietest(near: end)) + 1.06 * (s[far[k]] - s[end])) / 2))
+                out: (distance(first, turn) + 1.06 * (s[far[k]] - s[start])) / 2,
+                back: (distance(turn, last) + 1.06 * (s[far[k]] - s[end])) / 2,
+                outSpeed: peakSpeed(first, turn), backSpeed: peakSpeed(turn, last)))
         }
     }
     guard let best, percentile(best.map { max($0.range.out, $0.range.back ?? 0) }, 0.5) >= 15 else { return nil }

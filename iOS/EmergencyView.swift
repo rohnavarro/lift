@@ -19,7 +19,8 @@ private func judge(_ system: String, _ message: String) async throws -> String {
 
 /// The way out of the block, with its rules: see "Saída de emergência" in docs/compromisso.md.
 struct EmergencyView: View {
-    @Environment(\.dismiss) private var dismiss
+    /// Sets the sheet's binding: `dismiss()` left the sheet up in the UI tests.
+    let onClose: () -> Void
 
     private enum Phase: Equatable { case writing, sending, denied(String), waiting, unlocked }
 
@@ -119,7 +120,7 @@ struct EmergencyView: View {
     }
 
     private var close: some View {
-        Button("Close") { dismiss() }.buttonStyle(PillButtonStyle(fills: true))
+        Button("Close", action: onClose).buttonStyle(PillButtonStyle(fills: true))
     }
 
     private func send() async {

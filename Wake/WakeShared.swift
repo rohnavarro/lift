@@ -121,7 +121,8 @@ enum WakeShared {
         guard let alarm, Days.key(alarm) == day, now >= alarm else { return nil }
         // The demo misses yesterday on any date, until the review is written.
         if isDemo { return store.days[Days.adding(-1, to: day)]?.review == nil ? Days.adding(-1, to: day) : nil }
-        return store.reviewDue(today: day)
+        store.reload()
+        return store.reviewDue(at: now)
     }
 
     static func shouldBlock(_ now: Date = .now) -> Bool {

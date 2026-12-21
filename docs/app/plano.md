@@ -34,10 +34,11 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | 👀 | [#20](https://github.com/rohnavarro/lift/pull/20) |
-| 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | 🔄 | |
+| 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | 👀 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
-| 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | 🔄 | |
+| 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | 👀 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
+| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | ⬜ | |
 
 ## Onda 3: experiência de uso
 
@@ -109,3 +110,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #15 (documentação e plano) mergeado na `next`. Daqui para frente o plano é atualizado na branch `docs-app` e entra na `next` por um PR de atualização do plano.
 - 2026-12-21: 2.4 e 2.6 (Kilo coerente e aviso das 21h30, um PR só) e 3.3 (alimentos pessoais no servidor) começaram; fora dos arquivos da onda 6.
 - 2026-12-21: 3.3 em revisão (#31). Depois do merge: deploy do servidor e subir `my-foods.json` uma vez (comando no `server/README.md`).
+- 2026-12-21: 2.4 e 2.6 em revisão (#32). Achado na revisão: 2.8 (widget depois do relatório).

@@ -1,12 +1,19 @@
+import base64
 import http.client
 import json
+import os
 import tempfile
 import threading
 import unittest
+from datetime import datetime, timezone
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from lift_server import connect, make_handler
+from ed25519 import public_key, verify
+from lift_server import connect, load_key, make_handler, read_token
+
+SEED = bytes(range(32))
 
 SECRET = "s" * 32
 WORKOUT = {
@@ -22,7 +29,9 @@ class ServerTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = str(Path(folder.name) / "lift.db")
-        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.path, SECRET))
+        self.now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
+        handler = make_handler(self.path, SECRET, SEED, ZoneInfo("America/Sao_Paulo"), lambda: self.now)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.port = server.server_port
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
@@ -34,6 +43,31 @@ class ServerTest(unittest.TestCase):
         status = connection.getresponse().status
         connection.close()
         return status
+
+    def get(self, path, language=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port)
+        connection.request("GET", path, headers={"Accept-Language": language} if language else {})
+        response = connection.getresponse()
+        result = response.status, response.getheader, response.read().decode()
+        connection.close()
+        return result
+
+    def receipt(self, secret=None):
+        status, _, body = self.get(f"/{secret or read_token(SECRET)}/today")
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertTrue(verify(public_key(SEED), data["receipt"].encode(), base64.b64decode(data["signature"])))
+        return body, json.loads(data["receipt"])
+
+    def put_day(self, day, proof, emergencies=None):
+        body = {"proof": proof, "leftHomeAt": 788000000.5}
+        if emergencies is not None:
+            body["emergencies"] = emergencies
+        return self.put(f"commitment-{day}.json", json.dumps(body))
+
+    def week_of_proofs(self):
+        for day, proof in [("2026-12-14", 1), ("2026-12-15", 3), ("2026-12-16", 0), ("2026-12-17", 1)]:
+            self.put_day(day, proof)
 
     def query(self, sql):
         db = connect(self.path)
@@ -67,6 +101,77 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.put("A.exe", "{}"), 400)
         self.assertEqual(self.query("SELECT count(*) FROM sqlite_master WHERE name = 'files'")[0][0], 1)
         self.assertEqual(self.query("SELECT count(*) FROM files"), [(0,)])
+
+    def test_commitment_days(self):
+        self.assertEqual(self.put_day("2026-12-20", 2), 204)
+        self.assertEqual(self.put("commitment-2026-12-20.json", json.dumps({"proof": 1})), 204)
+        self.assertEqual(self.query("SELECT day, proof, left_home_at, emergencies, approved_emergency FROM commitment_days"),
+                         [("2026-12-20", 1, None, 0, 0)])
+        emergency = {"reason": "sick", "approved": True, "at": 788000000}
+        self.put_day("2026-12-20", 2, [emergency, emergency | {"approved": False, "reason": "tired"}])
+        self.assertEqual(self.query("SELECT day, proof, left_home_at, emergencies, approved_emergency FROM commitment_days"),
+                         [("2026-12-20", 2, "2025-12-21 08:53:20", 2, 1)])
+        self.assertEqual(self.query("SELECT day, at, reason, approved FROM emergencies"),
+                         [("2026-12-20", "2025-12-21 08:53:20", "sick", 1), ("2026-12-20", "2025-12-21 08:53:20", "tired", 0)])
+
+    def test_refuses_bad_days(self):
+        bad = [("commitment-2026-12-20.json", {"proof": 7}), ("commitment-2026-12-20.json", {"proof": "1"}),
+               ("commitment-2026-12-20.json", {"proof": True}), ("commitment-2026-13-40.json", {"proof": 1}),
+               ("commitment-2026-12-20.json", {"proof": 1, "leftHomeAt": "x"}),
+               ("commitment-2026-12-20.json", {"proof": 1, "emergencies": {}}),
+               ("commitment-2026-12-20.json", {"proof": 1, "emergencies": [{"approved": True, "at": 1}]})]
+        for name, body in bad:
+            self.assertEqual(self.put(name, json.dumps(body)), 422, body)
+        self.assertEqual(self.query("SELECT count(*) FROM files"), [(0,)])
+
+    def test_receipt(self):
+        self.week_of_proofs()
+        body, receipt = self.receipt()
+        self.assertEqual(receipt, {"day": "2026-12-17", "proof": "leftHome", "done": True, "mustGoToday": False, "vacation": False,
+                                   "emergency": False, "unlock": True, "validUntil": "2026-12-18T00:00:00-03:00"})
+        self.assertEqual(self.receipt()[0], body)
+        self.put_day("2026-12-17", 1, [{"reason": "x", "approved": True, "at": 788000000}])
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["proof"], receipt["done"], receipt["emergency"], receipt["unlock"]), ("none", False, True, False))
+
+    def test_receipt_in_vacation_and_zone(self):
+        self.now = datetime(2026, 12, 30, 15, 0, tzinfo=timezone.utc)
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["vacation"], receipt["unlock"], receipt["done"]), (True, True, False))
+        self.now = datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc)
+        self.assertEqual(self.receipt()[1]["day"], "2026-12-17")
+
+    def test_routes(self):
+        self.assertEqual(self.get("/health")[0], 204)
+        self.assertEqual(self.get("/wrong/today")[0], 404)
+        self.assertEqual(self.get(f"/{SECRET}/today")[0], 404)
+        self.assertEqual(self.get("/wrong/")[0], 404)
+        status, header, pem = self.get("/key")
+        self.assertEqual((status, header("Content-Type")), (200, "text/plain"))
+        der = base64.b64decode("".join(pem.splitlines()[1:-1]))
+        self.assertTrue(pem.startswith("-----BEGIN PUBLIC KEY-----") and der.endswith(public_key(SEED)))
+
+    def test_web_page(self):
+        self.week_of_proofs()
+        self.put_day("2026-12-17", 1, [{"reason": "<script>x</script>", "approved": False, "at": 788000000}])
+        for path in (f"/{SECRET}/", f"/{SECRET}"):
+            status, header, text = self.get(path)
+            self.assertEqual(status, 200)
+            self.assertTrue(header("Content-Type").startswith("text/html"))
+            self.assertEqual(header("Referrer-Policy"), "no-referrer")
+            self.assertIn("3/5", text)
+            self.assertIn("Streak", text)
+            self.assertIn("&lt;script&gt;x&lt;/script&gt;", text)
+            self.assertNotIn("<script>", text)
+        self.assertIn("Esta semana", self.get(f"/{SECRET}/", "pt-BR")[2])
+
+    def test_load_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "signing.key")
+            seed = load_key(path)
+            self.assertEqual(len(seed), 32)
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            self.assertEqual(load_key(path), seed)
 
 
 if __name__ == "__main__":

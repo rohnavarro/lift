@@ -142,7 +142,7 @@ func createsRoutine(reply: String) async throws {
 @Test func listsExercisesWithReps() async throws {
     let templates = [template("T1", "chest", "barbell"), template("T4", "cardio", "machine", type: "distance_duration")]
     let hevy = FakeHevy { _ in (200, #"{"page":1,"page_count":1,"exercise_templates":[\#(templates.joined(separator: ","))]}"#) }
-    #expect(try await hevy.client.exercises() == [CatalogExercise(title: "x", muscle: "chest", pattern: .push, hevyTemplateID: "T1")])
+    #expect(try await hevy.client.exercises() == [CatalogExercise(title: "x", muscle: "chest", otherMuscles: [], pattern: .push, hevyTemplateID: "T1")])
 }
 
 @Test func refusesToSendUnlinkedExercises() async {

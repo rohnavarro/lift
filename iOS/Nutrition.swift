@@ -85,6 +85,21 @@ final class Nutrition {
         for id in ids { Task { await HealthFood.delete(id) } }
     }
 
+    /// One bottle on the day on screen: now for today, noon for another day.
+    func addBottle() {
+        let bottle = WaterBottle(at: isToday ? .now : Self.date(of: day, hour: 12))
+        FoodLogStore.shared.change { $0.drink(bottle) }
+        log = FoodLogStore.shared.log
+        Task { await HealthFood.save(bottle) }
+    }
+
+    func removeBottle() {
+        var removed: UUID?
+        FoodLogStore.shared.change { removed = $0.removeLastBottle(on: day) }
+        log = FoodLogStore.shared.log
+        if let removed { Task { await HealthFood.delete(removed) } }
+    }
+
     func setGoal(_ goal: NutritionGoal) {
         FoodLogStore.shared.change { $0.goal = goal }
         log = FoodLogStore.shared.log
@@ -111,12 +126,12 @@ final class Nutrition {
         return food
     }
 
-    /// Items the AI saw, ready to review. A match in the bundled list keeps the list's numbers.
+    /// Items the AI saw, ready to review. A match in the bundled list or in the user's foods keeps those numbers.
     func estimate(text: String?, image: UIImage?, meal: Meal) async throws -> (drafts: [Draft], note: String?) {
         let estimate = try await FoodAPI.estimate(text: text, image: image, meal: meal)
         let at = time(for: meal)
         let drafts = estimate.items.map { item -> Draft in
-            if let match = item.match, let food = catalog?.food(id: match) {
+            if let match = item.match, let food = catalog?.food(id: match) ?? log.myFoods.first(where: { $0.id == match }) {
                 let portion = item.portion.flatMap { label in food.portions.first { $0.label == label } }
                 return Draft(entry: FoodEntry(food: food, grams: item.grams, portion: portion, meal: meal, at: at), confidence: item.confidence)
             }

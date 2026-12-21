@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var key = ""
     @State private var hasKey = Keychain.read() != nil
     @State private var keyFailed = false
+    @State private var message: LocalizedStringKey?
+    @Environment(Library.self) private var library
 
     var body: some View {
         NavigationStack {
@@ -16,6 +18,14 @@ struct SettingsView: View {
                 Section {
                     if hasKey {
                         Label("API key saved", systemImage: "checkmark")
+                        if library.isImportingRecords {
+                            HStack(spacing: 12) {
+                                ProgressView()
+                                Text("Importing records…").foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Button("Import records from Hevy") { Task { await importRecords() } }
+                        }
                         Button("Remove key", role: .destructive) { store(nil) }
                     } else {
                         SecureField("API key", text: $key)
@@ -43,6 +53,7 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .messageAlert($message)
         }
     }
 
@@ -50,6 +61,17 @@ struct SettingsView: View {
         keyFailed = !Keychain.write(new)
         key = ""
         hasKey = Keychain.read() != nil
+        library.importRecordsIfNeeded()
+    }
+
+    private func importRecords() async {
+        guard let key = Keychain.read() else { return }
+        do {
+            let count = try await library.importRecords(key: key)
+            message = "Imported records from \(count) workouts."
+        } catch {
+            message = hevyMessage(for: error)
+        }
     }
 }
 
@@ -188,7 +210,7 @@ private struct ClaudeSection: View {
         } header: {
             Text(verbatim: "Claude")
         } footer: {
-            Text("Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Lift talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.")
+            Text("Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Kilo talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.")
         }
     }
 

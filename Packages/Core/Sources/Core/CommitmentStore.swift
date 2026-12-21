@@ -163,11 +163,14 @@ public final class CommitmentStore: @unchecked Sendable {
 
     public func recordReview(_ review: MissReview, on day: String) { change { $0.days[day, default: CommitmentDay()].review = review } }
 
+    /// The miss report of `day` is written: for today, the day is a miss and nothing asks you to leave anymore.
+    public func reportFiled(on day: String) -> Bool { days[day]?.review != nil }
+
     /// From `rules.checkInHour` on a training day you haven't left: the coach starts talking, and the review can be written already.
     public func checkInDue(at now: Date = Date(), calendar: Calendar = .current) -> Bool {
         let today = Days.key(now, in: calendar.timeZone)
         return calendar.component(.hour, from: now) >= rules.checkInHour && rules.isTrainingDay(today)
-            && proof(on: today) < rules.minimumProof && days[today]?.review == nil
+            && proof(on: today) < rules.minimumProof && !reportFiled(on: today)
     }
 
     /// The missed day whose review is still unwritten: yesterday after a miss. Nothing else unlocks until it is written.

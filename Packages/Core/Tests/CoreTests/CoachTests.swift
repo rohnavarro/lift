@@ -27,7 +27,7 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
 
 @Test func systemHasThePersonaAndTheData() {
     let system = brief().system
-    #expect(system.hasPrefix("You are Kilo, the coach inside Lift"))
+    #expect(system.hasPrefix("You are Kilo, the coach inside the Kilo iPhone app"))
     #expect(system.contains("on 5 days of every Monday-to-Sunday week"))
     #expect(system.contains("(more than 200 m)"))
     #expect(system.contains("Reply in pt-BR."))
@@ -150,4 +150,14 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(request.contains("Your memory so far:\nSaid Mondays are hard."))
     #expect(request.hasSuffix("Chat to fold in:\nMe: Vou amanhã cedo.\nYou: Fechado, 9h."))
     #expect(!Coach.summaryRequest(previous: nil, lines: []).contains("memory so far"))
+}
+
+@Test func afterTodaysReportTheBriefSaysItIsAMiss() {
+    // Wednesday, missed yesterday, so a must until the report was filed.
+    var brief = CoachBrief(today: "2026-12-16", time: "10:00", language: "en", proofs: ["2026-12-14": .leftHome])
+    #expect(brief.system.contains("Today cannot be skipped: yes"))
+    brief.reviews = ["2026-12-16": MissReview(triggers: "phone", whatHappened: "bed", plan: "up at 8", at: Date(timeIntervalSince1970: 0))]
+    #expect(brief.system.contains("Today: missed: the miss report is filed"))
+    #expect(brief.system.contains("Today cannot be skipped: no."))
+    #expect(brief.system.contains("today, missed (report filed)"))
 }

@@ -16,7 +16,7 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     /// The planned gym days, 1 for Monday through 7 for Sunday. The goal still counts any day; a planned day skipped is a miss.
     public var trainingDays: Set<Int> = [1, 2, 3, 5, 6]
     /// Leaving usually happens before noon and never after this hour, so from it the coach knows you stayed home
-    /// and starts talking. Leaving later still counts.
+    /// and starts talking. Leaving later still counts, unless the day's miss report is already filed.
     public var checkInHour = 15
     /// The alarm rings inside this window, in hours of the day.
     public var wakeWindow = 8...12
@@ -112,6 +112,11 @@ public enum Days {
 
     /// The local day of `date`.
     public static func key(_ date: Date, in zone: TimeZone = .current) -> String { formatter(zone).string(from: date) }
+
+    /// Noon of that local day, to show it or to ask for what happened in it.
+    public static func noon(_ day: String, in zone: TimeZone = .current) -> Date {
+        formatter(zone).date(from: day)!.addingTimeInterval(12 * 3600)
+    }
 
     public static func adding(_ days: Int, to day: String) -> String {
         let utc = formatter(calendar.timeZone)

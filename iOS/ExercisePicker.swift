@@ -56,7 +56,7 @@ struct ExercisePicker: View {
         guard !search.isEmpty else { return all }
         return all.filter {
             $0.title.localizedStandardContains(search)
-                || $0.muscle.flatMap(muscleName).map { String(localized: $0).localizedStandardContains(search) } == true
+                || $0.primaryMuscles.contains { String(localized: $0.title).localizedStandardContains(search) }
         }
     }
 
@@ -75,8 +75,8 @@ struct ExercisePicker: View {
                 FigureThumbnail(exercise: exercise.title)
                 VStack(alignment: .leading) {
                     Text(exercise.title)
-                    if let muscle = exercise.muscle.flatMap(muscleName) {
-                        Text(muscle).font(.footnote).foregroundStyle(.secondary)
+                    if let muscle = exercise.primaryMuscles.first {
+                        Text(muscle.title).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -98,27 +98,27 @@ struct ExercisePicker: View {
     }
 }
 
-/// nil for a group that Hevy added after this was written.
-private func muscleName(_ group: String) -> LocalizedStringResource? {
-    switch group {
-    case "abdominals": "Abs"
-    case "shoulders": "Shoulders"
-    case "biceps": "Biceps"
-    case "triceps": "Triceps"
-    case "forearms": "Forearms"
-    case "quadriceps": "Quadriceps"
-    case "hamstrings": "Hamstrings"
-    case "calves": "Calves"
-    case "glutes": "Glutes"
-    case "abductors": "Abductors"
-    case "adductors": "Adductors"
-    case "lats": "Lats"
-    case "upper_back": "Upper back"
-    case "traps": "Traps"
-    case "lower_back": "Lower back"
-    case "chest": "Chest"
-    case "neck": "Neck"
-    case "full_body": "Full body"
-    default: nil
+extension Muscle {
+    var title: LocalizedStringResource {
+        switch self {
+        case .abdominals: "Abs"
+        case .shoulders: "Shoulders"
+        case .biceps: "Biceps"
+        case .triceps: "Triceps"
+        case .forearms: "Forearms"
+        case .quadriceps: "Quadriceps"
+        case .hamstrings: "Hamstrings"
+        case .calves: "Calves"
+        case .glutes: "Glutes"
+        case .abductors: "Abductors"
+        case .adductors: "Adductors"
+        case .lats: "Lats"
+        case .upperBack: "Upper back"
+        case .traps: "Traps"
+        case .lowerBack: "Lower back"
+        case .chest: "Chest"
+        case .neck: "Neck"
+        case .fullBody: "Full body"
+        }
     }
 }

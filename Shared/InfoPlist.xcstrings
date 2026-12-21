@@ -42,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, and your weight sets your daily calorie goal."
+            "value": "Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, your weight sets your daily calorie goal, and your steps and active calories show in each day's summary."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A frequência cardíaca é gravada junto com as suas séries, o seu sono define o alarme da manhã no fim de um ciclo e ajuda o coach a escolher o horário de treinar amanhã, e o seu peso define a meta diária de calorias."
+            "value": "A frequência cardíaca é gravada junto com as suas séries, o seu sono define o alarme da manhã no fim de um ciclo e ajuda o coach a escolher o horário de treinar amanhã, o seu peso define a meta diária de calorias, e os seus passos e calorias ativas aparecem no resumo de cada dia."
           }
         }
       }
@@ -59,13 +59,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running."
+            "value": "Your workouts and the meals and water you log are saved to Apple Health, and a workout session keeps the sensors running."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus treinos e as refeições que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
+            "value": "Seus treinos e as refeições e a água que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
           }
         }
       }
@@ -127,13 +127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed."
+            "value": "Kilo reads your bathroom scale over Bluetooth when you step on it, even with the app closed."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift lê sua balança pelo Bluetooth quando você sobe nela, mesmo com o app fechado."
+            "value": "O Kilo lê sua balança pelo Bluetooth quando você sobe nela, mesmo com o app fechado."
           }
         }
       }

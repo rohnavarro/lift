@@ -55,6 +55,8 @@ public struct FoodLog: Codable, Equatable, Sendable {
     public var goal: NutritionGoal?
     /// Foods that are not in the bundled list (estimates, typed, scanned labels), so they can be found again.
     public var myFoods: [Food] = []
+    /// Optional, so files saved before water tracking still decode.
+    public var water: [WaterBottle]?
 
     public init() {}
 
@@ -101,6 +103,12 @@ public struct FoodLog: Codable, Equatable, Sendable {
         guard food.source == .estimate, !myFoods.contains(where: { $0.id == food.id }) else { return nil }
         let name = FoodCatalog.Key.words(food.name)
         return myFoods.first { $0.source == .estimate && FoodCatalog.Key.words($0.name) == name && $0.per100g.isClose(to: food.per100g) }
+    }
+
+    /// Adds the foods not here yet, by id. One already here stays, with any correction made on the phone.
+    public mutating func merge(_ foods: [Food]) {
+        var known = Set(myFoods.map(\.id))
+        myFoods += foods.filter { known.insert($0.id).inserted }
     }
 
     public mutating func update(_ entry: FoodEntry) {

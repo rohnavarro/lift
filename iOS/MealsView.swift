@@ -13,12 +13,15 @@ struct MealsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    KiloWordCard()
+                    BodyCard()
                     DayStrip()
                     if let goal = nutrition.log.goal {
                         GoalRings(total: nutrition.total, goal: goal.daily)
                     } else {
                         goalInvite
                     }
+                    WaterRow()
                     ForEach(Meal.allCases, id: \.self) { meal in
                         MealCard(meal: meal, add: { add(meal) }, edit: { edited = $0 })
                     }
@@ -29,6 +32,7 @@ struct MealsView: View {
             }
             .screen()
             .navigationTitle("Meals")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if nutrition.log.goal != nil {
                     Button { setsGoal = true } label: { Label("Daily goal", systemImage: "target") }
@@ -126,6 +130,28 @@ private struct DayStrip: View {
     private func move(_ days: Int) {
         let target = Days.adding(days, to: nutrition.day)
         nutrition.day = min(target, nutrition.today)
+    }
+}
+
+/// Bottles of water of the day on screen: one tap, one bottle.
+private struct WaterRow: View {
+    @Environment(Nutrition.self) private var nutrition
+
+    var body: some View {
+        let count = nutrition.log.bottles(on: nutrition.day).count
+        HStack(spacing: 12) {
+            Text("Water: \(count) of \(WaterBottle.dailyGoal) bottles").font(.headline)
+            Spacer(minLength: 0)
+            Button { nutrition.removeBottle() } label: { Image(systemName: "minus").font(.headline).frame(width: 44, height: 44) }
+                .disabled(count == 0)
+                .accessibilityLabel("Remove a bottle")
+            Button { nutrition.addBottle() } label: {
+                Image(systemName: "plus").font(.title3.bold()).foregroundStyle(Color.onDone)
+                    .frame(width: 64, height: 44).background(Color.done, in: .capsule)
+            }
+            .accessibilityLabel("Add a bottle")
+        }
+        .card()
     }
 }
 

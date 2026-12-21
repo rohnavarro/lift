@@ -2,60 +2,6 @@ import Combine
 import Core
 import SwiftUI
 
-/// Kilo, a 20 kg plate with eyes. The eyes follow the day.
-struct KiloFace: View {
-    enum Mood { case open, happy, stern, asleep }
-
-    let mood: Mood
-    var size: CGFloat = 56
-
-    static func mood(_ status: WeekStatus) -> Mood {
-        if status.isVacation { return .asleep }
-        if status.unlockedToday { return .happy }
-        return status.mustGoToday || status.gymDue ? .stern : .open
-    }
-
-    var body: some View {
-        ZStack {
-            Circle().fill(Color.plate)
-            Circle().stroke(Color.onPlate.opacity(0.25), lineWidth: max(1, size / 40)).frame(width: size * 0.8, height: size * 0.8)
-            Circle().fill(Color.onPlate).frame(width: size * 0.4, height: size * 0.4)
-            HStack(spacing: size * 0.05) {
-                eye(tilt: 1)
-                eye(tilt: -1)
-            }
-            Text(verbatim: "20 KG").font(.system(size: size * 0.09, weight: .bold)).foregroundStyle(Color.onPlate.opacity(0.6)).offset(y: size * 0.3)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-
-    /// `tilt` is 1 for the left eye and -1 for the right one, so a stern brow leans toward the middle.
-    @ViewBuilder private func eye(tilt: Double) -> some View {
-        switch mood {
-        case .open:
-            Circle().fill(Color.plate).frame(width: size * 0.08, height: size * 0.08)
-        case .happy:
-            Arch().stroke(Color.plate, style: StrokeStyle(lineWidth: size * 0.03, lineCap: .round))
-                .frame(width: size * 0.09, height: size * 0.04)
-        case .stern:
-            Capsule().fill(Color.plate).frame(width: size * 0.1, height: size * 0.03).rotationEffect(.degrees(15 * tilt))
-        case .asleep:
-            Capsule().fill(Color.plate).frame(width: size * 0.1, height: size * 0.02)
-        }
-    }
-}
-
-/// An upside-down arc: ^
-private struct Arch: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.minY - rect.height))
-        return path
-    }
-}
-
 extension Notification.Name {
     /// Kilo's shortcut: the app opens the miss report form, the same one as the lock's button.
     static let openMissReport = Notification.Name("openMissReport")
@@ -111,6 +57,7 @@ struct CoachView: View {
             .defaultScrollAnchor(.bottom)
             .screen()
             .navigationTitle(Text(verbatim: Coach.name))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .primaryAction) { oathMenu } }
             .safeAreaInset(edge: .bottom) { inputBar }
         }
@@ -135,6 +82,7 @@ struct CoachView: View {
         .task {
             // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
             guard !CommandLine.arguments.contains("-uiTest") else { return }
+            session.open()
             await CoachNotifications.askPermissions()
             if let error = await session.speakUpIfDue() { message = error; return }
             message = await session.commentOnNewReport()
@@ -143,7 +91,7 @@ struct CoachView: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            KiloFace(mood: KiloFace.mood(status), size: 72)
+            Mascot(mood: mood).frame(width: 96, height: 52)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(status.done) of \(status.goal) this week").font(.headline)
                 Text(summary).font(.subheadline).foregroundStyle(.secondary)
@@ -152,10 +100,19 @@ struct CoachView: View {
         .card()
     }
 
+    /// Kilo's eyes follow the day.
+    private var mood: Mascot.Mood {
+        if status.isVacation { return .waiting }
+        if status.unlockedToday { return .happy }
+        return status.mustGoToday || status.gymDue ? .angry : .normal
+    }
+
     private var summary: LocalizedStringKey {
         if status.isVacation { return "Vacation." }
+        if !status.unlockedToday && CommitmentStore.shared.reportFiled(on: Days.key(Date())) { return "Today is a miss. On to tomorrow." }
         if status.mustGoToday { return "Today can't be skipped." }
         if status.gymDue { return "Left home — the gym unlocks today" }
+        if !status.penalty.isEmpty && !status.unlockedToday { return "Penalty day: gym only" }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
     }

@@ -12,7 +12,7 @@ flowchart TD
     A --> L["Apps bloqueados<br/>menos os que você escolheu"]
     L --> RV{"Ontem foi falta<br/>sem relatório?"}
     RV -- sim --> MR["Relatório da falta<br/>(tela cheia, sem fechar)"] --> O
-    RV -- não --> O["Juramento<br/>só avança com você olhando"]
+    RV -- não --> O["Juramento<br/>avança com você olhando<br/>(sem câmera: pelo tempo)"]
     O --> W{"Saiu de casa?"}
     W -- "sim (> 200 m)" --> U["Desbloqueia<br/>(punição: só a academia)"]
     W -- "não, 15h" --> C["Kilo puxa conversa<br/>atalho para o relatório"]
@@ -27,14 +27,15 @@ flowchart TD
 | 21h (e a cada mudança) | Remarca o alarme: ciclos de 90 min desde que dormiu (+15 min), o primeiro com 5 ciclos dentro de 8h–12h. Sem dado de sono: mediana das últimas noites → horário sugerido pelo Kilo → 8h. | `iOS/WakeAlarm.swift`, `Core/Wake.swift` |
 | Alarme | AlarmKit toca mesmo no silencioso. Ao parar, o bloqueio sobe. A extensão `WakeMonitor` também sobe o bloqueio na hora do alarme. | `WakeAlarm.swift`, `Extensions/WakeMonitor` |
 | Relatório de ontem | Se ontem foi dia de treino sem prova e sem relatório, ele vem antes do juramento e não fecha. | `iOS/MissReviewView.swift`, `Wake/WakeShared.swift` |
-| Juramento | 2,5 palavras/s, só enquanto a câmera frontal (ARKit) vê você olhando. Mostra o plano de ontem e o motivo da punição. Não desbloqueia nada. | `iOS/OathView.swift`, `Core/Oath.swift` |
+| Juramento | 2,5 palavras/s, só enquanto a câmera frontal (ARKit) vê você olhando; sem acesso à câmera ou sem rastreio de rosto, passa pelo tempo, no mesmo ritmo, e a tela diz por quê (com botão para os Ajustes se o acesso estiver negado). Mostra o plano de ontem, o motivo da punição e o botão "Não vou hoje". Não desbloqueia nada. | `iOS/OathView.swift`, `Core/Oath.swift` |
 | Bloqueio | Todos os apps menos os escolhidos. Faixa no app: "Bloqueado até você sair de casa / chegar na academia" e o botão "Não vou hoje". | `WakeShared.swift`, `PhoneApp.swift`, `Extensions/WakeShield` |
 | Sair de casa | Cerca de 200 m em volta de casa (`CLMonitor`). Abrir o app também confere a distância. | `iOS/CommitmentLocation.swift` |
 | Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `CommitmentStore.swift` |
+| Treino | Salvo no iPhone (também o finalizado pelo relógio) ou recebido do relógio, com pelo menos 3 séries contadas pelo sensor (3 reps ou mais), num dia em que você já saiu de casa (em dia de punição, já foi à academia). Vale para o dia em que começou; o Kilo comemora se for hoje. | `Core/Plan.swift` (`isProof`), `iOS/Library.swift` |
 | Mudar casa ou academia | Em Ajustes → Compromisso. Vale a partir do dia seguinte (dá para cancelar antes), fica no histórico e vai para o servidor. Só no dia em que a casa é marcada pela primeira vez, marcar um lugar ainda não definido vale na hora. | `SettingsView.swift`, `CommitmentStore.swift` |
 | Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale: sair de casa conta na semana, mas widget e Kilo mostram "Saiu de casa — hoje só a academia libera" e os avisos continuam puxando para a academia. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
-| Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
-| 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. | `CoachSession.swift`, `CoachView.swift` |
+| Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera, quando amanhã é dia de treino, obrigatório (inclusive pela conta da semana) ou punição, contando o dia de hoje como está. Lembretes de dados: água às 13h e 18h ([Refeições](refeicoes.md#água)), almoço 15h, proteína 19h30, peso 9h30, sono 23h30. Um lembrete só sai se não houver outro aviso a menos de 2 h (compromisso > água e refeições > peso > sono) e se o dia tiver menos de 6 avisos, contando os já enviados; os do compromisso nunca caem. Com o relatório de hoje enviado, saem só a véspera e os lembretes de dados. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
+| 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. Com o relatório de hoje já enviado, não há conversa nem aviso das 15h: o dia é falta, e o Kilo (chat e cartão) não chama para sair; fala de amanhã. | `CoachSession.swift`, `CoachView.swift` |
 | Relatório | Três caixas (gatilhos, o que aconteceu, plano de amanhã), 10 palavras cada, julgadas pela Claude. Aceito: o dia segue falta e os apps liberam (em dia de punição, 60 min depois). Recusado: ela diz o que falta. Erro ou sem rede: o relatório vale sem julgamento depois de 3 h; em dia de punição o pedido de liberar não tem espera (o texto fica guardado: envie de novo com rede, ou vá à academia). O relatório de ontem pela manhã sempre tem a espera de 3 h, porque não libera o bloqueio de hoje. | `MissReviewView.swift`, `Core/Emergency.swift` |
 | Sempre que muda | O dia vai para o servidor; o PC lê o comprovante assinado. | `iOS/ServerSync.swift`, `server/lift_server.py` |
 
@@ -46,7 +47,7 @@ Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/comm
 |---|---|
 | Meta | 5 dias por semana (segunda a domingo), menos na proporção das férias |
 | Dias de treino | Seg, ter, qua, sex, sáb (quinta e domingo descanso) |
-| Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino |
+| Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino (3 séries contadas pelo sensor; marcada à mão não conta) |
 | Obrigatório hoje | Faltou ontem, ou a semana precisa de todos os dias que sobram |
 | Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min; sem a Claude, nada libera por tempo |
 | Rotina para repensar | 4 faltas ou mais em 3 semanas: o Kilo pergunta o que mudar |

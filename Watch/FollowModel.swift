@@ -81,7 +81,8 @@ final class FollowModel {
     /// When detection missed the end of the set.
     func done() {
         guard step == .lifting, let set = current else { return }
-        complete(counter.finishSet() ?? (liveReps == 0 ? nil : liveReps) ?? set.reps ?? 1)
+        let sensed = counter.finishSet() ?? (liveReps == 0 ? nil : liveReps)
+        complete(sensed ?? set.reps ?? 1, byHand: sensed == nil)
     }
 
     func correct(by change: Int) {
@@ -118,12 +119,12 @@ final class FollowModel {
         link.sendLive(reps: reps)
     }
 
-    private func complete(_ reps: Int) {
+    private func complete(_ reps: Int, byHand: Bool = false) {
         guard let set = current else { return }
         let sizes = counter.sizes.count == reps ? counter.sizes : []
         counter.stop()
         WKInterfaceDevice.current().play(.stop)
-        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes, ranges: counter.ranges))
+        link.send(SetResult(setID: set.id, reps: reps, sizes: sizes, ranges: counter.ranges, confirmed: byHand ? true : nil))
         if set.placement == .wrist {
             link.deliver(counter.takeRecording(name: set.exercise, placement: .wrist, reps: reps))
         }

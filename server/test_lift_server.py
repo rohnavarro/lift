@@ -43,7 +43,7 @@ class ServerTest(unittest.TestCase):
         self.sent, self.answer = [], {"items": []}
         self.food = make_estimator(FOODS, "key", call=self.call)
         handler = make_handler(self.path, SECRET, SEED, ZoneInfo("America/Sao_Paulo"), lambda: self.now,
-                               food=lambda raw: self.food(raw))
+                               food=lambda raw, mine: self.food(raw, mine))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.port = server.server_port
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -143,6 +143,31 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.put("A.exe", "{}"), 400)
         self.assertEqual(self.query("SELECT count(*) FROM sqlite_master WHERE name = 'files'")[0][0], 1)
         self.assertEqual(self.query("SELECT count(*) FROM files"), [(0,)])
+
+    def test_my_foods(self):
+        path = f"/{SECRET}/my-foods.json"
+        self.assertEqual(self.get(path)[0], 404)
+        mine = [{"id": "mfp:1", "name": "Pão de forma", "brand": "Marca", "source": "label",
+                 "per100g": {"kcal": 250, "protein": 9, "carbs": 45, "fat": 3}, "portions": [{"label": "1 fatia", "grams": 25}]}]
+        self.assertEqual(self.put("my-foods.json", json.dumps(mine)), 204)
+        status, header, body = self.get(path)
+        self.assertEqual((status, header("Content-Type"), json.loads(body)), (200, "application/json", mine))
+        self.assertEqual(self.get(f"/{read_token(SECRET)}/my-foods.json")[0], 404)
+        self.assertEqual(self.get(f"/{SECRET}/payload.json")[0], 404)
+        food = mine[0]
+        for bad in ({"a": 1}, ["x"], [{**food, "id": ""}], [{**food, "source": "mfp"}],
+                    [{**food, "per100g": {**food["per100g"], "kcal": -1}}],
+                    [{**food, "per100g": {**food["per100g"], "fat": float("nan")}}],
+                    [{k: v for k, v in food.items() if k != "portions"}], [{**food, "portions": [{"label": "1"}]}]):
+            self.assertEqual(self.put("my-foods.json", json.dumps(bad)), 422, bad)
+        self.assertEqual(json.loads(self.get(path)[2]), mine)
+
+        # Estimates see them in the catalog and may match them.
+        self.answer = {"items": [{"name": "Pão", "grams": 50, "match": "mfp:1", "confidence": 1,
+                                  "per100g": {"kcal": 1, "protein": 1, "carbs": 1, "fat": 1}}]}
+        status, result = self.estimate({"text": "2 fatias de pão"})
+        self.assertEqual((status, result["items"][0]["match"], result["items"][0]["per100g"]), (200, "mfp:1", food["per100g"]))
+        self.assertIn("mfp:1 | Pão de forma | Marca | 250/9/45/3 | 1 fatia=25g", self.sent[-1][0]["system"][1]["text"])
 
     def test_commitment_days(self):
         self.assertEqual(self.put_day("2026-12-20", 2), 204)

@@ -23,7 +23,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | 👀 | [#17](https://github.com/rohnavarro/lift/pull/17) |
-| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | 🔄 | |
+| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | 👀 | [#18](https://github.com/rohnavarro/lift/pull/18) |
 | 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | 👀 | [#16](https://github.com/rohnavarro/lift/pull/16) |
 | 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ⬜ ❓ | |
 
@@ -32,8 +32,8 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
-| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ⬜ | |
-| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ⬜ | |
+| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | 👀 | [#19](https://github.com/rohnavarro/lift/pull/19) |
+| 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | 👀 | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ⬜ | |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ⬜ | |
@@ -44,7 +44,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
-| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ⬜ | |
+| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | 🔄 | |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ⬜ | |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ⬜ | |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
@@ -59,7 +59,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ⬜ | |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
-| 4.6 | Análise em Python alcança a versão Swift | Sonnet | ⬜ | |
+| 4.6 | Análise em Python alcança a versão Swift | Sonnet | 🔄 | |
 
 ## Onda 5: produto
 
@@ -75,3 +75,6 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 - 2026-12-21: plano criado; documentação em `docs/app/` (PR #15).
 - 2026-12-21: onda 1 começou: 1.1, 1.2 e 1.3 com o Sonnet.
+- 2026-12-21: 1.3 (#16) e 1.1 (#17) revisados, esperando CI; 2.2 e 2.3 começaram.
+- 2026-12-21: #18, #19 e #20 revisados. No #18 o Opus fechou o furo da RedFit padrão (só no dia em que a casa é marcada a primeira vez um lugar novo vale na hora). No #20, o treino só vira prova se o dia já tem saída de casa (academia em dia de punição).
+- 2026-12-21: 3.2 (refeições) e 4.6 (análise em Python) começaram; o resto do compromisso espera os PRs da onda 1 entrarem, para não dar conflito.

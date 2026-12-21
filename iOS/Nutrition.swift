@@ -228,7 +228,8 @@ func foodMessage(_ error: Error) -> LocalizedStringKey {
     switch failure {
     case .noServer: return "Photos and descriptions are read by your server. Add its address in Settings, on the Training tab."
     case .offline: return "No connection. Check the internet and try again."
-    case .refused(let reason): return "The server refused: \(reason)"
+    case .refused("ANTHROPIC_API_KEY is not set"): return "Your server has no Claude key yet, so it can't read meals."
+    case .refused: return "The server couldn't answer. Try again in a moment."
     case .notFound: return "No food found."
     }
 }

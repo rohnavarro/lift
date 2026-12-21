@@ -128,6 +128,28 @@ class ServerTest(unittest.TestCase):
                          [("2025-12-21 08:53:20", 80.3, 18.5, 7, 29, "[20,300]"), ("2025-12-22 08:53:20", 80.1, None, None, None, "[0]")])
         self.assertEqual(self.put("other.json", json.dumps(body)), 422)
 
+    def test_nights(self):
+        night = {"day": "2026-12-22", "bedtime": 788047200, "wake": 788074800, "asleep": 26100, "core": 14400, "deep": 4500,
+                 "rem": 7200, "awake": 1500, "awakenings": 2, "hasStages": True, "segments": [],
+                 "vitals": {"heartRate": 52.4, "hrv": 61, "wristTemperature": 34.6}}
+        body = [{"night": night, "score": 84}, {"night": night | {"day": "2026-12-23", "vitals": None}, "score": 60}]
+        self.assertEqual(self.put("sleep.json", json.dumps(body)), 204)
+        self.assertEqual(self.query("SELECT day, bedtime, wake, asleep_h, score, deep_min, awake_min, awakenings, heart_rate, hrv,"
+                                    " oxygen FROM nights"),
+                         [("2026-12-22", "2025-12-21 22:00:00", "2025-12-22 05:40:00", 7.25, 84, 75.0, 25.0, 2, 52.4, 61, None),
+                          ("2026-12-23", "2025-12-21 22:00:00", "2025-12-22 05:40:00", 7.25, 60, 75.0, 25.0, 2, None, None, None)])
+        self.assertEqual(self.put("sleep.json", json.dumps({"night": night})), 422)
+
+    def test_wakeups(self):
+        record = {"day": "2026-12-22", "alarm": 788074800, "windowStart": 788073000, "rangAt": 788073600, "reason": "movement",
+                  "stoppedAt": 788073660, "upAt": 788073900, "dozed": [788074500], "offWrist": False, "sleepingHeartRate": 51,
+                  "epochs": [{"start": 788073000, "movingSeconds": 0, "heartRate": 50}, {"start": 788073060, "movingSeconds": 9}]}
+        self.assertEqual(self.put("wake-2026-12-22.json", json.dumps(record)), 204)
+        self.assertEqual(self.put("wake-2026-12-23.json", json.dumps({"day": "2026-12-23", "alarm": 788161200})), 204)
+        self.assertEqual(self.query("SELECT day, alarm, rang_at, reason, up_at, dozed, off_wrist, sleeping_heart_rate, minutes FROM wakeups"),
+                         [("2026-12-22", "2025-12-22 05:40:00", "2025-12-22 05:20:00", "movement", "2025-12-22 05:25:00", 1, 0, 51, 2),
+                          ("2026-12-23", "2025-12-23 05:40:00", None, None, None, 0, 0, None, 0)])
+
     def test_sending_again_replaces(self):
         self.put("A.json", json.dumps(WORKOUT))
         self.put("A.json", json.dumps(WORKOUT | {"title": "Changed"}))

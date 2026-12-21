@@ -29,6 +29,7 @@ MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
 MAX_CLAUDE_BYTES = 1_000_000  # the coach sends its brief and the last 30 lines of chat, far less
 CLAUDE_URL = "https://api.anthropic.com/v1/messages"
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
+LISTS = {"weighings.json", "sleep.json"}
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 
 TEXT = {
@@ -85,6 +86,29 @@ SELECT datetime((w.value ->> 'date') + 978307200, 'unixepoch') AS at, w.value ->
        w.value ->> '$.composition.boneKg' AS bone_kg, w.value ->> '$.composition.bmrKcal' AS bmr_kcal,
        w.value ->> '$.composition.metabolicAge' AS metabolic_age, w.value -> 'impedances' AS impedances
 FROM files f, json_each(f.info) w WHERE f.name = 'weighings.json';
+DROP VIEW IF EXISTS nights;
+CREATE VIEW nights AS
+SELECT n.value ->> '$.night.day' AS day,
+       datetime((n.value ->> '$.night.bedtime') + 978307200, 'unixepoch') AS bedtime,
+       datetime((n.value ->> '$.night.wake') + 978307200, 'unixepoch') AS wake,
+       round((n.value ->> '$.night.asleep') / 3600.0, 2) AS asleep_h, n.value ->> 'score' AS score,
+       round((n.value ->> '$.night.deep') / 60.0) AS deep_min, round((n.value ->> '$.night.rem') / 60.0) AS rem_min,
+       round((n.value ->> '$.night.core') / 60.0) AS core_min, round((n.value ->> '$.night.awake') / 60.0) AS awake_min,
+       n.value ->> '$.night.awakenings' AS awakenings, n.value ->> '$.night.vitals.heartRate' AS heart_rate,
+       n.value ->> '$.night.vitals.lowestHeartRate' AS lowest_heart_rate, n.value ->> '$.night.vitals.hrv' AS hrv,
+       n.value ->> '$.night.vitals.respiratoryRate' AS respiratory_rate,
+       n.value ->> '$.night.vitals.wristTemperature' AS wrist_temperature, n.value ->> '$.night.vitals.oxygen' AS oxygen
+FROM files f, json_each(f.info) n WHERE f.name = 'sleep.json';
+DROP VIEW IF EXISTS wakeups;
+CREATE VIEW wakeups AS
+SELECT info ->> 'day' AS day, datetime((info ->> 'alarm') + 978307200, 'unixepoch') AS alarm,
+       datetime((info ->> 'windowStart') + 978307200, 'unixepoch') AS window_start,
+       datetime((info ->> 'rangAt') + 978307200, 'unixepoch') AS rang_at, info ->> 'reason' AS reason,
+       datetime((info ->> 'stoppedAt') + 978307200, 'unixepoch') AS stopped_at,
+       datetime((info ->> 'upAt') + 978307200, 'unixepoch') AS up_at,
+       coalesce(json_array_length(info, '$.dozed'), 0) AS dozed, coalesce(info ->> 'offWrist', 0) AS off_wrist,
+       info ->> 'sleepingHeartRate' AS sleeping_heart_rate, coalesce(json_array_length(info, '$.epochs'), 0) AS minutes
+FROM files WHERE name GLOB 'wake-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json';
 DROP VIEW IF EXISTS emergencies;
 CREATE VIEW emergencies AS
 SELECT substr(f.name, 12, 10) AS day, datetime((e.value ->> 'at') + 978307200, 'unixepoch') AS at,
@@ -126,8 +150,8 @@ def describe(name, body):
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
-        # The scale's weighings are the one list the app sends.
-        if not isinstance(info, list if name == "weighings.json" else dict):
+        # The scale's weighings and the nights are the lists the app sends.
+        if not isinstance(info, list if name in LISTS else dict):
             raise ValueError("not an object")
         if DAY_NAME.fullmatch(name):
             check_day(name, info)

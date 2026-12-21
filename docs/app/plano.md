@@ -79,7 +79,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 6.2 | Aba Treino: semana colorida (treinou, faltou, descanso, punição) com sequência, resumo do dia (calorias e passos do Saúde, volume, séries, recordes), histórico dentro do treino, prévia da rotina com músculos antes de começar, apagar com arrasto inteiro | Sonnet | 👀 📱 | [#24](https://github.com/rohnavarro/lift/pull/24) |
 | 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | 👀 📱 | [#23](https://github.com/rohnavarro/lift/pull/23) |
 | 6.4 | Fim do treino como Hevy/Fitfolio (músculos, volume, duração, recordes); motor de recordes no Core; importar histórico do Hevy para os recordes; tela de consistência (frequência, duração média, séries, músculos mais treinados) | Sonnet, em cima do #24 | 🔄 | |
-| 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 🔄 | |
+| 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 👀 📱 | [#25](https://github.com/rohnavarro/lift/pull/25) |
 | 6.6 | Água por garrafa (não ml), com o Kilo cobrando; integração com o PC | Sonnet | ⬜ ❓ | |
 
 ## Histórico
@@ -95,3 +95,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 6.3 abriu o #23 (um exercício por vez; a última série leva ao próximo). Conferir no aparelho se arrastar numa série apaga em vez de trocar de exercício.
 - 2026-12-21: 6.2 abriu o #24 (apagar com arrasto inteiro desfaz em 6 s em vez de perguntar). 6.4 começou em cima do #24. O #22 já compila no CI.
 - 2026-12-21: #19 (2.2) mergeado na `next`.
+- 2026-12-21: 6.5 abriu o #25 (em cima do #22). ❓ Rotina não tem dia da semana, então o "hoje é Push" é palpite: a rotina feita há mais tempo.

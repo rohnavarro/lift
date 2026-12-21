@@ -6,6 +6,7 @@ services:
     environment:
       LIFT_SECRET: ${LIFT_SECRET:?}
       TZ: ${TZ:-America/Sao_Paulo}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:8098:8080"
     volumes:

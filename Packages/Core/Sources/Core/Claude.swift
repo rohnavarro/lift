@@ -32,22 +32,28 @@ public struct ClaudeClient: Sendable {
 
     public static let model = "claude-opus-5-5"
 
-    private let apiKey: String
+    public static let anthropic = URL(string: "https://api.anthropic.com/v1/messages")!
+
+    private let apiKey: String?
+    private let url: URL
     private let transport: Transport
 
+    /// Without a key, `url` must add one: the Lift server's `/<secret>/claude` does.
     public init(
-        apiKey: String,
+        apiKey: String?,
+        url: URL = anthropic,
         transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }
     ) {
         self.apiKey = apiKey
+        self.url = url
         self.transport = transport
     }
 
     /// The text of the reply. Without network, the URLError comes out as it was thrown (never wrapped).
     public func send(system: String, messages: [Message], maxTokens: Int = 2000) async throws -> String {
-        var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!, timeoutInterval: 60)
+        var request = URLRequest(url: url, timeoutInterval: 60)
         request.httpMethod = "POST"
-        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        if let apiKey { request.setValue(apiKey, forHTTPHeaderField: "x-api-key") }
         request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
         request.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
         request.setValue("application/json", forHTTPHeaderField: "content-type")

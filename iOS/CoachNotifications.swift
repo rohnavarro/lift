@@ -96,7 +96,12 @@ import UserNotifications
     private static func text(_ kind: NudgeKind, day: String, detail: String?, library: Library) async -> String {
         let fallback = detail ?? line(kind, day: day)
         let today = Days.key(Date())
-        guard day == today, let key = Keychain.read(.claudeAPIKey) else { return fallback }
+        // Short timeout: the app may be woken in the background for only a few seconds.
+        guard day == today, let client = ClaudeClient.configured(transport: {
+            var request = $0
+            request.timeoutInterval = 8
+            return try await URLSession.shared.data(for: request)
+        }) else { return fallback }
 
         let id = "\(day).\(kind.rawValue)"
         var cache = UserDefaults.standard.dictionary(forKey: "coachNudges") as? [String: String] ?? [:]
@@ -114,12 +119,6 @@ import UserNotifications
             oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"),
             reviews: store.days.compactMapValues(\.review),
             routineMisses: store.routineMisses())
-        // Short timeout: the app may be woken in the background for only a few seconds.
-        let client = ClaudeClient(apiKey: key, transport: {
-            var request = $0
-            request.timeoutInterval = 8
-            return try await URLSession.shared.data(for: request)
-        })
         guard let reply = try? await client.send(
             system: brief.system, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail))], maxTokens: 300)
         else { return fallback }

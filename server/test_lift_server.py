@@ -6,7 +6,7 @@ import tempfile
 import threading
 import unittest
 from datetime import datetime, timezone
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -220,6 +220,68 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(len(seed), 32)
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             self.assertEqual(load_key(path), seed)
+
+
+
+class ClaudeProxyTest(unittest.TestCase):
+    """POST /<secret>/claude against a fake Anthropic API."""
+
+    def start(self, handler):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server.server_port
+
+    def setUp(self):
+        self.seen, self.answer = [], (200, b'{"content":[{"type":"text","text":"Vai."}]}')
+        test = self
+
+        class Upstream(BaseHTTPRequestHandler):
+            def do_POST(self):
+                test.seen.append((self.headers, self.rfile.read(int(self.headers["Content-Length"]))))
+                status, body = test.answer
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_):
+                pass
+
+        upstream = f"http://127.0.0.1:{self.start(Upstream)}/v1/messages"
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        db = str(Path(folder.name) / "lift.db")
+        zone = ZoneInfo("UTC")
+        self.port = self.start(make_handler(db, SECRET, SEED, zone, claude_key="server-key", claude_url=upstream))
+        self.keyless = self.start(make_handler(db, SECRET, SEED, zone))
+
+    def post(self, body, port=None, secret=SECRET, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", port or self.port)
+        connection.request("POST", f"/{secret}/claude", body, headers or {})
+        response = connection.getresponse()
+        result = response.status, response.read()
+        connection.close()
+        return result
+
+    def test_forwards_with_the_servers_key(self):
+        body = b'{"model":"claude-opus-5-5","messages":[]}'
+        status, reply = self.post(body, headers={"anthropic-version": "2026-10-21", "anthropic-beta": "b", "x-api-key": "phone"})
+        self.assertEqual((status, reply), self.answer)
+        headers, sent = self.seen[0]
+        self.assertEqual(sent, body)
+        self.assertEqual((headers["x-api-key"], headers["anthropic-version"], headers["anthropic-beta"]), ("server-key", "2026-10-21", "b"))
+
+    def test_passes_errors_through(self):
+        self.answer = (529, b'{"type":"error"}')
+        self.assertEqual(self.post(b"{}"), self.answer)
+
+    def test_refuses(self):
+        self.assertEqual(self.post(b"{}", secret="wrong")[0], 404)
+        self.assertEqual(self.post(b"{}", port=self.keyless)[0], 503)
+        self.assertEqual(self.post(b"x" * 1_000_001)[0], 413)
+        self.assertEqual(self.seen, [])
 
 
 if __name__ == "__main__":

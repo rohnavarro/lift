@@ -585,13 +585,13 @@
         }
       }
     },
-    "Kilo, the coach, talks through Claude. The key stays in this iPhone's keychain. Your messages, your week and your workouts are sent to Anthropic's API.": {
+    "Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Lift talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Kilo, o coach, fala pela Claude. A chave fica no chaveiro deste iPhone. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
+            "value": "O Kilo, o coach, fala pela Claude. Com um servidor seu que tenha a chave, deixe isto vazio: o Lift fala pelo servidor. Uma chave salva aqui fica no chaveiro deste iPhone e tem prioridade. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
           }
         }
       }

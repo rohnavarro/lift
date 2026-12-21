@@ -154,7 +154,7 @@ private struct ClaudeSection: View {
         } header: {
             Text(verbatim: "Claude")
         } footer: {
-            Text("Kilo, the coach, talks through Claude. The key stays in this iPhone's keychain. Your messages, your week and your workouts are sent to Anthropic's API.")
+            Text("Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Lift talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.")
         }
     }
 

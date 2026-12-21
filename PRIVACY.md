@@ -20,9 +20,11 @@ O Lift não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Câmera:** durante o juramento da manhã, a câmera frontal confere se você está olhando para a tela. A imagem é analisada no iPhone, na hora, e nunca é gravada nem enviada.
 
-**Saída de emergência:** para julgar um pedido, o app manda à API da Claude (Anthropic), com a chave que você colocou, o motivo que você escreveu, a sua semana de treinos e os motivos das últimas 8 semanas. Sem chave, nada é enviado.
+**Saída de emergência:** para julgar um pedido, o app manda à API da Claude (Anthropic), com a chave que você colocou, o motivo que você escreveu, a sua semana de treinos e os motivos das últimas 8 semanas. Sem chave nem servidor com chave, nada é enviado.
 
-**Coach:** se você colocar uma chave da Claude em Ajustes, o Kilo, o coach do app, conversa pela API da Claude (Anthropic) com essa chave. Cada mensagem do chat vai para lá junto com as mensagens recentes, a sua semana, os dias dos últimos 28 dias (se você saiu de casa, chegou à academia ou treinou), os motivos das emergências, os seus últimos treinos (nome, séries, carga e duração), os relatórios das faltas (gatilhos, o que aconteceu e o plano) e o seu juramento. As notas que você cola para montar o juramento também vão. O mesmo contexto vai quando o app escreve as notificações do dia. Sem chave, nada é enviado e as notificações usam frases prontas. A conversa fica no iPhone.
+**Coach:** se você colocar uma chave da Claude em Ajustes, o Kilo, o coach do app, conversa pela API da Claude (Anthropic) com essa chave. Cada mensagem do chat vai para lá junto com as mensagens recentes, a sua semana, os dias dos últimos 28 dias (se você saiu de casa, chegou à academia ou treinou), os motivos das emergências, os seus últimos treinos (nome, séries, carga e duração), os relatórios das faltas (gatilhos, o que aconteceu e o plano) e o seu juramento. As notas que você cola para montar o juramento também vão. O mesmo contexto vai quando o app escreve as notificações do dia. Sem chave nem servidor com chave, nada é enviado e as notificações usam frases prontas. A conversa fica no iPhone.
+
+**Claude pelo seu servidor:** sem chave no iPhone, se o seu servidor tiver uma chave da Claude, o app manda o mesmo conteúdo (do coach, das notificações e dos julgamentos) ao seu servidor, que repassa à API da Claude com a chave dele e devolve a resposta. O servidor não guarda essas mensagens.
 
 **Clima e sono:** para sugerir o horário de treinar amanhã, o app pede a previsão do tempo da sua casa ao Apple Weather (WeatherKit) e lê o seu sono no Apple Health. O sono não sai do iPhone.
 
@@ -52,9 +54,11 @@ Lift has no account, ads, analytics or tracking. The developer has no server and
 
 **Camera:** during the morning oath, the front camera checks that you are looking at the screen. The image is analyzed on the iPhone, as it comes, and is never saved or sent.
 
-**Emergency exit:** to judge a request, the app sends Claude's API (Anthropic), with the key you entered, the reason you wrote, your training week and the reasons from the last 8 weeks. Without a key, nothing is sent.
+**Emergency exit:** to judge a request, the app sends Claude's API (Anthropic), with the key you entered, the reason you wrote, your training week and the reasons from the last 8 weeks. Without a key or a server with one, nothing is sent.
 
-**Coach:** if you enter a Claude key in Settings, Kilo, the app's coach, talks through Claude's API (Anthropic) with that key. Each chat message is sent there with the recent messages, your week, the last 28 days (whether you left home, reached the gym or trained), the reasons of your emergencies, your latest workouts (name, sets, load and duration), your miss reviews (triggers, what happened and the plan) and your oath. The notes you paste to build the oath are sent too. The same context is sent when the app writes the day's notifications. Without a key, nothing is sent and the notifications use ready-made lines. The conversation stays on the iPhone.
+**Coach:** if you enter a Claude key in Settings, Kilo, the app's coach, talks through Claude's API (Anthropic) with that key. Each chat message is sent there with the recent messages, your week, the last 28 days (whether you left home, reached the gym or trained), the reasons of your emergencies, your latest workouts (name, sets, load and duration), your miss reviews (triggers, what happened and the plan) and your oath. The notes you paste to build the oath are sent too. The same context is sent when the app writes the day's notifications. Without a key or a server with one, nothing is sent and the notifications use ready-made lines. The conversation stays on the iPhone.
+
+**Claude through your server:** with no key on the iPhone, if your server has a Claude key, the app sends the same content (the coach's, the notifications' and the judgments') to your server, which passes it to Claude's API with its key and returns the reply. The server does not keep these messages.
 
 **Weather and sleep:** to suggest tomorrow's time to train, the app asks Apple Weather (WeatherKit) for the forecast at your home and reads your sleep from Apple Health. Your sleep never leaves the iPhone.
 

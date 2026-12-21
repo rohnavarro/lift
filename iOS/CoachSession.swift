@@ -35,11 +35,11 @@ import SwiftUI
         }
     }
 
-    var hasKey: Bool { Keychain.read(.claudeAPIKey) != nil }
+    var hasKey: Bool { ClaudeClient.configured() != nil }
 
     /// nil on success, else the error to show.
     func send(_ text: String, shown: String? = nil) async -> LocalizedStringKey? {
-        guard let key = Keychain.read(.claudeAPIKey) else { return "Add your Claude key in Settings." }
+        guard let client = ClaudeClient.configured() else { return "Add your Claude key in Settings." }
         let line = Line(role: .user, text: text, shown: shown)
         lines.append(line)
         save()
@@ -48,7 +48,7 @@ import SwiftUI
         var recent = Array(lines.suffix(30))
         while recent.first?.role == .assistant { recent.removeFirst() }
         do {
-            let reply = try await ClaudeClient(apiKey: key).send(
+            let reply = try await client.send(
                 system: brief.system, messages: recent.map { ClaudeClient.Message($0.role, $0.text) })
             lines.append(Line(role: .assistant, text: reply))
             save()

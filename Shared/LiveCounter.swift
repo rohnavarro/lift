@@ -36,6 +36,7 @@ final class LiveCounter {
         guard detector == nil else { return }  // tapped twice while the sensors start
         detector = SetDetector(parameters: parameters.endingByPattern, rate: Sensors.sampleRate)
         motion = []
+        (sizes, ranges) = ([], nil)  // or a set whose end is missed gets the last one's
         guard await sensors.start(onMotion: { [weak self] in self?.append($0) }) else {
             stop()
             return

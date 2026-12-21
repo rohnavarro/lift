@@ -156,11 +156,14 @@ public struct CompletedSet: Codable, Equatable, Sendable {
     /// What the sensor counted, kept after the reps are corrected. nil when no sensor counted the set.
     public var counted: Int?
     public var confirmed: Bool?
+    /// As in `LoggedSet`.
+    public var reserve: Int?
 
     public init(
         reps: Int, weightKg: Double?, type: SetType? = nil, repSizes: [Double]? = nil, ranges: [RepRange]? = nil,
-        counted: Int? = nil, confirmed: Bool? = nil, id: UUID? = nil
+        counted: Int? = nil, confirmed: Bool? = nil, reserve: Int? = nil, id: UUID? = nil
     ) {
+        self.reserve = reserve
         self.id = id
         self.counted = counted
         self.confirmed = confirmed

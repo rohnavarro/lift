@@ -89,7 +89,8 @@ DROP VIEW IF EXISTS sets;
 CREATE VIEW sets AS
 SELECT w.file AS workout, w.started_at AS workout_started_at, e.value ->> 'name' AS exercise, s.key + 1 AS number,
        coalesce(s.value ->> 'type', 'normal') AS type, s.value ->> 'weightKg' AS weight_kg, s.value ->> 'reps' AS reps,
-       s.value ->> 'counted' AS counted, coalesce(s.value ->> 'confirmed', 0) AS confirmed, s.value -> 'ranges' AS ranges
+       s.value ->> 'counted' AS counted, coalesce(s.value ->> 'confirmed', 0) AS confirmed, s.value -> 'ranges' AS ranges,
+       s.value ->> 'reserve' AS reserve
 FROM workouts w JOIN files f ON f.name = w.file, json_each(f.info, '$.exercises') e, json_each(e.value, '$.sets') s;
 DROP VIEW IF EXISTS recordings;
 CREATE VIEW recordings AS

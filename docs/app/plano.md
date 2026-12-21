@@ -31,14 +31,14 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
+| 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | 🔄 📱 | |
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ✅ | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
-| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
+| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | 🔄 📱 | |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
-| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | ⬜ | |
+| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | 🔄 | |
 
 ## Onda 3: experiência de uso
 
@@ -47,9 +47,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
-| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ⬜ | |
+| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | 🔄 | |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
-| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ⬜ | |
+| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | 🔄 | |
 
 ## Onda 4: código e testes
 
@@ -119,3 +119,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #31 (3.3, alimentos pessoais) mergeado na `next`. Falta: deploy do servidor e subir `my-foods.json`.
 - 2026-12-21: onda 6 inteira na `next` (#24, #27, #25, #28, #29, #33), CI verde com tudo junto. Falta o Rodrigo testar no iPhone. Pendências: diagramas do `docs/app/README.md` ainda mostram a aba Histórico; o treino terminado pelo relógio não mostra o resumo; o chat do Kilo não vê os dias das rotinas.
 - 2026-12-21: #32 (2.4 e 2.6) refeito sobre os avisos novos da onda 6 e mergeado na `next`: depois do relatório nenhum aviso pede para sair de casa (os de água, comida, peso e sono continuam), e o aviso das 21h30 olha o status real de amanhã.
+- 2026-12-21: Rodrigo pediu "faça todos": 2.1, 2.5, 2.8 (+3.6, escudo na punição) com Sonnet e 3.4 com Haiku, em paralelo. 3.1 (balança) entra quando um terminar.

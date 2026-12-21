@@ -50,7 +50,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
         NSHealthShareUsageDescription: Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, your weight sets your daily calorie goal, and your steps and active calories show in each day's summary.
-        NSHealthUpdateUsageDescription: Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running.
+        NSHealthUpdateUsageDescription: Your workouts and the meals and water you log are saved to Apple Health, and a workout session keeps the sensors running.
         NSAlarmKitUsageDescription: The morning alarm wakes you inside your window so you get up and leave home to train.
         NSCameraUsageDescription: The front camera checks that you are reading the morning oath; that image stays on this iPhone and is never saved. The back camera reads barcodes and photographs your meals to estimate their calories.
         BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake, dev.rodrigonava.lift.coach]

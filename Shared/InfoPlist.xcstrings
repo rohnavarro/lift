@@ -59,13 +59,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running."
+            "value": "Your workouts and the meals and water you log are saved to Apple Health, and a workout session keeps the sensors running."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus treinos e as refeições que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
+            "value": "Seus treinos e as refeições e a água que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
           }
         }
       }

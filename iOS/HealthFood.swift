@@ -2,7 +2,7 @@ import Core
 import Foundation
 import HealthKit
 
-/// Logged food in Apple Health, one food correlation per entry. Failures are silent: Health is a copy, the app keeps the record.
+/// Logged food and water in Apple Health, one food correlation per entry and one water sample per bottle. Failures are silent: Health is a copy, the app keeps the record.
 enum HealthFood {
     private static let store = HKHealthStore()
 
@@ -19,13 +19,15 @@ enum HealthFood {
 
     private static let identifiers: [HKQuantityTypeIdentifier] = [.dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal]
 
+    private static let written = identifiers + [.dietaryWater]
+
     /// Asks only the first time; later calls return at once.
     private static func authorize() async -> Bool {
         guard HKHealthStore.isHealthDataAvailable() else { return false }
         do {
             // Correlation types can't be requested (HealthKit raises): the food correlation rides on its quantity types.
             try await store.requestAuthorization(
-                toShare: Set(identifiers.map { HKQuantityType($0) }), read: [HKQuantityType(.bodyMass)])
+                toShare: Set(written.map { HKQuantityType($0) }), read: [HKQuantityType(.bodyMass)])
             return true
         } catch {
             return false
@@ -54,10 +56,19 @@ enum HealthFood {
         try? await store.save(food)
     }
 
+    static func save(_ bottle: WaterBottle) async {
+        guard await authorize() else { return }
+        try? await store.save(HKQuantitySample(
+            type: HKQuantityType(.dietaryWater), quantity: HKQuantity(unit: .liter(), doubleValue: WaterBottle.liters),
+            start: bottle.at, end: bottle.at,
+            metadata: [HKMetadataKeySyncIdentifier: bottle.id.uuidString, HKMetadataKeySyncVersion: 1]))
+    }
+
+    /// A food entry or a bottle of water.
     static func delete(_ id: UUID) async {
         guard await authorize() else { return }
         let id = id.uuidString
-        let types: [HKObjectType] = [HKCorrelationType(.food)] + identifiers.map { HKQuantityType($0) }
+        let types: [HKObjectType] = [HKCorrelationType(.food)] + written.map { HKQuantityType($0) }
         let predicate = HKQuery.predicateForObjects(
             withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [id] + identifiers.map { "\(id)-\($0.rawValue)" })
         for type in types {

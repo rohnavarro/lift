@@ -85,6 +85,21 @@ final class Nutrition {
         for id in ids { Task { await HealthFood.delete(id) } }
     }
 
+    /// One bottle on the day on screen: now for today, noon for another day.
+    func addBottle() {
+        let bottle = WaterBottle(at: isToday ? .now : Self.date(of: day, hour: 12))
+        FoodLogStore.shared.change { $0.drink(bottle) }
+        log = FoodLogStore.shared.log
+        Task { await HealthFood.save(bottle) }
+    }
+
+    func removeBottle() {
+        var removed: UUID?
+        FoodLogStore.shared.change { removed = $0.removeLastBottle(on: day) }
+        log = FoodLogStore.shared.log
+        if let removed { Task { await HealthFood.delete(removed) } }
+    }
+
     func setGoal(_ goal: NutritionGoal) {
         FoodLogStore.shared.change { $0.goal = goal }
         log = FoodLogStore.shared.log

@@ -96,6 +96,7 @@ extension KiloWord.Line {
         case .weekComplete(let done): String(localized: "\(done) this week: goal hit. Don't get soft.")
         case .proteinShort(let grams): String(localized: "Protein is \(grams) g short, dinner needs to fix it.")
         case .shortSleep(let hours): Self.shortSleepText(hours)
+        case .water(let bottles, let goal): String(localized: "Water: only \(bottles) of \(goal) bottles. Drink.")
         case .streak(let days): String(localized: "\(days) days in a row. Don't break it.")
         }
     }

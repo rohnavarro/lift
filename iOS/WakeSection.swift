@@ -22,7 +22,7 @@ struct WakeSection: View {
                     if let alarm = WakeShared.alarm {
                         Text(alarm, format: .dateTime.weekday().hour().minute())
                     } else {
-                        Text("No alarm: vacation or day done")
+                        Text("No alarm: rest day, vacation or day done")
                     }
                 }
                 Button("Apps open in the morning") { picking = true }

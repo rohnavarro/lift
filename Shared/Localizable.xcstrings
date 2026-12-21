@@ -3203,17 +3203,6 @@
         }
       }
     },
-    "No alarm: vacation or day done": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem alarme: férias ou dia cumprido"
-          }
-        }
-      }
-    },
     "Oath progress": {
       "extractionState": "manual",
       "localizations": {
@@ -3650,6 +3639,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Falta 1 palavra"
+          }
+        }
+      }
+    },
+    "No alarm: rest day, vacation or day done": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem alarme: descanso, férias ou dia cumprido"
           }
         }
       }

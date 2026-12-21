@@ -10,10 +10,35 @@ struct SettingsView: View {
     @State private var isCalibrating = false
     @State private var calibrated: Int?
     @State private var addedTest = false
+    @State private var hasHome = false
+    @State private var gym = Place.redFitVilaMatilde
+    @State private var isLocating = false
+    @State private var notFound = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    LabeledContent("Home") { Text(hasHome ? "Marked" : "Not marked").foregroundStyle(.secondary) }
+                    Button("Set home to here") { locate { await CommitmentLocation.shared.setHomeHere() } }
+                    LabeledContent("Gym") {
+                        if let name = gym.name { Text(verbatim: name).foregroundStyle(.secondary) } else { Text("Marked on the map").foregroundStyle(.secondary) }
+                    }
+                    Button("Set gym to here") { locate { await CommitmentLocation.shared.setGymHere() } }
+                    if gym != .redFitVilaMatilde {
+                        Button("Use RedFit Vila Matilde") {
+                            CommitmentLocation.shared.useDefaultGym()
+                            refreshPlaces()
+                        }
+                    }
+                    if isLocating { ProgressView() }
+                    if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(.orange) }
+                } header: {
+                    Text("Commitment")
+                } footer: {
+                    Text("Leaving home counts as going out. Location stays on this iPhone.")
+                }
+                .disabled(isLocating)
                 Section {
                     if hasKey {
                         Label("API key saved", systemImage: "checkmark")
@@ -70,7 +95,22 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .onAppear(perform: refreshPlaces)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    private func refreshPlaces() {
+        hasHome = CommitmentStore.shared.home != nil
+        gym = CommitmentStore.shared.gym
+    }
+
+    private func locate(_ find: @escaping () async -> Bool) {
+        Task {
+            isLocating = true
+            notFound = !(await find())
+            isLocating = false
+            refreshPlaces()
         }
     }
 

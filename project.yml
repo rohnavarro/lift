@@ -34,6 +34,7 @@ targets:
       - target: WatchApp
       - target: WakeMonitor
       - target: WakeShield
+      - target: Widgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
@@ -53,6 +54,8 @@ targets:
         NSCameraUsageDescription: The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved.
         BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake]
         UIBackgroundModes: [fetch]
+        NSLocationWhenInUseUsageDescription: Your location tells whether you left home and reached the gym.
+        NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     entitlements:
@@ -60,6 +63,31 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.dev.rodrigonava.lift]
+  Widgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - {path: Shared/Localizable.xcstrings}
+    dependencies:
+      - package: Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Generated/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pt-BR]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Generated/Widgets.entitlements
+      properties:
         com.apple.security.application-groups: [group.dev.rodrigonava.lift]
   WatchApp:
     type: application

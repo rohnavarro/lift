@@ -86,6 +86,40 @@
           }
         }
       }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com Sempre, sair de casa conta mesmo com o app fechado. Só a casa, a academia e o horário em que você saiu ficam guardados, neste iPhone."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your location tells whether you left home and reached the gym."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua localização diz se você saiu de casa e chegou à academia."
+          }
+        }
+      }
     }
   }
 }

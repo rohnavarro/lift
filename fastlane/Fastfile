@@ -3,6 +3,7 @@ PHONE = "dev.rodrigonava.lift"
 WATCH = "#{PHONE}.watchkitapp"
 WAKE_MONITOR = "#{PHONE}.wake-monitor"
 WAKE_SHIELD = "#{PHONE}.wake-shield"
+WIDGETS = "#{PHONE}.widgets"
 
 before_all do
   app_store_connect_api_key(
@@ -20,7 +21,8 @@ lane :register do
     PHONE => ["Lift", [types::HEALTHKIT, types::APP_GROUPS, types::FAMILY_CONTROLS]],
     WATCH => ["Lift Watch", [types::HEALTHKIT]],
     WAKE_MONITOR => ["Lift Wake Monitor", [types::APP_GROUPS, types::FAMILY_CONTROLS]],
-    WAKE_SHIELD => ["Lift Wake Shield", [types::APP_GROUPS, types::FAMILY_CONTROLS]]
+    WAKE_SHIELD => ["Lift Wake Shield", [types::APP_GROUPS, types::FAMILY_CONTROLS]],
+    WIDGETS => ["Lift Widgets", [types::APP_GROUPS]]
   }.each do |identifier, (name, capabilities)|
     bundle = Spaceship::ConnectAPI::BundleId.find(identifier) ||
              Spaceship::ConnectAPI::BundleId.create(name: name, platform: "IOS", identifier: identifier)
@@ -42,7 +44,7 @@ lane :beta do
     keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"].to_s
   )
 
-  profiles = { "PhoneApp" => PHONE, "WatchApp" => WATCH, "WakeMonitor" => WAKE_MONITOR, "WakeShield" => WAKE_SHIELD }.to_h do |target, identifier|
+  profiles = { "PhoneApp" => PHONE, "WatchApp" => WATCH, "WakeMonitor" => WAKE_MONITOR, "WakeShield" => WAKE_SHIELD, "Widgets" => WIDGETS }.to_h do |target, identifier|
     get_provisioning_profile(app_identifier: identifier, force: true, provisioning_name: "#{identifier} AppStore")
     name = lane_context[SharedValues::SIGH_NAME]
     update_code_signing_settings(

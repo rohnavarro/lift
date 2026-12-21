@@ -59,7 +59,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ⬜ | |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
-| 4.6 | Análise em Python alcança a versão Swift | Sonnet | 👀 | [#26](https://github.com/rohnavarro/lift/pull/26) |
+| 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
 
 ## Onda 5: produto
 
@@ -104,3 +104,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: Rodrigo aprovou apagar com arrasto inteiro + Desfazer de 6 s. 6.7 (dias fixos da rotina) começou em cima do #25.
 - 2026-12-21: 6.6 abriu o #28. Em dia de treino o aviso das 18h da água não cabe no limite de 4. Furo do #25: aviso que já tocou e sai do plano libera a vaga, então o dia pode passar de 4.
 - 2026-12-21: 6.7 abriu o #29. ❓ Os dias do compromisso (seg, ter, qua, sex, sáb) não batem com os das rotinas (seg, ter, qui, sex).
+- 2026-12-21: #26 (4.6, análise em Python) mergeado na `next`.

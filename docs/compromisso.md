@@ -31,16 +31,18 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
 
 ## Despertar (B)
 
-- **Janela:** entre 8h e 12h. O horário sai do sono do Apple Saúde (`HKCategoryTypeIdentifier.sleepAnalysis`): ele acorda no fim de um ciclo dentro da janela. Sem dado de sono, usa o horário que o coach sugeriu na véspera.
-- **Alarme:** AlarmKit, que toca mesmo no silencioso. O som é tranquilo, nada de bizarro.
-- **Bloqueio:** desde o alarme até sair de casa, todos os apps ficam bloqueados, **menos Discord, WhatsApp, Spotify e o Lift**. Ligação e emergência o iOS sempre deixa passar.
-- **Juramento:** passa na tela enquanto a câmera frontal confere rosto e olhar. Se você desviar, ele para. Não tem botão de pular.
-- **Saída de emergência:** precisa convencer, porque é o jeito mais fácil de se burlar. Proposta:
-  1. O motivo é escrito e tem um mínimo de palavras.
-  2. A Claude julga o motivo pelo histórico. Desculpa repetida é negada.
-  3. Mesmo aprovada, ela só libera depois de 10 minutos de espera.
-  4. O dia vira falta e o pedido vai para o servidor, então o PC também fica sabendo.
-  5. No máximo uma por semana.
+- **Janela:** entre 8h e 12h (`rules.wakeWindow`). O horário sai do sono do Apple Saúde (`HKCategoryTypeIdentifier.sleepAnalysis`): conta ciclos de 90 minutos desde que ele pegou no sono (mais 15 minutos para adormecer) e toca no fim do primeiro ciclo da janela que completa pelo menos 5 ciclos. Se a janela acaba antes, toca no último fim de ciclo dentro dela. Se a noite ainda não tem dado, usa a mediana do horário em que ele dormiu nas últimas noites. Sem nenhum dado de sono, usa o horário que o coach sugeriu na véspera (`suggestedWakeTime` no App Group), preso à janela; sem isso, 8h. Em dia de férias ou já cumprido, não toca.
+- **Alarme:** AlarmKit, que toma a tela e toca mesmo no silencioso. Som tranquilo, gerado por `scripts/wake_sound.py` (sinos suaves que crescem, domínio público). O app remarca o próximo alarme sempre que abre, a cada aviso do `CommitmentStore` (que chega também quando a localização acorda o app) e numa atualização em segundo plano.
+- **Bloqueio:** desde o alarme até a primeira prova do dia (`leftHome`), todos os apps ficam bloqueados (`ManagedSettingsStore` com nome `wake`), **menos os que ele escolheu uma vez no `FamilyActivityPicker`** (Discord, WhatsApp, Spotify e o Lift). Ligação e emergência o iOS sempre deixa passar. Quem aplica: a extensão DeviceActivityMonitor no horário do alarme e o app ao parar o alarme. Quem libera: o app quando o store avisa `leftHome`, a extensão às 23h59 e a saída de emergência. A tela de bloqueio (extensão ShieldConfiguration) tem as cores do Lift.
+- **Juramento:** depois do alarme, o Lift abre no juramento, que ocupa a tela até acabar. O texto passa palavra por palavra (2,5 por segundo) só enquanto a câmera frontal (ARKit, rosto e olhar) vê você olhando para a tela; se você desvia, ele para. Não tem botão de pular. O texto vem da frente C (`oath` no App Group); até lá, um juramento provisório. O juramento não libera o bloqueio: só sair de casa libera.
+- **Saída de emergência:** é o jeito mais fácil de se burlar, então as regras são estas:
+  1. Só existe durante o bloqueio, e no máximo **uma por semana** (segunda a domingo) que tenha liberado.
+  2. **Um pedido por dia.** Uma negativa vale até o dia seguinte.
+  3. O motivo é escrito e tem **pelo menos 25 palavras**.
+  4. A Claude (`ClaudeClient` da frente C, chave `claude-api-key` no Keychain) julga o motivo com a semana e os motivos das últimas 8 semanas, aprovados e negados. Desculpa repetida, vaga ou que só fala de preguiça é negada. Ela responde aprovado ou negado com uma frase.
+  5. Aprovado: **10 minutos de espera**, contados no aparelho, e libera quando ele volta ao Lift depois disso.
+  6. Sem rede, sem chave ou com erro da API, o pedido conta como negado pela Claude, mas abre a **espera longa de 60 minutos**; ao fim, libera.
+  7. Ao liberar, o app chama `recordEmergency(reason:approved: true, at:)`: o dia vira falta e o pedido vai para o servidor com o store. Uma negativa é gravada com `approved: false` e só entra no histórico.
 
 ## Coach (C)
 

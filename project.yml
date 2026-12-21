@@ -119,8 +119,8 @@ targets:
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps, and in the morning to feel light sleep and count your steps.
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(APP_BUNDLE_ID)
-        # smart-alarm: the 30 minutes before the alarm, with the app closed (Watch/SmartAlarm.swift).
-        WKBackgroundModes: [workout-processing, smart-alarm]
+        # alarm (smart alarm session; App Store rejects "smart-alarm"): the 30 minutes before the alarm, with the app closed (Watch/SmartAlarm.swift).
+        WKBackgroundModes: [workout-processing, alarm]
     entitlements:
       path: Generated/Watch.entitlements
       properties:

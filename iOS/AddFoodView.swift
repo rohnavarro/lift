@@ -326,7 +326,7 @@ struct AmountEditor: View {
                     }
                 } else {
                     HStack {
-                        NumberField(title: "Grams", value: $grams).font(.number(.title))
+                        AmountField(title: "Grams", value: $grams).font(.number(.title))
                         Text(verbatim: "g").font(.title3).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 56)

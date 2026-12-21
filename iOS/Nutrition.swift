@@ -234,7 +234,7 @@ func foodMessage(_ error: Error) -> LocalizedStringKey {
 }
 
 /// A number typed as text, so the value changes with every key and accepts "1,5" as well as "1.5".
-struct NumberField: View {
+struct AmountField: View {
     let title: LocalizedStringKey
     @Binding var value: Double
     @State private var text = ""

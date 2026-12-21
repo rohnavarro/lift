@@ -328,7 +328,7 @@ struct GoalSheet: View {
     private func row(_ title: LocalizedStringKey, unit: String, value: Binding<Double>) -> some View {
         LabeledContent(title) {
             HStack(spacing: 4) {
-                NumberField(title: title, value: value).multilineTextAlignment(.trailing)
+                AmountField(title: title, value: value).multilineTextAlignment(.trailing)
                 if !unit.isEmpty { Text(verbatim: unit).foregroundStyle(.secondary) }
             }
         }

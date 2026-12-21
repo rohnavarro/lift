@@ -57,7 +57,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 |---|---|---|---|---|
 | 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | ⬜ | |
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
-| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | 🔄 | |
+| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | 👀 | [#39](https://github.com/rohnavarro/lift/pull/39) |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
@@ -123,3 +123,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 3.4 abriu o #37 (o Opus trocou também o nome no prompt do Kilo). Peso da balança não ia ao Apple Saúde: entra no 3.1, que começou.
 - 2026-12-21: #34 (2.1, câmera negada) mergeado na `next`. Testar no iPhone: negar a câmera uma vez e ver o juramento passar pelo tempo.
 - 2026-12-21: 2.8 e 3.6 abriram o #35 (widget e cartão da semana dizem "hoje é falta" depois do relatório; escudo manda à academia na punição). 4.3 começou.
+- 2026-12-21: 4.3 abriu o #39: séries confirmadas ou corrigidas no treino passam a calibrar a contagem. Precisa de deploy do servidor (contagem de gravações). Risco: a gravação do treino pode ter até ~20 s de movimento antes da série; conferir com o 5.4.

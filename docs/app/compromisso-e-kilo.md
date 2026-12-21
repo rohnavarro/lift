@@ -34,7 +34,7 @@ flowchart TD
 | Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
 | Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
 | 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. | `CoachSession.swift`, `CoachView.swift` |
-| Relatório | Três caixas (gatilhos, o que aconteceu, plano de amanhã), 10 palavras cada, julgadas pela Claude. Aceito: o dia segue falta e os apps liberam (em dia de punição, 60 min depois). Recusado: ela diz o que falta. Erro ou sem rede: libera sem julgamento depois de 60 min. | `MissReviewView.swift`, `Core/Emergency.swift` |
+| Relatório | Três caixas (gatilhos, o que aconteceu, plano de amanhã), 10 palavras cada, julgadas pela Claude. Aceito: o dia segue falta e os apps liberam (em dia de punição, 60 min depois). Recusado: ela diz o que falta. Erro ou sem rede: o relatório vale sem julgamento depois de 3 h; em dia de punição o pedido de liberar não tem espera (o texto fica guardado: envie de novo com rede, ou vá à academia). O relatório de ontem pela manhã sempre tem a espera de 3 h, porque não libera o bloqueio de hoje. | `MissReviewView.swift`, `Core/Emergency.swift` |
 | Sempre que muda | O dia vai para o servidor; o PC lê o comprovante assinado. | `iOS/ServerSync.swift`, `server/lift_server.py` |
 
 ## Regras
@@ -47,7 +47,7 @@ Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/comm
 | Dias de treino | Seg, ter, qua, sex, sáb (quinta e domingo descanso) |
 | Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino |
 | Obrigatório hoje | Faltou ontem, ou a semana precisa de todos os dias que sobram |
-| Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min |
+| Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min; sem a Claude, nada libera por tempo |
 | Rotina para repensar | 4 faltas ou mais em 3 semanas: o Kilo pergunta o que mudar |
 | Check-in | 15h (não é prazo) |
 | Janela do alarme | 8h–12h |
@@ -61,7 +61,7 @@ stateDiagram-v2
     Bloqueado --> Bloqueado: juramento / relatório de ontem
     Bloqueado --> Livre: prova (saiu de casa ou academia)
     Bloqueado --> Livre: relatório aceito (+60 min se punição)
-    Bloqueado --> Livre: 60 min sem rede / erro
+    Bloqueado --> Livre: 3 h sem rede / erro (nunca em punição)
     Bloqueado --> Livre: 23h59
 ```
 

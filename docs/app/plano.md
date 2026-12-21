@@ -71,6 +71,17 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
 | 5.5 | TestFlight e App Store | Rodrigo | ⬜ | |
 
+## Onda 6: repaginada (feedback do Rodrigo usando o app, 2026-12-21)
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 6.1 | Casca: abas só com ícone, Kilo como ícone da aba, sem aba Histórico, sem títulos grandes, Kilo animado, treino em andamento fixo embaixo, balão do "descartar treino" no lugar certo, balança dentro de Refeições | Sonnet | 🔄 📱 | |
+| 6.2 | Aba Treino: semana colorida (treinou, faltou, descanso, punição) com sequência, resumo do dia (calorias e passos do Saúde, volume, séries, recordes), histórico dentro do treino, prévia da rotina com músculos antes de começar, apagar com arrasto inteiro | Sonnet | 🔄 📱 | |
+| 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | 🔄 📱 | |
+| 6.4 | Fim do treino como Hevy/Fitfolio (músculos, volume, duração, recordes); motor de recordes no Core; importar histórico do Hevy para os recordes; tela de consistência (frequência, duração média, séries, músculos mais treinados) | Sonnet, depois de 6.2 | ⬜ | |
+| 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | ⬜ | |
+| 6.6 | Água por garrafa (não ml), com o Kilo cobrando; integração com o PC | Sonnet | ⬜ ❓ | |
+
 ## Histórico
 
 - 2026-12-21: plano criado; documentação em `docs/app/` (PR #15).
@@ -78,3 +89,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 1.3 (#16) e 1.1 (#17) revisados, esperando CI; 2.2 e 2.3 começaram.
 - 2026-12-21: #18, #19 e #20 revisados. No #18 o Opus fechou o furo da RedFit padrão (só no dia em que a casa é marcada a primeira vez um lugar novo vale na hora). No #20, o treino só vira prova se o dia já tem saída de casa (academia em dia de punição).
 - 2026-12-21: 3.2 (refeições) e 4.6 (análise em Python) começaram; o resto do compromisso espera os PRs da onda 1 entrarem, para não dar conflito.
+- 2026-12-21: onda 6 (repaginada) criada a partir do feedback ao vivo; 6.1, 6.2 e 6.3 começaram em paralelo, cada um em arquivos diferentes para não dar conflito.

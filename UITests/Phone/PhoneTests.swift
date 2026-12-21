@@ -143,6 +143,41 @@ final class PhoneTests: XCTestCase {
         capture("15-coach-report-read-back")
     }
 
+    /// The morning after the alarm: the oath, the lock, the emergency exit and its settings.
+    @MainActor func testWakeOathEmergencyAndSettings() {
+        let app = launch("-demoWake")
+        XCTAssertTrue(app.progressIndicators["Progresso do juramento"].waitForExistence(timeout: 20))
+        sleep(8)
+        capture("wake-1-oath")
+        // The oath closes itself once read to the end, about 20 s.
+        let emergency = app.buttons["Emergência"]
+        XCTAssertTrue(emergency.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.staticTexts["Bloqueado até você sair de casa"].exists)
+        capture("wake-2-locked")
+
+        tap(emergency)
+        let reason = app.textViews.firstMatch
+        tap(reason)
+        reason.typeText(
+            "Acordei com febre de trinta e nove graus e dor no corpo inteiro desde a madrugada, "
+                + "tomei remédio e vou ao médico às dez horas porque a dor de garganta piorou muito.")
+        XCTAssertTrue(app.staticTexts["32 de 25 palavras"].waitForExistence(timeout: 10))
+        capture("wake-3-reason")
+        // No Claude key in the tests: the request takes the long wait.
+        tap(app.buttons["Enviar"])
+        XCTAssertTrue(app.staticTexts["O dia conta como falta."].waitForExistence(timeout: 20))
+        XCTAssertTrue(any("Vale a espera longa", in: app).exists)
+        capture("wake-4-wait")
+        app.swipeDown(velocity: .fast)
+
+        tap(app.buttons["Ajustes"].firstMatch)
+        let next = any("Próximo alarme", in: app)
+        for _ in 0..<5 where !next.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(next.isHittable)
+        XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
+        capture("wake-5-settings")
+    }
+
     /// A row that opens something is one button, labelled with all of its texts.
     @MainActor private func any(_ text: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch

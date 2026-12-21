@@ -19,6 +19,10 @@ final class ServerSync {
     @ObservationIgnored private var sentDays = UserDefaults.standard.dictionary(forKey: "sentDaysToServer") as? [String: Data] ?? [:] {
         didSet { UserDefaults.standard.set(sentDays, forKey: "sentDaysToServer") }
     }
+    /// When the user's own foods were last fetched.
+    @ObservationIgnored private var fetchedFoods = UserDefaults.standard.object(forKey: "fetchedMyFoods") as? Date {
+        didSet { UserDefaults.standard.set(fetchedFoods, forKey: "fetchedMyFoods") }
+    }
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
 
@@ -40,6 +44,7 @@ final class ServerSync {
         failed = false
         sent = [:]
         sentDays = [:]
+        fetchedFoods = nil
         Task { await sync() }
         return true
     }
@@ -83,6 +88,20 @@ final class ServerSync {
                 return
             }
         }
+        await fetchFoods(from: address)
+    }
+
+    /// Brings `my-foods.json`, which the user put on their server (server/README.md), into "your foods", at most daily.
+    /// A server without it answers 404, and the next sync asks again.
+    private func fetchFoods(from address: URL) async {
+        if let fetchedFoods, Date.now.timeIntervalSince(fetchedFoods) < 86_400 { return }
+        let request = URLRequest(url: address.appending(path: "my-foods.json"), timeoutInterval: 30)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let foods = try? JSONDecoder().decode([Food].self, from: data),
+              Keychain.read(.serverAddress).flatMap(URL.init(string:)) == address else { return }
+        FoodLogStore.shared.change { $0.merge(foods) }
+        fetchedFoods = .now
     }
 
     private func endBackground() {

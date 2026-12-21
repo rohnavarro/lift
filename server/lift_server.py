@@ -2,6 +2,7 @@
 
 The app does PUT /<secret>/<file name> with a finished workout (json), the movement of a set (csv) or its settings
 (payload.json). Every file is kept whole; `workouts`, `sets` and `recordings` are views of them for queries.
+The owner PUTs their own foods (my-foods.json) the same way, and the app gets them back with a GET.
 """
 
 import base64
@@ -9,6 +10,7 @@ import csv
 import hmac
 import html
 import json
+import math
 import os
 import re
 import sqlite3
@@ -147,6 +149,23 @@ def check_place(info):
     date.fromisoformat(day)
 
 
+def check_foods(foods):
+    """Raises ValueError unless every item decodes as the app's Food (Core/Food.swift)."""
+    def amount(x):
+        return is_number(x) and 0 <= x and math.isfinite(x)
+
+    for food in foods:
+        if not (isinstance(food, dict) and all(isinstance(food.get(k), str) and food[k] for k in ("id", "name"))
+                and all(food.get(k) is None or isinstance(food[k], str) for k in ("brand", "barcode"))
+                and food.get("source") in ("table", "label", "estimate", "user")
+                and isinstance(food.get("per100g"), dict)
+                and all(amount(food["per100g"].get(k)) for k in food_estimate.NUTRIENTS)
+                and isinstance(food.get("portions"), list)
+                and all(isinstance(p, dict) and isinstance(p.get("label"), str) and amount(p.get("grams"))
+                        for p in food["portions"])):
+            raise ValueError("bad food")
+
+
 def unique_keys(pairs):
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate key")
@@ -185,10 +204,12 @@ def describe(name, body):
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
-        # The scale's weighings are the one list the app sends.
-        if not isinstance(info, list if name == "weighings.json" else dict):
+        # The scale's weighings and the owner's foods are the lists; the rest are objects.
+        if not isinstance(info, list if name in ("weighings.json", "my-foods.json") else dict):
             raise ValueError("not an object")
-        if DAY_NAME.fullmatch(name):
+        if name == "my-foods.json":
+            check_foods(info)
+        elif DAY_NAME.fullmatch(name):
             check_day(name, info)
         elif PLACE_NAME.fullmatch(name):
             check_place(info)
@@ -361,6 +382,11 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             finally:
                 db.close()
 
+        def my_foods(self):
+            """The owner's foods file as sent, or None."""
+            rows = self.read("SELECT body FROM files WHERE name = 'my-foods.json'")[0]
+            return rows[0][0] if rows else None
+
         def receipt(self):
             now = clock().astimezone(zone)
             today = now.date().isoformat()
@@ -413,6 +439,11 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
                 self.send("application/json", json.dumps({"receipt": text, "signature": signature(text)}))
             elif hmac.compare_digest(given.encode(), secret.encode()) and rest == "":
                 self.web()
+            elif hmac.compare_digest(given.encode(), secret.encode()) and rest == "my-foods.json":
+                if (body := self.my_foods()) is None:
+                    self.reply(404)
+                else:
+                    self.send("application/json", body)
             else:
                 self.reply(404)
 
@@ -454,7 +485,8 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
                     return self.reply(400)
                 if int(length) > food_estimate.MAX_REQUEST:
                     return self.reply(413)
-                status, answer = food(self.rfile.read(int(length)))
+                mine = {f["id"]: f for f in json.loads(self.my_foods() or "[]")}
+                status, answer = food(self.rfile.read(int(length)), mine)
                 self.send("application/json", json.dumps(answer, ensure_ascii=False), status=status)
                 return
             if not claude_key:

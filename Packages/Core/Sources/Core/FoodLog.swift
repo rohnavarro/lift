@@ -103,6 +103,12 @@ public struct FoodLog: Codable, Equatable, Sendable {
         return myFoods.first { $0.source == .estimate && FoodCatalog.Key.words($0.name) == name && $0.per100g.isClose(to: food.per100g) }
     }
 
+    /// Adds the foods not here yet, by id. One already here stays, with any correction made on the phone.
+    public mutating func merge(_ foods: [Food]) {
+        var known = Set(myFoods.map(\.id))
+        myFoods += foods.filter { known.insert($0.id).inserted }
+    }
+
     public mutating func update(_ entry: FoodEntry) {
         guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
         entries[index] = entry

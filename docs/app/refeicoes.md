@@ -7,7 +7,7 @@ Aba **Refeições**: semana no topo, anéis da meta do dia e quatro cartões (ca
 ```mermaid
 flowchart LR
     A[+ ou ⋯ do cartão] --> B{Como adicionar}
-    B -->|Buscar| L[Lista embutida<br/>587 alimentos TACO + seus]
+    B -->|Buscar| L[Lista embutida<br/>545 alimentos TACO + seus]
     B -->|Código de barras| BC[Seus alimentos → lista → Open Food Facts]
     B -->|Foto ou descrição| E[Servidor /food/estimate<br/>Claude estima itens e gramas]
     L --> Q[Quantidade]
@@ -44,8 +44,9 @@ A meta segue a sugestão enquanto você não digitar calorias ou macros: ao abri
 ## Lista de alimentos
 
 `scripts/foods.py` gera `Shared/Foods/foods.json`:
-- 545 alimentos da TACO e um feijão da TBCA;
-- 42 alimentos de marca do seu export do MyFitnessPal;
+- 545 alimentos: a TACO e um feijão da TBCA;
 - porções caseiras de Pinheiro (2004).
+
+**Seus alimentos de marca** (do export do MyFitnessPal) são pessoais e ficam fora do repositório: `scripts/foods.py --personal` gera um `my-foods.json` que você sobe no seu servidor ([como](../../server/README.md#your-own-foods)). O app baixa esse arquivo na sincronização, no máximo uma vez por dia, e junta em "seus alimentos" sem duplicar (pelo id; o que já está no iPhone não é trocado). A estimativa da Claude também os recebe no catálogo. Sem servidor, nada muda.
 
 Busca: sem acento, por começo de palavra, ordenada por quantas vezes você registrou. "Os de sempre" usa meia-vida de 30 dias.

@@ -6,19 +6,22 @@ import UserNotifications
 /// The coach's local notifications through the day. Texts come from Claude when there is a network, else from ready lines.
 @MainActor enum CoachNotifications {
     static let refreshTask = "dev.rodrigonava.lift.coach"
-    private static var lastProof = Proof.none
+    private static var last = (day: "", proof: Proof.none)
     private static var library: Library?
 
     /// Call once from the App's init: listens to the store (also when the app is woken in the background by a location event) and plans the day.
     static func start(library: Library) {
         Self.library = library
         let store = CommitmentStore.shared
-        lastProof = store.days[Days.key(Date())]?.proof ?? .none
+        let today = Days.key(Date())
+        last = (today, store.days[today]?.proof ?? .none)
         NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
-                let proof = store.days[Days.key(Date())]?.proof ?? .none
-                let before = lastProof
-                lastProof = proof
+                let today = Days.key(Date())
+                let proof = store.days[today]?.proof ?? .none
+                // The app can live past midnight: a new day starts with no proof.
+                let before = last.day == today ? last.proof : .none
+                last = (today, proof)
                 if proof == .workout && before < .workout {
                     Task { await post(.workoutDone, library: library) }
                 } else if before == .none && (proof == .leftHome || proof == .atGym) {

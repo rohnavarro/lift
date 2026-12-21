@@ -4,6 +4,7 @@ import UIKit
 
 /// The two places food numbers come from besides the bundled list: the user's server (AI estimates) and Open Food Facts (barcodes).
 enum FoodAPI {
+    /// `refused` carries the server's `error` text, to pick a message; it is never shown.
     enum Failure: Error { case noServer, offline, refused(String), notFound }
 
     /// POST <server address>/food/estimate. Either text or image, or both.
@@ -20,7 +21,9 @@ enum FoodAPI {
             guard let estimate = try? JSONDecoder().decode(FoodEstimate.self, from: data) else { throw Failure.refused("Unreadable answer") }
             return estimate
         case 404: throw Failure.notFound
-        default: throw Failure.refused(String(data: data, encoding: .utf8).map { String($0.prefix(200)) } ?? "HTTP \(status)")
+        default:
+            struct Reply: Decodable { let error: String }
+            throw Failure.refused((try? JSONDecoder().decode(Reply.self, from: data))?.error ?? "HTTP \(status)")
         }
     }
 

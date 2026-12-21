@@ -30,9 +30,10 @@ public struct WorkoutRun: Codable, Equatable, Sendable {
         return plannedSet?.weightKg ?? completed[exerciseIndex].last?.weightKg
     }
 
-    public mutating func complete(reps: Int, weightKg: Double?) {
+    /// `counted` is what a sensor counted, nil when none did.
+    public mutating func complete(reps: Int, weightKg: Double?, counted: Int? = nil) {
         guard let plannedSet else { return }
-        completed[exerciseIndex].append(CompletedSet(reps: reps, weightKg: weightKg, type: plannedSet.type))
+        completed[exerciseIndex].append(CompletedSet(reps: reps, weightKg: weightKg, type: plannedSet.type, counted: counted))
         skipFinishedExercises()
     }
 

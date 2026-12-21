@@ -37,6 +37,7 @@ flowchart LR
 - **Carga sugerida:** a da última vez em que você fez o exercício, a menos que a rotina tenha mudado depois disso (`Core/WorkoutLog.swift`).
 - Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
 - O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
+- **Prova do compromisso:** um treino salvo (no iPhone ou só no relógio) com pelo menos 3 séries contadas pelo sensor, de 3 reps ou mais, grava a prova `treino` no dia em que começou, se nesse dia você já saiu de casa (em dia de punição, já foi à academia): o treino reforça o dia, não substitui sair. Série marcada à mão, ou fechada no relógio sem nada detectado, não conta ([compromisso](compromisso-e-kilo.md)).
 - **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy".
 
 ### O relógio conta durante o treino do iPhone
@@ -88,7 +89,7 @@ stateDiagram-v2
 7. **Ao vivo:** um pico só conta depois que o sinal caiu por um quarto de período. A contagem só diminui se um pico for rejeitado.
 8. **Final:** ao terminar, recontagem da série inteira. Menos de 3 reps = mexida, não série; termina à mão.
 
-A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto), mas ela ficou para trás: não tem a limpeza das pontas, `maxBreak` nem `forgetSetup`.
+A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto). Ela dá a mesma contagem final de cada série que o app (limpeza das pontas, `maxBreak` e `forgetSetup` incluídos), mas não a contagem ao vivo nem a calibração. Quem mudar a contagem no Swift precisa mudar `analysis/reps.py` junto.
 
 ## iPhone ⇄ relógio
 

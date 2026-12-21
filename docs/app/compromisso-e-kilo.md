@@ -31,6 +31,7 @@ flowchart TD
 | Bloqueio | Todos os apps menos os escolhidos. Faixa no app: "Bloqueado até você sair de casa / chegar na academia" e o botão "Não vou hoje". | `WakeShared.swift`, `PhoneApp.swift`, `Extensions/WakeShield` |
 | Sair de casa | Cerca de 200 m em volta de casa (`CLMonitor`). Abrir o app também confere a distância. | `iOS/CommitmentLocation.swift` |
 | Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `CommitmentStore.swift` |
+| Treino | Salvo no iPhone (também o finalizado pelo relógio) ou recebido do relógio, com pelo menos 3 séries contadas pelo sensor (3 reps ou mais), num dia em que você já saiu de casa (em dia de punição, já foi à academia). Vale para o dia em que começou; o Kilo comemora se for hoje. | `Core/Plan.swift` (`isProof`), `iOS/Library.swift` |
 | Mudar casa ou academia | Em Ajustes → Compromisso. Vale a partir do dia seguinte (dá para cancelar antes), fica no histórico e vai para o servidor. Só no dia em que a casa é marcada pela primeira vez, marcar um lugar ainda não definido vale na hora. | `SettingsView.swift`, `CommitmentStore.swift` |
 | Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale: sair de casa conta na semana, mas widget e Kilo mostram "Saiu de casa — hoje só a academia libera" e os avisos continuam puxando para a academia. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
 | Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
@@ -46,7 +47,7 @@ Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/comm
 |---|---|
 | Meta | 5 dias por semana (segunda a domingo), menos na proporção das férias |
 | Dias de treino | Seg, ter, qua, sex, sáb (quinta e domingo descanso) |
-| Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino |
+| Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino (3 séries contadas pelo sensor; marcada à mão não conta) |
 | Obrigatório hoje | Faltou ontem, ou a semana precisa de todos os dias que sobram |
 | Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min; sem a Claude, nada libera por tempo |
 | Rotina para repensar | 4 faltas ou mais em 3 semanas: o Kilo pergunta o que mudar |

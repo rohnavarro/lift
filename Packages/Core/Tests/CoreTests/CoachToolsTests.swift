@@ -43,7 +43,7 @@ private let records = CoachRecords(
             PlannedExercise(
                 id: "e1", name: "Supino reto", pattern: .push, placement: .wrist, hevyTemplateID: "H1", restSeconds: 120,
                 warmupRestSeconds: 45, sets: [PlannedSet(reps: 8, weightKg: 60)]),
-        ]),
+        ], weekdays: [1]),
     ],
     catalog: [CatalogExercise(title: "Leg Press", pattern: .legMachine, hevyTemplateID: "H9")])
 
@@ -160,6 +160,7 @@ private let thinking = #"{"type":"thinking","thinking":"","signature":"sig"}"#
     #expect(!isNew)
     #expect(plan.id == "p1")
     #expect(plan.name == "Push B")
+    #expect(plan.weekdays == [1])
     #expect(plan.exercises[0].id == "e1")
     #expect(plan.exercises[0].hevyTemplateID == "H1")
     #expect(plan.exercises[0].warmupRestSeconds == 45)

@@ -5677,6 +5677,28 @@
           }
         }
       }
+    },
+    "Today: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje: %@"
+          }
+        }
+      }
+    },
+    "Training days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dias de treino"
+          }
+        }
+      }
     }
   }
 }

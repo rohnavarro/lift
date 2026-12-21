@@ -8,26 +8,36 @@ public struct Plan: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var unsupported: [String]?
     /// When it was last changed, here or in Hevy. nil when unknown.
     public var updatedAt: Date?
+    /// The days it is trained on, numbered as `CommitmentRules.trainingDays`. nil until chosen.
+    public var weekdays: Set<Int>?
 
     public init(
-        id: String, name: String, exercises: [PlannedExercise], unsupported: [String]? = nil, updatedAt: Date? = nil
+        id: String, name: String, exercises: [PlannedExercise], unsupported: [String]? = nil, updatedAt: Date? = nil,
+        weekdays: Set<Int>? = nil
     ) {
         self.id = id
         self.name = name
         self.exercises = exercises
         self.unsupported = unsupported
         self.updatedAt = updatedAt
+        self.weekdays = weekdays
     }
 
-    /// Hevy has no separate rest for warm-ups, so importing a routine again must not lose the one set here.
-    public func keepingWarmupRest(of old: Plan?) -> Plan {
+    /// Hevy has no weekdays and no separate rest for warm-ups, so importing a routine again must not lose those set here.
+    public func keepingLocalSettings(of old: Plan?) -> Plan {
         var new = self
+        new.weekdays = new.weekdays ?? old?.weekdays
         for i in new.exercises.indices where new.exercises[i].warmupRestSeconds == nil {
             let id = new.exercises[i].hevyTemplateID
             new.exercises[i].warmupRestSeconds = old?.exercises.first { $0.hevyTemplateID == id }?.warmupRestSeconds
         }
         return new
     }
+}
+
+extension [Plan] {
+    /// The routine set for the weekday of `day`; nil on the other days, and when no routine has days.
+    public func scheduled(on day: String) -> Plan? { first { $0.weekdays?.contains(Days.weekday(day)) == true } }
 }
 
 public struct PlannedExercise: Codable, Equatable, Hashable, Identifiable, Sendable {

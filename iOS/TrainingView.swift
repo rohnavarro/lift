@@ -5,6 +5,8 @@ import SwiftUI
 struct TrainingView: View {
     @Environment(Library.self) private var library
     @Environment(ActiveWorkout.self) private var active
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var now = Date()
     @State private var importsFile = false
     @State private var isImporting = false
     @State private var showsWorkout = false
@@ -76,18 +78,31 @@ struct TrainingView: View {
         }
         // On the stack, so that it also opens from a routine's preview.
         .workoutCover(isPresented: $showsWorkout)
-        .onAppear { library.importRecordsIfNeeded() }
+        .onAppear {
+            now = Date()
+            library.importRecordsIfNeeded()
+        }
+        .onChange(of: scenePhase) { now = Date() }
     }
 
     private var routines: some View {
-        Section {
-            if library.payload.plans.isEmpty {
+        let day = Days.key(now)
+        let plans = library.payload.plans
+        let today = CommitmentStore.shared.rules.isVacation(day) ? nil : plans.scheduled(on: day)
+        // Today's routine goes first.
+        let ordered = today.map { first in [first] + plans.filter { $0.id != first.id } } ?? plans
+        return Section {
+            if plans.isEmpty {
                 Text("Create a routine, or import yours from Hevy.").foregroundStyle(.secondary)
             }
-            ForEach(library.payload.plans) { plan in
+            ForEach(ordered) { plan in
                 NavigationLink { RoutineDetail(id: plan.id) { start($0) } } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(plan.name).font(.headline)
+                        if plan.id == today?.id {
+                            Text("Today: \(plan.name)").font(.headline).foregroundStyle(Color.done)
+                        } else {
+                            Text(plan.name).font(.headline)
+                        }
                         Text(plan.exercises.map(\.name).formatted(.list(type: .and, width: .narrow)))
                             .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                         if let last = library.workouts.first(where: { $0.title == plan.name }) {

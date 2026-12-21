@@ -118,3 +118,38 @@ private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .
     #expect(DayFacts(day: "2026-12-09", weighings: [weighing]).daysSinceWeighing == 0)
     #expect(DayFacts(day: "2026-12-16").daysSinceWeighing == nil)
 }
+
+private func plan(_ name: String, on weekdays: Set<Int>) -> Plan { Plan(id: name, name: name, exercises: [], weekdays: weekdays) }
+
+private let weekly = [plan("Upper 1", on: [1]), plan("Lower 1", on: [2]), plan("Upper 2", on: [4]), plan("Lower 2", on: [5])]
+
+@Test func todaysPlanFollowsTheWeekdays() {
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-14")?.name == "Upper 1")
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-17")?.name == "Upper 2")
+    // Wednesday and Sunday have no routine, and nothing is guessed.
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-16") == nil)
+    #expect(DayFacts.todaysPlan(plans: weekly, day: "2026-12-20") == nil)
+    // No routine with days: the guess stays.
+    #expect(DayFacts.todaysPlan(plans: plans + [plan("Arms", on: [])], day: "2026-12-16")?.name == "Push")
+}
+
+@Test func aRoutineOnARestDayOfTheCommitmentIsStillNamed() {
+    // Thursday rests in the default rules, which don't change: only the word does.
+    let facts = DayFacts(day: "2026-12-17", proofs: goodWeek.merging(["2026-12-16": .workout]) { $1 }, plans: weekly)
+    #expect(!facts.status.plannedToday)
+    let word = facts.word(hour: 9)
+    #expect(word.lines.first == .training(done: 3, toGo: 2))
+    #expect(word.plan == "Upper 2")
+    #expect(DayFacts(day: "2026-12-16", proofs: goodWeek, plans: weekly).word(hour: 9).plan == nil)
+}
+
+@Test func plansSavedBeforeWeekdaysStillDecode() throws {
+    let old = Data(#"{"id":"p","name":"Push","exercises":[]}"#.utf8)
+    #expect(try JSONDecoder().decode(Plan.self, from: old).weekdays == nil)
+    let saved = plan("Push", on: [1, 4])
+    #expect(try JSONDecoder().decode(Plan.self, from: JSONEncoder().encode(saved)) == saved)
+}
+
+@Test func importingAgainKeepsTheWeekdays() {
+    #expect(plan("Push").keepingLocalSettings(of: plan("Push", on: [2])).weekdays == [2])
+}

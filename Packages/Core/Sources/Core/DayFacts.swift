@@ -48,8 +48,10 @@ public struct DayFacts: Equatable, Sendable {
     public var streak: Int
     /// Days of this week, today included unless done, that can still count.
     public var daysLeft: Int
-    /// The routine that comes next.
+    /// Today's routine: see `todaysPlan`.
     public var plan: String?
+    /// The routine is today's because of its weekdays, not guessed.
+    public var scheduled: Bool
     public var proteinEaten: Double
     /// nil when no goal is set, so food is not tracked.
     public var proteinGoal: Double?
@@ -68,7 +70,8 @@ public struct DayFacts: Equatable, Sendable {
         status = rules.status(today: day, proofs: proofs)
         streak = rules.streak(today: day, proofs: proofs)
         daysLeft = Days.week(of: day).filter { $0 >= day && !rules.isVacation($0) }.count - (status.doneToday && !status.isVacation ? 1 : 0)
-        plan = Self.nextPlan(plans, after: workouts, day: day)
+        plan = Self.todaysPlan(plans: plans, day: day, after: workouts)?.name
+        scheduled = plans.scheduled(on: day) != nil
         proteinEaten = food.total(on: day).protein
         proteinGoal = food.goal?.daily.protein
         lunchLogged = food.entries(on: day).contains { $0.meal == .lunch }
@@ -88,6 +91,13 @@ public struct DayFacts: Equatable, Sendable {
     public var proteinShort: Int? {
         guard let proteinGoal, proteinGoal - proteinEaten >= Self.proteinGap else { return nil }
         return Int((proteinGoal - proteinEaten).rounded())
+    }
+
+    /// The routine whose weekdays contain `day`, so none on the other days. Guessed only while no routine has days.
+    public static func todaysPlan(plans: [Plan], day: String, after workouts: [CompletedWorkout] = []) -> Plan? {
+        guard plans.allSatisfy({ $0.weekdays?.isEmpty ?? true }) else { return plans.scheduled(on: day) }
+        let name = nextPlan(plans, after: workouts, day: day)
+        return plans.first { $0.name == name }
     }
 
     /// The routine trained longest ago among those trained in the last six weeks, so a rotation follows itself; else the first.
@@ -149,7 +159,7 @@ extension DayFacts {
         } else if toGo == 0 {
             (main, mood) = (.weekComplete(done: status.done), .happy)
             names = false
-        } else if status.plannedToday {
+        } else if status.plannedToday || scheduled {
             (main, mood) = (.training(done: status.done, toGo: toGo), .normal)
         } else {
             (main, mood) = (.rest(done: status.done, toGo: toGo), .waiting)

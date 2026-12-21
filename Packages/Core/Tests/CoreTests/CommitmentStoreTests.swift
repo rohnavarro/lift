@@ -17,6 +17,26 @@ private func temporaryStore() -> CommitmentStore {
     #expect(store.proof(on: "2026-12-15") == .none)
 }
 
+@Test func onlyAWorkoutWithThreeSensorCountedSetsProvesItsDay() {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    func workout(_ counted: [Int?]) -> CompletedWorkout {
+        let sets = counted.map { CompletedSet(reps: 10, weightKg: 20, counted: $0) }
+        return CompletedWorkout(
+            title: "A", startedAt: at, endedAt: at.addingTimeInterval(3_600),
+            exercises: [CompletedExercise(name: "Curl", hevyTemplateID: nil, sets: sets)])
+    }
+    // By hand, too few counted sets, and sets too short to be more than fidgeting.
+    for counted in [[nil, nil, nil, nil], [10, 10, nil], [10, 10, 2]] as [[Int?]] { store.record(workout(counted)) }
+    #expect(store.proof(on: Days.key(at)) == .none)
+    // A real workout at home, before leaving, doesn't count: it strengthens a day that already got out.
+    store.record(workout([10, nil, 3, 8]))
+    #expect(store.proof(on: Days.key(at)) == .none)
+    store.record(.leftHome, on: Days.key(at), at: at)
+    store.record(workout([10, nil, 3, 8]))
+    #expect(store.proof(on: Days.key(at)) == .workout)
+}
+
 @Test func anApprovedEmergencyMakesTheDayAMiss() {
     let store = temporaryStore()
     let at = Date(timeIntervalSince1970: 1_800_000_000)
@@ -58,6 +78,67 @@ private final class Counter: @unchecked Sendable { var value = 0 }
     store.setHome(Place(latitude: -23.5, longitude: -46.5))
     store.record(.leftHome, on: "2026-12-14", at: Date())
     #expect(CommitmentStore(url: store.url).home?.latitude == -23.5)
+}
+
+private let home = Place(latitude: -23.5, longitude: -46.5)
+private let elsewhere = Place(latitude: -23.6, longitude: -46.6)
+
+@Test func aChangeOfPlaceCountsFromTheNextDay() {
+    let store = temporaryStore()
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = Days.key(now), tomorrow = Days.adding(1, to: today)
+    // First setup counts at once, for the home and for a gym other than the default.
+    store.setHome(home, at: now)
+    store.setGym(home, at: now)
+    #expect(store.home(on: today) == home)
+    #expect(store.gym(on: today) == home)
+    #expect(store.pendingChange(.home, on: today) == nil)
+    // After that, only from tomorrow.
+    store.setHome(elsewhere, at: now)
+    store.setGym(.redFitVilaMatilde, at: now)
+    #expect(store.home(on: today) == home)
+    #expect(store.gym(on: today) == home)
+    #expect(store.pendingChange(.home, on: today)?.day == tomorrow)
+    #expect(store.home(on: tomorrow) == elsewhere)
+    #expect(store.gym(on: tomorrow) == .redFitVilaMatilde)
+    #expect(store.pendingChange(.home, on: tomorrow) == nil)
+    #expect(CommitmentStore(url: store.url).placeChanges.count == 4)
+    // The day after the home was first set, a gym change waits too.
+    let later = now.addingTimeInterval(86_400)
+    store.setGym(elsewhere, at: later)
+    #expect(store.gym(on: Days.key(later)) == .redFitVilaMatilde)
+}
+
+@Test func aPendingChangeCanBeCancelled() {
+    let store = temporaryStore()
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = Days.key(now), tomorrow = Days.adding(1, to: today)
+    store.setHome(home, at: now)
+    store.setHome(elsewhere, at: now)
+    store.cancelChange(.home, at: now)
+    store.cancelChange(.home, at: now)
+    #expect(store.pendingChange(.home, on: today) == nil)
+    #expect(store.home(on: tomorrow) == home)
+    // The history keeps the change and its cancellation, once.
+    #expect(store.placeChanges.map(\.cancel) == [false, false, true])
+}
+
+@Test func aFileFromBeforePlaceChangesStillLoads() throws {
+    let store = temporaryStore()
+    try FileManager.default.createDirectory(at: store.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(#"{"days":{"2026-12-14":{"proof":1,"emergencies":[]}},"home":{"latitude":-23.5,"longitude":-46.5}}"#.utf8).write(to: store.url)
+    store.reload()
+    #expect(store.home == home)
+    #expect(store.gym == .redFitVilaMatilde)
+    #expect(store.proof(on: "2026-12-14") == .leftHome)
+    let now = Date()
+    store.setHome(elsewhere, at: now)
+    #expect(store.home(on: Days.key(now)) == home)
+    // The home was set long ago, so even the first gym other than the default waits a day.
+    store.setGym(elsewhere, at: now)
+    #expect(store.gym(on: Days.key(now)) == .redFitVilaMatilde)
+    #expect(store.pendingChange(.gym, on: Days.key(now))?.place == elsewhere)
+    #expect(CommitmentStore(url: store.url).days.count == 1)
 }
 
 @Test func aFileThatCannotBeReadIsNotOverwritten() throws {

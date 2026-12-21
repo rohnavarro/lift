@@ -91,9 +91,12 @@ public struct FoodEntry: Codable, Equatable, Identifiable, Sendable {
 /// The daily target.
 public struct NutritionGoal: Codable, Equatable, Sendable {
     public var daily: Nutrients
+    /// Typed over the suggestion; nil in goals saved before this was recorded.
+    public var custom: Bool?
 
-    public init(daily: Nutrients) {
+    public init(daily: Nutrients, custom: Bool? = nil) {
         self.daily = daily
+        self.custom = custom
     }
 }
 

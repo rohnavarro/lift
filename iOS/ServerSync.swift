@@ -63,6 +63,8 @@ final class ServerSync {
         defer { endBackground() }
 
         var refused: Set<String> = []
+        var skipped: Set<String> = []
+        writeProfile()
         failed = false
         let key = DeviceKey.load()
         // Every time, before any day: it costs one small request, and covers a new address or a key the server forgot.
@@ -77,7 +79,7 @@ final class ServerSync {
             let days = ServerUpload.unsent(
                 days: CommitmentStore.shared.days, places: CommitmentStore.shared.placeChanges,
                 rules: CommitmentStore.shared.ruleChanges, sent: sentDays)
-            let files = unsent()
+            let files = unsent().filter { !skipped.contains($0.url.lastPathComponent) }
             waiting = days.count + files.count
             // Days first: they are small, and the PC waits for today's.
             let day = days.first { !refused.contains($0.name) }
@@ -93,12 +95,16 @@ final class ServerSync {
                 response = try? await URLSession.shared.upload(for: request, fromFile: file!.url).1 as? HTTPURLResponse
             }
             guard Keychain.read(.serverAddress).flatMap(URL.init(string:)) == address else { break }
-            switch ServerUpload.answer(status: response?.statusCode, isRuleChange: day?.isRuleChange == true) {
+            switch ServerUpload.answer(
+                status: response?.statusCode, isRuleChange: day?.isRuleChange == true,
+                isChat: name == CoachSession.file.lastPathComponent) {
             case .stored:
                 if let day { sentDays[day.key] = day.body } else if let file { sent[name] = file.changed }
             case .refused:
                 refused.insert(name)
                 failed = true
+            case .skipped:
+                skipped.insert(name)
             case .failed:
                 failed = true
                 return
@@ -144,8 +150,23 @@ final class ServerSync {
         background = .invalid
     }
 
+    private static let profileFile = URL.documentsDirectory.appending(path: "profile.json")
+
+    /// Written only when it changes, so it is resent like any other file.
+    private func writeProfile() {
+        let shared = UserDefaults(suiteName: CommitmentStore.appGroup)
+        guard let data = PersonalProfile.encoded(.standard, shared: shared),
+              data != (try? Data(contentsOf: Self.profileFile)) else { return }
+        try? data.write(to: Self.profileFile, options: .atomic)
+    }
+
+    /// No file holds a photo or a key: a meal keeps only its food and amount.
     private func unsent() -> [(url: URL, changed: Date)] {
-        (LocalFiles.all() + [WatchPayload.url, BathroomScale.url, SleepData.url]).compactMap { url in
+        let others = [
+            WatchPayload.url, BathroomScale.url, SleepData.url,
+            FoodLogStore.shared.url, CoachSession.file, Library.recordsFile, Self.profileFile,
+        ]
+        return (LocalFiles.all() + others).compactMap { url in
             guard let changed = try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date,
                   sent[url.lastPathComponent] != changed else { return nil }
             return (url, changed)

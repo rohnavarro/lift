@@ -336,7 +336,7 @@ private struct ServerSection: View {
         } header: {
             Text("Your server")
         } footer: {
-            Text("With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement, sleep and commitment days, without you asking each time.")
+            Text("With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement, meals, chat with Kilo, sleep and commitment days, without you asking each time.")
         }
     }
 }

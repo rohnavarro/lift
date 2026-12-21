@@ -3,6 +3,7 @@ import hashlib
 import http.client
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -536,6 +537,41 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(db.execute("SELECT count(*) FROM place_changes").fetchone(), (0,))
         db.close()
         self.assertEqual(self.get(f"/{SECRET}/")[0], 200)
+
+    def test_meals_water_and_the_chat_have_views(self):
+        food = {"id": "user:1", "name": "Bread", "source": "user", "per100g": {"kcal": 250, "protein": 9, "carbs": 50, "fat": 3},
+                "portions": []}
+        log = {"entries": [{"id": "E", "food": food, "grams": 40, "meal": "breakfast", "at": 787917600}],
+               "myFoods": [food], "water": [{"id": "W", "at": 787917660}]}
+        chat = [{"id": "1", "role": "user", "text": "a long request", "shown": "Hi", "at": 787917600},
+                {"id": "2", "role": "assistant", "text": "Go.", "at": 787917610},
+                {"id": "3", "role": "user", "text": "opening", "shown": "", "at": 787917620},
+                {"id": "4", "role": "user", "text": "", "blocks": [], "at": 787917630}]
+        self.assertEqual(self.put("food-log.json", json.dumps(log)), 204)
+        self.assertEqual(self.put("coach.json", json.dumps(chat)), 204)
+        self.assertEqual(self.put("records.json", '{"entries": []}'), 204)
+        self.assertEqual(self.put("profile.json", '{"oath": "I go."}'), 204)
+        self.assertEqual(self.query("SELECT * FROM meals"),
+                         [("2025-12-20 10:00:00", "breakfast", "Bread", None, 40, 100.0, 3.6, 20.0, 1.2, "user")])
+        self.assertEqual(self.query("SELECT * FROM water"), [("2025-12-20 10:01:00",)])
+        self.assertEqual(self.query("SELECT role, text FROM coach_messages ORDER BY at"), [("user", "Hi"), ("assistant", "Go.")])
+        self.assertEqual(self.query("SELECT count(*) FROM workouts"), [(0,)])
+
+    def test_malformed_meals_and_chat_are_refused(self):
+        for name, body in [("food-log.json", "{}"), ("food-log.json", '{"entries": [1]}'),
+                           ("food-log.json", '{"entries": [], "water": [{}]}'),
+                           ("food-log.json", '{"entries": [{"at": 1, "meal": "lunch", "grams": 1, "food": {"name": "x"}}]}'),
+                           ("coach.json", "{}"), ("coach.json", "[1]"),
+                           ("coach.json", '[{"role": "system", "text": "x", "at": 1}]')]:
+            self.assertEqual(self.put(name, body), 422, body)
+
+    def test_a_database_from_before_the_meals_still_opens(self):
+        db = sqlite3.connect(self.path)
+        db.executescript("CREATE TABLE files (name TEXT PRIMARY KEY, received_at TEXT NOT NULL, app TEXT, info TEXT NOT NULL,"
+                         " body BLOB NOT NULL); INSERT INTO files VALUES ('payload.json', '', NULL, '{}', x'7b7d');")
+        db.close()
+        for view in ("meals", "water", "coach_messages"):
+            self.assertEqual(self.query(f"SELECT * FROM {view}"), [])
 
 
 class ZoneTest(unittest.TestCase):

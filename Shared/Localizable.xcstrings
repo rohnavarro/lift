@@ -7163,13 +7163,13 @@
         }
       }
     },
-    "With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement, sleep and commitment days, without you asking each time.": {
+    "With a Claude key on it, Kilo talks through your server. It also gets a copy of your workouts, routines, set movement, meals, chat with Kilo, sleep and commitment days, without you asking each time.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ele tiver a chave da Claude, o Kilo fala pelo seu servidor. Ele também recebe uma cópia dos treinos, rotinas, movimento das séries, sono e dias do compromisso, sem você precisar pedir."
+            "value": "Se ele tiver a chave da Claude, o Kilo fala pelo seu servidor. Ele também recebe uma cópia dos treinos, rotinas, movimento das séries, refeições, conversa com o Kilo, sono e dias do compromisso, sem você precisar pedir."
           }
         }
       }

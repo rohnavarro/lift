@@ -114,6 +114,8 @@ struct PhoneApp: App {
             .alert("Could not save. Free up some space and try again.", isPresented: $library.failedToSave) {}
             // The server may be in reach now.
             .onChange(of: scenePhase) {
+                // Meals and the chat written since the app opened don't wait for the next time.
+                if scenePhase == .background { Task { await library.server.sync() } }
                 guard scenePhase == .active else { return }
                 wake = .now
                 // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk, once for each.

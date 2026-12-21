@@ -40,10 +40,9 @@ import SwiftUI
     private(set) var oath: String?
 
     @ObservationIgnored private let library: Library
-    private static let file = URL.documentsDirectory.appending(path: "coach.json")
+    static let file = URL.documentsDirectory.appending(path: "coach.json")
     private static let oathKey = "oath"
     private static let reportSeenKey = "coachReportSeen"
-    private static let memoryKey = "coachMemory"
     private static let memoryThroughKey = "coachMemoryThrough"
     private static let openedForKey = "coachOpenedFor"
     private static let raisedKey = "coachRaised"
@@ -54,8 +53,8 @@ import SwiftUI
 
     /// Kilo's summary of the chat up to `memoryThrough`: sent instead of those lines.
     @ObservationIgnored private var memory: String? {
-        get { UserDefaults.standard.string(forKey: Self.memoryKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.memoryKey) }
+        get { UserDefaults.standard.string(forKey: PersonalProfile.memoryKey) }
+        set { UserDefaults.standard.set(newValue, forKey: PersonalProfile.memoryKey) }
     }
     @ObservationIgnored private var memoryThrough: Date {
         get { UserDefaults.standard.object(forKey: Self.memoryThroughKey) as? Date ?? .distantPast }

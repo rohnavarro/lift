@@ -1,0 +1,50 @@
+# Coach
+
+> Frente C do [Compromisso](compromisso.md). Pesquisa e decisões de 2026-12-20.
+
+## Referência: Pumpy
+
+O Pumpy não é um personagem do FitFolio: é um app à parte ([pumpyapp.si](https://pumpyapp.si/), em beta fechado), que se conecta ao FitFolio, ao Apple Saúde, ao Strava, à Claude e ao ChatGPT. O FitFolio ([fitfolio.com.br](https://fitfolio.com.br)) é o app brasileiro de treino, dieta e comunidade.
+
+**O que o Pumpy mostra na landing page:**
+
+- **Lema:** "Sua rotina. Uma conversa." e "Seu parceiro de treino e alimentação. No seu iPhone. Em uma conversa."
+- **Tudo acontece no chat.** Você pede ("Monte um treino de musculação para mim", "Pumpy, registra meu almoço?") e a resposta vem como um cartão pronto: o treino com séries e pausas, ou a refeição com calorias e macros e o botão "Registrar no diário".
+- **Notificações curtas, com título e uma linha:** "Seu treino está pronto. Um próximo passo para o seu dia." e "Uma pausa para beber água? Seu cuidado também está nos detalhes."
+- **Tom:** gentil e cuidadoso, sem cobrança.
+- **Painéis:** dias ativos no mês, peso e treinos por semana.
+- **Comida por foto:** "Uma foto. Tudo anotado." O app estima calorias e macros, e você confere antes de salvar. O FitFolio faz o mesmo.
+
+**O que vale pegar:**
+
+- O chat é a tela principal do coach, e não um extra escondido.
+- Respostas que viram ação: o juramento sai no chat e se salva com um toque.
+- Notificação com título curto e uma frase.
+- Comida por foto com confirmação antes de salvar.
+
+**O que não vale pegar:** o tom só gentil. O Lift precisa de um amigo que cobra.
+
+## Identidade: Kilo
+
+- **Nome:** Kilo. É curto, funciona em inglês e em português ("quilo") e vem da academia.
+- **Personagem:** uma anilha amarela de 20 kg com dois olhos no furo do meio. É desenhada em SwiftUI, sem imagem. Os olhos mudam com o dia:
+  - abertos quando hoje está em aberto;
+  - felizes (arcos) quando o dia está cumprido;
+  - sérios (traços retos) quando hoje é obrigatório;
+  - fechados nas férias.
+- **Cores:** as de `iOS/Style.swift`. A anilha usa `Color.plate`, o furo e os olhos usam `Color.onPlate`, e as falas do coach ficam em `Color.raised` sobre o fundo preto. Um balão com a borda em `plate` marca o juramento.
+- **Tom:** de amigo que cobra. É caloroso e direto, provoca um pouco, mas nunca dá sermão nem humilha. Fala como mensagem de texto, em 1 a 4 frases e com no máximo um emoji. Num dia ruim, propõe o mínimo do dia (sair de casa, nem que seja para dez minutos de caminhada) em vez de deixar o dia zerar. Quando uma desculpa já apareceu antes, ele diz isso.
+
+## Como funciona
+
+| Peça | Onde | O que faz |
+|---|---|---|
+| Cliente da API | `Core/Claude.swift` | `POST /v1/messages` com a chave do Keychain (`claudeAPIKey`). Usa o modelo `claude-opus-5-5`, com `effort: low` e fallback de recusa. A frente B usa o mesmo cliente para a emergência. |
+| Contexto | `Core/Coach.swift` | O prompt de sistema com a persona e os dados: semana, últimos 28 dias, faltas, emergências e motivos, sequência, últimos treinos e juramento. |
+| Mensagens do dia | `Core/Nudges.swift` + `iOS/CoachNotifications.swift` | São notificações locais: "bora" às 12:30, cobrança às 17:00 e às 20:30 quando hoje é obrigatório, e a da véspera às 21:30. Ao sair de casa ou ao treinar, a mensagem sai na hora. Com rede, a Claude escreve o texto; sem rede, o app usa frases prontas. |
+| Melhor horário de amanhã | `Core/BestTime.swift` + `iOS/Tomorrow.swift` | Junta o WeatherKit (na casa da frente A), o dia da semana, a sequência e o sono do Apple Saúde. Grava `suggestedWakeTime` (Date) no App Group, e a frente B usa esse horário quando não há dado de sono. |
+| Juramento | chat + `Core/Coach.swift` | Você cola a resposta do ChatGPT ([prompt](juramento-prompt.md)) e o coach propõe o juramento entre `<oath>` e `</oath>`. Um toque salva o texto em `oath` (String) no App Group, onde a frente B lê. O botão "Renovar" pede uma versão nova a partir das últimas semanas. |
+
+## Ideia para depois: comida por foto
+
+Tirar a foto do prato no chat. A Claude (visão) estima os alimentos, as calorias e os macros, você confere e salva, e o registro vai para o SparkyFitness, que roda no servidor. O coach então passa a cobrar a proteína do dia junto com o treino. Ainda não é para fazer.

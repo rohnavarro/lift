@@ -1,35 +1,28 @@
 import Core
 import SwiftUI
 
-/// A list row at the top of History: the last weight, how it moved in 30 days and the body composition. Opens `BodyView`.
+/// One row: the last weight and how it moved in 30 days. Opens `BodyView`.
 struct BodyCard: View {
     @Environment(BathroomScale.self) private var scale
 
     var body: some View {
         NavigationLink { BodyView() } label: {
-            VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Body").font(.headline)
+                Spacer(minLength: 0)
                 if let last = scale.weighings.last {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(last.weightKg.kilograms).font(.number(.largeTitle))
-                        Spacer()
-                        if let change = scale.weighings.change() { WeightChange(kg: change) }
-                    }
-                    Text(last.date, format: .relative(presentation: .named)).font(.subheadline).foregroundStyle(.secondary)
-                    if let composition = last.composition {
-                        HStack {
-                            Stat(title: "Body fat", value: Text(percent(composition.fatPercent)))
-                            Stat(title: "Muscle", value: Text(percent(composition.musclePercent)))
-                            Stat(title: "Water", value: Text(percent(composition.waterPercent)))
-                        }
-                    }
+                    if let change = scale.weighings.change() { WeightChange(kg: change) }
+                    Text(last.weightKg.kilograms).font(.number(.title3))
                 } else {
-                    Text("Your weight and body fat show up here after each weighing.").font(.subheadline).foregroundStyle(.secondary)
-                    Label("Connect scale", systemImage: "scalemass").font(.headline).foregroundStyle(Color.done)
+                    Text("Connect scale").font(.subheadline.weight(.semibold)).foregroundStyle(Color.done)
                 }
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .card()
         }
+        .buttonStyle(.plain)
     }
 }
 

@@ -65,6 +65,28 @@ struct FinishView: View {
     }
 }
 
+extension View {
+    /// The running workout, then the summary of what was saved. For every place that opens it.
+    func workoutCover(isPresented: Binding<Bool>) -> some View { modifier(WorkoutCover(isPresented: isPresented)) }
+}
+
+private struct WorkoutCover: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(ActiveWorkout.self) private var active
+    @State private var summary: CompletedWorkout?
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: $isPresented, onDismiss: showSummary) { ActiveWorkoutView() }
+            .sheet(item: $summary) { WorkoutSummary(workout: $0) }
+    }
+
+    private func showSummary() {
+        summary = active.summary
+        active.summary = nil
+    }
+}
+
 /// Duration, volume, sets and reps.
 struct WorkoutNumbers: View {
     let workout: CompletedWorkout

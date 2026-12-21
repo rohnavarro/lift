@@ -14,7 +14,7 @@ final class ActiveWorkout {
     private(set) var bpm: Int?
     /// Why a workout finished on the watch did not reach Hevy.
     var message: LocalizedStringKey?
-    /// The workout just saved on the finish screen, whose summary Training shows once that screen is closed.
+    /// The workout just saved on the finish screen, whose summary shows once that screen is closed.
     var summary: CompletedWorkout?
 
     @ObservationIgnored private let library: Library

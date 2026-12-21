@@ -128,6 +128,12 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(!brief().system.contains("penalty day"))
 }
 
+@Test func leavingHomeOnAPenaltyDayIsNotCalledDone() {
+    let brief = CoachBrief(today: "2026-12-17", time: "09:00", language: "en", proofs: ["2026-12-14": .leftHome, "2026-12-17": .leftHome])
+    #expect(brief.system.contains("Today: left home, so it counts, but still locked until the gym."))
+    #expect(Coach.nudgeRequest("leftHome", gymOnly: true).contains("only the gym does"))
+}
+
 @Test func penaltyAndRoutineRequests() {
     #expect(Coach.penaltyRequest().contains("without shaming me and without softening it"))
     #expect(Coach.penaltyRequest().contains("only the gym unlocks"))

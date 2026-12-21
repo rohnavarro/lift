@@ -5293,17 +5293,6 @@
         }
       }
     },
-    "Your weight and body fat show up here after each weighing.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seu peso e sua gordura corporal aparecem aqui depois de cada pesagem."
-          }
-        }
-      }
-    },
     "Active calories": {
       "extractionState": "manual",
       "localizations": {
@@ -5421,6 +5410,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dia de treino"
+          }
+        }
+      }
+    },
+    "Left home — the gym unlocks today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa — hoje só a academia libera"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today. Bag on, go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera. Mochila nas costas e vá."
+          }
+        }
+      }
+    },
+    "You left home. Today only the gym unlocks: go!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
           }
         }
       }

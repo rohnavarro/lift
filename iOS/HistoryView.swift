@@ -1,20 +1,13 @@
 import Core
 import SwiftUI
 
-struct HistoryView: View {
-    var body: some View {
-        NavigationStack { HistoryList() }
-    }
-}
-
-/// Every finished workout, under the body card. Also opened from the Training tab.
+/// Every finished workout. Opened from the Training tab.
 struct HistoryList: View {
     @Environment(Library.self) private var library
     @State private var undo: Undo?
 
     var body: some View {
         List {
-            Section { BodyCard() }.listRowBackground(Color.card)
             if library.workouts.isEmpty {
                 ContentUnavailableView(
                     "No workouts yet", systemImage: "calendar", description: Text("What you finish shows up here.")

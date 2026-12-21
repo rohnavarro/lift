@@ -7,6 +7,12 @@ struct Mascot: View {
     var mood = Mood.normal
     var color = Color.plate
     var eyes = Color.screen
+    /// Breathes and blinks, unless Reduce Motion is on.
+    var animated = true
+    /// The eyes as holes, for a template image, which keeps only the alpha.
+    var cutsEyes = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The drawing's box in the coordinates of docs/brand/index.html.
     private static let box = CGRect(x: 80, y: 280, width: 864, height: 464)
@@ -17,6 +23,25 @@ struct Mascot: View {
     ]
 
     var body: some View {
+        Group {
+            // Still in UI tests: XCTest waits for the app to go idle.
+            if animated, !reduceMotion, !CommandLine.arguments.contains("-uiTest") {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+                    // docs/brand: a 3.2 s breath anchored at the feet, with a blink near its end.
+                    let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
+                    let breath = (1 - cos(2 * .pi * t)) / 2
+                    drawing(eyesOpen: min(1, max(0.08, abs(t - 0.9) / 0.04)))
+                        .scaleEffect(x: 1 + 0.025 * breath, y: 1 - 0.035 * breath, anchor: .bottom)
+                }
+            } else {
+                drawing(eyesOpen: 1)
+            }
+        }
+        .aspectRatio(Self.box.width / Self.box.height, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+
+    private func drawing(eyesOpen: CGFloat) -> some View {
         Canvas { context, size in
             let scale = min(size.width / Self.box.width, size.height / Self.box.height)
             context.translateBy(x: (size.width - Self.box.width * scale) / 2, y: (size.height - Self.box.height * scale) / 2)
@@ -25,18 +50,24 @@ struct Mascot: View {
             for (rect, radius) in Self.parts {
                 context.fill(Path(roundedRect: rect, cornerRadius: radius), with: .color(color))
             }
+            // The eyes, squashed toward their middle to blink.
+            var face = context
+            face.translateBy(x: 0, y: 506)
+            face.scaleBy(x: 1, y: eyesOpen)
+            face.translateBy(x: 0, y: -506)
+            if cutsEyes { face.blendMode = .destinationOut }
             switch mood {
             case .normal:
-                fillPills(context, y: 454, width: 58, height: 104)
+                fillPills(face, y: 454, width: 58, height: 104)
             case .waiting:
-                fillPills(context, y: 500, width: 70, height: 30)
+                fillPills(face, y: 500, width: 70, height: 30)
             case .happy:
                 var arcs = Path()
                 for x in [425.0, 531.0] {
                     arcs.move(to: CGPoint(x: x, y: 520))
                     arcs.addQuadCurve(to: CGPoint(x: x + 68, y: 520), control: CGPoint(x: x + 34, y: 468))
                 }
-                context.stroke(arcs, with: .color(eyes), style: StrokeStyle(lineWidth: 30, lineCap: .round))
+                face.stroke(arcs, with: .color(eyes), style: StrokeStyle(lineWidth: 30, lineCap: .round))
             case .angry:
                 // Each eye slants down toward the middle.
                 for flip in [false, true] {
@@ -49,12 +80,10 @@ struct Mascot: View {
                     eye.addQuadCurve(to: CGPoint(x: 432, y: 548), control: CGPoint(x: 432, y: 566))
                     eye.closeSubpath()
                     let mirror = CGAffineTransform(translationX: 1024, y: 0).scaledBy(x: -1, y: 1)
-                    context.fill(flip ? eye.applying(mirror) : eye, with: .color(eyes))
+                    face.fill(flip ? eye.applying(mirror) : eye, with: .color(eyes))
                 }
             }
         }
-        .aspectRatio(Self.box.width / Self.box.height, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 
     /// Two eyes side by side, centered on the grip.

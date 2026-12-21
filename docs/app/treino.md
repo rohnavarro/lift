@@ -70,7 +70,7 @@ flowchart LR
 - Barras "Ida" e "Volta" por repetição, comparadas com a sua amplitude completa: o percentil 80 das últimas 10 sessões, com pelo menos 5 reps. Rep abaixo de 75% dessa amplitude é marcada (`Core/RepRange.swift`).
 
 ### Histórico
-- Aba Treino → Histórico (e a aba Histórico, enquanto existir): cartão Corpo e cartões dos treinos → detalhe com Enviar ao Hevy, Exportar gravações e Apagar (`iOS/HistoryView.swift`). Arrastar até o fim apaga, com Desfazer.
+- Aba Treino → Histórico: cartões dos treinos → detalhe com Enviar ao Hevy, Exportar gravações e Apagar (`iOS/HistoryView.swift`). Arrastar até o fim apaga, com Desfazer.
 
 ## Como a contagem funciona
 

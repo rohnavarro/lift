@@ -71,7 +71,6 @@ extension CommitmentRules {
         // out, since water, food, weight and sleep matter on a missed day too.
         let reported = facts?.reported == true
         var nudges: [PlannedNudge] = []
-        // A filed report makes the day a miss: nothing pushes to leave anymore.
         if !reported && !status.penalty.isEmpty && !status.unlockedToday { nudges.append(PlannedNudge(kind: .penalty, hour: 9, minute: 0)) }
         // A rest day is never pushed, unless it cannot be skipped. On a penalty day leaving home doesn't end the push: the gym is still due.
         if !reported && !status.unlockedToday && !status.isVacation && (status.plannedToday || status.mustGoToday || status.gymDue) {

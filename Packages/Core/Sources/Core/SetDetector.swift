@@ -170,19 +170,25 @@ public struct SetDetector: Sendable {
         }
         var ranges = repRanges(Array(world.prefix(set.count / 3)), rate: rate, period: found.period, count: found.peaks.count)
         let rows = set.count / 9
+        var setupAllowed = true
         if let moves = ranges, found.peaks.count >= 4, let whole = RepRange.wholeReps(moves.map(\.range)), found.peaks.count - whole == 1 {
             // A rep's top at either end of the set can peak once more as the set starts or stops, while the position
             // goes out and back one time less: the mark nearer the edge of the set is the extra one.
             // A mark at the very end can also be the next rep just starting, as when the set stopped on a rep's top.
+            // A half rep at the end, short both ways, is the extra one however long the user then stood still,
+            // and getting the weight into place can still be left out at the start.
             let toEnd = rows - 1 - found.peaks[found.peaks.count - 1]
-            if found.peaks[0] < toEnd {
+            let halfAtEnd = whole < moves.count && moves[moves.count - 1].range.out < 0.6 * percentile(moves.map(\.range.out), 0.5)
+            setupAllowed = halfAtEnd
+            if !halfAtEnd, found.peaks[0] < toEnd {
                 found.peaks.removeFirst()
                 found.ignored += 1
             } else if Double(toEnd) >= 0.1 * Double(found.period) {
                 found.peaks.removeLast()
                 found.ignored += 1
             }
-        } else if let moves = ranges, found.peaks.count >= 4, RepRange.startWithSetup(moves.map(\.range)),
+        }
+        if setupAllowed, let moves = ranges, found.peaks.count >= 4, RepRange.startWithSetup(moves.map(\.range)),
            2 * abs(found.peaks[0] - moves[0].turn) < found.period, startsIrregularly(found.peaks, period: found.period) {
             setup = found.peaks[0]
             ranges?.removeFirst()

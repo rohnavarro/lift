@@ -136,3 +136,13 @@ private func sideways(_ motion: [MotionSample], attitude: [Double]) -> [MotionSa
     let full = RepRange.full(before + today)!
     #expect(today[0].share(of: full).out < RepRange.short)
 }
+
+/// Getting the weight into place before the set, and a half rep after it with a long rest still.
+@Test func aSetCanHaveASetupAndAHalfRepAtTheEnd() {
+    var detector = SetDetector(parameters: .defaults(for: .push).endingByPattern), counts: [Int] = []
+    func note(_ event: SetDetector.Event?) { if case .ended(let reps)? = event { counts.append(reps) } }
+    let tops = [0.3] + Array(repeating: 1, count: 10) + [0.5], bottoms = [0.0] + Array(repeating: 0, count: 10) + [0.4]
+    for sample in press(tops: tops, bottoms: bottoms) { note(detector.append(sample)) }
+    note(detector.end())
+    #expect(counts == [10])
+}

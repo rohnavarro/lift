@@ -24,6 +24,17 @@ public enum Coach {
         return lines.joined(separator: "\n")
     }
 
+    /// The card at the top of the app, said again in Kilo's voice.
+    public static func wordRequest(_ text: String) -> String {
+        [
+            "Say this again in your voice, for the card at the top of the app: the same facts and numbers, at most two sentences and 140 characters, no quotes. Reply with the text only.",
+            text,
+        ].joined(separator: "\n")
+    }
+
+    /// The user's side of a chat Kilo opens by himself, so the history Claude reads still starts with the user. Not shown.
+    public static let openingRequest = "(I opened the chat. Start.)"
+
     /// The user pasted what another assistant knows about them (`notes`); asks for an oath, or a new version of `current`.
     public static func oathRequest(notes: String?, current: String?) -> String {
         var lines = [

@@ -40,7 +40,11 @@ struct PhoneApp: App {
         CommitmentLocation.shared.start()
         _coach = State(initialValue: CoachSession(library: library))
         let scale = BathroomScale()
-        scale.onWeighing = { Task { await library.server.sync() } }
+        scale.onWeighing = {
+            Task { await library.server.sync() }
+            // A weighing cancels the reminder to weigh.
+            Task { await CoachNotifications.reschedule(library: library) }
+        }
         _scale = State(initialValue: scale)
         CoachNotifications.start(library: library)
     }
@@ -95,6 +99,7 @@ struct PhoneApp: App {
                 MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
+            .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in tab = 2 }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))

@@ -13,6 +13,7 @@ struct MealsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    KiloWordCard()
                     BodyCard()
                     DayStrip()
                     if let goal = nutrition.log.goal {

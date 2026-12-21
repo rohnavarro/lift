@@ -13,6 +13,28 @@
         }
       }
     },
+    "%lld days in a row. Don't break it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dias seguidos. Não quebra agora."
+          }
+        }
+      }
+    },
+    "%lld days without weighing. Step on the scale this morning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já são %lld dias sem se pesar. Sobe na balança hoje cedo."
+          }
+        }
+      }
+    },
     "%lld of %lld this week": {
       "extractionState": "manual",
       "localizations": {
@@ -31,6 +53,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld reps"
+          }
+        }
+      }
+    },
+    "%lld still to go this week and no day to spare.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para a meta da semana faltam: %lld. Não sobra nenhum dia."
+          }
+        }
+      }
+    },
+    "%lld still to go this week, with one day to spare.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para a meta da semana faltam: %lld. Só sobra um dia de folga."
+          }
+        }
+      }
+    },
+    "%lld this week, %lld to go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos na semana: %lld; para a meta: %lld."
+          }
+        }
+      }
+    },
+    "%lld this week: goal hit. Don't get soft.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos na semana: %lld. Meta batida, não relaxa."
           }
         }
       }
@@ -332,6 +398,17 @@
         }
       }
     },
+    "Done for today. %lld this week, %lld to go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito por hoje. Treinos na semana: %lld; para a meta: %lld."
+          }
+        }
+      }
+    },
     "End workout": {
       "extractionState": "manual",
       "localizations": {
@@ -574,6 +651,17 @@
         }
       }
     },
+    "It's 2 p.m. and lunch isn't logged. Eat and write it down.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "São 14h e o almoço não foi registrado. Come e anota."
+          }
+        }
+      }
+    },
     "It's 3 p.m. and you're still home. Tell me what's happening.": {
       "extractionState": "manual",
       "localizations": {
@@ -614,6 +702,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Última chamada: uma volta no quarteirão salva o dia."
+          }
+        }
+      }
+    },
+    "Last night was too late. Phone down and bed now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontem você dormiu tarde demais. Larga o celular e vai dormir."
           }
         }
       }
@@ -893,6 +992,17 @@
         }
       }
     },
+    "Only %@ h of sleep. In bed early tonight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só %@ h de sono. Hoje, cama cedo."
+          }
+        }
+      }
+    },
     "Open Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -900,6 +1010,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Ajustes"
+          }
+        }
+      }
+    },
+    "Opens the chat with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre a conversa com o %@"
           }
         }
       }
@@ -970,6 +1091,17 @@
         }
       }
     },
+    "Penalty day: only the gym unlocks today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição: hoje só a academia libera."
+          }
+        }
+      }
+    },
     "Penalty day: only the gym unlocks today. Go this morning.": {
       "extractionState": "manual",
       "localizations": {
@@ -977,6 +1109,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dia de punição: hoje só a academia libera. Vai de manhã."
+          }
+        }
+      }
+    },
+    "Protein is %lld g short, dinner needs to fix it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam %lld g de proteína, o jantar precisa resolver."
           }
         }
       }
@@ -1065,6 +1208,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje é dia de descanso."
+          }
+        }
+      }
+    },
+    "Rest day. %lld this week, %lld to go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de descanso. Treinos na semana: %lld; para a meta: %lld."
           }
         }
       }
@@ -1410,6 +1564,17 @@
         }
       }
     },
+    "Today is %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje é %@."
+          }
+        }
+      }
+    },
     "Today is done.": {
       "extractionState": "manual",
       "localizations": {
@@ -1516,6 +1681,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Férias."
+          }
+        }
+      }
+    },
+    "Vacation. Rest well, I'll be here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias. Descanse bem, estou por aqui."
           }
         }
       }
@@ -1692,6 +1868,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escrever o relatório da falta"
+          }
+        }
+      }
+    },
+    "Yesterday's miss report is still waiting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relatório da falta de ontem ainda está esperando."
           }
         }
       }
@@ -2803,6 +2990,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você saiu de casa. Hoje já conta!"
+          }
+        }
+      }
+    },
+    "You skipped yesterday. No excuses today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você faltou ontem. Hoje não tem desculpa."
           }
         }
       }

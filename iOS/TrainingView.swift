@@ -18,6 +18,7 @@ struct TrainingView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    KiloWordCard()
                     let trainedToday = library.workouts.contains { Calendar.current.isDateInToday($0.startedAt) }
                     Mascot(mood: trainedToday ? .happy : .normal).frame(height: 72).frame(maxWidth: .infinity)
                     WeekStrip(days: library.workouts.map(\.startedAt))

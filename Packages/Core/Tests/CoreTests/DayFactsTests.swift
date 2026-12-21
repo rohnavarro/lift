@@ -1,0 +1,114 @@
+import Foundation
+import Testing
+@testable import Core
+
+// 2026-12-14 is a Monday; the routine rests on Thursday and Sunday.
+private let zone = TimeZone.current
+
+private func date(_ day: String, _ hour: Int, _ minute: Int = 0) -> Date {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    let parts = day.split(separator: "-").map { Int($0)! }
+    return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: hour, minute: minute))!
+}
+
+private func plan(_ name: String) -> Plan { Plan(id: name, name: name, exercises: []) }
+
+private func workout(_ title: String, _ day: String) -> CompletedWorkout {
+    CompletedWorkout(title: title, startedAt: date(day, 9), endedAt: date(day, 10), exercises: [])
+}
+
+private func food(protein: Double, meal: Meal = .lunch, day: String, goal: Double? = 160) -> FoodLog {
+    var log = FoodLog()
+    if let goal { log.goal = NutritionGoal(daily: Nutrients(kcal: 2500, protein: goal, carbs: 300, fat: 70)) }
+    let food = Food(id: "x", name: "x", source: .estimate, per100g: Nutrients(kcal: 100, protein: protein, carbs: 0, fat: 0))
+    log.log(FoodEntry(food: food, grams: 100, meal: meal, at: date(day, 12)))
+    return log
+}
+
+private let plans = [plan("Push"), plan("Pull"), plan("Legs")]
+private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .workout]
+
+@Test func theRotationFollowsTheWorkouts() {
+    #expect(DayFacts.nextPlan(plans, after: [], day: "2026-12-16") == "Push")
+    let done = [workout("Push", "2026-12-07"), workout("Pull", "2026-12-08"), workout("Legs", "2026-12-09"), workout("Push", "2026-12-14")]
+    #expect(DayFacts.nextPlan(plans, after: done, day: "2026-12-16") == "Pull")
+    #expect(DayFacts.nextPlan([], after: done, day: "2026-12-16") == nil)
+}
+
+@Test func aTrainingDayNamesThePlanAndTheCount() {
+    let word = DayFacts(day: "2026-12-16", proofs: goodWeek, plans: plans).word(hour: 9)
+    #expect(word == KiloWord(mood: .normal, lines: [.training(done: 2, toGo: 3)], plan: "Push"))
+}
+
+@Test func aSkippedYesterdayComesFirst() {
+    let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .none], plans: plans, reviewDue: true)
+    #expect(facts.word(hour: 9) == KiloWord(mood: .angry, lines: [.missedYesterday], plan: "Push"))
+    #expect(facts.openings(hour: 9) == [.missedYesterday, .reviewDue])
+}
+
+@Test func aWeekWithoutRoomIsAtRisk() {
+    // Thursday with 3 done and 4 days for the other 2: room to spare.
+    let easy = DayFacts(day: "2026-12-17", proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout])
+    #expect(easy.status.done == 3 && !easy.weekAtRisk)
+    // Thursday, a rest day, with 2 done and 4 days for 3.
+    let tight = DayFacts(day: "2026-12-17", proofs: ["2026-12-14": .none, "2026-12-15": .workout, "2026-12-16": .workout])
+    #expect(tight.weekAtRisk)
+    #expect(tight.word(hour: 9).lines == [.weekAtRisk(toGo: 3, spare: true)])
+    #expect(tight.openings(hour: 9) == [.weekAtRisk(toGo: 3, spare: true)])
+}
+
+@Test func aPenaltyDayIsNotRepeatedInTheOpening() {
+    let facts = DayFacts(day: "2026-12-18", proofs: ["2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none])
+    #expect(facts.word(hour: 9).lines.first == .penalty)
+    #expect(facts.openings(hour: 9).isEmpty)
+}
+
+@Test func doneIsHappyAndProteinIsForDinner() {
+    let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout], food: food(protein: 100, day: "2026-12-16"))
+    #expect(facts.word(hour: 9) == KiloWord(mood: .happy, lines: [.done(done: 3, toGo: 2), .streak(days: 3)], plan: nil))
+    #expect(facts.word(hour: 18).lines == [.done(done: 3, toGo: 2), .proteinShort(grams: 60)])
+    #expect(facts.openings(hour: 9).isEmpty)
+    #expect(facts.openings(hour: 18) == [.proteinShort(grams: 60)])
+    #expect(KiloWord.Line.proteinShort(grams: 60).situation == "proteinShort")
+    #expect(KiloWord.Line.reviewDue.situation == "reviewDue")
+}
+
+@Test func aSmallProteinGapAndNoGoalSayNothing() {
+    #expect(DayFacts(day: "2026-12-16", food: food(protein: 130, day: "2026-12-16")).proteinShort == nil)
+    #expect(DayFacts(day: "2026-12-16", food: food(protein: 10, day: "2026-12-16", goal: nil)).proteinShort == nil)
+}
+
+@Test func vacationsOnlyRest() {
+    let facts = DayFacts(day: "2026-12-30", reviewDue: true)
+    #expect(facts.word(hour: 20) == KiloWord(mood: .waiting, lines: [.vacation], plan: nil))
+    #expect(facts.openings(hour: 20).isEmpty)
+}
+
+@Test func aShortNightIsMentioned() {
+    let night = LastNight(bedtime: 90, hours: 5)
+    let word = DayFacts(day: "2026-12-16", proofs: goodWeek, lastNight: night).word(hour: 9)
+    #expect(word.lines == [.training(done: 2, toGo: 3), .shortSleep(hours: 5)])
+}
+
+@Test func lastNightMergesTheDevicesAndLeavesOutNaps() {
+    let asleep = [
+        DateInterval(start: date("2026-12-15", 14), end: date("2026-12-15", 15)),  // a nap
+        DateInterval(start: date("2026-12-16", 1, 30), end: date("2026-12-16", 5)),
+        DateInterval(start: date("2026-12-16", 2), end: date("2026-12-16", 4)),  // the phone, inside the watch's
+        DateInterval(start: date("2026-12-16", 4, 30), end: date("2026-12-16", 7)),
+    ]
+    let night = LastNight(asleep: asleep, today: "2026-12-16", zone: zone)
+    #expect(night == LastNight(bedtime: 90, hours: 5.5))
+    #expect(night?.isLate == true && night?.isShort == true)
+    #expect(LastNight(bedtime: 23 * 60, hours: 8).isLate == false)
+    #expect(LastNight(bedtime: 30, hours: 8).isLate == false)
+    #expect(LastNight(asleep: [], today: "2026-12-16") == nil)
+}
+
+@Test func daysSinceTheLastWeighing() {
+    let weighing = Weighing(date: date("2026-12-09", 8), weightKg: 80, impedances: [], composition: nil)
+    #expect(DayFacts(day: "2026-12-16", weighings: [weighing]).daysSinceWeighing == 7)
+    #expect(DayFacts(day: "2026-12-09", weighings: [weighing]).daysSinceWeighing == 0)
+    #expect(DayFacts(day: "2026-12-16").daysSinceWeighing == nil)
+}

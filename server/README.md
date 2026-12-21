@@ -5,9 +5,17 @@ Optional. Keeps a copy of your workouts and of the movement of every set in SQLi
 1. Create a password with `openssl rand -hex 24`, and put it in `.env` as `LIFT_SECRET=...`.
 2. Run `docker compose up -d --build`. It listens only on `127.0.0.1:8098`.
 3. Put HTTPS in front of it, such as `tailscale serve`.
-4. In Lift, open **Settings** and enter `https://YOUR-SERVER/PASSWORD` as the server address.
+4. In Lift, open **Settings → Kilo** and enter `https://YOUR-SERVER/PASSWORD` as the server address.
 
 The whole address is a secret. Query the `workouts`, `sets` and `recordings` views; the original files are in `files`.
+
+## Your data as charts
+
+`https://YOUR-SERVER/PASSWORD/data` (a link on the page at `https://YOUR-SERVER/PASSWORD/`) draws your own data, made for a phone: the last 12 weeks of the commitment as a calendar (done, missed, rest, vacation, penalty day; the same rules as `commitment.py`), weight and body fat over the last 12 months, volume and sets per week (warm-ups left out), the estimated 1RM per exercise (Epley, as in `Core/Records.swift`: warm-ups, bodyweight and assisted exercises left out) and how often the sensor's rep count was right. It is a page of this same server, `dashboard.py`: plain HTML and inline SVG, no JavaScript, no external request, no second service and no second password. Dark and light follow the phone, and the language follows `Accept-Language` (pt or en).
+
+- It reads only the views (`sets`, `weighings`, `commitment_days`), never the `body` of a file, and only the last 12 months. Days turn in the server's zone (`TZ`, `America/Sao_Paulo` by default), not in UTC.
+- A chart with no point or with one says so instead of drawing a line, and a line breaks over a silence of more than 14 days (weight) or 28 days (exercises).
+- Meals and sleep are not here: the app doesn't send them to the server.
 
 ## Commitment
 

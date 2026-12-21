@@ -96,6 +96,9 @@ public struct CompletedWorkout: Codable, Equatable, Identifiable, Sendable {
     public var startedAt: Date
     public var endedAt: Date
     public var exercises: [CompletedExercise]
+    /// This iPhone writes it to Apple Health: done on the iPhone, with no workout session on the watch.
+    /// nil for those the watch writes itself.
+    public var writesHealth: Bool?
 
     public var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
     public var volumeKg: Double { exercises.flatMap(\.sets).reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) } }

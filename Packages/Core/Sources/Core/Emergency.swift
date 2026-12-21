@@ -28,6 +28,52 @@ public struct EmergencyRules: Equatable, Sendable {
     }
 }
 
+/// A report waiting out a wait before it counts: Claude couldn't judge it, or accepted it on a penalty day.
+public struct PendingReport: Codable, Equatable, Sendable {
+    public var day: String
+    /// Lifts today's block too, not only the morning's lock.
+    public var unlock: Bool
+    public var releaseAt: Date
+    /// Claude accepted it, but it is a penalty day: the wait still applies.
+    public var accepted = false
+    /// When the report was sent. nil in reports kept before this was stored.
+    public var sent: Date?
+
+    public init(day: String, unlock: Bool, releaseAt: Date, accepted: Bool = false, sent: Date? = nil) {
+        self.day = day
+        self.unlock = unlock
+        self.releaseAt = releaseAt
+        self.accepted = accepted
+        self.sent = sent
+    }
+
+    /// Claude couldn't judge it. Nil when no wait counts: unlocking a penalty day.
+    public static func unjudged(_ purpose: ReviewJudge.Purpose, day: String, penalty: [PenaltyReason], at now: Date, rules: EmergencyRules) -> PendingReport? {
+        rules.unjudgedWait(purpose, penalty: penalty).map {
+            PendingReport(day: day, unlock: purpose == .unlockToday, releaseAt: now + $0, sent: now)
+        }
+    }
+
+    /// Accepted on a penalty day. A wait already `running` that ends sooner stays.
+    public static func penaltyAccepted(day: String, running: PendingReport?, at now: Date, rules: EmergencyRules) -> PendingReport {
+        PendingReport(
+            day: day, unlock: true, releaseAt: min(running?.releaseAt ?? .distantFuture, now + rules.penaltyWait), accepted: true,
+            sent: running?.sentAt(rules: rules) ?? now)
+    }
+
+    public func isDue(at now: Date) -> Bool { now >= releaseAt }
+
+    /// The time the release is recorded at, so one sent near midnight stays on its day.
+    public func sentAt(rules: EmergencyRules) -> Date { sent ?? releaseAt - rules.offlineWait }
+
+    /// Whether the release still lifts the block. Not if its day is today and already counts:
+    /// an emergency would turn it into a miss.
+    public func stillUnlocks(today: String, doneToday: @autoclosure () -> Bool) -> Bool {
+        let done = day == today && doneToday()
+        return unlock && !done
+    }
+}
+
 /// Asks Claude whether a miss report really answers its three questions.
 public enum ReviewJudge {
     public enum Purpose: Sendable { case unlockToday, yesterdaysMiss }

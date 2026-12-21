@@ -151,41 +151,54 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(any("Braços", in: app).waitForExistence(timeout: 10))
 
         tap(app.buttons["Ajustes"].firstMatch)
-        XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
-        let hevy = app.secureTextFields["Chave de API"]
-        for _ in 0..<4 where !hevy.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(hevy.isHittable)
+        XCTAssertTrue(app.buttons["settings-places"].waitForExistence(timeout: 10))
         capture("9-settings")
-        openAdvanced(in: app)
+        openSettings("hevy", in: app)
+        XCTAssertTrue(app.secureTextFields["Chave de API"].waitForExistence(timeout: 10))
+        capture("9-settings-hevy")
+        tap(app.navigationBars.buttons["BackButton"])
+        openSettings("kilo", in: app)
         let server = app.secureTextFields["Endereço do servidor"]
         tap(server)
         server.typeText("http://example.com/x")
         tap(app.buttons["Conectar"])
         XCTAssertTrue(any("Este endereço não funciona", in: app).waitForExistence(timeout: 10))
-        capture("9-settings-advanced")
-        let recordings = app.buttons["Gravações"]
-        for _ in 0..<5 where !recordings.isHittable { app.swipeUp() }
-        tap(recordings.firstMatch)
+        capture("9-settings-kilo")
+        tap(app.navigationBars.buttons["BackButton"])
+        openSettings("counting", in: app)
+        capture("9-settings-counting")
+        tap(app.buttons["Gravações"].firstMatch)
         XCTAssertTrue(any("8 reps", in: app).waitForExistence(timeout: 10))
     }
 
     /// Without a network: the chat comes from UITests/Seed/coach.json and nothing is sent to Claude.
     @MainActor func testCoachChatOathAndKey() {
         let app = launch()
-        tap(app.buttons["Ajustes"].firstMatch)
-        openAdvanced(in: app)
-        let key = app.secureTextFields["claude-key"]
-        if key.waitForExistence(timeout: 10) {
-            tap(key)
-            key.typeText("sk-ant-sem-rede")
-            capture("10-claude-key")
-            tap(app.buttons["claude-key-save"])
-        }
-        XCTAssertTrue(app.buttons["Remover chave"].firstMatch.waitForExistence(timeout: 10))
-        capture("11-claude-key-saved")
-        tap(app.buttons["Pronto"])
-
         tap(app.buttons["Kilo"].firstMatch)
+        XCTAssertTrue(app.buttons["Ajustes"].firstMatch.waitForExistence(timeout: 10), "the gear is on Kilo's tab too")
+        // Without a key or a server, Kilo's own button opens its settings; a key can be left over from a failed attempt.
+        let open = app.buttons["Abrir Ajustes"]
+        if open.waitForExistence(timeout: 5) {
+            capture("10-coach-not-connected")
+            open.tap()
+        } else {
+            tap(app.buttons["Ajustes"].firstMatch)
+            openSettings("kilo", in: app)
+        }
+        saveClaudeKey(in: app)
+        capture("11-claude-key-saved")
+        // The row says how things stand on the way back.
+        tap(app.buttons["Remover chave"].firstMatch)
+        tap(app.navigationBars.buttons["BackButton"])
+        XCTAssertTrue(app.buttons["settings-kilo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-kilo"].label.contains("Não conectado"))
+        openSettings("kilo", in: app)
+        saveClaudeKey(in: app)
+        tap(app.navigationBars.buttons["BackButton"])
+        XCTAssertTrue(app.buttons["settings-kilo"].label.contains("Conectado"))
+        capture("11-settings-connected")
+        tap(app.buttons["Pronto"].firstMatch)
+
         // The seeded chat ends with Kilo proposing a plan: a card that changes nothing until Confirm.
         XCTAssertTrue(any("Nova rotina de treino", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Confirmar"].exists)
@@ -268,11 +281,8 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(notGoing.waitForNonExistence(timeout: 40))
 
         tap(app.buttons["Ajustes"].firstMatch)
-        // The wake-up section, below home and gym.
-        let apps = app.buttons["Apps abertos de manhã"]
-        XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
-        for _ in 0..<4 where !apps.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(apps.isHittable)
+        openSettings("wake", in: app)
+        XCTAssertTrue(app.buttons["Apps abertos de manhã"].waitForExistence(timeout: 10))
         XCTAssertTrue(any("Próximo alarme", in: app).exists)
         capture("wake-5-settings")
     }
@@ -363,12 +373,20 @@ final class PhoneTests: XCTestCase {
         tap(row)
     }
 
-    /// Kilo's key, the server and the counting, at the bottom of Settings.
-    @MainActor private func openAdvanced(in app: XCUIApplication) {
-        let advanced = app.buttons["Avançado"]
-        XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
-        for _ in 0..<5 where !advanced.isHittable { app.swipeUp() }
-        tap(advanced)
+    /// One of the rows of Settings.
+    @MainActor private func openSettings(_ page: String, in app: XCUIApplication) {
+        tap(app.buttons["settings-\(page)"])
+    }
+
+    @MainActor private func saveClaudeKey(in app: XCUIApplication) {
+        let key = app.secureTextFields["claude-key"]
+        if key.waitForExistence(timeout: 10) {
+            tap(key)
+            key.typeText("sk-ant-sem-rede")
+            capture("10-claude-key")
+            tap(app.buttons["claude-key-save"])
+        }
+        XCTAssertTrue(app.buttons["Remover chave"].firstMatch.waitForExistence(timeout: 10))
     }
 
     @MainActor private func fill(_ app: XCUIApplication, _ answers: [(String, String)]) {
@@ -400,9 +418,7 @@ final class PhoneTests: XCTestCase {
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
         tap(app.buttons["Ajustes"].firstMatch)
-        openAdvanced(in: app)
-        // Rows below the fold of a Form don't exist until they are scrolled to.
-        for _ in 0..<5 where !app.buttons["Gravações"].exists { app.swipeUp() }
+        openSettings("counting", in: app)
         tap(app.buttons["Gravações"].firstMatch)
         tap(app.buttons["Usar iPhone como sensor"].firstMatch)
         tap(app.buttons["Continuar"].firstMatch)
@@ -417,11 +433,10 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 20))
         capture("commitment-training")
         tap(app.buttons["Ajustes"].firstMatch)
-        let home = app.buttons["Marcar casa aqui"]
-        for _ in 0..<6 where !home.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(home.isHittable)
-        let footer = app.staticTexts["Sair de casa já conta o dia. A localização fica só neste iPhone."]
-        for _ in 0..<4 where !footer.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.buttons["settings-places"].waitForExistence(timeout: 10))
+        capture("commitment-settings-list")
+        openSettings("places", in: app)
+        XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
         capture("commitment-settings")
     }
 }

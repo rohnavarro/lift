@@ -9,7 +9,6 @@ final class CommitmentLocation {
     static let shared = CommitmentLocation()
 
     private let store = CommitmentStore.shared
-    private let gymRadius = 100.0
     private var session: CLServiceSession?
     private var monitor: CLMonitor?
     private var started = false
@@ -48,9 +47,8 @@ final class CommitmentLocation {
         }
     }
 
-    /// The identifiers carry the place, so an event from a circle no longer in effect is told apart.
-    private var homeIdentifier: String? { store.home.map { "home \($0.latitude),\($0.longitude)" } }
-    private var gymIdentifier: String { "gym \(store.gym.latitude),\(store.gym.longitude)" }
+    private var homeIdentifier: String? { store.home.map(Circles.home) }
+    private var gymIdentifier: String { Circles.gym(store.gym) }
 
     /// Moves the circles to the places in effect today. One that didn't move is left alone:
     /// replacing it would drop the event that woke the app.
@@ -58,9 +56,9 @@ final class CommitmentLocation {
         // Without the file the places look unset, which would drop the circles.
         guard store.reload(), let monitor else { return }
         let armed = await monitor.identifiers
-        for old in armed where old != homeIdentifier && old != gymIdentifier {
+        for old in Circles.stale(armed, home: store.home, gym: store.gym) {
             // A visit to the gym that no longer counts.
-            if old.hasPrefix("gym ") { gymEnteredAt = nil }
+            if Circles.isGym(old) { gymEnteredAt = nil }
             await monitor.remove(old)
         }
         if let home = store.home, let identifier = homeIdentifier, !armed.contains(identifier) {
@@ -68,21 +66,19 @@ final class CommitmentLocation {
             await monitor.add(condition, identifier: identifier, assuming: .satisfied)
         }
         if !armed.contains(gymIdentifier) {
-            let condition = CLMonitor.CircularGeographicCondition(center: coordinate(store.gym), radius: gymRadius)
+            let condition = CLMonitor.CircularGeographicCondition(center: coordinate(store.gym), radius: Circles.gymRadius)
             await monitor.add(condition, identifier: gymIdentifier, assuming: .unsatisfied)
         }
     }
 
     private func handle(_ event: CLMonitor.Event) {
-        let day = Days.key(event.date)
-        // Before the first unlock the home can't be read, so any home circle is taken as the one in effect.
-        let isHome = store.reload() ? event.identifier == homeIdentifier : event.identifier.hasPrefix("home ")
-        if isHome, event.state == .unsatisfied {
-            store.record(.leftHome, on: day, at: event.date)
-        } else if event.identifier == gymIdentifier, event.state == .satisfied {
-            enteredGym(at: event.date)
-        } else if event.identifier == gymIdentifier, event.state == .unsatisfied {
-            leftGym(at: event.date)
+        let readable = store.reload()
+        guard event.state == .satisfied || event.state == .unsatisfied else { return }
+        switch Circles.crossing(event.identifier, inside: event.state == .satisfied, home: store.home, gym: store.gym, readable: readable) {
+        case .leftHome: store.record(.leftHome, on: Days.key(event.date), at: event.date)
+        case .enteredGym: enteredGym(at: event.date)
+        case .leftGym: leftGym(at: event.date)
+        case nil: break
         }
     }
 
@@ -94,11 +90,9 @@ final class CommitmentLocation {
 
     /// Inside the gym: starts a visit, or counts it once it lasted long enough.
     private func enteredGym(at date: Date) {
-        guard let entered = gymEnteredAt, Days.key(entered) == Days.key(date) else {
-            gymEnteredAt = date
-            return
-        }
-        if let day = GymVisit(enteredAt: entered).countedDay(at: date) { store.record(.atGym, on: day, at: entered) }
+        let visit = GymVisit.seenInside(at: date, since: gymEnteredAt)
+        gymEnteredAt = visit.enteredAt
+        if let day = visit.countedDay(at: date) { store.record(.atGym, on: day, at: visit.enteredAt) }
     }
 
     /// The exit event knows when you left, so a long enough visit counts here even if the app never opened.
@@ -122,10 +116,10 @@ final class CommitmentLocation {
         }
         let now = Date()
         let day = Days.key(now)
-        if here.distance(from: location(home)) > store.rules.homeRadiusMeters + here.horizontalAccuracy {
+        if Circles.hasLeftHome(distance: here.distance(from: location(home)), accuracy: here.horizontalAccuracy, radius: store.rules.homeRadiusMeters) {
             store.record(.leftHome, on: day, at: now)
         }
-        if here.distance(from: location(store.gym)) <= gymRadius {
+        if Circles.isInGym(distance: here.distance(from: location(store.gym))) {
             enteredGym(at: now)
         } else {
             // Without the exit event we don't know when you left, so the visit is dropped rather than counted.

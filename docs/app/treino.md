@@ -14,6 +14,7 @@ flowchart LR
     F --> H[(Histórico<br/>JSON no iPhone)]
     F -. opcional .-> HV[Hevy]
     W --> AH[Apple Saúde<br/>treino + batimentos]
+    F -. sem sessão no relógio .-> AH
     H -. cópia .-> S[(Servidor próprio)]
 ```
 
@@ -39,11 +40,12 @@ flowchart LR
 - Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
 - O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
 - **Prova do compromisso:** um treino salvo (no iPhone ou só no relógio) com pelo menos 3 séries contadas pelo sensor, de 3 reps ou mais, grava a prova `treino` no dia em que começou, se nesse dia você já saiu de casa (em dia de punição, já foi à academia): o treino reforça o dia, não substitui sair. Série marcada à mão, ou fechada no relógio sem nada detectado, não conta ([compromisso](compromisso-e-kilo.md)).
+- **Apple Saúde:** se o relógio abriu a sessão de treino, é ele que grava (com batimentos) e avisa o iPhone (`records`). Sem isso (sem relógio, ou todas as séries contadas pelo iPhone), o iPhone grava ao salvar um treino de musculação só com início e fim, sem calorias (`iOS/HealthFood.swift`; a decisão é `WorkoutLog.finished`, campo `writesHealth`). Apagar o treino apaga essa cópia; a do relógio fica. Se o aviso chegar depois de salvar, o iPhone apaga a cópia dele.
 - **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy". Depois de salvar aparece o fechamento: duração, volume, séries, recordes batidos (com o anterior), músculos treinados e o Kilo comemorando. Os cartões entram um depois do outro, com um toque leve em cada e um mais forte no de recordes (com Reduzir Movimento, aparece tudo de uma vez, sem toques).
 
 ### Recordes pessoais
 - Por exercício (`Core/Records.swift`): maior carga, 1RM estimado (Epley), mais reps com aquela carga ou mais pesada, e maior volume numa série. Aquecimento não conta, exercício assistido não tem recorde e a primeira vez de um exercício não é recorde.
-- O histórico do Hevy entra por **Ajustes → Importar recordes do Hevy** (e sozinho uma vez, se já houver chave). Só as melhores séries ficam guardadas, em `records.json`; os treinos do Hevy não vão para o histórico.
+- O histórico do Hevy entra por **Ajustes → Hevy → Importar recordes do Hevy** (e sozinho uma vez, se já houver chave). Só as melhores séries ficam guardadas, em `records.json`; os treinos do Hevy não vão para o histórico.
 - Os recordes do dia aparecem no resumo do dia, na aba Treino.
 
 ### Consistência
@@ -64,7 +66,7 @@ flowchart LR
 - Para exercícios de perna, em que o pulso quase não mexe: "Contar aqui" no cartão do exercício. Prenda o iPhone na máquina, longe das partes móveis, ou ponha no bolso (`iOS/LiveSensorView.swift`).
 
 ### Gravar e rotular séries (para calibrar)
-- **Relógio → Gravar uma série** (ou Ajustes → Avançado → Gravações no iPhone): contagem de 3 s, fique parado, faça a série, fique parado mais 3 s, Parar, informe as reps reais.
+- **Relógio → Gravar uma série** (ou Ajustes → Contagem de reps → Gravações no iPhone): contagem de 3 s, fique parado, faça a série, fique parado mais 3 s, Parar, informe as reps reais.
 - Cada série vira um CSV (`Core/SetRecording.swift`).
 - **Séries de treino** também são gravadas (quando o relógio ou o iPhone conta), com a contagem do app. Quando você corrige o número ou toca "Está certo", no relógio ou no iPhone, o `reps` do arquivo passa a ser o seu, com `confirmed`, assim que o treino é salvo — ou quando o arquivo chega do relógio, se for depois (`Library.label`). O nome do arquivo não muda: o que vale é o cabeçalho. No treino só no relógio, o OK já confirma.
 - **Calibrar com minhas gravações** (`iOS/Library.swift`): usa só gravações rotuladas (as feitas à parte e as séries de treino confirmadas) e testa combinações de `maxSetup`, `peakHeight`, `peakDistance` e `cutoffHz` até errar menos (`Core/DetectorParameters.swift`).
@@ -110,6 +112,7 @@ A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto). 
 | iPhone → relógio | `reps`, `done` | Contagem do iPhone-sensor num treino do relógio |
 | relógio → iPhone | `result` (`SetResult`) | Série terminada; vai por fila se o iPhone estiver longe |
 | relógio → iPhone | `finish` | Finalizou pelo relógio |
+| relógio → iPhone | `records` | A sessão do relógio vai gravar o treino no Apple Saúde; vai por fila se o iPhone estiver longe |
 | relógio → iPhone | `reps`, `movement`, `bpm` | Ao vivo, só com o iPhone por perto |
 | relógio → iPhone | arquivos CSV e JSON | Gravações e treinos feitos só no relógio |
 
@@ -122,6 +125,6 @@ A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto). 
 | Treinos finalizados | `Documents/recordings/<uuid>.json` |
 | Gravações de séries | `Documents/recordings/*.csv` (as de treinos, confirmadas ou não: só as 100 mais novas) |
 | Chave do Hevy, endereço do servidor | Keychain |
-| Apple Saúde | Só o relógio grava: um treino com duração e batimentos, sem as séries |
+| Apple Saúde | Um treino por treino, sem as séries: o relógio grava com duração e batimentos; sem sessão no relógio, o iPhone grava só início e fim |
 | Hevy | `POST /routines`, `POST /workouts`; sem nova tentativa, para não duplicar |
 | Servidor | `PUT /<senha>/<arquivo>` para cada JSON/CSV; SQLite com views `workouts`, `sets`, `recordings` |

@@ -22,9 +22,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | 👀 | [#17](https://github.com/rohnavarro/lift/pull/17) |
+| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ✅ | [#17](https://github.com/rohnavarro/lift/pull/17) |
 | 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | 👀 | [#18](https://github.com/rohnavarro/lift/pull/18) |
-| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | 👀 | [#16](https://github.com/rohnavarro/lift/pull/16) |
+| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ✅ | [#16](https://github.com/rohnavarro/lift/pull/16) |
 | 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ⬜ ❓ | |
 
 ## Onda 2: o que trava ou contradiz
@@ -90,3 +90,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #18, #19 e #20 revisados. No #18 o Opus fechou o furo da RedFit padrão (só no dia em que a casa é marcada a primeira vez um lugar novo vale na hora). No #20, o treino só vira prova se o dia já tem saída de casa (academia em dia de punição).
 - 2026-12-21: 3.2 (refeições) e 4.6 (análise em Python) começaram; o resto do compromisso espera os PRs da onda 1 entrarem, para não dar conflito.
 - 2026-12-21: onda 6 (repaginada) criada a partir do feedback ao vivo; 6.1, 6.2 e 6.3 começaram em paralelo, cada um em arquivos diferentes para não dar conflito.
+- 2026-12-21: #16 (1.3) e #17 (1.1) mergeados na `next`. O servidor precisa de deploy no Coolify para o #16 valer.

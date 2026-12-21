@@ -102,13 +102,14 @@ struct CoachView: View {
     /// Kilo's eyes follow the day.
     private var mood: Mascot.Mood {
         if status.isVacation { return .waiting }
-        if status.doneToday { return .happy }
-        return status.mustGoToday ? .angry : .normal
+        if status.unlockedToday { return .happy }
+        return status.mustGoToday || status.gymDue ? .angry : .normal
     }
 
     private var summary: LocalizedStringKey {
         if status.isVacation { return "Vacation." }
         if status.mustGoToday { return "Today can't be skipped." }
+        if status.gymDue { return "Left home — the gym unlocks today" }
         if status.doneToday { return "Today is done." }
         return status.plannedToday ? "Training day today." : "Rest day today."
     }

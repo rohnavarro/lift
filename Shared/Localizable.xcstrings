@@ -629,6 +629,17 @@
         }
       }
     },
+    "Left home — the gym unlocks today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa — hoje só a academia libera"
+          }
+        }
+      }
+    },
     "Leg curl": {
       "extractionState": "manual",
       "localizations": {
@@ -889,6 +900,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No aparelho"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today. Bag on, go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera. Mochila nas costas e vá."
           }
         }
       }
@@ -2807,6 +2829,17 @@
         }
       }
     },
+    "You left home. Today only the gym unlocks: go!": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa. Hoje só a academia libera: vá!"
+          }
+        }
+      }
+    },
     "Your Hevy account has reached its limit of routines.": {
       "extractionState": "manual",
       "localizations": {
@@ -3093,13 +3126,24 @@
         }
       }
     },
-    "Couldn't reach Claude. The long wait applies: 60 minutes.": {
+    "Couldn't reach Claude. On a penalty day waiting doesn't unlock: your report is saved. Send it again once online, or go to the gym.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não consegui falar com a Claude. Vale a espera longa: 60 minutos."
+            "value": "Não consegui falar com a Claude. Em dia de punição, esperar não libera: o relatório está guardado. Envie de novo quando tiver internet, ou vá à academia."
+          }
+        }
+      }
+    },
+    "Couldn't reach Claude. The long wait applies: 3 hours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui falar com a Claude. Vale a espera longa: 3 horas."
           }
         }
       }

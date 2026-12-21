@@ -1,0 +1,111 @@
+# Treino e contagem de repetições
+
+> Parte da [documentação do app](README.md). Estado do código: branch `next` (2026-12-21). Os números de linha mudam com o tempo; procure pelo nome da função.
+
+O Kilo não tenta adivinhar o exercício. Ele **segue a rotina**: só precisa descobrir quando a série começa, quando termina e quantas repetições teve.
+
+```mermaid
+flowchart LR
+    R[Rotina<br/>criada no app, Hevy ou JSON] --> I[iPhone: treino ativo<br/>tabela de séries]
+    I -- "plano + séries restantes" --> W[Relógio: conta as reps<br/>sensores a 100 Hz]
+    W -- "SetResult (reps, curva)" --> I
+    P[iPhone como sensor<br/>pernas / máquina] -- reps --> I
+    I --> F[Finalizar]
+    F --> H[(Histórico<br/>JSON no iPhone)]
+    F -. opcional .-> HV[Hevy]
+    W --> AH[Apple Saúde<br/>treino + batimentos]
+    H -. cópia .-> S[(Servidor próprio)]
+```
+
+## Funcionalidades
+
+### Rotinas
+- **Aba Treino → Adicionar:** nova rotina, importar do Hevy (precisa do Hevy Pro) ou importar um arquivo JSON (exemplo em `Packages/Core/Tests/CoreTests/plan-example.json`).
+- Cada rotina tem Começar, Editar e Apagar. O editor (`iOS/RoutineEditor.swift`) também pode criar a rotina no Hevy.
+- **Importar do Hevy** (`Core/HevyClient.swift`): baixa rotinas e modelos de exercício página por página. Exercícios de tempo ou cardio vão para `Plan.unsupported`. O tipo de movimento é deduzido do músculo principal e do equipamento. Reimportar mantém as rotinas que você editou depois no app (`iOS/Library.swift`).
+- As rotinas ficam em `payload.json`, que também vai para o relógio.
+
+### Treino pelo iPhone
+- **Começar** abre o treino em tela cheia (`iOS/ActiveWorkoutView.swift`): um cartão por exercício, linhas com Série, Anterior, kg, Reps e o check. Tipos de série: aquecimento (W), até a falha (F) e drop (D).
+- Dá para adicionar e apagar séries, mudar o descanso, reordenar, trocar ou tirar exercícios.
+- A barra de cima mostra duração (ou o descanso com Pular e +30 s), volume, séries e batimentos.
+- **Carga sugerida:** a da última vez em que você fez o exercício, a menos que a rotina tenha mudado depois disso (`Core/WorkoutLog.swift`).
+- Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
+- O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
+- **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy".
+
+### O relógio conta durante o treino do iPhone
+- O iPhone abre o app do relógio sozinho (`HKHealthStore.startWatchApp`).
+- No relógio (`Watch/FollowView.swift`): cabeçalho da série → "Vai!" → contagem ao vivo com a curva do movimento → fim automático → anel de descanso.
+- No descanso dá para corrigir com ±, tocar "Está certo" ou "Não foi uma série".
+- O relógio recebe todas as séries que faltam, então continua funcionando longe do iPhone. Cada série volta como `SetResult` e marca a linha na tabela.
+
+### Treino só no relógio
+- Escolha a rotina no relógio → faça a série → confirme reps e carga com ± (passos de 2,5 kg) → OK → descanso → próxima (`Watch/WorkoutModel.swift`, `WorkoutView.swift`).
+- Opções: pular exercício, finalizar. Treino interrompido pode ser retomado ou descartado.
+- Ao salvar, o treino vai para o iPhone como arquivo.
+
+### iPhone como sensor
+- Para exercícios de perna, em que o pulso quase não mexe: "Contar aqui" no cartão do exercício. Prenda o iPhone na máquina, longe das partes móveis, ou ponha no bolso (`iOS/LiveSensorView.swift`).
+
+### Gravar e rotular séries (para calibrar)
+- **Relógio → Gravar uma série** (ou Ajustes → Avançado → Gravações no iPhone): contagem de 3 s, fique parado, faça a série, fique parado mais 3 s, Parar, informe as reps reais.
+- Cada série vira um CSV (`Core/SetRecording.swift`).
+- **Calibrar com minhas gravações** (`iOS/Library.swift`): usa só gravações rotuladas e testa combinações de `maxSetup`, `peakHeight`, `peakDistance` e `cutoffHz` até errar menos (`Core/DetectorParameters.swift`).
+
+### Qualidade da repetição
+- Barras "Ida" e "Volta" por repetição, comparadas com a sua amplitude completa: o percentil 80 das últimas 10 sessões, com pelo menos 5 reps. Rep abaixo de 75% dessa amplitude é marcada (`Core/RepRange.swift`).
+
+### Histórico
+- Aba Histórico: cartões dos treinos → detalhe com Enviar ao Hevy, Exportar gravações e Apagar (`iOS/HistoryView.swift`).
+
+## Como a contagem funciona
+
+Arquivo principal: `Packages/Core/Sources/Core/SetDetector.swift`. Parâmetros: `DetectorParameters.swift`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Parado
+    Parado --> Ativo: energia > 0,045
+    Ativo --> Parado: menos de 3 s ativo
+    Ativo --> Série: 3 s ativo (.started)
+    Série --> Série: a cada 0,5 s recalcula as reps
+    Série --> Fim: quieto por maxPause s,<br/>padrão quebrou ou braço saiu da postura
+    Fim --> [*]: recontagem final (.ended)
+```
+
+1. **Entrada:** movimento do aparelho a 100 Hz, reamostrado para no máximo 25 Hz. Amostras ruins são descartadas; um buraco de mais de 10 s encerra a série.
+2. **Atividade:** RMS de 1 s de aceleração² + 0,01 × rotação². Acima de 0,045 está ativo; abaixo de 0,03 está quieto. A série começa depois de 3 s ativa e termina depois de `maxPause` segundos quieta (ou 300 s no total). Em treino, `maxPause` = 6 s.
+3. **Período da repetição:** cada grupo de sensores (aceleração, rotação, gravidade) passa por um passa-baixa de 1,2 Hz. As autocorrelações dos grupos são somadas; o primeiro pico com pelo menos 70% do maior é o período, entre 1 e 8 s.
+4. **Sinal:** tira a deriva, projeta cada grupo no eixo principal e fica com o grupo mais regular.
+5. **Picos:** acima de 0,35 × o percentil 98 e a pelo menos 0,7 período do próximo.
+6. **Limpeza:** descarta picos nas pontas com postura diferente (pegar e largar o peso), um pico de "soltar" com forma estranha, um primeiro pico seguido de um buraco longo e a meia repetição de ajuste no começo ou no fim.
+7. **Ao vivo:** um pico só conta depois que o sinal caiu por um quarto de período. A contagem só diminui se um pico for rejeitado.
+8. **Final:** ao terminar, recontagem da série inteira. Menos de 3 reps = mexida, não série; termina à mão.
+
+A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto), mas ela ficou para trás: não tem a limpeza das pontas, `maxBreak` nem `forgetSetup`.
+
+## iPhone ⇄ relógio
+
+| Direção | Mensagem | Para quê |
+|---|---|---|
+| iPhone → relógio | `payload.json` (arquivo) | Rotinas e parâmetros calibrados |
+| iPhone → relógio | `RemoteWorkout` (contexto + mensagem) | Treino ativo, salvo ou descartado |
+| iPhone → relógio | `reps`, `done` | Contagem do iPhone-sensor num treino do relógio |
+| relógio → iPhone | `result` (`SetResult`) | Série terminada; vai por fila se o iPhone estiver longe |
+| relógio → iPhone | `finish` | Finalizou pelo relógio |
+| relógio → iPhone | `reps`, `movement`, `bpm` | Ao vivo, só com o iPhone por perto |
+| relógio → iPhone | arquivos CSV e JSON | Gravações e treinos feitos só no relógio |
+
+## Onde os dados ficam
+
+| O quê | Onde |
+|---|---|
+| Rotinas (`Plan`) | `Documents/payload.json`, nos dois aparelhos |
+| Treino em andamento | iPhone `active-log.json`; relógio `active-workout.json` |
+| Treinos finalizados | `Documents/recordings/<uuid>.json` |
+| Gravações de séries | `Documents/recordings/*.csv` (as não rotuladas: só as 100 mais novas) |
+| Chave do Hevy, endereço do servidor | Keychain |
+| Apple Saúde | Só o relógio grava: um treino com duração e batimentos, sem as séries |
+| Hevy | `POST /routines`, `POST /workouts`; sem nova tentativa, para não duplicar |
+| Servidor | `PUT /<senha>/<arquivo>` para cada JSON/CSV; SQLite com views `workouts`, `sets`, `recordings` |

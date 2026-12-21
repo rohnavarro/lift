@@ -5,6 +5,7 @@ import os
 import tempfile
 import threading
 import unittest
+import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from ed25519 import public_key, verify
 from food_estimate import DEFAULT_MODEL, make_estimator
-from lift_server import connect, load_key, make_handler, read_token
+from lift_server import connect, load_key, make_handler, read_token, server_zone
 
 SEED = bytes(range(32))
 
@@ -320,6 +321,26 @@ class ServerTest(unittest.TestCase):
 
 
 
+class ZoneTest(unittest.TestCase):
+    def test_days_turn_in_sao_paulo_without_tz(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        # 22h on the 17th in São Paulo, already the 18th in UTC.
+        handler = make_handler(str(Path(folder.name) / "lift.db"), SECRET, SEED, server_zone({}),
+                               lambda: datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}/{read_token(SECRET)}/today") as response:
+            receipt = json.loads(json.load(response)["receipt"])
+        self.assertEqual((receipt["day"], receipt["validUntil"]), ("2026-12-17", "2026-12-18T00:00:00-03:00"))
+        self.assertEqual(server_zone({"TZ": "UTC"}), ZoneInfo("UTC"))
+
+
+CALL = {"model": "claude-opus-5-5", "max_tokens": 4000, "messages": []}
+
+
 class ClaudeProxyTest(unittest.TestCase):
     """POST /<secret>/claude against a fake Anthropic API."""
 
@@ -363,7 +384,10 @@ class ClaudeProxyTest(unittest.TestCase):
         return result
 
     def test_forwards_with_the_servers_key(self):
-        body = b'{"model":"claude-opus-5-5","messages":[]}'
+        # Every field the app sends.
+        body = json.dumps(dict(CALL, system=[], tools=[{"name": "get_body", "description": "", "input_schema": {}}],
+                               tool_choice={"type": "none"}, output_config={"effort": "low"}, fallbacks="default",
+                               cache_control={"type": "ephemeral"})).encode()
         status, reply = self.post(body, headers={"anthropic-version": "2026-10-21", "anthropic-beta": "b", "x-api-key": "phone"})
         self.assertEqual((status, reply), self.answer)
         headers, sent = self.seen[0]
@@ -372,7 +396,21 @@ class ClaudeProxyTest(unittest.TestCase):
 
     def test_passes_errors_through(self):
         self.answer = (529, b'{"type":"error"}')
-        self.assertEqual(self.post(b"{}"), self.answer)
+        self.assertEqual(self.post(json.dumps(CALL)), self.answer)
+
+    def test_takes_only_what_the_app_sends(self):
+        calls = [dict(CALL, model="claude-fable-5-2"), dict(CALL, model=["claude-opus-5-5"]), dict(CALL, max_tokens=4001),
+                 dict(CALL, max_tokens=0), dict(CALL, max_tokens="100"), dict(CALL, max_tokens=True),
+                 dict(CALL, speed="fast"), dict(CALL, fallbacks=[{"model": "claude-fable-5-2"}]),
+                 dict(CALL, tools=[{"type": "web_search_20250305", "name": "web_search"}]),
+                 {"messages": []}, []]
+        bodies = [json.dumps(c) for c in calls]
+        bodies += ["not json", "[" * 100_000, json.dumps(CALL)[:-1] + ',"model":"claude-opus-5-5"}']
+        for body in bodies:
+            status, reply = self.post(body)
+            self.assertEqual(status, 400, body[:200])
+            self.assertIn("error", json.loads(reply))
+        self.assertEqual(self.seen, [])
 
     def test_refuses(self):
         self.assertEqual(self.post(b"{}", secret="wrong")[0], 404)

@@ -67,7 +67,7 @@ struct BodyView: View {
                 if scale.isOn {
                     switch scale.status {
                     case .off: EmptyView()
-                    case .noBluetooth: Text("Bluetooth is off or not allowed for Lift.").foregroundStyle(.orange)
+                    case .noBluetooth: Text("Bluetooth is off or not allowed for Kilo.").foregroundStyle(.orange)
                     case .searching: Label("Step on the scale to find it", systemImage: "magnifyingglass")
                     case .waiting: Label("Connected. Step on it to weigh yourself", systemImage: "checkmark")
                     case .measuring(let kg): Label(kg > 0 ? kg.kilograms : String(localized: "Measuring…"), systemImage: "scalemass")
@@ -80,7 +80,7 @@ struct BodyView: View {
             } header: {
                 Text("Scale")
             } footer: {
-                Text("Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Lift reads it in the background, but not after being closed from the app switcher.")
+                Text("Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Kilo reads it in the background, but not after being closed from the app switcher.")
             }
             Section {
                 TextField("Height (cm)", value: $height, format: .number.grouping(.never)).keyboardType(.numberPad)

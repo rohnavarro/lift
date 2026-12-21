@@ -761,13 +761,13 @@
         }
       }
     },
-    "Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Lift talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.": {
+    "Kilo, the coach, talks through Claude. With a server of yours that has the key, leave this empty: Kilo talks through the server. A key saved here stays in this iPhone's keychain and is used first. Your messages, your week and your workouts are sent to Anthropic's API.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Kilo, o coach, fala pela Claude. Com um servidor seu que tenha a chave, deixe isto vazio: o Lift fala pelo servidor. Uma chave salva aqui fica no chaveiro deste iPhone e tem prioridade. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
+            "value": "O Kilo, o coach, fala pela Claude. Com um servidor seu que tenha a chave, deixe isto vazio: o Kilo fala pelo servidor. Uma chave salva aqui fica no chaveiro deste iPhone e tem prioridade. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
           }
         }
       }
@@ -3500,13 +3500,24 @@
         }
       }
     },
-    "Kilo needs the camera to check you're reading. Allow it in Settings.": {
+    "Camera access is off, so the oath passes by time.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Kilo precisa da câmera para ver se você está lendo. Permita nos Ajustes."
+            "value": "O acesso à câmera está desligado, então o juramento passa pelo tempo."
+          }
+        }
+      }
+    },
+    "This device can't follow your eyes, so the oath passes by time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este aparelho não consegue acompanhar seus olhos, então o juramento passa pelo tempo."
           }
         }
       }
@@ -4171,13 +4182,13 @@
         }
       }
     },
-    "Bluetooth is off or not allowed for Lift.": {
+    "Bluetooth is off or not allowed for Kilo.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Bluetooth está desligado ou não foi permitido para o Lift."
+            "value": "O Bluetooth está desligado ou não foi permitido para o Kilo."
           }
         }
       }
@@ -4188,7 +4199,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suba na balança para o Lift encontrá-la"
+            "value": "Suba na balança para o Kilo encontrá-la"
           }
         }
       }
@@ -4281,13 +4292,13 @@
         }
       }
     },
-    "Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Lift reads it in the background, but not after being closed from the app switcher.": {
+    "Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Kilo reads it in the background, but not after being closed from the app switcher.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balanças Relaxmedic (app Fitdays). Feche o Fitdays: a balança conversa com um app por vez. O Lift lê a balança em segundo plano, mas não depois de ser fechado no seletor de apps."
+            "value": "Balanças Relaxmedic (app Fitdays). Feche o Fitdays: a balança conversa com um app por vez. O Kilo lê a balança em segundo plano, mas não depois de ser fechado no seletor de apps."
           }
         }
       }

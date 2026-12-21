@@ -8,10 +8,10 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
     rules.nudges(on: day, status: rules.status(today: day, proofs: proofs)).map(\.kind)
 }
 
-@Test func aNormalDayHasMiddayReviewAndEve() {
+@Test func aNormalDayHasMorningReviewAndEve() {
     let proofs: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome]
     let planned = rules.nudges(on: "2026-12-16", status: rules.status(today: "2026-12-16", proofs: proofs))
-    #expect(planned == [PlannedNudge(kind: .midday, hour: 12, minute: 30), PlannedNudge(kind: .review, hour: 21, minute: 0), PlannedNudge(kind: .eve, hour: 21, minute: 30)])
+    #expect(planned == [PlannedNudge(kind: .morning, hour: 10, minute: 0), PlannedNudge(kind: .review, hour: 15, minute: 0), PlannedNudge(kind: .eve, hour: 21, minute: 30)])
 }
 
 @Test func aDoneDayKeepsOnlyTheEve() {
@@ -28,12 +28,13 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
 /// Thursday is a rest day, but Wednesday was missed; a rest day is no miss, so no review.
 @Test func aMustGoDayAddsTheTwoLateOnes() {
     let planned = rules.nudges(on: "2026-12-17", status: rules.status(today: "2026-12-17", proofs: ["2026-12-15": .workout, "2026-12-16": .none]))
-    #expect(planned.map(\.kind) == [.midday, .mustGo, .lastCall, .eve])
-    #expect(planned.map(\.hour) == [12, 17, 20, 21])
+    #expect(planned.map(\.kind) == [.morning, .mustGo, .lastCall, .eve])
+    // Everything that pushes comes before 15h, the strongest before noon.
+    #expect(planned.map(\.hour) == [10, 11, 14, 21])
 }
 
 @Test func theDayBeforeVacationsHasNoEve() {
-    #expect(nudges("2026-12-28", [:]) == [.midday, .mustGo, .lastCall, .review])
+    #expect(nudges("2026-12-28", [:]) == [.morning, .mustGo, .lastCall, .review])
 }
 
 @Test func aVacationDayHasNothing() {

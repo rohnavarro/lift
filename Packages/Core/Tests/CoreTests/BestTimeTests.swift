@@ -13,11 +13,14 @@ private func day(rain: [Int: Double] = [:]) -> [HourForecast] {
     #expect(best.change == .same)
 }
 
-@Test func morningRainMovesTrainingToTheAfternoon() {
-    let rain = Dictionary(uniqueKeysWithValues: (9...12).map { ($0, 0.8) })
+@Test func rainMovesTrainingLaterButNeverPastTheMorning() {
+    let rain = Dictionary(uniqueKeysWithValues: (9...10).map { ($0, 0.8) })
     let best = rules.bestTime(forecast: day(rain: rain), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil)
-    #expect(best.trainingHour == 13)
-    #expect(best.wake == 13 * 60 - 90)
+    #expect(best.trainingHour == 11)
+    #expect(best.wake == 11 * 60 - 90)
+    // Rain all morning: still the morning, the driest hour.
+    let wet = Dictionary(uniqueKeysWithValues: (0...23).map { ($0, $0 == 10 ? 0.6 : 0.9) })
+    #expect(rules.bestTime(forecast: day(rain: wet), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil).trainingHour == 10)
 }
 
 @Test func theWeekendPrefersTen() {
@@ -25,16 +28,16 @@ private func day(rain: [Int: Double] = [:]) -> [HourForecast] {
 }
 
 @Test func mustGoStillPicksTheMorningWithLightRain() {
-    let rain = Dictionary(uniqueKeysWithValues: (9...11).map { ($0, 0.2) })
-    #expect(rules.bestTime(forecast: day(rain: rain), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil).trainingHour == 12)
+    let rain = [9: 0.08]
+    #expect(rules.bestTime(forecast: day(rain: rain), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil).trainingHour == 10)
     #expect(rules.bestTime(forecast: day(rain: rain), weekday: 3, streak: 4, mustGo: true, usualBedtime: nil).trainingHour == 9)
 }
 
 @Test func wakeStaysInsideTheWindow() {
     #expect(rules.bestTime(forecast: day(), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil).wake == 8 * 60)
-    let late = rules.bestTime(forecast: day(rain: Dictionary(uniqueKeysWithValues: (9...17).map { ($0, 1.0) })), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil)
-    #expect(late.trainingHour == 18)
-    #expect(late.wake == 12 * 60)
+    let late = rules.bestTime(forecast: day(rain: Dictionary(uniqueKeysWithValues: (9...10).map { ($0, 1.0) })), weekday: 3, streak: 4, mustGo: false, usualBedtime: nil)
+    #expect(late.trainingHour == 11)
+    #expect(late.wake == 11 * 60 - 90)
 }
 
 @Test func bedtimeWrapsPastMidnight() {

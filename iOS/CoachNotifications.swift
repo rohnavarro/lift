@@ -112,7 +112,8 @@ import UserNotifications
             emergencies: Dictionary(store.emergencies.map { ($0.day, $0.reason) }, uniquingKeysWith: { "\($0); \($1)" }),
             workouts: library.workouts,
             oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"),
-            reviews: store.days.compactMapValues(\.review))
+            reviews: store.days.compactMapValues(\.review),
+            routineMisses: store.routineMisses())
         // Short timeout: the app may be woken in the background for only a few seconds.
         let client = ClaudeClient(apiKey: key, transport: {
             var request = $0
@@ -136,9 +137,9 @@ import UserNotifications
     private static func line(_ kind: NudgeKind, day: String) -> String {
         let lines: [String]
         switch kind {
-        case .midday, .eve:
+        case .morning, .eve:
             lines = [
-                String(localized: "Halfway through the day. Shall we go?"),
+                String(localized: "Morning. Shoes on and out the door before noon?"),
                 String(localized: "Ten minutes out of the house already count. Go now?"),
             ]
         case .mustGo:
@@ -158,8 +159,8 @@ import UserNotifications
             ]
         case .review:
             lines = [
-                String(localized: "Can today still happen? If not, let's understand what went wrong."),
-                String(localized: "Training day still open. Go now, or tell me what got in the way."),
+                String(localized: "It's 3 p.m. and you're still home. Let's understand what got in the way."),
+                String(localized: "Today's training didn't happen. Tell me what pulled you away."),
             ]
         case .workoutDone:
             lines = [

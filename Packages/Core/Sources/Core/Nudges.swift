@@ -1,13 +1,13 @@
 public enum NudgeKind: String, Codable, CaseIterable, Sendable {
-    /// A "let's go" in the middle of the day.
-    case midday
+    /// A "let's go" in the morning.
+    case morning
     /// Today cannot be skipped.
     case mustGo, lastCall
     /// Sent right away when it happens, never planned.
     case leftHome, workoutDone
     /// The evening before: tomorrow's best time to train.
     case eve
-    /// A training day not done by the evening: still time? If not, the miss review.
+    /// A training day still at home at `checkInHour`: Kilo starts the miss review.
     case review
 }
 
@@ -18,17 +18,17 @@ public struct PlannedNudge: Equatable, Sendable {
 }
 
 extension CommitmentRules {
-    /// The nudges of `day`, in time order, given its status.
+    /// The nudges of `day`, in time order, given its status. Leaving happens in the morning, so the pushes all come before `checkInHour`, the strongest before noon.
     public func nudges(on day: String, status: WeekStatus) -> [PlannedNudge] {
         var nudges: [PlannedNudge] = []
         // A rest day is never pushed, unless it cannot be skipped.
         if !status.doneToday && !status.isVacation && (status.plannedToday || status.mustGoToday) {
-            nudges.append(PlannedNudge(kind: .midday, hour: 12, minute: 30))
+            nudges.append(PlannedNudge(kind: .morning, hour: 10, minute: 0))
             if status.mustGoToday {
-                nudges.append(PlannedNudge(kind: .mustGo, hour: 17, minute: 0))
-                nudges.append(PlannedNudge(kind: .lastCall, hour: 20, minute: 30))
+                nudges.append(PlannedNudge(kind: .mustGo, hour: 11, minute: 0))
+                nudges.append(PlannedNudge(kind: .lastCall, hour: checkInHour - 1, minute: 0))
             }
-            if status.plannedToday { nudges.append(PlannedNudge(kind: .review, hour: 21, minute: 0)) }
+            if status.plannedToday { nudges.append(PlannedNudge(kind: .review, hour: checkInHour, minute: 0)) }
         }
         // Tomorrow's best time only matters when tomorrow is for training, or a must after missing today.
         let tomorrow = Days.adding(1, to: day)

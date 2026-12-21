@@ -14,7 +14,7 @@ Nothing here needs a Mac. Uploads are manual and stay off until `TESTFLIGHT_ENAB
 
 ## Every upload
 
-`gh workflow run testflight.yml -f lane=beta`, then install from the TestFlight app. The build number is the workflow run number.
+`gh workflow run testflight.yml --ref next -f lane=beta` (or `--ref main`), then install from the TestFlight app. The build number is the workflow run number.
 
 ## Public release checklist
 

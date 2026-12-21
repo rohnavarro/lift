@@ -1,0 +1,52 @@
+name: UI
+# Slow (15 minutes on three Macs, of the few GitHub gives at a time), so it doesn't hold pull requests:
+# it runs on what was merged, and on a pull request that gets the "ui" label (put it again to run again).
+on:
+  push:
+    branches: [next]
+    paths-ignore: ["docs/**", "*.md"]
+  pull_request:
+    types: [labeled]
+
+# No secrets here: this workflow also runs on pull requests from forks.
+permissions:
+  contents: read
+
+# A run in progress finishes; of those waiting, only the newest stays.
+concurrency: ui-${{ github.ref }}
+
+jobs:
+  ui:
+    if: github.event_name == 'push' || github.event.label.name == 'ui'
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: watch, app: watch}
+          # Half of the phone's time. phone-2 runs all the others, so a new test is never left out.
+          - name: phone-1
+            app: phone
+            tests: >-
+              -only-testing:PhoneUITests/PhoneTests/testWakeReviewOathUnlockAndSettings
+              -only-testing:PhoneUITests/PhoneTests/testPenaltyDay
+              -only-testing:PhoneUITests/PhoneTests/testCoachChatOathAndKey
+              -only-testing:PhoneUITests/PhoneTests/testRecordingShowsTheMovement
+          - name: phone-2
+            app: phone
+            tests: >-
+              -skip-testing:PhoneUITests/PhoneTests/testWakeReviewOathUnlockAndSettings
+              -skip-testing:PhoneUITests/PhoneTests/testPenaltyDay
+              -skip-testing:PhoneUITests/PhoneTests/testCoachChatOathAndKey
+              -skip-testing:PhoneUITests/PhoneTests/testRecordingShowsTheMovement
+    name: ui (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - run: scripts/ui_test.sh ${{ matrix.app }} ${{ matrix.tests }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: screenshots

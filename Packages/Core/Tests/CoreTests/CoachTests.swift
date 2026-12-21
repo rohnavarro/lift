@@ -161,3 +161,17 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(brief.system.contains("Today cannot be skipped: no."))
     #expect(brief.system.contains("today, missed (report filed)"))
 }
+
+@Test func lastNightsSleepIsInTheData() {
+    var coach = brief()
+    let wake = Date(timeIntervalSince1970: 1_800_000_000)
+    let night = Sleep.nights(from: [
+        SleepSegment(start: wake.addingTimeInterval(-6 * 3600), end: wake.addingTimeInterval(-3 * 3600), stage: .core),
+        SleepSegment(start: wake.addingTimeInterval(-3 * 3600 + 600), end: wake, stage: .rem),
+    ])
+    coach.nights = night
+    let system = coach.system
+    #expect(system.contains("Sleep, newest first (target 7 h 30 min):\n- night ending \(night[0].day): 5 h 50 min asleep, score "))
+    #expect(system.contains(", 1 awakenings\nSleep debt over 7 nights: 1 h 40 min."))
+    #expect(!brief().system.contains("Sleep, newest first"))
+}

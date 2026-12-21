@@ -42,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, your weight sets your daily calorie goal, and your steps and active calories show in each day's summary."
+            "value": "Heart rate is recorded together with your sets. Your sleep, with its stages, heart rate and its variability, breathing, wrist temperature and blood oxygen, shows in the Sleep tab, sets the morning alarm and helps the coach; with a Claude key or a server of yours, it is sent to Claude and to that server. Your weight sets your daily calorie goal, and your steps and active calories show in each day's summary."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A frequência cardíaca é gravada junto com as suas séries, o seu sono define o alarme da manhã no fim de um ciclo e ajuda o coach a escolher o horário de treinar amanhã, o seu peso define a meta diária de calorias, e os seus passos e calorias ativas aparecem no resumo de cada dia."
+            "value": "A frequência cardíaca é gravada junto com as suas séries. O seu sono, com as fases, os batimentos e a variabilidade deles, a respiração, a temperatura do pulso e o oxigênio no sangue, aparece na aba Sono, define o alarme da manhã e ajuda o coach; com uma chave da Claude ou um servidor seu, ele é enviado à Claude e a esse servidor. O seu peso define a meta diária de calorias, e os seus passos e calorias ativas aparecem no resumo de cada dia."
           }
         }
       }
@@ -76,13 +76,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motion sensors are recorded to detect your sets and count reps."
+            "value": "Motion sensors are recorded to detect your sets and count reps, and in the morning to feel light sleep and count your steps."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os sensores de movimento são gravados para detectar suas séries e contar repetições."
+            "value": "Os sensores de movimento são gravados para detectar suas séries e contar repetições e, de manhã, para sentir o sono leve e contar seus passos."
           }
         }
       }

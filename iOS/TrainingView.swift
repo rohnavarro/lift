@@ -5,6 +5,7 @@ import SwiftUI
 struct TrainingView: View {
     @Environment(Library.self) private var library
     @Environment(ActiveWorkout.self) private var active
+    @Environment(SleepData.self) private var sleep
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date()
     @State private var importsFile = false
@@ -25,6 +26,13 @@ struct TrainingView: View {
                         .listRowBackground(Color.clear)
                 }
                 WeekSection()
+                if let readiness = Readiness.of(day: Days.key(now), nights: sleep.nights, workouts: library.workouts) {
+                    Section {
+                        ReadinessCard(readiness: readiness)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
                 Section {
                     Group {
                         if let log = active.log {

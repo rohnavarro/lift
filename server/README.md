@@ -15,6 +15,8 @@ The app also sends each day of the commitment (see [docs/compromisso.md](../docs
 
 With the bathroom scale on, the app sends `weighings.json`, every weighing so far. Query the `weighings` view: weight, body fat, muscle, water, visceral fat, bone, BMR, metabolic age and the raw impedances.
 
+With sleep on, the app sends `sleep.json` (the last 30 nights with their stages, score and the body at night) and, from the watch, one `wake-YYYY-MM-DD.json` per morning (when the alarm and the watch rang, when you stopped it and got up, and the minute-by-minute movement and heart rate of the window). Query the `nights` and `wakeups` views. Sleep also reaches the server inside the coach's messages when it passes them to Claude (`/claude`), which it does not keep.
+
 - `https://YOUR-SERVER/PASSWORD/` is a web page with today, the week, the streak of weeks that met the goal, this week's miss reviews, the triggers that repeat across reviews and the emergencies.
 - `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
 - `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.

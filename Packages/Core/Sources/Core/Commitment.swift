@@ -18,8 +18,8 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     /// Leaving usually happens before noon and never after this hour, so from it the coach knows you stayed home
     /// and starts talking. Leaving later still counts, unless the day's miss report is already filed.
     public var checkInHour = 15
-    /// The alarm rings inside this window, in hours of the day.
-    public var wakeWindow = 8...12
+    /// The alarm rings inside this window, in minutes after midnight: the same time every day, set in the app.
+    public var wakeWindow = 8 * 60...8 * 60 + 30
     /// Days that neither count nor fail, both ends included.
     public var vacations: [ClosedRange<String>] = [("2026-12-29"..."2027-01-09")]
 

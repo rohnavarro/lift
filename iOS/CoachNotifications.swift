@@ -164,7 +164,8 @@ import UserNotifications
             workouts: library.workouts,
             oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"),
             reviews: store.days.compactMapValues(\.review),
-            routineMisses: store.routineMisses())
+            routineMisses: store.routineMisses(),
+            nights: SleepData.saved().map(\.night))
         guard let reply = try? await client.send(
             system: brief.system, context: brief.now, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail, gymOnly: gymOnly))], maxTokens: 300)
         else { return fallback }

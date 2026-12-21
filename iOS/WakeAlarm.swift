@@ -6,6 +6,7 @@ import Core
 import DeviceActivity
 import HealthKit
 import SwiftUI
+import WatchConnectivity
 
 struct WakeAlarmData: AlarmMetadata {}
 
@@ -69,12 +70,14 @@ enum WakeAlarm {
             // A penalty day rings too, rest day or not.
             let status = WakeShared.store.status(today: day)
             let mustGo = status.mustGoToday || !status.penalty.isEmpty
-            guard let date = Wake.alarm(on: day, rules: WakeShared.rules, mustGo: mustGo, asleepAt: asleep, suggested: WakeShared.suggestedWakeTime),
+            guard let date = Wake.alarm(on: day, rules: WakeShared.rules, mustGo: mustGo, asleepAt: asleep),
                   date > now else { continue }
             next = date
             break
         }
 
+        nextAlarm = next
+        tellWatch()
         guard let next else {
             if !holdsToday {
                 cancelScheduled(WakeShared.alarmID)
@@ -112,6 +115,58 @@ enum WakeAlarm {
             WakeShared.alarm = next
             monitor(next, now: now)
         }
+    }
+
+    /// Ring early on the watch, inside the 30 minutes before the alarm, when the wrist feels light sleep.
+    static var smartWindow: Bool {
+        get { UserDefaults.standard.object(forKey: "wake.smartWindow") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "wake.smartWindow"); tellWatch() }
+    }
+
+    /// After the alarm, the watch waits for proof of getting up before the iPhone stays quiet.
+    static var checksGettingUp: Bool {
+        get { UserDefaults.standard.object(forKey: "wake.checks") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "wake.checks"); tellWatch() }
+    }
+
+    /// The next alarm scheduled here, which may be tomorrow's while today's still holds the lock.
+    static var nextAlarm: Date? {
+        get { UserDefaults.standard.object(forKey: "wake.next") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "wake.next") }
+    }
+
+    /// The morning the watch said it is ready for, and the alarm it is ready for.
+    static var watchArmedFor: Date? {
+        get { UserDefaults.standard.object(forKey: "wake.watchArmed") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "wake.watchArmed") }
+    }
+
+    /// When the watch saw the user get up, by morning.
+    static var gotUp: [String: Date] {
+        get { UserDefaults.standard.dictionary(forKey: "wake.gotUp") as? [String: Date] ?? [:] }
+        set { UserDefaults.standard.set(newValue.filter { $0.key >= Days.adding(-60, to: Days.key(.now)) }, forKey: "wake.gotUp") }
+    }
+
+    /// The watch rings first and checks that the user got up; the alarm here is the loud backup for when they didn't.
+    static func tellWatch() {
+        // The watch may ring from the window's start, never before.
+        let plan = nextAlarm.map {
+            WakePlan(alarm: $0, window: smartWindow ? max(0, $0.timeIntervalSince(Wake.windowStart(on: Days.key($0), rules: WakeShared.rules))) : 0,
+                     checks: checksGettingUp, sleepingHeartRate: SleepData.sleepingHeartRate())
+        }
+        WCSession.default.updateContext("wake", plan.flatMap { try? JSONEncoder().encode($0) } ?? Data())
+    }
+
+    /// The watch saw the user up. Before the alarm here rang, it is called off, and the morning starts now:
+    /// the oath and the lock come as if it had rung.
+    static func watchSawUp(_ news: WakeNews) async {
+        guard let up = news.upAt, news.day == Days.key(.now) else { return }
+        gotUp[news.day] = up
+        if let alarm = WakeShared.alarm, Days.key(alarm) == news.day, alarm > up {
+            cancelScheduled(WakeShared.alarmID)
+            WakeShared.alarm = min(news.rangAt ?? up, up)
+        }
+        await reschedule()
     }
 
     /// A ringing alarm is left alone: cancelling it would silence it.

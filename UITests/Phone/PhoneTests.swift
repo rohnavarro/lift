@@ -158,6 +158,8 @@ final class PhoneTests: XCTestCase {
         capture("9-settings")
         openAdvanced(in: app)
         let server = app.secureTextFields["Endereço do servidor"]
+        // The list is lazy: rows below the fold don't exist until scrolled to.
+        for _ in 0..<6 where !server.exists { app.swipeUp(velocity: .slow) }
         tap(server)
         server.typeText("http://example.com/x")
         tap(app.buttons["Conectar"])
@@ -370,5 +372,26 @@ final class PhoneTests: XCTestCase {
         let footer = app.staticTexts["Sair de casa já conta o dia. A localização fica só neste iPhone."]
         for _ in 0..<4 where !footer.isHittable { app.swipeUp(velocity: .slow) }
         capture("commitment-settings")
+    }
+
+    @MainActor func testShowsTheSleep() {
+        let app = launch("-demoSleep")
+        tap(app.buttons["Sono"].firstMatch)
+        XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Seu corpo à noite"].exists)
+        XCTAssertTrue(app.staticTexts["Prontidão do dia"].exists)
+        capture("sleep-1")
+        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+        capture("sleep-2")
+        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.staticTexts["Sono e treino"].waitForExistence(timeout: 5))
+        capture("sleep-3")
+    }
+
+    @MainActor func testSleepWithoutNightsInvitesToSleepWithTheWatch() {
+        let app = launch()
+        tap(app.buttons["Sono"].firstMatch)
+        XCTAssertTrue(app.staticTexts["Durma com o Apple Watch"].waitForExistence(timeout: 20))
+        capture("sleep-empty")
     }
 }

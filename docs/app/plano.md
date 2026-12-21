@@ -77,7 +77,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 |---|---|---|---|---|
 | 6.1 | Casca: abas só com ícone, Kilo como ícone da aba, sem aba Histórico, sem títulos grandes, Kilo animado, treino em andamento fixo embaixo, balão do "descartar treino" no lugar certo, balança dentro de Refeições | Sonnet | 👀 📱 | [#22](https://github.com/rohnavarro/lift/pull/22) |
 | 6.2 | Aba Treino: semana colorida (treinou, faltou, descanso, punição) com sequência, resumo do dia (calorias e passos do Saúde, volume, séries, recordes), histórico dentro do treino, prévia da rotina com músculos antes de começar, apagar com arrasto inteiro | Sonnet | 🔄 📱 | |
-| 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | 🔄 📱 | |
+| 6.3 | Treino ativo: um exercício por vez com "Próximo" embaixo; lista completa vira segundo modo | Sonnet | 👀 📱 | [#23](https://github.com/rohnavarro/lift/pull/23) |
 | 6.4 | Fim do treino como Hevy/Fitfolio (músculos, volume, duração, recordes); motor de recordes no Core; importar histórico do Hevy para os recordes; tela de consistência (frequência, duração média, séries, músculos mais treinados) | Sonnet, depois de 6.2 | ⬜ | |
 | 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 🔄 | |
 | 6.6 | Água por garrafa (não ml), com o Kilo cobrando; integração com o PC | Sonnet | ⬜ ❓ | |
@@ -92,3 +92,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: onda 6 (repaginada) criada a partir do feedback ao vivo; 6.1, 6.2 e 6.3 começaram em paralelo, cada um em arquivos diferentes para não dar conflito.
 - 2026-12-21: #16 (1.3) e #17 (1.1) mergeados na `next`. O servidor precisa de deploy no Coolify para o #16 valer.
 - 2026-12-21: 6.1 abriu o #22; 6.5 (Kilo que puxa a conversa) começou em cima do #22.
+- 2026-12-21: 6.3 abriu o #23 (um exercício por vez; a última série leva ao próximo). Conferir no aparelho se arrastar numa série apaga em vez de trocar de exercício.

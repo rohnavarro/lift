@@ -72,20 +72,7 @@ struct PhoneApp: App {
             .workoutCover(isPresented: $showsWorkout)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
-                    HStack {
-                        Group {
-                            if WakeShared.penalty().isEmpty {
-                                Text("Locked until you leave home")
-                            } else {
-                                Text("Locked until you get to the gym")
-                            }
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Button("Not going today") { justifies = true }
-                            .buttonStyle(PillButtonStyle())
-                    }
-                    .padding(.horizontal).padding(.vertical, 8).background(Color.card)
+                    LockStrip { justifies = true }
                 }
             }
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
@@ -175,5 +162,31 @@ private struct RunningBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("Continue workout"))
+    }
+}
+
+/// What unlocks the apps today, over every tab.
+private struct LockStrip: View {
+    let onNotGoing: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // Side by side, large text squeezes the button until its label is cut.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+            Group {
+                if WakeShared.penalty().isEmpty {
+                    Text("Locked until you leave home")
+                } else {
+                    Text("Locked until you get to the gym")
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Not going today", action: onNotGoing)
+                .buttonStyle(PillButtonStyle(fills: large))
+        }
+        .padding(.horizontal).padding(.vertical, 8).background(Color.card)
     }
 }

@@ -26,7 +26,8 @@ enum HealthFood {
     /// Asks only the first time; later calls return at once.
     @discardableResult
     static func authorize() async -> Bool {
-        guard HKHealthStore.isHealthDataAvailable() else { return false }
+        // Not for UI tests: the sheet would cover the screen.
+        guard HKHealthStore.isHealthDataAvailable(), !CommandLine.arguments.contains("-uiTest") else { return false }
         do {
             // Correlation types can't be requested (HealthKit raises): the food correlation rides on its quantity types.
             try await store.requestAuthorization(
@@ -87,8 +88,7 @@ enum HealthFood {
 
     /// Start and end only: there is no heart rate, and the app doesn't estimate calories.
     static func save(_ workout: CompletedWorkout) async {
-        // Not for UI tests: the sheet would cover the screen.
-        guard !CommandLine.arguments.contains("-uiTest"), await authorize() else { return }
+        guard await authorize() else { return }
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
         configuration.locationType = .indoor

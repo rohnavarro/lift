@@ -339,6 +339,7 @@ final class PhoneTests: XCTestCase {
         capture("large-2-oath")
         sleep(10)
         capture("large-3-oath-following")
+        XCTAssertTrue(app.progressIndicators["Progresso do juramento"].isHittable, "the words run below the screen")
         XCTAssertTrue(app.buttons["Não vou hoje"].isHittable)
         XCTAssertTrue(app.staticTexts["Bloqueado até você chegar na academia"].waitForExistence(timeout: 90))
 

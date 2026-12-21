@@ -54,6 +54,7 @@ struct OathView: View {
     @State private var looking = false
     @State private var last = Date.now
     @State private var finished = false
+    @State private var position = ScrollPosition()
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private let tick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
@@ -134,6 +135,11 @@ struct OathView: View {
             // Large text takes more than the screen: then everything scrolls, not just the oath.
             if typeSize.isAccessibilitySize {
                 ScrollView { content }.followingNewWords()
+                    .scrollPosition($position)
+                    // The anchor only follows from the bottom, and here the words start below the screen. A user who scrolls takes over.
+                    .onChange(of: reader.visibleWords) {
+                        if !position.isPositionedByUser { position.scrollTo(edge: .bottom) }
+                    }
             } else {
                 content
             }

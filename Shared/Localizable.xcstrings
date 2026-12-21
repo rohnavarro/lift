@@ -46,6 +46,28 @@
         }
       }
     },
+    "Delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar"
+          }
+        }
+      }
+    },
+    "Add your height below to get body fat, muscle and water from the next weighing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe sua altura abaixo para ter gordura, músculo e água a partir da próxima pesagem."
+          }
+        }
+      }
+    },
     "It's 6 p.m. and the water isn't done. Drink now.": {
       "extractionState": "manual",
       "localizations": {

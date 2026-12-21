@@ -16,7 +16,7 @@ O Lift não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Balança:** se você ligar **Ler minha balança** em Ajustes, o app conversa pelo Bluetooth com a balança Relaxmedic quando você sobe nela, mesmo fechado. Ele manda à balança a sua altura, idade, sexo e último peso, porque ela só mede com isso, e guarda no iPhone cada pesagem: peso, impedâncias e a composição corporal calculada a partir delas. Com um servidor seu, as pesagens vão para lá junto com o resto.
 
-**Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ao salvar um treino, ele grava no Apple Health uma sessão de musculação com os dados coletados durante ela, como a frequência cardíaca. Ele também grava lá as refeições que você registra (calorias e macros) e cada garrafa de água (2 L); apagar no app apaga a cópia.
+**Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ao salvar um treino, ele grava no Apple Health uma sessão de musculação com os dados coletados durante ela, como a frequência cardíaca. Ele também grava lá as refeições que você registra (calorias e macros), cada garrafa de água (2 L) e cada pesagem da balança (peso e, quando calculado, percentual de gordura); apagar no app apaga a cópia.
 
 **Despertar e bloqueio:** o app lê o seu sono no Apple Health para marcar o alarme da manhã no fim de um ciclo; o sono não sai do iPhone. Com o Tempo de Uso, ele bloqueia os apps que você não escolheu, desde o alarme até você sair de casa. O iOS não mostra ao Lift quais apps você tem nem quais escolheu: o app só guarda códigos opacos, no iPhone.
 
@@ -52,7 +52,7 @@ Lift has no account, ads, analytics or tracking. The developer has no server and
 
 **Scale:** if you turn on **Read my scale** in Settings, the app talks over Bluetooth to the Relaxmedic scale when you step on it, even when closed. It sends the scale your height, age, sex and last weight, because it only measures with them, and keeps each weighing on the iPhone: weight, impedances and the body composition computed from them. With a server of yours, weighings go there with the rest.
 
-**Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. When you save a workout, it writes a strength training session to Apple Health with the data collected during it, such as heart rate. It also writes there the meals you log (calories and macros) and each bottle of water (2 L); deleting one in the app deletes the copy.
+**Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. When you save a workout, it writes a strength training session to Apple Health with the data collected during it, such as heart rate. It also writes there the meals you log (calories and macros), each bottle of water (2 L), and each scale weighing (weight and, when computed, body fat percentage); deleting one in the app deletes the copy.
 
 **Wake-up and lock:** the app reads your sleep from Apple Health to set the morning alarm at the end of a cycle; your sleep never leaves the iPhone. With Screen Time, it locks the apps you didn't choose, from the alarm until you leave home. iOS doesn't tell Lift which apps you have or which you chose: the app only keeps opaque codes, on the iPhone.
 

@@ -4,7 +4,7 @@
 
 ## Corpo e a balança Relaxmedic
 
-**Onde:** aba Refeições → cartão Corpo (`iOS/BodyView.swift`). "Conectar balança" fica dentro dessa tela.
+**Onde:** aba Refeições → cartão Corpo (`iOS/BodyView.swift`). Antes da primeira pesagem, tocar no cartão com "Conectar balança" liga a balança e abre a tela; o mesmo botão existe dentro dela.
 
 ```mermaid
 sequenceDiagram
@@ -18,14 +18,15 @@ sequenceDiagram
     K->>B: ack
     K->>F: salva a pesagem (sem duplicar)
     K->>S: envia a cópia
+    K->>K: grava no Apple Saúde
     K-->>K: aviso "Peso salvo"
 ```
 
-- **O que mede:** peso e dez impedâncias. Com a fórmula `WLA25` da Fitdays (portada do openScale), calcula IMC, gordura, água, músculo, osso, gordura subcutânea, gordura visceral (1 a 20), proteína, músculo esquelético, metabolismo basal, massa magra e idade metabólica (`Core/Scale.swift`). Sem altura, ou com impedância inválida (de tênis, por exemplo), sai só o peso.
-- **A tela mostra:** peso, variação de 30 dias, gordura, músculo, água, gordura visceral, os seus dados (altura, ano de nascimento, sexo) e as últimas 60 pesagens.
+- **O que mede:** peso e dez impedâncias. Com a fórmula `WLA25` da Fitdays (portada do openScale), calcula IMC, gordura, água, músculo, osso, gordura subcutânea, gordura visceral (1 a 20), proteína, músculo esquelético, metabolismo basal, massa magra e idade metabólica (`Core/Scale.swift`). Sem altura, ou com impedância inválida (de tênis, por exemplo), sai só o peso; sem altura, a tela pede que você a informe (vale a partir da próxima pesagem). O sexo é "masculino" até você escolher outro, na tela e na fórmula.
+- **A tela mostra:** peso, variação de 30 dias, gordura, músculo, água, gordura visceral, os seus dados (altura, ano de nascimento, sexo) e as últimas 60 pesagens. Deslizar uma pesagem apaga (e apaga a cópia no Apple Saúde). Não há edição: apague e suba de novo na balança.
 - **Variação de 30 dias:** último peso menos a pesagem mais antiga dos 30 dias antes da última pesagem. Some quando não há pesagem antiga nessa janela.
 - **Em segundo plano:** a primeira vez o app procura o serviço `FFB0` com nome `relaxmedic*` e guarda o aparelho. Depois deixa um pedido de conexão sem prazo: o iOS acorda o app quando você sobe na balança. Não funciona se você fechou o app arrastando para cima.
-- **Para onde vai:** `Documents/weighings.json`, o servidor (view `weighings`) e as ferramentas do Kilo. **Não vai para o Apple Saúde.**
+- **Para onde vai:** `Documents/weighings.json`, o servidor (view `weighings`) e as ferramentas do Kilo. Cada pesagem também vai para o Apple Saúde (peso e, quando há composição, gordura corporal), e é de lá que a meta de calorias lê o peso. O app pede a permissão na tela Corpo; pesagens anteriores à permissão não são enviadas depois.
 
 ## Sono (PR #14, ainda fora da `next`)
 

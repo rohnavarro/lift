@@ -1,28 +1,43 @@
 import Core
 import SwiftUI
 
-/// One row: the last weight and how it moved in 30 days. Opens `BodyView`.
+/// One row: the last weight and how it moved in 30 days. Opens `BodyView`, connecting the scale first if there is none.
 struct BodyCard: View {
     @Environment(BathroomScale.self) private var scale
+    @State private var opens = false
+    private var connects: Bool { scale.weighings.isEmpty && !scale.isOn }
 
     var body: some View {
-        NavigationLink { BodyView() } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Body").font(.headline)
-                Spacer(minLength: 0)
-                if let last = scale.weighings.last {
-                    if let change = scale.weighings.change() { WeightChange(kg: change) }
-                    Text(last.weightKg.kilograms).font(.number(.title3))
-                } else {
-                    Text("Connect scale").font(.subheadline.weight(.semibold)).foregroundStyle(Color.done)
-                }
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
+        // A container that stays put: connecting swaps the button for the link while the screen is open.
+        VStack {
+            if connects {
+                Button {
+                    scale.setEnabled(true)
+                    opens = true
+                } label: { row }
+            } else {
+                NavigationLink { BodyView() } label: { row }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .card()
         }
         .buttonStyle(.plain)
+        .navigationDestination(isPresented: $opens) { BodyView() }
+    }
+
+    private var row: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("Body").font(.headline)
+            Spacer(minLength: 0)
+            if let last = scale.weighings.last {
+                if let change = scale.weighings.change() { WeightChange(kg: change) }
+                Text(last.weightKg.kilograms).font(.number(.title3))
+            } else if connects {
+                Text("Connect scale").font(.subheadline.weight(.semibold)).foregroundStyle(Color.done)
+            }
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .card()
     }
 }
 
@@ -45,7 +60,7 @@ struct BodyView: View {
     @Environment(BathroomScale.self) private var scale
     @AppStorage(ScaleProfile.heightKey) private var height = 0
     @AppStorage(ScaleProfile.birthYearKey) private var birthYear = 0
-    @AppStorage(ScaleProfile.maleKey) private var male = true
+    @AppStorage(ScaleProfile.maleKey) private var male = ScaleProfile.maleDefault
 
     var body: some View {
         Form {
@@ -58,6 +73,9 @@ struct BodyView: View {
                         LabeledContent("Muscle") { Text(percent(composition.musclePercent)) }
                         LabeledContent("Water") { Text(percent(composition.waterPercent)) }
                         LabeledContent("Visceral fat") { Text(composition.visceralFat, format: .number) }
+                    } else if height <= 0 {
+                        Text("Add your height below to get body fat, muscle and water from the next weighing.")
+                            .foregroundStyle(.orange)
                     }
                 } header: {
                     Text(last.date, format: .dateTime.day().month().hour().minute())
@@ -94,13 +112,16 @@ struct BodyView: View {
             } footer: {
                 Text("Body fat, muscle and water are calculated from these.")
             }
-            if scale.weighings.count > 1 {
+            if !scale.weighings.isEmpty {
                 Section("Weighings") {
-                    ForEach(Array(scale.weighings.reversed().prefix(60).enumerated()), id: \.offset) { _, weighing in
+                    ForEach(Array(scale.weighings.reversed().prefix(60)), id: \.date) { weighing in
                         LabeledContent {
                             Text(weighing.weightKg.kilograms)
                         } label: {
                             Text(weighing.date, format: .dateTime.day().month().hour().minute())
+                        }
+                        .swipeActions {
+                            Button("Delete", systemImage: "trash", role: .destructive) { scale.delete(weighing) }
                         }
                     }
                 }
@@ -108,6 +129,8 @@ struct BodyView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Body")
+        // Asked here: a weighing arrives in the background, where Health can't show its sheet.
+        .task(id: scale.isOn) { if scale.isOn { await HealthFood.authorize() } }
     }
 }
 

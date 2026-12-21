@@ -185,9 +185,9 @@ Em cada um, nesta ordem, com 3 minutos ou mais de descanso:
 3. Coloque o número **real** de reps completas, mesmo que o Kilo tenha contado outro, e salve.
 4. Se a gravação parar sozinha antes do fim, salve com as reps reais, anote "cortou" e repita depois de descansar.
 5. Anote: exercício, letra (A a D), carga, reps reais, sobra (0 na falha; "8+" na A), pausas ou roubos.
-6. No fim: **Gravações** → **Exportar tudo**, e mande os arquivos com as notas.
+6. No fim, mande só as notas. Com o endereço do servidor configurado, as gravações já estão lá; sem ele, **Gravações** → **Exportar tudo** e mande os arquivos também.
 
-As gravações ficam fora do repositório, que é público, a menos que o Rodrigo decida o contrário.
+Os dados do Rodrigo (gravações e notas) ficam no SQLite do servidor dele, nunca no repositório, que é público.
 
 ### Vai ou não vai
 
@@ -245,8 +245,11 @@ extension RepRange {
 
 - **Objetivo:** um comando que lê as gravações e diz se cada exercício passa.
 - **Arquivos:** `analysis/effort.py`, `analysis/test_effort.py` (novos).
-- **Uso:** `python effort.py gravacoes/ notas.csv`, com colunas `file,reserve,note` (0 na falha, 8 na folgada; linha com `cortou` em `note` é ignorada e listada). As reps reais vêm do `info` do CSV. Quem recebe as notas do Rodrigo monta o `notas.csv`.
-- **Como:** para cada gravação, o maior set do `Detector` com `BY_PATTERN`; `rep_ranges` com a contagem dele; a regra de `RepRange.fitted` portada (sobrando até 2, tira a menor ponta). Exemplos por prefixo `k` de 5 até o fim: queda até `k`, sobra `min(N − k, 4)`. Regressão com inclinação ≤ 0, resultado entre 0 e 4, nos dois sentidos, ficando com o de menor erro. Roda com `PEAK_HEIGHT` 0,35 e 0,15 e mostra os dois.
+- **Uso:** `python effort.py lift.db`, uma cópia do banco do servidor, aberta só para leitura. Para copiar com o servidor no ar: `docker compose exec lift-server python -c "import sqlite3; sqlite3.connect('/data/lift.db').backup(sqlite3.connect('/tmp/lift.db'))"` e `docker compose cp lift-server:/tmp/lift.db .`, na pasta `server/`.
+- **Notas:** o arquivo `effort-notes.json`, na mesma tabela `files`: uma lista de `{"file", "reserve", "note"}`, com `file` o nome da gravação (`SELECT * FROM recordings`), `reserve` 0 na falha e 8 na folgada, `note` opcional. Só as gravações citadas entram; com `cortou` em `note`, a série é ignorada e listada. As reps reais vêm do `info` do CSV. Quem recebe as notas do Rodrigo monta a lista.
+- **Falta no servidor:** hoje o `PUT` desse arquivo responde 422, porque `describe` só aceita lista nos nomes de `LISTS`. Incluir `effort-notes.json` ali resolve.
+- **Como:** para cada gravação, o maior set do `Detector` com `BY_PATTERN`; as faixas que o app guardaria dele (`rep_ranges`); a regra de `RepRange.fitted` portada (sobrando até 2, tira a menor ponta). Exemplos por prefixo `k` de 5 até o fim: queda até `k`, sobra `min(N − k, 4)`. Regressão com inclinação ≤ 0, resultado entre 0 e 4, nos dois sentidos; em cada rodada fica o de menor erro nas séries de treino, sem olhar a que ficou de fora. Roda com `PEAK_HEIGHT` 0,35 e 0,15 e mostra os dois.
+- **Critérios no código:** série "medida" é a que `fitted` casa com as reps reais (a volta da última pode faltar); o item 1 pede 3 séries e 3/4 das anotadas; o erro do item 2 é a média de todos os pontos de todas as rodadas; a folgada é a de `reserve` 8 ou mais e não treina nada. Com menos de 3 exercícios, só há decisão se 2 passarem.
 - **Saída:** por série, reps reais, contadas, medidas e queda por sentido; por exercício, os 3 critérios com número e `passa`/`não passa`; no fim, a linha da tabela de decisão.
 - **Testes:** velocidades sintéticas com queda perto da falha passam; planas com ruído não; folgada que também cai não passa no item 3; gravação sem medida conta contra o item 1.
 - **Pronto quando:** roda nos fixtures sem quebrar e os testes passam.

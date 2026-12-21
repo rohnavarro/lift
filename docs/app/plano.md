@@ -38,7 +38,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | 🔄 📱 | |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
-| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | 🔄 | |
+| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | 👀 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 3: experiência de uso
 
@@ -49,7 +49,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | 👀 | [#37](https://github.com/rohnavarro/lift/pull/37) |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
-| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | 🔄 | |
+| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | 👀 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 4: código e testes
 
@@ -57,7 +57,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 |---|---|---|---|---|
 | 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | ⬜ | |
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
-| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ⬜ | |
+| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | 🔄 | |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
@@ -122,3 +122,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: Rodrigo pediu "faça todos": 2.1, 2.5, 2.8 (+3.6, escudo na punição) com Sonnet e 3.4 com Haiku, em paralelo. 3.1 (balança) entra quando um terminar.
 - 2026-12-21: 3.4 abriu o #37 (o Opus trocou também o nome no prompt do Kilo). Peso da balança não ia ao Apple Saúde: entra no 3.1, que começou.
 - 2026-12-21: #34 (2.1, câmera negada) mergeado na `next`. Testar no iPhone: negar a câmera uma vez e ver o juramento passar pelo tempo.
+- 2026-12-21: 2.8 e 3.6 abriram o #35 (widget e cartão da semana dizem "hoje é falta" depois do relatório; escudo manda à academia na punição). 4.3 começou.

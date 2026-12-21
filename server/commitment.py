@@ -7,10 +7,15 @@ from datetime import date, timedelta
 WEEKLY_GOAL = 5
 MINIMUM_PROOF = 1
 VACATIONS = [("2026-12-29", "2027-01-09")]  # both ends included
+TRAINING_DAYS = {1, 2, 3, 5, 6}  # Monday is 1; a planned day skipped is a miss
 
 
 def is_vacation(day):
     return any(a <= day <= b for a, b in VACATIONS)
+
+
+def is_training_day(day):
+    return not is_vacation(day) and date.fromisoformat(day).isoweekday() in TRAINING_DAYS
 
 
 def add_days(n, day):
@@ -31,12 +36,12 @@ def status(today, proofs):
     done = sum(1 for d in open_days if d <= today and counts(d))
     yesterday = add_days(-1, today)
     started = bool(proofs) and yesterday >= min(proofs)
-    missed = started and not is_vacation(yesterday) and not counts(yesterday)
+    missed = started and is_training_day(yesterday) and not counts(yesterday)
     left = sum(1 for d in open_days if d >= today)
     vacation = is_vacation(today)
     done_today = counts(today)
     return {
         "done": done, "goal": goal, "isVacation": vacation, "missedYesterday": missed,
         "mustGoToday": not vacation and not done_today and (missed or goal - done >= left),
-        "doneToday": done_today,
+        "doneToday": done_today, "plannedToday": is_training_day(today),
     }

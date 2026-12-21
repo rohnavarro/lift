@@ -64,7 +64,9 @@ enum WakeAlarm {
             if offset == 0 && done { continue }
             let night = recent.first { Days.key($0.addingTimeInterval(-18 * 3600)) == Days.adding(-1, to: day) }
             let asleep = night ?? Wake.expectedSleep(before: day, recent: nightStarts(recent))
-            guard let date = Wake.alarm(on: day, rules: WakeShared.rules, asleepAt: asleep, suggested: WakeShared.suggestedWakeTime),
+            // A rest day rings only when it is a must: today from the week, tomorrow when today is a planned day not done yet.
+            let mustGo = offset == 0 ? CommitmentStore.shared.status.mustGoToday : offset == 1 && WakeShared.rules.isTrainingDay(today) && !done
+            guard let date = Wake.alarm(on: day, rules: WakeShared.rules, mustGo: mustGo, asleepAt: asleep, suggested: WakeShared.suggestedWakeTime),
                   date > now else { continue }
             next = date
             break

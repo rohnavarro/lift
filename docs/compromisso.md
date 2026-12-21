@@ -7,8 +7,9 @@ O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa
 ## Regras (já em `Packages/Core/Sources/Core/Commitment.swift`)
 
 - **Dia cumprido:** sair de casa, a mais de 200 m (`Proof.leftHome`). Provas mais fortes, já previstas: `atGym` (RedFit da Vila Matilde) e `workout` (treino registrado no relógio).
-- **Meta:** 5 dias por semana, de segunda a domingo.
-- **Nunca 2 faltas seguidas:** depois de uma falta, o dia seguinte é obrigatório (`mustGoToday`).
+- **Meta:** 5 dias por semana, de segunda a domingo. É a regra principal: qualquer dia conta.
+- **Rotina:** treino segunda, terça, quarta, sexta e sábado; quinta e domingo são descanso (`trainingDays`). O alarme só toca em dia de treino, ou num descanso que virou obrigatório.
+- **Nunca 2 faltas seguidas:** falta é um dia de treino sem sair de casa. Depois de uma falta, o dia seguinte é obrigatório (`mustGoToday`), mesmo que seja descanso. Pular um descanso não é falta.
 - **Mínimo do dia:** num dia ruim, o mínimo é sair de casa. O coach propõe esse mínimo em vez de zerar a semana.
 - **Férias:** de 2026-12-29 a 2027-01-09. A meta da semana cai na proporção dos dias de férias, e um dia de férias nunca conta como falta.
 - **Recompensa, não punição:** o PC libera a sessão quando o dia está cumprido.

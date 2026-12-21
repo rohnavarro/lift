@@ -6,7 +6,7 @@ import Testing
 private struct Case: Decodable {
     struct Expect: Decodable {
         let done, goal: Int
-        let isVacation, missedYesterday, mustGoToday, doneToday: Bool
+        let isVacation, missedYesterday, mustGoToday, doneToday, plannedToday: Bool
     }
     let name, today: String
     let proofs: [String: Proof]
@@ -31,6 +31,7 @@ private let cases = try! JSONDecoder().decode(
     #expect(s.missedYesterday == c.expect.missedYesterday, "\(name): missedYesterday")
     #expect(s.mustGoToday == c.expect.mustGoToday, "\(name): mustGoToday")
     #expect(s.doneToday == c.expect.doneToday, "\(name): doneToday")
+    #expect(s.plannedToday == c.expect.plannedToday, "\(name): plannedToday")
 }
 
 // The app sends each day like this (iOS/ServerSync.swift); server/test_lift_server.py stores the same file.

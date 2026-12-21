@@ -11,8 +11,14 @@ private func at(_ day: String, _ hour: Int, _ minute: Int = 0) -> Date {
     let p = day.split(separator: "-").map { Int($0)! }
     return calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hour, minute: minute))!
 }
+// A rest day, so these pass `mustGo`.
 private func alarm(asleep: Date? = nil, suggested: Date? = nil, day: String = "2026-12-17") -> Date? {
-    Wake.alarm(on: day, rules: rules, asleepAt: asleep, suggested: suggested, in: zone)
+    Wake.alarm(on: day, rules: rules, mustGo: true, asleepAt: asleep, suggested: suggested, in: zone)
+}
+
+@Test func restDaysRingOnlyWhenTheyAreAMust() {
+    #expect(Wake.alarm(on: "2026-12-17", rules: rules, asleepAt: nil, suggested: nil, in: zone) == nil)
+    #expect(Wake.alarm(on: "2026-12-18", rules: rules, asleepAt: nil, suggested: nil, in: zone) == at("2026-12-18", 8))
 }
 
 @Test func sleepAt23RingsAtTheFirstSixthCycle() {

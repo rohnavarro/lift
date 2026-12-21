@@ -13,6 +13,8 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     public var minimumProof = Proof.leftHome
     /// Leaving this far from home counts as leaving.
     public var homeRadiusMeters = 200.0
+    /// The planned gym days, 1 for Monday through 7 for Sunday. The goal still counts any day; a planned day skipped is a miss.
+    public var trainingDays: Set<Int> = [1, 2, 3, 5, 6]
     /// The alarm rings inside this window, in hours of the day.
     public var wakeWindow = 8...12
     /// Days that neither count nor fail, both ends included.
@@ -21,6 +23,8 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     public init() {}
 
     public func isVacation(_ day: String) -> Bool { vacations.contains { $0.contains(day) } }
+
+    public func isTrainingDay(_ day: String) -> Bool { !isVacation(day) && trainingDays.contains(Days.weekday(day)) }
 }
 
 public struct WeekStatus: Equatable, Sendable {
@@ -29,11 +33,12 @@ public struct WeekStatus: Equatable, Sendable {
     /// Fewer than `weeklyGoal` when the week has vacation days.
     public let goal: Int
     public let isVacation: Bool
-    /// Missing two days in a row is not allowed.
+    /// Yesterday was a planned day and was not done. Missing two days in a row is not allowed.
     public let missedYesterday: Bool
     /// Today cannot be skipped: yesterday was missed, or the week needs every day left.
     public let mustGoToday: Bool
     public let doneToday: Bool
+    public let plannedToday: Bool
 }
 
 extension CommitmentRules {
@@ -47,14 +52,14 @@ extension CommitmentRules {
         let done = open.filter { $0 <= today && counts($0) }.count
         let yesterday = Days.adding(-1, to: today)
         let started = proofs.keys.min().map { yesterday >= $0 } ?? false
-        let missed = started && !isVacation(yesterday) && !counts(yesterday)
+        let missed = started && isTrainingDay(yesterday) && !counts(yesterday)
         let left = open.filter { $0 >= today }.count
         let vacation = isVacation(today)
         let doneToday = counts(today)
         return WeekStatus(
             done: done, goal: goal, isVacation: vacation, missedYesterday: missed,
             mustGoToday: !vacation && !doneToday && (missed || goal - done >= left),
-            doneToday: doneToday
+            doneToday: doneToday, plannedToday: isTrainingDay(today)
         )
     }
 }
@@ -83,6 +88,11 @@ public enum Days {
     public static func adding(_ days: Int, to day: String) -> String {
         let utc = formatter(calendar.timeZone)
         return utc.string(from: calendar.date(byAdding: .day, value: days, to: utc.date(from: day)!)!)
+    }
+
+    /// 1 for Monday through 7 for Sunday.
+    public static func weekday(_ day: String) -> Int {
+        (calendar.component(.weekday, from: formatter(calendar.timeZone).date(from: day)!) + 5) % 7 + 1
     }
 
     /// Monday to Sunday.

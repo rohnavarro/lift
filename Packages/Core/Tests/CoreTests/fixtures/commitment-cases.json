@@ -13,7 +13,8 @@
    "isVacation": false,
    "missedYesterday": true,
    "mustGoToday": true,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -29,7 +30,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": true
   }
  },
  {
@@ -42,7 +44,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": true,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": true
   }
  },
  {
@@ -57,7 +60,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": true,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": true
   }
  },
  {
@@ -72,7 +76,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": true,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -88,7 +93,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -104,7 +110,8 @@
    "isVacation": true,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -119,7 +126,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": true,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -139,7 +147,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": true,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -154,7 +163,8 @@
    "isVacation": true,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -167,7 +177,8 @@
    "isVacation": true,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": false
   }
  },
  {
@@ -182,7 +193,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": true
+   "doneToday": true,
+   "plannedToday": false
   }
  },
  {
@@ -198,7 +210,8 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": true
+   "doneToday": true,
+   "plannedToday": true
   }
  },
  {
@@ -216,7 +229,8 @@
    "isVacation": false,
    "missedYesterday": true,
    "mustGoToday": false,
-   "doneToday": true
+   "doneToday": true,
+   "plannedToday": false
   }
  },
  {
@@ -236,7 +250,45 @@
    "isVacation": false,
    "missedYesterday": false,
    "mustGoToday": false,
-   "doneToday": false
+   "doneToday": false,
+   "plannedToday": true
+  }
+ },
+ {
+  "name": "a skipped rest day is not a miss",
+  "today": "2026-12-18",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 1,
+   "2026-12-17": 0
+  },
+  "expect": {
+   "done": 3,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": true
+  }
+ },
+ {
+  "name": "a missed training day makes the rest day a must",
+  "today": "2026-12-17",
+  "proofs": {
+   "2026-12-14": 1,
+   "2026-12-15": 1,
+   "2026-12-16": 0
+  },
+  "expect": {
+   "done": 2,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": false
   }
  }
 ]

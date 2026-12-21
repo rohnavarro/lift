@@ -13,9 +13,9 @@ public enum Wake {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: hour))!
     }
 
-    /// When the alarm rings on `day` ("yyyy-MM-dd" local day), or nil on a vacation day.
-    public static func alarm(on day: String, rules: CommitmentRules, asleepAt: Date?, suggested: Date?, in zone: TimeZone = .current) -> Date? {
-        if rules.isVacation(day) { return nil }
+    /// When the alarm rings on `day` ("yyyy-MM-dd" local day): on planned days, and on a rest day only when it is a must. nil otherwise.
+    public static func alarm(on day: String, rules: CommitmentRules, mustGo: Bool = false, asleepAt: Date?, suggested: Date?, in zone: TimeZone = .current) -> Date? {
+        if rules.isVacation(day) || !(rules.isTrainingDay(day) || mustGo) { return nil }
         let start = date(day, hour: rules.wakeWindow.lowerBound, in: zone)
         let end = date(day, hour: rules.wakeWindow.upperBound, in: zone)
         guard let asleepAt else {

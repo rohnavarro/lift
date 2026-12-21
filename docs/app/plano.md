@@ -83,6 +83,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 6.5 | Kilo coach que puxa a conversa: recado do dia no topo ("hoje é treino de X, faltou ontem"), notificações exigentes, olha sono e o app todo, fala pouco e cobra muito | Opus desenha, Sonnet faz | 👀 📱 | [#25](https://github.com/rohnavarro/lift/pull/25) |
 | 6.6 | Água por garrafa de 2 L (não ml): botão de +1 garrafa em Refeições, aviso às 13h se não tiver 2 garrafas e às 18h se faltar a meta; sem integração com o PC | Sonnet | 👀 📱 | [#28](https://github.com/rohnavarro/lift/pull/28) |
 | 6.7 | Rotina com dias fixos da semana (seg Upper 1, ter Lower 1, qui Upper 2, sex Lower 2): o Kilo cobra o treino certo e a aba Treino mostra o de hoje | Sonnet | 👀 📱 | [#29](https://github.com/rohnavarro/lift/pull/29) |
+| 6.8 | Treino do dia segue os dias do compromisso (seg, ter, qua, sex, sáb; rotina sem dia vai pelo rodízio); avisos só quando valem (acionáveis, ainda pendentes, sem repetir), sem limite fixo de 4; corrige o furo do limite | Sonnet | 🔄 | |
 
 ## Histórico
 
@@ -111,3 +112,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 2.4 e 2.6 (Kilo coerente e aviso das 21h30, um PR só) e 3.3 (alimentos pessoais no servidor) começaram; fora dos arquivos da onda 6.
 - 2026-12-21: 3.3 em revisão (#31). Depois do merge: deploy do servidor e subir `my-foods.json` uma vez (comando no `server/README.md`).
 - 2026-12-21: 2.4 e 2.6 em revisão (#32). Achado na revisão: 2.8 (widget depois do relatório).
+- 2026-12-21: Rodrigo decidiu: dias de treino são os do compromisso (seg, ter, qua, sex, sáb) e as rotinas seguem; notificação vale pelo valor, não por um número. 6.8 começou; pilha #28 → #29 → 6.8.

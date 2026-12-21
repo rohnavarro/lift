@@ -49,11 +49,11 @@ targets:
         CFBundleLocalizations: [en, pt-BR]
         ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
-        NSHealthShareUsageDescription: Heart rate is recorded together with your sets.
+        NSHealthShareUsageDescription: Heart rate is recorded together with your sets, and your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train.
         NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
         NSAlarmKitUsageDescription: The morning alarm wakes you inside your window so you get up and leave home to train.
         NSCameraUsageDescription: The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved.
-        BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake]
+        BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake, dev.rodrigonava.lift.coach]
         UIBackgroundModes: [fetch]
         NSLocationWhenInUseUsageDescription: Your location tells whether you left home and reached the gym.
         NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone.
@@ -65,6 +65,7 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.dev.rodrigonava.lift]
+        com.apple.developer.weatherkit: true
   Widgets:
     type: app-extension
     platform: iOS

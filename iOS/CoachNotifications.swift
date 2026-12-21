@@ -1,0 +1,160 @@
+import BackgroundTasks
+import Core
+import Foundation
+import UserNotifications
+
+/// The coach's local notifications through the day. Texts come from Claude when there is a network, else from ready lines.
+@MainActor enum CoachNotifications {
+    static let refreshTask = "dev.rodrigonava.lift.coach"
+    private static var lastProof = Proof.none
+    private static var library: Library?
+
+    /// Call once from the App's init: asks permission, listens to the store (also when the app is woken in the background by a location event) and plans the day.
+    static func start(library: Library) {
+        Self.library = library
+        Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
+        let store = CommitmentStore.shared
+        lastProof = store.days[Days.key(Date())]?.proof ?? .none
+        NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let proof = store.days[Days.key(Date())]?.proof ?? .none
+                let before = lastProof
+                lastProof = proof
+                if proof == .workout && before < .workout {
+                    Task { await post(.workoutDone, library: library) }
+                } else if before == .none && (proof == .leftHome || proof == .atGym) {
+                    Task { await post(.leftHome, library: library) }
+                }
+                Task { await reschedule(library: library) }
+            }
+        }
+        Task { await reschedule(library: library) }
+    }
+
+    /// Replaces the planned notifications of today and tomorrow.
+    static func reschedule(library: Library) async {
+        let center = UNUserNotificationCenter.current()
+        let store = CommitmentStore.shared
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("coach.") }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        var evening: String?
+        for date in [today, tomorrow] {
+            let day = Days.key(date)
+            for nudge in store.rules.nudges(on: day, status: store.status(today: day)) {
+                guard let fire = calendar.date(bySettingHour: nudge.hour, minute: nudge.minute, second: 0, of: date),
+                      fire > Date() else { continue }
+                var detail: String?
+                if nudge.kind == .eve {
+                    if evening == nil { evening = Tomorrow.describe(await Tomorrow.plan()) }
+                    detail = evening
+                }
+                let content = UNMutableNotificationContent()
+                content.title = Coach.name
+                content.body = await text(nudge.kind, day: day, detail: detail, library: library)
+                content.sound = .default
+                let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+                let request = UNNotificationRequest(
+                    identifier: "coach.\(day).\(nudge.kind.rawValue)", content: content,
+                    trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+                try? await center.add(request)
+            }
+        }
+        scheduleRefresh()
+    }
+
+    /// For the background refresh, which has no view to take the library from.
+    static func refresh() async {
+        if let library { await reschedule(library: library) }
+    }
+
+    /// Asks iOS to wake the app in a few hours to plan again.
+    static func scheduleRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: refreshTask)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 3600)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private static func post(_ kind: NudgeKind, library: Library) async {
+        let content = UNMutableNotificationContent()
+        content.title = Coach.name
+        content.body = await text(kind, day: Days.key(Date()), detail: nil, library: library)
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: "coach.now.\(kind.rawValue)", content: content, trigger: nil)
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+
+    private static func text(_ kind: NudgeKind, day: String, detail: String?, library: Library) async -> String {
+        let fallback = detail ?? line(kind, day: day)
+        let today = Days.key(Date())
+        guard day == today, let key = Keychain.read(.claudeAPIKey) else { return fallback }
+
+        let id = "\(day).\(kind.rawValue)"
+        var cache = UserDefaults.standard.dictionary(forKey: "coachNudges") as? [String: String] ?? [:]
+        if let cached = cache[id] { return cached }
+
+        let store = CommitmentStore.shared
+        let brief = CoachBrief(
+            today: today,
+            time: Date().formatted(date: .omitted, time: .shortened),
+            language: Locale.preferredLanguages.first ?? "en",
+            rules: store.rules,
+            proofs: store.days.mapValues(\.counted),
+            emergencies: Dictionary(store.emergencies.map { ($0.day, $0.reason) }, uniquingKeysWith: { "\($0); \($1)" }),
+            workouts: library.workouts,
+            oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"))
+        // Short timeout: the app may be woken in the background for only a few seconds.
+        let client = ClaudeClient(apiKey: key, transport: {
+            var request = $0
+            request.timeoutInterval = 8
+            return try await URLSession.shared.data(for: request)
+        })
+        guard let reply = try? await client.send(
+            system: brief.system, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail))], maxTokens: 300)
+        else { return fallback }
+        let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 160 else { return fallback }
+
+        let tomorrow = Days.adding(1, to: today)
+        cache = cache.filter { $0.key.hasPrefix(today) || $0.key.hasPrefix(tomorrow) }
+        cache[id] = trimmed
+        UserDefaults.standard.set(cache, forKey: "coachNudges")
+        return trimmed
+    }
+
+    /// Ready lines for when there is no key or no network. The day of the month picks one, so it changes daily but not on every launch.
+    private static func line(_ kind: NudgeKind, day: String) -> String {
+        let lines: [String]
+        switch kind {
+        case .midday, .eve:
+            lines = [
+                String(localized: "Halfway through the day. Shall we go?"),
+                String(localized: "Ten minutes out of the house already count. Go now?"),
+            ]
+        case .mustGo:
+            lines = [
+                String(localized: "Today can't be skipped. The minimum is leaving home."),
+                String(localized: "No two misses in a row: put your shoes on and step out."),
+            ]
+        case .lastCall:
+            lines = [
+                String(localized: "Last call: a walk around the block saves the day."),
+                String(localized: "Still time. Leave home for ten minutes and today counts."),
+            ]
+        case .leftHome:
+            lines = [
+                String(localized: "You left home. Today already counts!"),
+                String(localized: "Out the door. That's the hardest part done."),
+            ]
+        case .workoutDone:
+            lines = [
+                String(localized: "Workout recorded. That's what consistency looks like."),
+                String(localized: "Done and logged. See you tomorrow."),
+            ]
+        }
+        return lines[(Int(day.suffix(2)) ?? 0) % lines.count]
+    }
+}

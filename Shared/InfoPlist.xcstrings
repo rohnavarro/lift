@@ -42,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart rate is recorded together with your sets, and your sleep sets the morning alarm at the end of a cycle."
+            "value": "Heart rate is recorded together with your sets, and your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A frequência cardíaca é gravada junto com as suas séries, e o seu sono define o alarme da manhã no fim de um ciclo."
+            "value": "A frequência cardíaca é gravada junto com as suas séries, e o seu sono define o alarme da manhã no fim de um ciclo e ajuda o coach a escolher o horário de treinar amanhã."
           }
         }
       }

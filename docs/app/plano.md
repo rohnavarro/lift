@@ -97,6 +97,7 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 | 7.2 | Marco da semana: quando a semana do compromisso fecha completa, o card da semana comemora uma vez (Kilo feliz + haptic); dias comuns ficam quietos | Sonnet | ✅ 📱 | [#41](https://github.com/rohnavarro/lift/pull/41) |
 | 7.3 | `docs/brand/DESIGN.md`: cores, tipografia, componentes, movimento e voz num arquivo só, tirado da `Palette`, da `Style` e de `docs/brand`; auditoria P0–P3 de acessibilidade (texto grande, toque, VoiceOver) como lista no fim | Sonnet | ✅ | [#42](https://github.com/rohnavarro/lift/pull/42) |
 | 7.4 | Tom do bloqueio e do dia de punição como Opal e Gentler Streak: cobrar sem humilhar | Opus desenha | ❓ Rodrigo olha os shots do Opal e do Gentler Streak no 60fps antes | |
+| 7.5 | Corrigir o P0 e os P1 da auditoria: juramento, macros, tabela de séries, botão desativado apagado, "Descartar" do relógio pergunta antes | Sonnet, Opus fechou | ✅ 📱 | [#45](https://github.com/rohnavarro/lift/pull/45) |
 
 ## Onda 8: esforço da série e dados no banco (2026-12-21)
 
@@ -113,6 +114,7 @@ Plano completo em [esforco.md](esforco.md). Regra do Rodrigo: tudo que é pessoa
 
 ## Histórico
 
+- 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.
 - 2026-12-21: #41 (7.2, semana feita) mergeado na `next`. 7.1–7.3 prontos; 7.4 espera o Rodrigo.
 - 2026-12-21: #42 (7.3, `docs/brand/DESIGN.md` + auditoria) mergeado na `next`. Os itens da auditoria ficam como lista de tarefas no próprio DESIGN.md.
 - 2026-12-21: #40 (7.1, fim do treino em sequência) mergeado na `next`. 7.2 abriu o #41 ("semana feita" = meta da semana batida, qualquer dia conta; espera a academia em dia de punição). 7.3 abriu o #42 (DESIGN.md + auditoria: 1 P0, 5 P1).

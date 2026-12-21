@@ -56,6 +56,21 @@ public struct WeekStatus: Equatable, Sendable {
     public let unlockedToday: Bool
     /// Left home on a penalty day: the day counts, but only the gym unlocks it.
     public var gymDue: Bool { doneToday && !unlockedToday }
+
+    /// What the widget says about today. `reported`: today's miss report is filed, so nothing asks to leave anymore.
+    public func todayLine(reported: Bool) -> TodayLine {
+        if isVacation { .vacation }
+        else if reported && !unlockedToday { .missed }
+        else if gymDue { .gymDue }
+        else if doneToday { .done }
+        else if !penalty.isEmpty { .penalty }
+        else if mustGoToday { .must }
+        else { plannedToday ? .training : .rest }
+    }
+}
+
+public enum TodayLine: Sendable {
+    case vacation, missed, gymDue, done, penalty, must, training, rest
 }
 
 extension CommitmentRules {

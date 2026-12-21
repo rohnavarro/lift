@@ -152,6 +152,7 @@ targets:
     type: app-extension
     platform: iOS
     sources: [Extensions/WakeShield, Shared/Palette.swift, {path: Shared/Localizable.xcstrings, buildPhase: resources}]
+    dependencies: [{package: Core}]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).wake-shield

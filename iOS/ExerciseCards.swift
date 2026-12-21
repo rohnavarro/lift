@@ -11,11 +11,13 @@ struct ExerciseCards: View {
     var movement: SetDetector.Movement?
     var onCount: (UUID) -> Void = { _ in }
     var onStopCounting: () -> Void = {}
+    /// Just this exercise, shown large. nil shows all of them.
+    var only: UUID?
 
     @State private var replaced: UUID?
 
     var body: some View {
-        ForEach(log.exercises) { exercise in
+        ForEach(log.exercises.filter { only == nil || $0.id == only }) { exercise in
             // The id is for scrolling to it. Looked up by id: a text field can still write after its row is gone.
             card(Binding {
                 log.exercises.first { $0.id == exercise.id } ?? exercise
@@ -39,7 +41,7 @@ struct ExerciseCards: View {
         let value = exercise.wrappedValue
         let last = history?.lastTime(value)?.sets ?? []
         let images = ExerciseFigures.images(for: value.name)
-        let isCurrent = history != nil && !images.isEmpty && value.id == current
+        let isCurrent = history != nil && !images.isEmpty && value.id == (only ?? log.current(live: liveSet))
         return VStack(alignment: .leading, spacing: 8) {
             if isCurrent { hero(images, isLive: value.sets.contains { $0.id == liveSet }) }
             HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
@@ -97,12 +99,6 @@ struct ExerciseCards: View {
 
     private func closeKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-
-    /// The exercise to do now.
-    private var current: UUID? {
-        let next = liveSet ?? log.upcoming.first?.id
-        return log.exercises.first { $0.sets.contains { $0.id == next } }?.id
     }
 
     /// Large, and moving with the user while a set is counted.

@@ -148,7 +148,7 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 
 - [ ] **Anéis de macros estouram** · `iOS/MealsView.swift:179`, `:198`. Quatro anéis lado a lado com 62 pt que escalam com o texto: cabem no padrão, mas a partir de `.accessibility1` somam mais que a largura do cartão e são cortados. **Correção:** grade 2×2 quando `isAccessibilitySize`.
 - [ ] **Tabela de séries corta número** · `iOS/ExerciseCards.swift:149`, `:234`, `:289`. Colunas de largura fixa e campo de `height: 40` com `.title3`: com texto grande, peso e reps ficam cortados justo na hora de registrar. **Correção:** `minHeight`, larguras com `@ScaledMetric` e linha em duas alturas nos tamanhos de acessibilidade.
-- [ ] **`Stat` encolhe o que o usuário aumentou** · `iOS/Style.swift:75`, usado com 4 colunas em `ActiveWorkoutView.swift:241`, `WeekSection.swift:167` e `AddFoodView.swift:389`. `lineLimit(1)` + `minimumScaleFactor(0.6)` devolvem o número quase ao tamanho normal e depois põem "…". **Correção:** 2 colunas (ou empilhado) nos tamanhos de acessibilidade, sem o fator de escala.
+- [ ] **`Stat` encolhe o que o usuário aumentou** · `iOS/Style.swift:75`, usado com 4 colunas em `ActiveWorkoutView.swift:241`, `WeekSection.swift:168` e `AddFoodView.swift:389`. `lineLimit(1)` + `minimumScaleFactor(0.6)` devolvem o número quase ao tamanho normal e depois põem "…". **Correção:** 2 colunas (ou empilhado) nos tamanhos de acessibilidade, sem o fator de escala.
 - [ ] **Botão desabilitado parece ligado** · `iOS/Style.swift:17`. `PillButtonStyle` não lê `isEnabled`; "Enviar" no relatório (`MissReviewView.swift:117`) parece pronto e não responde. `RoutineDetail.swift:73` já contorna na mão. **Correção:** `@Environment(\.isEnabled)` no estilo, opacidade 0,4, e apagar o remendo.
 - [ ] **Relógio apaga treino num toque** · `Watch/WatchApp.swift:68`. "Descartar" no treino não terminado apaga as séries sem perguntar (no iPhone pergunta). **Correção:** `confirmationDialog`.
 
@@ -157,15 +157,15 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 - [ ] **VoiceOver perde o tipo da série** · `iOS/ExerciseCards.swift:237`. O rótulo "Opções da série N" cobre o W/F/D: não dá para saber se é aquecimento ou falha. **Correção:** `accessibilityValue` com o tipo.
 - [ ] **Alvos pequenos** · enviar mensagem, ~36 pt (`CoachView.swift:172`); esconder teclado, 36×44 (`:162`); setas de semana, 28×44 (`MealsView.swift:94`, `:99`); "⋯" do exercício, 32 de altura (`ExerciseCards.swift:132`); limpar busca, só o ícone (`AddFoodView.swift:116`). **Correção:** `.frame(minWidth: 44, minHeight: 44)` + `contentShape`.
 - [ ] **Violeta como texto pequeno não passa** · 4,1:1 sobre `card`, 3,5:1 sobre `raised` (mínimo 4,5). Ex.: "No Hevy" (`HistoryView.swift:53`), "Hoje: rotina" (`TrainingView.swift:102`) e botões de texto em cartões. **Correção:** um `doneText` mais claro na `Palette` (`#A78BFA` dá 6,4:1 no cartão) para texto; o `done` atual fica nos preenchimentos.
-- [ ] **Dias do calendário não crescem** · círculos fixos de 34 e 36 pt (`WeekSection.swift:97`, `MealsView.swift:116`): com texto grande o número passa do círculo. **Correção:** `.dynamicTypeSize(...DynamicTypeSize.xxxLarge)` nas duas faixas.
-- [ ] **Widget em cor errada** · `Widgets/CommitmentView.swift:53`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
+- [ ] **Dias do calendário não crescem** · círculos fixos de 34 e 36 pt (`WeekSection.swift:98`, `MealsView.swift:116`): com texto grande o número passa do círculo. **Correção:** `.dynamicTypeSize(...DynamicTypeSize.xxxLarge)` nas duas faixas.
+- [ ] **Widget em cor errada** · `Widgets/CommitmentView.swift:66`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
 - [ ] **"Desfazer" some em 3 s** · `iOS/AddFoodView.swift:198`. Pouco para quem usa VoiceOver (o `undoBar` dá 6 s). **Correção:** 6 s e anunciar o aviso.
 - [ ] **O Kilo acha que é uma anilha amarela** · `Packages/Core/Sources/Core/Coach.swift:166`. O prompt diz "yellow 20 kg weight plate"; o app mostra um halter branco. Ele pode se descrever errado no chat. **Correção:** trocar a frase.
 
 ### P3
 
 - [ ] Preto puro na barra do chat e no relatório (`CoachView.swift:178`, `:186`; `MissReviewView.swift:85`) faz emenda com o `screen`. Usar `Color.screen`.
-- [ ] Contorno de dia planejado em `.tertiary`, 2,5:1 (`WeekSection.swift:103`). Usar `.secondary`.
+- [ ] Contorno de dia planejado em `.tertiary`, 2,5:1 (`WeekSection.swift:104`). Usar `.secondary`.
 - [ ] O ponto de "tem comida registrada" não é falado (`MealsView.swift:126`). Pôr em `accessibilityValue`.
-- [ ] `.orange`, `.red` e `.green` do sistema no lugar dos tokens (ex.: `WeekSection.swift:136`, `MissReviewView.swift:149`).
+- [ ] `.orange`, `.red` e `.green` do sistema no lugar dos tokens (ex.: `WeekSection.swift:137`, `MissReviewView.swift:149`).
 - [ ] Check de série 44×40 e chips de porção 40 pt (`ExerciseCards.swift:177`, `AddFoodView.swift:379`). Subir para 44.

@@ -171,15 +171,15 @@ private struct RunningCard: View {
 /// The current week, with the days trained filled in.
 /// The commitment's score, the same as the widget's.
 private struct WeekScore: View {
-    @State private var status = CommitmentStore.shared.status
+    @State private var snapshot = CommitmentSnapshot()
 
     var body: some View {
-        CommitmentView(family: .accessoryRectangular, status: status)
+        CommitmentView(family: .accessoryRectangular, snapshot: snapshot)
             .padding()
             .background(.fill.tertiary, in: .rect(cornerRadius: 16))
-            .onAppear { status = CommitmentStore.shared.status }
+            .onAppear { snapshot = CommitmentSnapshot() }
             .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in
-                status = CommitmentStore.shared.status
+                snapshot = CommitmentSnapshot()
             }
     }
 }

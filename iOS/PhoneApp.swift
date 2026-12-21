@@ -8,6 +8,7 @@ struct PhoneApp: App {
     @State private var sensors: Sensors
     @State private var recorder: Recorder
     @State private var counter: LiveCounter
+    @State private var coach: CoachSession
 
     @State private var wake = Date.now
     @State private var asksEmergency = false
@@ -31,11 +32,13 @@ struct PhoneApp: App {
             Task { @MainActor in await WakeAlarm.reschedule() }
         }
         CommitmentLocation.shared.start()
+        _coach = State(initialValue: CoachSession(library: library))
     }
 
     var body: some Scene {
         WindowGroup {
             TabView {
+                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right") { CoachView() }
                 Tab("Training", systemImage: "dumbbell") { TrainingView() }
                 Tab("History", systemImage: "calendar") { HistoryView() }
             }
@@ -79,6 +82,7 @@ struct PhoneApp: App {
             .environment(sensors)
             .environment(recorder)
             .environment(counter)
+            .environment(coach)
         }
         .backgroundTask(.appRefresh(WakeAlarm.refreshTask)) {
             await WakeAlarm.reschedule()

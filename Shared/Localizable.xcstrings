@@ -2,6 +2,28 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%@ is typing…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está digitando…"
+          }
+        }
+      }
+    },
+    "%lld of %lld this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld nesta semana"
+          }
+        }
+      }
+    },
     "%lld reps": {
       "extractionState": "manual",
       "localizations": {
@@ -9,6 +31,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld reps"
+          }
+        }
+      }
+    },
+    "Add your Claude key in Settings to talk to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloque sua chave da Claude nos Ajustes para falar com o %@."
+          }
+        }
+      }
+    },
+    "Add your Claude key in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coloque sua chave da Claude nos Ajustes."
           }
         }
       }
@@ -97,6 +141,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calibrar com minhas gravações"
+          }
+        }
+      }
+    },
+    "Claude is busy. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Claude está ocupada. Tente de novo daqui a pouco."
+          }
+        }
+      }
+    },
+    "Claude refused the key. Check it in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Claude recusou a chave. Confira nos Ajustes."
           }
         }
       }
@@ -332,6 +398,17 @@
         }
       }
     },
+    "Here are my notes. Let's write my oath.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aqui estão minhas notas. Vamos escrever meu juramento."
+          }
+        }
+      }
+    },
     "Hevy refused the API key. Check it in Settings; Hevy Pro is required.": {
       "extractionState": "manual",
       "localizations": {
@@ -361,6 +438,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Hevy enviou uma resposta inesperada."
+          }
+        }
+      }
+    },
+    "Hi! I'm %@. Tell me how today is going, or build your oath with me.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oi! Eu sou o %@. Me conta como está o seu dia, ou monte seu juramento comigo."
           }
         }
       }
@@ -431,6 +519,28 @@
         }
       }
     },
+    "Kilo could not answer. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Kilo não conseguiu responder. Tente de novo."
+          }
+        }
+      }
+    },
+    "Kilo, the coach, talks through Claude. The key stays in this iPhone's keychain. Your messages, your week and your workouts are sent to Anthropic's API.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Kilo, o coach, fala pela Claude. A chave fica no chaveiro deste iPhone. Suas mensagens, sua semana e seus treinos são enviados à API da Anthropic."
+          }
+        }
+      }
+    },
     "Lat pulldown": {
       "extractionState": "manual",
       "localizations": {
@@ -475,6 +585,17 @@
         }
       }
     },
+    "Let's renew my oath.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vamos renovar meu juramento."
+          }
+        }
+      }
+    },
     "Lift counted %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -493,6 +614,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Lift contou %lld reps"
+          }
+        }
+      }
+    },
+    "Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensagem"
           }
         }
       }
@@ -537,6 +669,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem conexão com o Hevy."
+          }
+        }
+      }
+    },
+    "No connection. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem conexão. Tente de novo daqui a pouco."
           }
         }
       }
@@ -596,6 +739,17 @@
         }
       }
     },
+    "Oath": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juramento"
+          }
+        }
+      }
+    },
     "OK": {
       "extractionState": "manual",
       "localizations": {
@@ -614,6 +768,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No aparelho"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes"
           }
         }
       }
@@ -647,6 +812,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desenvolvimento"
+          }
+        }
+      }
+    },
+    "Paste notes from ChatGPT": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colar notas do ChatGPT"
+          }
+        }
+      }
+    },
+    "Paste what ChatGPT answered to the oath prompt. It goes to Claude together with your week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cole o que o ChatGPT respondeu ao prompt do juramento. Isso vai para a Claude junto com a sua semana."
           }
         }
       }
@@ -706,6 +893,17 @@
         }
       }
     },
+    "Renew my oath": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renovar meu juramento"
+          }
+        }
+      }
+    },
     "Rest": {
       "extractionState": "manual",
       "localizations": {
@@ -717,6 +915,17 @@
         }
       }
     },
+    "Rest is allowed today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje pode descansar."
+          }
+        }
+      }
+    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -724,6 +933,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salvar"
+          }
+        }
+      }
+    },
+    "Save as my oath": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvar como meu juramento"
           }
         }
       }
@@ -746,6 +966,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prenda bem o iPhone no carrinho ou na pilha de peso, longe das partes móveis."
+          }
+        }
+      }
+    },
+    "Send": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
           }
         }
       }
@@ -790,6 +1021,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes"
+          }
+        }
+      }
+    },
+    "Show my oath": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver meu juramento"
           }
         }
       }
@@ -948,6 +1190,39 @@
         }
       }
     },
+    "This is your oath": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este é o seu juramento"
+          }
+        }
+      }
+    },
+    "Today can't be skipped.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje não pode faltar."
+          }
+        }
+      }
+    },
+    "Today is done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje está cumprido."
+          }
+        }
+      }
+    },
     "Too many requests to Hevy. Try again in a few minutes.": {
       "extractionState": "manual",
       "localizations": {
@@ -999,6 +1274,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usa as séries que você gravou e rotulou para ajustar a contagem ao seu jeito de se mover."
+          }
+        }
+      }
+    },
+    "Vacation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias."
           }
         }
       }

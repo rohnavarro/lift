@@ -4611,13 +4611,24 @@
         }
       }
     },
-    "The server refused: %@": {
+    "The server couldn't answer. Try again in a moment.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O servidor recusou: %@"
+            "value": "O servidor não conseguiu responder. Tente de novo daqui a pouco."
+          }
+        }
+      }
+    },
+    "Your server has no Claude key yet, so it can't read meals.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu servidor ainda não tem a chave da Claude, então não consegue ler refeições."
           }
         }
       }

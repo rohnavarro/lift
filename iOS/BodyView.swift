@@ -43,9 +43,13 @@ private struct WeightChange: View {
     let kg: Double
 
     var body: some View {
-        let amount = kg == 0 ? 0.0.kilograms : kg.formatted(.number.sign(strategy: .always()).precision(.fractionLength(1))) + " kg"
-        Text("\(amount) in 30 days").font(.subheadline).foregroundStyle(.secondary)
+        Text("\(signedKilograms(kg)) in 30 days").font(.subheadline).foregroundStyle(.secondary)
     }
+}
+
+/// "+0.4 kg", "-1.2 kg".
+private func signedKilograms(_ kg: Double) -> String {
+    kg == 0 ? 0.0.kilograms : kg.formatted(.number.sign(strategy: .always()).precision(.fractionLength(1))) + " kg"
 }
 
 /// Weighings, body composition and the scale itself.
@@ -60,7 +64,7 @@ struct BodyView: View {
             if let last = scale.weighings.last {
                 Section {
                     LabeledContent("Weight") { Text(last.weightKg.kilograms) }
-                    if let change = scale.weighings.change() { LabeledContent("Last 30 days") { WeightChange(kg: change) } }
+                    if let change = scale.weighings.change() { LabeledContent("Last 30 days") { Text(signedKilograms(change)) } }
                     if let composition = last.composition {
                         LabeledContent("Body fat") { Text(percent(composition.fatPercent)) }
                         LabeledContent("Muscle") { Text(percent(composition.musclePercent)) }

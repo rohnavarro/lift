@@ -41,6 +41,20 @@ private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .
     #expect(word == KiloWord(mood: .normal, lines: [.training(done: 2, toGo: 3)], plan: "Push"))
 }
 
+@Test func aFiledReportMakesTheDayAMissInTheWidget() {
+    // Two misses in a row: a penalty day.
+    let penalty = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .none, "2026-12-15": .none]).status
+    #expect(penalty.todayLine(reported: false) == .penalty)
+    #expect(penalty.todayLine(reported: true) == .missed)
+    // Left home on it: the gym is still due, unless the report is filed.
+    let left = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .none, "2026-12-15": .none, "2026-12-16": .leftHome]).status
+    #expect(left.todayLine(reported: false) == .gymDue)
+    #expect(left.todayLine(reported: true) == .missed)
+    // A day already unlocked stays done.
+    let done = DayFacts(day: "2026-12-16", proofs: ["2026-12-16": .atGym]).status
+    #expect(done.todayLine(reported: true) == .done)
+}
+
 @Test func aSkippedYesterdayComesFirst() {
     let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .none], plans: plans, reviewDue: true)
     #expect(facts.word(hour: 9) == KiloWord(mood: .angry, lines: [.missedYesterday], plan: "Push"))

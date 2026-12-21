@@ -59,6 +59,21 @@ public struct WeekStatus: Equatable, Sendable {
     /// The week's goal is met: any day counts toward it, planned or not. A week that is all vacation has no goal to meet,
     /// and while the gym is still due there is nothing to cheer.
     public var isWeekComplete: Bool { goal > 0 && done >= goal && !gymDue }
+
+    /// What the widget says about today. `reported`: today's miss report is filed, so nothing asks to leave anymore.
+    public func todayLine(reported: Bool) -> TodayLine {
+        if isVacation { .vacation }
+        else if reported && !unlockedToday { .missed }
+        else if gymDue { .gymDue }
+        else if doneToday { .done }
+        else if !penalty.isEmpty { .penalty }
+        else if mustGoToday { .must }
+        else { plannedToday ? .training : .rest }
+    }
+}
+
+public enum TodayLine: Sendable {
+    case vacation, missed, gymDue, done, penalty, must, training, rest
 }
 
 extension CommitmentRules {

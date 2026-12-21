@@ -83,6 +83,7 @@ struct WeekSection: View {
             return "\(weekday.localizedCapitalized): \(routine.name)"
         }
         guard day == today, state != .trained else { return state.title }
+        if status.todayLine(reported: CommitmentStore.shared.reportFiled(on: day)) == .missed { return "Today is a miss. On to tomorrow." }
         if !status.penalty.isEmpty { return "Penalty day: gym only" }
         if status.mustGoToday { return "Today is a must" }
         return state == .rest ? "Today is rest" : "Training day today"

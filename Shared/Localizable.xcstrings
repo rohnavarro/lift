@@ -3500,6 +3500,28 @@
         }
       }
     },
+    "Go to the gym first": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vá à academia primeiro"
+          }
+        }
+      }
+    },
+    "Penalty day: everything opens again once you get to the gym. Discord, WhatsApp, Spotify and Kilo stay open.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição: tudo abre de novo quando você chegar na academia. Discord, WhatsApp, Spotify e Kilo continuam abertos."
+          }
+        }
+      }
+    },
     "Leave home first": {
       "extractionState": "manual",
       "localizations": {

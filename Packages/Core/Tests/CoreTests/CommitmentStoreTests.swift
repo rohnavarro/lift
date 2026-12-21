@@ -1,0 +1,69 @@
+import Foundation
+import Testing
+@testable import Core
+
+private func temporaryStore() -> CommitmentStore {
+    CommitmentStore(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/commitment.json"))
+}
+
+@Test func keepsTheBestProofAndTheFirstTimeYouLeft() {
+    let store = temporaryStore()
+    let morning = Date(timeIntervalSince1970: 1_000), noon = Date(timeIntervalSince1970: 5_000)
+    store.record(.atGym, on: "2026-12-14", at: noon)
+    store.record(.leftHome, on: "2026-12-14", at: morning)
+    store.record(.workout, on: "2026-12-14", at: noon.addingTimeInterval(3_600))
+    #expect(store.proof(on: "2026-12-14") == .workout)
+    #expect(store.days["2026-12-14"]?.leftHomeAt == morning)
+    #expect(store.proof(on: "2026-12-15") == .none)
+}
+
+@Test func anApprovedEmergencyMakesTheDayAMiss() {
+    let store = temporaryStore()
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    let day = Days.key(at)
+    store.record(.leftHome, on: day, at: at)
+    store.recordEmergency(reason: "denied", approved: false, at: at)
+    #expect(store.proof(on: day) == .leftHome)
+    store.recordEmergency(reason: "approved", approved: true, at: at)
+    #expect(store.proof(on: day) == .none)
+    #expect(store.days[day]?.emergencies.count == 2)
+    #expect(!store.status(today: day).doneToday)
+}
+
+private final class Counter: @unchecked Sendable { var value = 0 }
+
+@Test func anotherProcessSeesTheChangesAndIsTold() {
+    let writer = temporaryStore()
+    let reader = CommitmentStore(url: writer.url)
+    let notified = Counter()
+    let observer = NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: nil) {
+        if $0.object as? CommitmentStore === reader { notified.value += 1 }
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    writer.record(.leftHome, on: "2026-12-14", at: Date())
+    reader.reload()
+    reader.reload()
+    #expect(reader.proof(on: "2026-12-14") == .leftHome)
+    #expect(notified.value == 1)
+    // A write from the reader keeps what the writer saved.
+    reader.record(.atGym, on: "2026-12-15", at: Date())
+    #expect(CommitmentStore(url: writer.url).days.count == 2)
+    #expect(reader.status(today: "2026-12-15").done == 2)
+}
+
+@Test func keepsHomeAndGym() {
+    let store = temporaryStore()
+    #expect(store.home == nil)
+    #expect(store.gym == .redFitVilaMatilde)
+    store.setHome(Place(latitude: -23.5, longitude: -46.5))
+    store.record(.leftHome, on: "2026-12-14", at: Date())
+    #expect(CommitmentStore(url: store.url).home?.latitude == -23.5)
+}
+
+@Test func aFileThatCannotBeReadIsNotOverwritten() throws {
+    let store = temporaryStore()
+    store.record(.leftHome, on: "2026-12-14", at: Date())
+    try Data("not json".utf8).write(to: store.url)
+    store.record(.atGym, on: "2026-12-15", at: Date())
+    #expect(try String(contentsOf: store.url, encoding: .utf8) == "not json")
+}

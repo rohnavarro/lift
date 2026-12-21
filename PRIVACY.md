@@ -14,6 +14,12 @@ O Lift não tem conta, anúncios, análise de uso nem rastreamento. O desenvolve
 
 **Apple Health:** o app lê a frequência cardíaca durante o treino e usa uma sessão de treino para manter os sensores ligados. Ao salvar um treino, ele grava no Apple Health uma sessão de musculação com os dados coletados durante ela, como a frequência cardíaca.
 
+**Despertar e bloqueio:** o app lê o seu sono no Apple Health para marcar o alarme da manhã no fim de um ciclo; o sono não sai do iPhone. Com o Tempo de Uso, ele bloqueia os apps que você não escolheu, desde o alarme até você sair de casa. O iOS não mostra ao Lift quais apps você tem nem quais escolheu: o app só guarda códigos opacos, no iPhone.
+
+**Câmera:** durante o juramento da manhã, a câmera frontal confere se você está olhando para a tela. A imagem é analisada no iPhone, na hora, e nunca é gravada nem enviada.
+
+**Saída de emergência:** para julgar um pedido, o app manda à API da Claude (Anthropic), com a chave que você colocou, o motivo que você escreveu, a sua semana de treinos e os motivos das últimas 8 semanas. Sem chave, nada é enviado.
+
 **Como apagar:** apague gravações e treinos no iPhone, ou apague o app. O que já foi para o Hevy ou para o Apple Health deve ser apagado lá. Remova a chave do Hevy e o endereço do servidor em Ajustes antes de apagar o app, porque o iPhone pode mantê-los.
 
 Dúvidas: [abra uma issue](https://github.com/rohnavarro/lift/issues). Issues são públicas; não inclua dados de saúde.
@@ -33,6 +39,12 @@ Lift has no account, ads, analytics or tracking. The developer has no server and
 **Your server:** if you enter the address of a server of your own in Settings, the app sends it, without asking each time, a copy of each workout, the movement of each set, the heart rate recorded with it, your routines and the counting adjustments. Without an address, nothing is sent. The address stays in the iPhone's keychain. Deleting something in the app does not delete the copy on the server.
 
 **Apple Health:** the app reads heart rate during the workout and uses a workout session to keep the sensors running. When you save a workout, it writes a strength training session to Apple Health with the data collected during it, such as heart rate.
+
+**Wake-up and lock:** the app reads your sleep from Apple Health to set the morning alarm at the end of a cycle; your sleep never leaves the iPhone. With Screen Time, it locks the apps you didn't choose, from the alarm until you leave home. iOS doesn't tell Lift which apps you have or which you chose: the app only keeps opaque codes, on the iPhone.
+
+**Camera:** during the morning oath, the front camera checks that you are looking at the screen. The image is analyzed on the iPhone, as it comes, and is never saved or sent.
+
+**Emergency exit:** to judge a request, the app sends Claude's API (Anthropic), with the key you entered, the reason you wrote, your training week and the reasons from the last 8 weeks. Without a key, nothing is sent.
 
 **How to delete it:** delete recordings and workouts on the iPhone, or delete the app. Anything already in Hevy or Apple Health must be deleted there. Remove the Hevy key and the server address in Settings before deleting the app, because the iPhone may keep them.
 

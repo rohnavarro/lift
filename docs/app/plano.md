@@ -47,7 +47,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | 🔄 📱 | |
 | 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
-| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | 👀 | [#37](https://github.com/rohnavarro/lift/pull/37) |
+| 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ✅ | [#37](https://github.com/rohnavarro/lift/pull/37) |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
 | 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | 👀 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
@@ -124,3 +124,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: #34 (2.1, câmera negada) mergeado na `next`. Testar no iPhone: negar a câmera uma vez e ver o juramento passar pelo tempo.
 - 2026-12-21: 2.8 e 3.6 abriram o #35 (widget e cartão da semana dizem "hoje é falta" depois do relatório; escudo manda à academia na punição). 4.3 começou.
 - 2026-12-21: 4.3 abriu o #39: séries confirmadas ou corrigidas no treino passam a calibrar a contagem. Precisa de deploy do servidor (contagem de gravações). Risco: a gravação do treino pode ter até ~20 s de movimento antes da série; conferir com o 5.4.
+- 2026-12-21: #37 (3.4, Lift → Kilo e PRIVACY) mergeado na `next`. Ficaram com "Lift" só os READMEs.

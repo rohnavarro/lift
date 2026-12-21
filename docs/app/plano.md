@@ -35,7 +35,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ✅ | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
-| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | 🔄 📱 | |
+| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | 👀 📱 | [#36](https://github.com/rohnavarro/lift/pull/36) |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
 | 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | 👀 | [#35](https://github.com/rohnavarro/lift/pull/35) |
@@ -125,3 +125,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 2.8 e 3.6 abriram o #35 (widget e cartão da semana dizem "hoje é falta" depois do relatório; escudo manda à academia na punição). 4.3 começou.
 - 2026-12-21: 4.3 abriu o #39: séries confirmadas ou corrigidas no treino passam a calibrar a contagem. Precisa de deploy do servidor (contagem de gravações). Risco: a gravação do treino pode ter até ~20 s de movimento antes da série; conferir com o 5.4.
 - 2026-12-21: #37 (3.4, Lift → Kilo e PRIVACY) mergeado na `next`. Ficaram com "Lift" só os READMEs.
+- 2026-12-21: 2.5 abriu o #36: Keychain legível com o celular bloqueado (abrir o app uma vez depois de atualizar) e saída de casa antes do primeiro desbloqueio vai para uma fila. Não testado no aparelho.

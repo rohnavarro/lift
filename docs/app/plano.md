@@ -38,7 +38,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | 👀 📱 | [#36](https://github.com/rohnavarro/lift/pull/36) |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
-| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | 👀 | [#35](https://github.com/rohnavarro/lift/pull/35) |
+| 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 3: experiência de uso
 
@@ -49,7 +49,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ✅ | [#31](https://github.com/rohnavarro/lift/pull/31) |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ✅ | [#37](https://github.com/rohnavarro/lift/pull/37) |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
-| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | 👀 | [#35](https://github.com/rohnavarro/lift/pull/35) |
+| 3.6 | Escudo do Screen Time diz "academia" num dia de punição | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
 
 ## Onda 4: código e testes
 
@@ -138,3 +138,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: 4.3 abriu o #39: séries confirmadas ou corrigidas no treino passam a calibrar a contagem. Precisa de deploy do servidor (contagem de gravações). Risco: a gravação do treino pode ter até ~20 s de movimento antes da série; conferir com o 5.4.
 - 2026-12-21: #37 (3.4, Lift → Kilo e PRIVACY) mergeado na `next`. Ficaram com "Lift" só os READMEs.
 - 2026-12-21: 2.5 abriu o #36: Keychain legível com o celular bloqueado (abrir o app uma vez depois de atualizar) e saída de casa antes do primeiro desbloqueio vai para uma fila. Não testado no aparelho.
+- 2026-12-21: #35 (2.8 e 3.6) mergeado na `next`. Conferir no iPhone se a frase mais longa cabe no widget da tela bloqueada.

@@ -129,8 +129,7 @@ struct BodyView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Body")
-        // Asked here: a weighing arrives in the background, where Health can't show its sheet.
-        .task(id: scale.isOn) { if scale.isOn { await HealthFood.authorize() } }
+        .task(id: scale.isOn) { await scale.askHealth() }
     }
 }
 

@@ -59,6 +59,13 @@ final class BathroomScale: NSObject {
         connect()
     }
 
+    /// Asked while the Body screen is open: a weighing arrives in the background, where Health can't show its sheet.
+    func askHealth() async {
+        // Not for UI tests: the sheet would cover the screen.
+        guard isOn, !Self.isSample else { return }
+        await HealthFood.authorize()
+    }
+
     private func start() {
         guard central == nil else { return }
         central = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionRestoreIdentifierKey: "dev.rodrigonava.lift.scale"])

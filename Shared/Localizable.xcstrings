@@ -497,6 +497,17 @@
         }
       }
     },
+    "I haven't left home yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não saí de casa."
+          }
+        }
+      }
+    },
     "Import JSON file": {
       "extractionState": "manual",
       "localizations": {
@@ -541,13 +552,13 @@
         }
       }
     },
-    "It's 3 p.m. and you're still home. Let's understand what got in the way.": {
+    "It's 3 p.m. and you're still home. Tell me what's happening.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Já são 15h e você ainda está em casa. Bora entender o que atrapalhou."
+            "value": "Já são 15h e você ainda está em casa. Me conta o que está acontecendo."
           }
         }
       }
@@ -812,6 +823,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não foi uma série"
+          }
+        }
+      }
+    },
+    "Not out yet? What's going on?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não saiu ainda? O que tá rolando?"
           }
         }
       }
@@ -1362,17 +1384,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje está cumprido."
-          }
-        }
-      }
-    },
-    "Today's training didn't happen. Tell me what pulled you away.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O treino de hoje não rolou. Me conta o que te puxou."
           }
         }
       }

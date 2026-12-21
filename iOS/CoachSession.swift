@@ -75,7 +75,7 @@ import SwiftUI
         guard hasKey, !isSending, let day = reviewDay else { return nil }
         let asked = day + "/" + Days.key(Date())
         guard UserDefaults.standard.string(forKey: Self.reviewAskedKey) != asked else { return nil }
-        let error = await send(Coach.reviewRequest(day: day, today: Days.key(Date())), shown: String(localized: "Let's talk about the missed day."))
+        let error = await send(Coach.reviewRequest(day: day, today: Days.key(Date())), shown: day == Days.key(Date()) ? String(localized: "I haven't left home yet.") : String(localized: "Let's talk about the missed day."))
         if error == nil { UserDefaults.standard.set(asked, forKey: Self.reviewAskedKey) }
         return error
     }

@@ -3697,6 +3697,72 @@
           }
         }
       }
+    },
+    "Locked until you get to the gym": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado até você chegar na academia"
+          }
+        }
+      }
+    },
+    "Penalty day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição"
+          }
+        }
+      }
+    },
+    "Two misses in a row.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duas faltas seguidas."
+          }
+        }
+      }
+    },
+    "The week can no longer reach its goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A semana não chega mais à meta."
+          }
+        }
+      }
+    },
+    "Only the gym unlocks the apps today. An accepted report unlocks them 60 minutes later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera os apps. Um relatório aceito libera 60 minutos depois."
+          }
+        }
+      }
+    },
+    "Penalty day: the apps unlock 60 minutes after the report is accepted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição: os apps liberam 60 minutos depois do relatório aceito."
+          }
+        }
+      }
     }
   }
 }

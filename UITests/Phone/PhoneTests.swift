@@ -208,6 +208,39 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.buttons["Apps abertos de manhã"].exists)
     }
 
+    /// A penalty day after two misses in a row: the oath says why, only the gym unlocks,
+    /// and an accepted report waits 60 minutes.
+    @MainActor func testPenaltyDay() {
+        let app = launch("-demoWake", "-demoPenalty")
+        XCTAssertTrue(app.staticTexts["A falta de ontem"].waitForExistence(timeout: 20))
+        fill(app, [
+            ("review-triggers", "Fiquei no celular até tarde vendo vídeos e perdi a hora de dormir."),
+            ("review-what", "Acordei cansado depois do alarme, adiei a saída várias vezes e o dia passou em casa."),
+            ("review-plan", "Celular fora do quarto às 23h e mochila pronta na porta para sair às 9h amanhã."),
+        ])
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Continuar"])
+
+        XCTAssertTrue(any("Dia de punição", in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(any("Duas faltas seguidas.", in: app).exists)
+        sleep(8)
+        capture("penalty-1-oath")
+        let notGoing = app.buttons["Não vou hoje"]
+        XCTAssertTrue(notGoing.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.staticTexts["Bloqueado até você chegar na academia"].exists)
+        capture("penalty-2-locked")
+
+        tap(notGoing)
+        fill(app, [
+            ("review-triggers", "Febre de trinta e nove graus desde a madrugada e dor no corpo inteiro."),
+            ("review-what", "Tomei remédio, liguei para o médico e ele mandou ficar de repouso hoje."),
+            ("review-plan", "Consulta às 10h; amanhã às 9h saio para caminhar se a febre tiver passado."),
+        ])
+        tap(app.buttons["Enviar"])
+        XCTAssertTrue(any("os apps liberam 60 minutos depois", in: app).waitForExistence(timeout: 10))
+        capture("penalty-3-wait")
+    }
+
     @MainActor private func fill(_ app: XCUIApplication, _ answers: [(String, String)]) {
         for (field, text) in answers {
             tap(app.descendants(matching: .any)[field].firstMatch)

@@ -44,6 +44,11 @@ public enum Wake {
         return date(Days.adding(-1, to: day), hour: 12, in: zone).addingTimeInterval(median)
     }
 
+    /// The proof that lifts the block: on a penalty day only the gym, otherwise the rules' minimum.
+    public static func unlockingProof(penalty: [PenaltyReason], rules: CommitmentRules) -> Proof {
+        penalty.isEmpty ? rules.minimumProof : .atGym
+    }
+
     public static func shouldBlock(now: Date, alarm: Date?, doneToday: Bool, isVacation: Bool, released: Bool) -> Bool {
         guard let alarm else { return false }
         return now >= alarm && !doneToday && !isVacation && !released

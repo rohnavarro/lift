@@ -66,7 +66,9 @@ enum WakeAlarm {
             let asleep = night ?? Wake.expectedSleep(before: day, recent: nightStarts(recent))
             // A rest day rings only when it is a must, judged with today as it stands: not done yet counts as missed,
             // and the week's math is included, so nothing new has to run at midnight.
-            let mustGo = WakeShared.store.status(today: day).mustGoToday
+            // A penalty day rings too, rest day or not.
+            let status = WakeShared.store.status(today: day)
+            let mustGo = status.mustGoToday || !status.penalty.isEmpty
             guard let date = Wake.alarm(on: day, rules: WakeShared.rules, mustGo: mustGo, asleepAt: asleep, suggested: WakeShared.suggestedWakeTime),
                   date > now else { continue }
             next = date

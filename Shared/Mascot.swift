@@ -59,7 +59,7 @@ struct Mascot: View {
 
     /// Two eyes side by side, centered on the grip.
     private func fillPills(_ context: GraphicsContext, y: CGFloat, width: CGFloat, height: CGFloat) {
-        for x in [512 - 24 - width, 512 + 24] {
+        for x: CGFloat in [512 - 24 - width, 512 + 24] {
             context.fill(Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: min(width, height) / 2), with: .color(eyes))
         }
     }

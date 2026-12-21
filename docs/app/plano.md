@@ -9,6 +9,7 @@
 - **Quem executa:** Claude Sonnet, uma tarefa por agente, cada um na própria worktree e no próprio PR para a `next`. Tarefas mecânicas (textos, renomear) podem ir para o Haiku.
 - **Quantas ao mesmo tempo:** no máximo 3, porque o servidor tem pouca RAM e os testes do Swift rodam em Docker com 3 GB.
 - **Pronto é:** testes do Core e do servidor passando, CI verde (ele compila o app no macOS), documentação em `docs/app/` atualizada no mesmo PR, e este plano atualizado.
+- **Testes de interface:** rodam depois do merge na `next` (`.github/workflows/ui.yml`), para não segurar os PRs. PR que muda telas ou `UITests/` ganha a etiqueta `ui` e espera por eles. Se quebrarem na `next`, consertar vem antes da próxima tarefa e do TestFlight.
 - **O que só o Rodrigo faz:** testar no iPhone e no relógio, deploy do servidor no Coolify do cacatua, merge `next` → `main`, TestFlight.
 - **Decisões do Rodrigo (2026-12-21):**
   - O Opus mergeia na `next` sozinho depois de revisar e o CI passar.

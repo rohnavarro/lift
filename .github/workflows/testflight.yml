@@ -16,7 +16,7 @@ concurrency: testflight
 
 jobs:
   testflight:
-    if: vars.TESTFLIGHT_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    if: vars.TESTFLIGHT_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')
     runs-on: macos-26
     timeout-minutes: 45
     steps:

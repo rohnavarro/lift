@@ -115,7 +115,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             let sets = exercise.sets.filter(\.isDone).map {
                 CompletedSet(
                     reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes, ranges: $0.ranges,
-                    counted: $0.counted, confirmed: $0.confirmed)
+                    counted: $0.counted, confirmed: $0.confirmed, id: $0.id)
             }
             return sets.isEmpty ? nil : CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
         }

@@ -88,7 +88,9 @@ final class WorkoutModel {
         guard step == .confirming, let exercise = run.exercise else { return }
         let rest = exercise.rest(after: run.plannedSet?.type)
         if exercise.placement == .wrist {
-            link.deliver(counter.takeRecording(name: exercise.name, placement: .wrist, reps: reps))
+            // OK was tapped with these reps on screen.
+            link.deliver(counter.takeRecording(
+                name: exercise.name, pattern: exercise.pattern, placement: .wrist, reps: reps, confirmed: true))
         }
         run.complete(reps: reps, weightKg: weightKg > 0 ? weightKg : nil, counted: counted)
         persist()

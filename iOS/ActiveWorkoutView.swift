@@ -209,7 +209,8 @@ struct ActiveWorkoutView: View {
         let sizes = counter.sizes, ranges = counter.ranges
         stopCounting()
         if let set = log.upcoming.first(where: { $0.id == id }) {
-            library.keep(counter.takeRecording(name: set.exercise, placement: set.placement, reps: reps))
+            library.keep(counter.takeRecording(
+                name: set.exercise, pattern: set.pattern, placement: set.placement, reps: reps, setID: id))
         }
         log.apply(SetResult(setID: id, reps: reps, sizes: sizes, ranges: ranges))
         active.change(to: log)

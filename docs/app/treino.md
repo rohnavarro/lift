@@ -65,7 +65,8 @@ flowchart LR
 ### Gravar e rotular séries (para calibrar)
 - **Relógio → Gravar uma série** (ou Ajustes → Avançado → Gravações no iPhone): contagem de 3 s, fique parado, faça a série, fique parado mais 3 s, Parar, informe as reps reais.
 - Cada série vira um CSV (`Core/SetRecording.swift`).
-- **Calibrar com minhas gravações** (`iOS/Library.swift`): usa só gravações rotuladas e testa combinações de `maxSetup`, `peakHeight`, `peakDistance` e `cutoffHz` até errar menos (`Core/DetectorParameters.swift`).
+- **Séries de treino** também são gravadas (quando o relógio ou o iPhone conta), com a contagem do app. Quando você corrige o número ou toca "Está certo", no relógio ou no iPhone, o `reps` do arquivo passa a ser o seu, com `confirmed`, assim que o treino é salvo — ou quando o arquivo chega do relógio, se for depois (`Library.label`). O nome do arquivo não muda: o que vale é o cabeçalho. No treino só no relógio, o OK já confirma.
+- **Calibrar com minhas gravações** (`iOS/Library.swift`): usa só gravações rotuladas (as feitas à parte e as séries de treino confirmadas) e testa combinações de `maxSetup`, `peakHeight`, `peakDistance` e `cutoffHz` até errar menos (`Core/DetectorParameters.swift`).
 
 ### Qualidade da repetição
 - Barras "Ida" e "Volta" por repetição, comparadas com a sua amplitude completa: o percentil 80 das últimas 10 sessões, com pelo menos 5 reps. Rep abaixo de 75% dessa amplitude é marcada (`Core/RepRange.swift`).
@@ -118,7 +119,7 @@ A pasta `analysis/` tem a versão em Python (gráficos e relatório de acerto). 
 | Rotinas (`Plan`) | `Documents/payload.json`, nos dois aparelhos |
 | Treino em andamento | iPhone `active-log.json`; relógio `active-workout.json` |
 | Treinos finalizados | `Documents/recordings/<uuid>.json` |
-| Gravações de séries | `Documents/recordings/*.csv` (as não rotuladas: só as 100 mais novas) |
+| Gravações de séries | `Documents/recordings/*.csv` (as de treinos, confirmadas ou não: só as 100 mais novas) |
 | Chave do Hevy, endereço do servidor | Keychain |
 | Apple Saúde | Só o relógio grava: um treino com duração e batimentos, sem as séries |
 | Hevy | `POST /routines`, `POST /workouts`; sem nova tentativa, para não duplicar |

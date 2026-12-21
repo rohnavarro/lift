@@ -31,13 +31,24 @@ public struct SetRecording: Sendable {
         /// nil when recorded during a workout, where an exercise only has a name.
         public var exercise: Exercise?
         public var name: String?
-        /// Confirmed by the user, except during a workout: there it is the count of the app.
+        /// During a workout this is the count of the app until the user has confirmed or corrected it (`confirmed`).
         public var reps: Int
         public var placement: Placement
         public var startedAt: Date
         public var device: String
         /// "left" or "right"; nil when recorded by the iPhone.
         public var wrist: String?
+        /// The set of the workout this records. nil for a recording made on its own, or in a workout done only on the watch.
+        public var setID: UUID?
+        /// How a set of a workout is counted. nil when unknown.
+        public var pattern: MovementPattern?
+        /// The user said `reps` is right, or corrected it, in a workout.
+        public var confirmed: Bool?
+
+        /// Under which movement calibration learns from it. nil while `reps` is only what the app counted, or the movement is unknown.
+        public var calibrationPattern: MovementPattern? {
+            exercise?.pattern ?? (confirmed == true ? pattern : nil)
+        }
 
         public init(
             id: UUID = UUID(), exercise: Exercise?, name: String? = nil, reps: Int, placement: Placement,
@@ -73,12 +84,22 @@ public struct SetRecording: Sendable {
         return "\(exercise)_\(info.reps)reps_\(info.placement.rawValue)_\(info.id.uuidString.prefix(8)).csv"
     }
 
-    /// `hr` is filled only on the first row at or after each heart rate reading.
-    public func csv() throws -> String {
+    private static func head(_ info: Info) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601
-        var lines = ["# " + String(decoding: try encoder.encode(info), as: UTF8.self), Self.columns]
+        return "# " + String(decoding: try encoder.encode(info), as: UTF8.self)
+    }
+
+    /// The file with this metadata instead of its own. The samples are kept byte for byte.
+    public static func relabel(_ file: Data, as info: Info) throws -> Data {
+        guard let end = file.firstIndex(of: UInt8(ascii: "\n")) else { throw CSVError(line: 1, reason: "no metadata") }
+        return Data(try head(info).utf8) + file[end...]
+    }
+
+    /// `hr` is filled only on the first row at or after each heart rate reading.
+    public func csv() throws -> String {
+        var lines = [try Self.head(info), Self.columns]
         lines.reserveCapacity(motion.count + 2)
 
         var pending = heartRate.sorted { $0.t < $1.t }[...]
@@ -102,6 +123,26 @@ public struct SetRecording: Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(Info.self, from: head.prefix { $0 != UInt8(ascii: "\n") }.dropFirst(2))
+    }
+}
+
+extension [CompletedWorkout] {
+    /// The recordings whose label differs from what the user said in these workouts, as they should be.
+    /// Only the newest recording of a set can be confirmed: those before it were marked "Not a set".
+    public func relabeled(_ recordings: [SetRecording.Info]) -> [SetRecording.Info] {
+        let sets = Dictionary(
+            flatMap(\.exercises).flatMap(\.sets).compactMap { set in set.id.map { ($0, set) } },
+            uniquingKeysWith: { first, _ in first })
+        let newest = Dictionary(
+            recordings.compactMap { info in info.setID.map { ($0, info) } },
+            uniquingKeysWith: { $0.startedAt >= $1.startedAt ? $0 : $1 })
+        return recordings.compactMap { old in
+            guard let setID = old.setID, let set = sets[setID] else { return nil }
+            var new = old
+            new.confirmed = nil
+            if newest[setID]?.id == old.id, set.confirmed == true, set.reps > 0 { (new.reps, new.confirmed) = (set.reps, true) }
+            return new == old ? nil : new
+        }
     }
 }
 

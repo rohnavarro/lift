@@ -53,9 +53,22 @@ final class Library: NSObject {
         workouts = LocalFiles.all("json")
             .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
             .sorted { $0.startedAt > $1.startedAt }
+        label()
         Task { await server.sync() }
         // A saved workout changes what is worth a reminder.
         Task { await CoachNotifications.refresh() }
+    }
+
+    /// Writes into the recordings what the user said about their sets, however late either one arrived.
+    private func label() {
+        for info in workouts.relabeled(recordings.map(\.info)) {
+            guard let i = recordings.firstIndex(where: { $0.info.id == info.id }) else { continue }
+            let url = recordings[i].url
+            // Atomic: a failure leaves the file as it was, to be tried again at the next reload.
+            guard let file = try? Data(contentsOf: url), let new = try? SetRecording.relabel(file, as: info),
+                  (try? new.write(to: url, options: .atomic)) != nil else { continue }
+            recordings[i] = Item(url: url, info: info)
+        }
     }
 
     /// The movement of a set counted by this iPhone during a workout.
@@ -160,9 +173,9 @@ final class Library: NSObject {
         let parameters = await Task.detached {
             let all = urls.compactMap { try? SetRecording(csv: String(contentsOf: $0, encoding: .utf8)) }
             var result: [MovementPattern: DetectorParameters] = [:]
-            // Those made during workouts are left out: the app would learn from its own count.
-            let confirmed = all.filter { $0.info.exercise != nil }
-            for (pattern, recordings) in Dictionary(grouping: confirmed, by: { $0.info.exercise!.pattern }) {
+            // Those of workouts count only once the user confirmed them: else the app would learn from its own count.
+            let labeled = all.filter { $0.info.calibrationPattern != nil }
+            for (pattern, recordings) in Dictionary(grouping: labeled, by: { $0.info.calibrationPattern! }) {
                 let defaults = DetectorParameters.defaults(for: pattern)
                 let calibrated = defaults.calibrated(with: recordings)
                 if calibrated != defaults { result[pattern] = calibrated }

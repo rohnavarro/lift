@@ -78,7 +78,7 @@ FROM workouts w JOIN files f ON f.name = w.file, json_each(f.info, '$.exercises'
 DROP VIEW IF EXISTS recordings;
 CREATE VIEW recordings AS
 SELECT name AS file, coalesce(info ->> 'name', info ->> 'exercise') AS exercise, info ->> 'reps' AS reps,
-       info ->> 'exercise' IS NOT NULL AS reps_confirmed, info ->> 'placement' AS placement,
+       info ->> 'exercise' IS NOT NULL OR coalesce(info ->> 'confirmed', 0) AS reps_confirmed, info ->> 'placement' AS placement,
        datetime(info ->> 'startedAt') AS started_at, info ->> 'seconds' AS seconds, app
 FROM files WHERE info ->> 'schema' IS NOT NULL;
 DROP VIEW IF EXISTS commitment_days;

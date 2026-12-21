@@ -68,9 +68,17 @@ private func everythingWrong(_ facts: inout DayFacts) {
 
 @Test func dataNudgesFillTheDayUpToTheCap() {
     // Wednesday done: nothing from the commitment before the eve, which a Thursday rest has none of.
-    #expect(dataNudges("2026-12-16", ["2026-12-16": .workout], everythingWrong) == [.weighIn, .lunch, .protein, .bedtime])
+    #expect(dataNudges("2026-12-16", ["2026-12-16": .workout], everythingWrong) == [.water, .lunch, .waterLate, .protein])
     // A normal training day has three of its own, so only the most pressing fits.
-    #expect(dataNudges("2026-12-16", ["2026-12-14": .leftHome, "2026-12-15": .leftHome], everythingWrong) == [.morning, .checkIn, .protein, .eve])
+    #expect(dataNudges("2026-12-16", ["2026-12-14": .leftHome, "2026-12-15": .leftHome], everythingWrong) == [.morning, .water, .checkIn, .eve])
+}
+
+@Test func withTheWaterInTheOtherDataNudgesGetTheSlots() {
+    let done = dataNudges("2026-12-16", ["2026-12-16": .workout]) {
+        everythingWrong(&$0)
+        $0.waterHours = [8, 11]
+    }
+    #expect(done == [.weighIn, .lunch, .protein, .bedtime])
 }
 
 @Test func theCommitmentIsNeverDroppedForData() {
@@ -84,6 +92,7 @@ private func everythingWrong(_ facts: inout DayFacts) {
         $0.proteinGoal = 160
         $0.proteinEaten = 150
         $0.lunchLogged = true
+        $0.waterHours = [9, 11]
     }
     #expect(logged.isEmpty)
     #expect(dataNudges("2026-12-30", [:], everythingWrong).isEmpty)

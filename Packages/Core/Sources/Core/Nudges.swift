@@ -13,9 +13,11 @@ public enum NudgeKind: String, Codable, CaseIterable, Sendable {
     case penalty
     /// From what the app holds: lunch not logged, protein far behind, a week without weighing, a late night before.
     case lunch, protein, weighIn, bedtime
+    /// Behind on water at midday, and again in the evening.
+    case water, waterLate
 
     /// Says a number or a fact of the app, so it is written by the app, never by Claude.
-    public var isData: Bool { [.lunch, .protein, .weighIn, .bedtime].contains(self) }
+    public var isData: Bool { [.lunch, .protein, .weighIn, .bedtime, .water, .waterLate].contains(self) }
 }
 
 public struct PlannedNudge: Equatable, Sendable {
@@ -48,8 +50,10 @@ extension CommitmentRules {
         }
         guard let facts, !status.isVacation else { return nudges }
         // Most pressing first.
-        var data: [PlannedNudge] = []
+        let water = Self.waterNudges(hours: facts.waterHours)
+        var data = water.filter { $0.kind == .water }
         if facts.proteinShort != nil { data.append(PlannedNudge(kind: .protein, hour: 20, minute: 0)) }
+        data += water.filter { $0.kind == .waterLate }
         if facts.proteinGoal != nil && !facts.lunchLogged { data.append(PlannedNudge(kind: .lunch, hour: 14, minute: 0)) }
         if let days = facts.daysSinceWeighing, days >= 7 { data.append(PlannedNudge(kind: .weighIn, hour: 9, minute: 30)) }
         if facts.lastNight?.isLate == true { data.append(PlannedNudge(kind: .bedtime, hour: 23, minute: 30)) }

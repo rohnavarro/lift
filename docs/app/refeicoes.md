@@ -35,6 +35,12 @@ flowchart LR
 
 **Código de barras:** procura primeiro nos seus alimentos, depois na lista embutida, depois no Open Food Facts (direto do iPhone). Produto achado vira "seu alimento".
 
+## Água
+
+Contada em garrafas de 2 L, nunca em ml. A linha **Água: 1 de 2 garrafas** soma uma garrafa por toque em **+**; **−** tira a última. Grava em `food-log.json` e, no Apple Saúde, uma amostra `dietaryWater` de 2 L por garrafa (`Core/Water.swift`, `iOS/HealthFood.swift`).
+
+Avisos: às **13h** se houver menos de 2 garrafas e às **18h** se a meta (2) não fechou. Contam no teto de 4 avisos do dia (`Core/Nudges.swift`); os do compromisso vêm primeiro, depois a água das 13h, a proteína e a água das 18h. Registrar as garrafas antes da hora cancela o aviso. A partir das 13h o recado do Kilo também pode cobrar.
+
 ## Meta do dia
 
 `NutritionGoal.suggested` (`Core/FoodLog.swift`): Mifflin-St Jeor × 1,4; proteína 2 g/kg; gordura 0,8 g/kg; o resto em carboidrato. Peso, altura, idade, sexo e objetivo ficam em `@AppStorage`; o peso vem do Apple Saúde.

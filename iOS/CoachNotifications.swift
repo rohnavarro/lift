@@ -31,7 +31,7 @@ import UserNotifications
                 Task { await reschedule(library: library) }
             }
         }
-        // Logging a meal cancels the reminder about it.
+        // Logging a meal or a bottle cancels the reminder about it.
         NotificationCenter.default.addObserver(forName: FoodLogStore.didChange, object: nil, queue: .main) { _ in
             Task { await reschedule(library: library) }
         }
@@ -167,6 +167,11 @@ import UserNotifications
         case .protein: facts.proteinShort.map { KiloWord.Line.proteinShort(grams: $0).text }
         case .weighIn: facts.daysSinceWeighing.map { String(localized: "\($0) days without weighing. Step on the scale this morning.") }
         case .bedtime: String(localized: "Last night was too late. Phone down and bed now.")
+        case .water:
+            facts.waterHours.isEmpty
+                ? String(localized: "Midday and not a single bottle. Drink water.")
+                : String(localized: "Midday and only one bottle. Drink the second one.")
+        case .waterLate: String(localized: "It's 6 p.m. and the water isn't done. Drink now.")
         default: nil
         }
     }
@@ -181,7 +186,7 @@ import UserNotifications
         let lines: [String]
         switch kind {
         // Always come with their text, from `data`.
-        case .lunch, .protein, .weighIn, .bedtime:
+        case .lunch, .protein, .weighIn, .bedtime, .water, .waterLate:
             return ""
         case .morning, .eve:
             lines = [

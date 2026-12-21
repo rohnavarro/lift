@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).parent.parent
 # Literals that look like sentences but are never shown.
-IGNORED = {"Watch", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "Teste Lift", "Oath"}
+IGNORED = {"Watch", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "Teste Lift", "Oath", "% · %"}
 
 
 def placeholders(text):
@@ -15,7 +15,7 @@ def placeholders(text):
 
 
 used = set()
-for folder in ("Shared", "iOS", "Watch", "Wake", "Extensions/WakeMonitor", "Extensions/WakeShield"):
+for folder in ("Shared", "iOS", "Watch", "Wake", "Extensions/WakeMonitor", "Extensions/WakeShield", "Widgets"):
     for file in (root / folder).glob("*.swift"):
         source = re.sub(r"^\s*//.*$|Text\(verbatim: .*?\)", "", file.read_text(), flags=re.M)
         for literal in re.findall(r'"((?:[^"\\\n]|\\\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)|\\.)+)"', source):

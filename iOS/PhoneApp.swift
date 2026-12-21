@@ -30,6 +30,7 @@ struct PhoneApp: App {
         NotificationCenter.default.addObserver(forName: CommitmentStore.didChange, object: nil, queue: .main) { _ in
             Task { @MainActor in await WakeAlarm.reschedule() }
         }
+        CommitmentLocation.shared.start()
     }
 
     var body: some Scene {
@@ -69,6 +70,7 @@ struct PhoneApp: App {
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }
+                Task { await CommitmentLocation.shared.checkNow() }
             }
             .tint(.plate)
             .preferredColorScheme(.dark)

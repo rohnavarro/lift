@@ -39,6 +39,25 @@ Cada frente é dona de uma parte. As outras usam essa parte e não a reescrevem.
 
 **`project.yml`:** todas as frentes mexem nele (extensões, capabilities). Antes do merge, faça rebase na `next` e resolva o conflito mantendo o que as outras já colocaram.
 
+## Localização e widgets (A)
+
+- **Store:** `Packages/Core/Sources/Core/CommitmentStore.swift`. Um JSON (`commitment.json`) no App Group guarda, por dia, a melhor prova, a primeira saída de casa e as emergências, além da casa e da academia. Uma emergência aprovada deixa o dia como falta (`CommitmentDay.counted`). Avisa com `CommitmentStore.didChange`. Quem fica com o store aberto enquanto outro processo grava (extensões, widgets) chama `reload()` antes de ler.
+- **Casa:** é o primeiro lugar onde o app te encontra com o GPS bom. Corrija em Ajustes → Compromisso → "Marcar casa aqui".
+- **Academia:** a RedFit Vila Matilde (Av. Waldemar Carlos Pereira, 1435: -23.5458, -46.5132) vem marcada. Em Ajustes dá para marcar outra no lugar onde você está.
+- **Como grava:** um `CLMonitor` com dois círculos. Sair do círculo de 200 m da casa grava `leftHome`, com o horário do evento. Entrar no de 100 m da academia grava `atGym`. O iOS acorda o app para isso mesmo com ele fechado, se a permissão for "Sempre".
+- **Widgets:** placar da semana (3/5), "Hoje é obrigatório", "Feito hoje" e "Férias", na tela inicial e na tela de bloqueio. O app pede para recarregá-los a cada mudança no store, e eles se atualizam sozinhos à meia-noite.
+
+**Quando algo falha:**
+
+| Situação | O que acontece |
+|---|---|
+| GPS ruim | O iOS só avisa de uma saída depois de ter certeza (usa Wi-Fi e celular, e espera passar da borda). O aviso pode atrasar alguns minutos; o horário gravado é o do evento. Ao abrir o app, ele confere a posição e só conta a saída se a distância passar de 200 m mais a margem de erro do GPS. |
+| App fechado ou morto | O `CLMonitor` acorda o app sozinho. Depois de reiniciar o iPhone, o app só lê o store depois do primeiro desbloqueio; um arquivo que não pode ser lido nunca é sobrescrito. |
+| Permissão só "Durante o uso" ou negada | Não há aviso em segundo plano. O dia só conta quando você abre o app fora de casa. Sem permissão nenhuma, nada é gravado e o bloqueio (B) continua até a saída de emergência. |
+| Sem rede | Nada muda: localização e store são locais. A sincronização (D) manda os dias quando a rede volta. |
+| Casa errada | Se a casa foi marcada fora de casa, todo dia conta sozinho. Corrija em Ajustes. |
+| Saída em falso (GPS pulando em casa) | Conta como dia cumprido. Aceitamos o risco: o erro favorece você, nunca castiga. |
+
 ## Despertar (B)
 
 - **Janela:** entre 8h e 12h (`rules.wakeWindow`). O horário sai do sono do Apple Saúde (`HKCategoryTypeIdentifier.sleepAnalysis`): conta ciclos de 90 minutos desde que ele pegou no sono (mais 15 minutos para adormecer) e toca no fim do primeiro ciclo da janela que completa pelo menos 5 ciclos. Se a janela acaba antes, toca no último fim de ciclo dentro dela. Se a noite ainda não tem dado, usa a mediana do horário em que ele dormiu nas últimas noites. Sem nenhum dado de sono, usa o horário que o coach sugeriu na véspera (`suggestedWakeTime` no App Group), preso à janela; sem isso, 8h. Em dia de férias ou já cumprido, não toca.

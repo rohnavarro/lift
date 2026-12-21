@@ -234,7 +234,11 @@ private struct ServerSection: View {
                 } else {
                     Text("Files waiting to be sent: \(server.waiting)")
                 }
-                if server.failed { Text("The server didn't accept everything. Kilo tries again when it opens.").foregroundStyle(.orange) }
+                if server.tiedToAnotherPhone {
+                    Text("This server is tied to another iPhone. Run forget-device on the server to use this one.").foregroundStyle(.orange)
+                } else if server.failed {
+                    Text("The server didn't accept everything. Kilo tries again when it opens.").foregroundStyle(.orange)
+                }
                 Button("Remove address", role: .destructive) { refused = !server.setAddress(nil) }
             } else {
                 SecureField("Server address", text: $address)

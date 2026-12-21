@@ -3401,6 +3401,17 @@
         }
       }
     },
+    "This server is tied to another iPhone. Run forget-device on the server to use this one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor está ligado a outro iPhone. Rode forget-device no servidor para usar este."
+          }
+        }
+      }
+    },
     "This address can't be used. It starts with https:// and ends with the password.": {
       "extractionState": "manual",
       "localizations": {

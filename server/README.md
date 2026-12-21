@@ -11,7 +11,7 @@ The whole address is a secret. Query the `workouts`, `sets` and `recordings` vie
 
 ## Commitment
 
-The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json`: the best proof of the day, when you left home, the emergency requests and the review written after a miss. Each change of home or gym is sent as `place-<milliseconds>.json` (the place, when it was asked, the day it counts from and whether it cancels a pending change). Query the `commitment_days`, `emergencies`, `reviews` and `place_changes` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
+The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json` (signed, see below): the best proof of the day, when you left home, the emergency requests and the review written after a miss. Each change of home or gym is sent as `place-<milliseconds>.json` (the place, when it was asked, the day it counts from and whether it cancels a pending change). Query the `commitment_days`, `emergencies`, `reviews` and `place_changes` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
 
 With the bathroom scale on, the app sends `weighings.json`, every weighing so far. Query the `weighings` view: weight, body fat, muscle, water, visceral fat, bone, BMR, metabolic age and the raw impedances.
 
@@ -19,6 +19,39 @@ With the bathroom scale on, the app sends `weighings.json`, every weighing so fa
 - `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
 - `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.
 - Days follow the `TZ` time zone, `America/Sao_Paulo` when unset.
+
+## Signed requests
+
+The password is enough to PUT a file, so on its own it could forge a day and unlock the PC. The iPhone therefore signs its days and place changes with a P-256 key that never leaves its Secure Enclave.
+
+**Enrolment.** Before each sync the app sends `device-key.json`, `{"publicKey": "<base64 of the x9.63 key, 65 bytes>"}`. The server trusts the first valid key it sees: the same one again answers 204, a different one 409, and nothing sent with the password replaces or deletes it (422 when it isn't a P-256 key). Until a key is enrolled, unsigned days are accepted, so an older app keeps working.
+
+**The request.** Once a key is enrolled, `commitment-YYYY-MM-DD.json` and `place-<milliseconds>.json` need two headers:
+
+| Header | Value |
+|---|---|
+| `X-Lift-Signed-At` | When it was signed, in Unix milliseconds, in decimal digits |
+| `X-Lift-Signature` | Base64 of the ECDSA P-256 SHA-256 signature, `r ‖ s` (64 bytes), of the bytes below |
+
+The signed bytes are these four parts, with `\n` a single newline byte:
+
+```
+lift-signed-v1\n<file name>\n<X-Lift-Signed-At>\n<body, byte for byte>
+```
+
+The file name has no newline and the time is digits only, so each part ends where it says. `ServerUpload.signedBytes` in `Packages/Core` and `signed_bytes` in `lift_server.py` build them, tested with the same vector.
+
+The server answers 403 when the signature is missing or wrong, when the time isn't later than the last one accepted for that file (a replay, such as an old copy of a day that would erase an approved emergency), or when it is more than 5 minutes ahead of the server's clock. The app signs again at each try, so a resend after a lost answer passes. An iPhone whose clock was set back is refused until it passes the last accepted time.
+
+**A new iPhone.** The key can't be moved. Forget the old one on the server, then open Kilo on the new phone right away, since the next key sent is the one trusted:
+
+```sh
+docker compose exec lift-server python /lift_server.py forget-device
+```
+
+On Coolify, run `python /lift_server.py forget-device` in the container's terminal.
+
+**What this doesn't stop.** The first key is trusted: whoever has the password before your iPhone enrols can enrol their own, and days stored before that stay as they are. Root on the server can change the database or the code. A modified app, built with your own certificate, could sign anything (App Attest is out of scope). `signing.key` and the database are still the server's secrets.
 
 ## Claude
 

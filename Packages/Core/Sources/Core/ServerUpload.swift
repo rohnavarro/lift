@@ -31,6 +31,12 @@ public enum ServerUpload {
         return (dayRecords + placeRecords).filter { sent[$0.key] != $0.body }
     }
 
+    /// What the iPhone signs, so the password alone can't forge a day: server/README.md, "Signed requests".
+    /// The server rebuilds the same bytes (`signed_bytes` in server/lift_server.py).
+    public static func signedBytes(name: String, signedAt milliseconds: Int64, body: Data) -> Data {
+        Data("lift-signed-v1\n\(name)\n\(milliseconds)\n".utf8) + body
+    }
+
     public enum Answer: Equatable, Sendable {
         case stored
         /// Only this file is refused; the others still go.
@@ -43,7 +49,8 @@ public enum ServerUpload {
     public static func answer(status: Int?) -> Answer {
         switch status {
         case .some(200..<300): .stored
-        case 400, 413, 422: .refused
+        // 403: a day without a signature the server takes. 409: the server holds another iPhone's key.
+        case 400, 403, 409, 413, 422: .refused
         default: .failed
         }
     }

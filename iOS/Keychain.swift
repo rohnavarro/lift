@@ -9,6 +9,8 @@ enum Keychain {
         case claudeAPIKey = "claude-api-key"
         /// Has the password of the user's server in it.
         case serverAddress = "server-address"
+        /// The Secure Enclave's handle to the key that signs what goes to the server.
+        case deviceKey = "device-key"
 
         fileprivate var query: [String: Any] {
             [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: rawValue]
@@ -29,6 +31,11 @@ enum Keychain {
             SecItemUpdate(item.query as CFDictionary, new as CFDictionary)
         }
         return String(data: data, encoding: .utf8)
+    }
+
+    /// True only when nothing was ever stored: `read` also gives nil when the keychain can't be read.
+    static func isMissing(_ item: Item) -> Bool {
+        SecItemCopyMatching(item.query as CFDictionary, nil) == errSecItemNotFound
     }
 
     /// nil or an empty value deletes the stored one.

@@ -37,7 +37,7 @@ flowchart TD
 | Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera, quando amanhã é dia de treino, obrigatório (inclusive pela conta da semana) ou punição, contando o dia de hoje como está. Lembretes de dados: água às 13h e 18h ([Refeições](refeicoes.md#água)), almoço 15h, proteína 19h30, peso 9h30, sono 23h30. Um lembrete só sai se não houver outro aviso a menos de 2 h (compromisso > água e refeições > peso > sono) e se o dia tiver menos de 6 avisos, contando os já enviados; os do compromisso nunca caem. Com o relatório de hoje enviado, saem só a véspera e os lembretes de dados. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
 | 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. Com o relatório de hoje já enviado, não há conversa nem aviso das 15h: o dia é falta, e o Kilo (chat e cartão) não chama para sair; fala de amanhã. O widget e o cartão da semana dizem "Hoje ficou como falta. Bora pensar em amanhã.". | `CoachSession.swift`, `CoachView.swift`, `Widgets/CommitmentView.swift` |
 | Relatório | Três caixas (gatilhos, o que aconteceu, plano de amanhã), 10 palavras cada, julgadas pela Claude. Aceito: o dia segue falta e os apps liberam (em dia de punição, 60 min depois). Recusado: ela diz o que falta. Erro ou sem rede: o relatório vale sem julgamento depois de 3 h; em dia de punição o pedido de liberar não tem espera (o texto fica guardado: envie de novo com rede, ou vá à academia). O relatório de ontem pela manhã sempre tem a espera de 3 h, porque não libera o bloqueio de hoje. | `MissReviewView.swift`, `Core/Emergency.swift` |
-| Sempre que muda | O dia vai para o servidor; o PC lê o comprovante assinado. | `iOS/ServerSync.swift`, `Core/ServerUpload.swift`, `server/lift_server.py` |
+| Sempre que muda | O dia vai para o servidor, assinado com uma chave do Secure Enclave; o PC lê o comprovante assinado. | `iOS/ServerSync.swift`, `Core/ServerUpload.swift`, `server/lift_server.py` |
 
 ## Regras
 
@@ -91,11 +91,13 @@ Aba **Kilo** (`iOS/CoachView.swift`, `CoachSession.swift`, `Core/Coach.swift`).
 | GET | `/key` | Chave pública Ed25519 (PEM) |
 | GET | `/<leitura>/today` | Comprovante de hoje, assinado. `<leitura>` = HMAC(senha, "read"), só lê |
 | GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios, mudanças de casa e academia |
-| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso e mudanças de lugar, `place-<ms>.json`, são validados) |
+| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso e mudanças de lugar, `place-<ms>.json`, são validados e, com um iPhone registrado, precisam da assinatura dele). `device-key.json` registra o iPhone: a primeira chave fica, outra leva 409 |
 | POST | `/<senha>/claude` | Repassa para a Claude com a chave do servidor; só aceita o que o app manda (modelo `claude-opus-5-5`, `max_tokens` até 4000), senão 400 |
 | POST | `/<senha>/food/estimate` | Estima uma refeição |
 
 O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`, `unlock` e `validUntil` (meia-noite seguinte), entre outros. O PC confere a assinatura e só olha `unlock`. Detalhes e código de exemplo: [pc.md](../pc.md).
+
+**Dia assinado** (`iOS/ServerSync.swift`, `server/p256.py`): a senha sozinha não forja um dia. O formato está em [server/README.md](../../server/README.md#signed-requests). Se o servidor estiver ligado a outro iPhone, Ajustes avisa; a troca é à mão no servidor (`forget-device`). Limites: vale a primeira chave que chegar, root no servidor muda tudo e um app modificado assina o que quiser.
 
 ## Onde os dados ficam
 
@@ -104,7 +106,7 @@ O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`
 | Dias (prova, hora que saiu, relatórios), casa, academia e o histórico das mudanças | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
 | Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, horário sugerido, juramento) | UserDefaults do App Group, chaves `wake.*`, `suggestedWakeTime`, `oath` |
 | Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults |
-| Chaves: Claude, servidor (com a senha), Hevy | Keychain, só neste aparelho, legíveis depois do primeiro desbloqueio |
+| Chaves: Claude, servidor (com a senha), Hevy, assinatura dos dias (só a referência à chave do Secure Enclave) | Keychain, só neste aparelho, legíveis depois do primeiro desbloqueio |
 | Cópia de tudo | Servidor: SQLite em `/data`, chave de assinatura em `/data/signing.key` |
 
 ### Com o celular bloqueado

@@ -2,6 +2,7 @@
 
 The app does PUT /<secret>/<file name> with a finished workout (json), the movement of a set (csv) or its settings
 (payload.json). Every file is kept whole; `workouts`, `sets` and `recordings` are views of them for queries.
+The iPhone signs its commitment days and place changes (README.md, "Signed requests"), so the password alone can't forge one.
 The owner PUTs their own foods (my-foods.json) the same way, and the app gets them back with a GET.
 """
 
@@ -25,6 +26,7 @@ from zoneinfo import ZoneInfo
 
 import commitment
 import food_estimate
+import p256
 from ed25519 import public_key, sign
 
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
@@ -38,6 +40,8 @@ CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_cho
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 PLACE_NAME = re.compile(r"place-\d+\.json")
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
+DEVICE_KEY = "device-key.json"  # the iPhone's public key; the first one stays
+MAX_AHEAD_MS = 300_000  # a signing time further ahead than this would lock the file until then
 
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
@@ -61,6 +65,10 @@ DER_PREFIX = bytes.fromhex("302a300506032b6570032100")  # SubjectPublicKeyInfo o
 # Swift encodes the dates of a workout as seconds since 2001, 978307200 in Unix time.
 SCHEMA = """
 PRAGMA journal_mode = WAL;
+-- Every request makes the views again: in one transaction, so another thread never finds one missing.
+BEGIN IMMEDIATE;
+-- The last signing time (milliseconds) accepted for each file, so an old request can't be sent again.
+CREATE TABLE IF NOT EXISTS signed (name TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS files (
     name TEXT PRIMARY KEY, received_at TEXT NOT NULL, app TEXT, info TEXT NOT NULL, body BLOB NOT NULL);
 DROP VIEW IF EXISTS workouts;
@@ -112,7 +120,8 @@ CREATE VIEW place_changes AS
 SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind' AS kind, info ->> 'day' AS day,
        info ->> '$.place.latitude' AS latitude, info ->> '$.place.longitude' AS longitude, info ->> '$.place.name' AS name,
        info ->> 'cancel' AS cancel
-FROM files WHERE name GLOB 'place-[0-9]*.json';
+FROM files WHERE name GLOB 'place-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*';  -- as PLACE_NAME
+COMMIT;
 """
 
 
@@ -166,6 +175,20 @@ def check_foods(foods):
             raise ValueError("bad food")
 
 
+def device_key(info):
+    """The 65-byte public key in a device-key.json, or None."""
+    try:
+        key = base64.b64decode(info["publicKey"], validate=True)
+    except (KeyError, TypeError, ValueError):
+        return None
+    return key if p256.is_public_key(key) else None
+
+
+def signed_bytes(name, at, body):
+    """What the iPhone signs (README.md, "Signed requests"), as ServerUpload.signedBytes in Core."""
+    return f"lift-signed-v1\n{name}\n{at}\n".encode() + body
+
+
 def unique_keys(pairs):
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate key")
@@ -213,6 +236,8 @@ def describe(name, body):
             check_day(name, info)
         elif PLACE_NAME.fullmatch(name):
             check_place(info)
+        elif name == DEVICE_KEY and not device_key(info):
+            raise ValueError("bad public key")
         return json.dumps(info)
     first, _, rest = text.partition("\n")
     if not first.startswith("# "):
@@ -229,6 +254,48 @@ def connect(path):
     db = sqlite3.connect(path, timeout=30)
     db.executescript(SCHEMA)
     return db
+
+
+def enrolled(db):
+    """The key days must be signed with, or None. An older server may have stored any device-key.json, hence the check."""
+    row = db.execute("SELECT info FROM files WHERE name = ?", (DEVICE_KEY,)).fetchone()
+    return device_key(json.loads(row[0])) if row else None
+
+
+def store(db, name, body, info, app, at, signature, now):
+    """Keeps a file and returns the HTTP status. `at` and `signature` are the request's headers, `now` the time."""
+    # The write lock comes before the checks, so two requests can't both pass them.
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        key = enrolled(db)
+        if key and name == DEVICE_KEY:
+            return 204 if device_key(json.loads(info)) == key else 409
+        if key and (DAY_NAME.fullmatch(name) or PLACE_NAME.fullmatch(name)):
+            if not re.fullmatch(r"[0-9]{1,15}", at) or int(at) > now.timestamp() * 1000 + MAX_AHEAD_MS:
+                return 403
+            try:
+                signature = base64.b64decode(signature, validate=True)
+            except ValueError:
+                return 403
+            if not p256.verify(key, signed_bytes(name, at, body), signature):
+                return 403
+            last = db.execute("SELECT at FROM signed WHERE name = ?", (name,)).fetchone()
+            if last and int(at) <= last[0]:
+                return 403
+            db.execute("INSERT OR REPLACE INTO signed VALUES (?, ?)", (name, int(at)))
+        db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)",
+                   (name, now.isoformat(timespec="seconds"), app, info, body))
+    return 204
+
+
+def forget_device(path):
+    """Forgets the iPhone's key, so the next one to send its key is trusted. False when there was none."""
+    db = connect(path)
+    try:
+        with db:
+            return db.execute("DELETE FROM files WHERE name = ?", (DEVICE_KEY,)).rowcount > 0
+    finally:
+        db.close()
 
 
 def proofs(db):
@@ -463,16 +530,14 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
                 info = describe(name, body)
             except (ValueError, IndexError):
                 return self.reply(422)
-            now = datetime.now(timezone.utc).isoformat(timespec="seconds")
             db = connect(path)
             try:
-                with db:
-                    db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)",
-                               (name, now, self.headers.get("User-Agent"), info, body))
+                status = store(db, name, body, info, self.headers.get("User-Agent"),
+                               self.headers.get("X-Lift-Signed-At", ""), self.headers.get("X-Lift-Signature", ""), clock())
             finally:
                 db.close()
-            print("stored", name, len(body), flush=True)
-            self.reply(204)
+            print("stored" if status == 204 else f"refused {status}", name, len(body), flush=True)
+            self.reply(status)
 
         def do_POST(self):
             """POST /<secret>/claude passes a Messages API call through with the server's key; /<secret>/food/estimate reads a meal."""
@@ -522,10 +587,15 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
 
 
 if __name__ == "__main__":
+    database = os.environ.get("LIFT_DB", "/data/lift.db")
+    if sys.argv[1:] == ["forget-device"]:
+        print("forgotten: open Kilo to enrol its key" if forget_device(database) else "no device key was stored")
+        sys.exit()
+    if sys.argv[1:]:
+        sys.exit("the only command is forget-device")
     key = os.environ.get("LIFT_SECRET", "")
     if len(key) < 24:
         sys.exit("LIFT_SECRET must have at least 24 characters")
-    database = os.environ.get("LIFT_DB", "/data/lift.db")
     seed = load_key(os.environ.get("LIFT_KEY", "/data/signing.key"))
     print("public key", base64.b64encode(public_key(seed)).decode(), flush=True)  # public
     connect(database).close()

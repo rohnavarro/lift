@@ -14,6 +14,12 @@ O iPhone manda cada dia para o [servidor do Lift](../server/README.md). O servid
 
 `LEITURA` é um código só de leitura, derivado da senha (`SENHA`). O PC guarda só ele: com ele dá para ler o comprovante, mas não para mandar dias nem ver a tela web.
 
+### Quem pode mandar um dia
+
+A senha sozinha não basta: o iPhone assina cada dia e cada mudança de casa ou academia com uma chave P-256 que não sai do Secure Enclave, e o servidor só aceita dia assinado por ela ([formato](../server/README.md#signed-requests)). Trocar de iPhone é à mão no servidor (`python /lift_server.py forget-device`).
+
+Limites: o servidor confia na **primeira** chave que receber, e o que foi gravado antes dela continua lá; quem tem root no servidor muda o que quiser; e um app modificado poderia assinar qualquer coisa (App Attest ficou de fora). O formato do comprovante não mudou.
+
 ## O comprovante
 
 ```json

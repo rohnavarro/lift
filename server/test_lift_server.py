@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import http.client
 import json
 import os
@@ -11,11 +12,28 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import p256
 from ed25519 import public_key, verify
 from food_estimate import DEFAULT_MODEL, make_estimator
-from lift_server import connect, load_key, make_handler, read_token, server_zone
+from lift_server import connect, forget_device, load_key, make_handler, read_token, server_zone, signed_bytes
 
 SEED = bytes(range(32))
+
+PHONE, OTHER_PHONE = 0x1234567, 0x7654321  # P-256 private keys, only for these tests
+
+
+def phone_key(d):
+    x, y = p256._affine(p256._sum(d, p256.G, 0, p256.G))
+    return json.dumps({"publicKey": base64.b64encode(b"\4" + x.to_bytes(32, "big") + y.to_bytes(32, "big")).decode()})
+
+
+def phone_signature(d, message):
+    """As CryptoKit's rawRepresentation. The nonce only has to differ between messages here."""
+    e = int.from_bytes(hashlib.sha256(message).digest(), "big")
+    k = int.from_bytes(hashlib.sha256(d.to_bytes(32, "big") + message).digest(), "big") % p256.N
+    r = p256._affine(p256._sum(k, p256.G, 0, p256.G))[0] % p256.N
+    s = pow(k, -1, p256.N) * (e + r * d) % p256.N
+    return base64.b64encode(r.to_bytes(32, "big") + s.to_bytes(32, "big")).decode()
 
 SECRET = "s" * 32
 WORKOUT = {
@@ -50,9 +68,15 @@ class ServerTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
 
-    def put(self, name, body, secret=SECRET):
+    def signed(self, name, body, d=PHONE, at=None):
+        """PUTs as the app does, signed now unless told otherwise."""
+        at = str(int(self.now.timestamp() * 1000) if at is None else at)
+        return self.put(name, body, headers={"X-Lift-Signed-At": at,
+                                             "X-Lift-Signature": phone_signature(d, signed_bytes(name, at, body.encode()))})
+
+    def put(self, name, body, secret=SECRET, headers=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port)
-        connection.request("PUT", f"/{secret}/{name}", body.encode())
+        connection.request("PUT", f"/{secret}/{name}", body.encode(), headers or {})
         status = connection.getresponse().status
         connection.close()
         return status
@@ -359,6 +383,88 @@ class ServerTest(unittest.TestCase):
         self.food = make_estimator(FOODS, "key", call=self.call)
         self.assertEqual(self.estimate({"text": "arroz"})[0], 502)
 
+
+
+    def unlock(self):
+        return json.loads(json.loads(self.get(f"/{read_token(SECRET)}/today")[2])["receipt"])["unlock"]
+
+    def test_once_a_phone_is_enrolled_days_and_places_need_its_signature(self):
+        day, done = "commitment-2026-12-17.json", '{"proof":1}'
+        place = json.dumps({"kind": "home", "day": "2026-12-18", "at": 1, "cancel": False, "place": {"latitude": 1, "longitude": 2}})
+        self.assertEqual(self.put(day, '{"proof":0}'), 204)  # an app without a key, before any is enrolled
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertEqual(self.put("device-key.json", phone_key(OTHER_PHONE)), 409)
+        for name, body in ((day, done), ("place-1.json", place)):
+            self.assertEqual(self.put(name, body), 403, name)
+            self.assertEqual(self.signed(name, body, d=OTHER_PHONE), 403, name)
+        now = int(self.now.timestamp() * 1000)
+        signature = phone_signature(PHONE, signed_bytes(day, str(now), done.encode()))
+        headers = {"X-Lift-Signed-At": str(now), "X-Lift-Signature": signature}
+        for name, body, changed in (("commitment-2026-12-16.json", done, {}), (day, '{"proof":3}', {}),
+                                    (day, done, {"X-Lift-Signed-At": str(now + 1)}), (day, done, {"X-Lift-Signed-At": "soon"}),
+                                    (day, done, {"X-Lift-Signature": "not base64!"}), (day, done, {"X-Lift-Signature": ""})):
+            self.assertEqual(self.put(name, body, headers={**headers, **changed}), 403, (name, body, changed))
+        self.assertFalse(self.unlock())
+        self.assertEqual(self.signed(day, done), 204)
+        self.assertEqual(self.signed("place-1.json", place), 204)
+        self.assertTrue(self.unlock())
+        self.assertEqual(self.put("my-foods.json", "[]"), 204)  # other files don't need it
+
+    def test_a_signed_request_cannot_be_replayed_or_dated_far_ahead(self):
+        day, now = "commitment-2026-12-17.json", int(self.now.timestamp() * 1000)
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        approved = '{"proof":1,"emergencies":[{"at":1,"reason":"x","approved":true}]}'
+        self.assertEqual(self.signed(day, '{"proof":1}', at=now - 2000), 204)
+        self.assertEqual(self.signed(day, approved, at=now - 1000), 204)
+        for at in (now - 2000, now - 1000):
+            self.assertEqual(self.signed(day, '{"proof":1}', at=at), 403)
+        self.assertFalse(self.unlock())
+        self.assertEqual(self.signed(day, approved), 204)  # sent again after a lost answer: signed anew
+        self.assertEqual(self.signed(day, approved, at=now + 3_600_000), 403)
+        self.assertEqual(self.signed(day, approved, at=now + 1000), 204)
+
+    def test_forget_device_lets_another_phone_enrol(self):
+        self.assertFalse(forget_device(self.path))
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertTrue(forget_device(self.path))
+        self.assertEqual(self.put("device-key.json", phone_key(OTHER_PHONE)), 204)
+        self.assertEqual(self.signed("commitment-2026-12-17.json", '{"proof":1}'), 403)
+        self.assertEqual(self.signed("commitment-2026-12-17.json", '{"proof":1}', d=OTHER_PHONE), 204)
+
+    def test_only_a_valid_key_enrols_even_over_an_older_servers_row(self):
+        for body in ("{}", '{"publicKey":3}', '{"publicKey":"!"}',
+                     json.dumps({"publicKey": base64.b64encode(b"\4" + bytes(64)).decode()})):
+            self.assertEqual(self.put("device-key.json", body), 422, body)
+        db = connect(self.path)
+        with db:
+            db.execute("INSERT INTO files VALUES ('device-key.json', '', '', '{\"publicKey\":\"abc\"}', x'')")
+        db.close()
+        self.assertEqual(self.put("commitment-2026-12-17.json", '{"proof":1}'), 204)
+        self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
+        self.assertEqual(self.put("commitment-2026-12-17.json", '{"proof":1}'), 403)
+
+    def test_two_phones_enrolling_at_once_leave_one_key(self):
+        statuses = []
+        threads = [threading.Thread(target=lambda d=d: statuses.append(self.put("device-key.json", phone_key(d))))
+                   for d in range(2, 10)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sorted(statuses), [204] + [409] * 7)
+
+    def test_the_signed_bytes_are_those_the_app_signs(self):
+        # The same vector as Packages/Core/Tests/CoreTests/ServerUploadTests.swift.
+        self.assertEqual(signed_bytes("commitment-2026-12-21.json", "1797818400000", b'{"proof":1}'),
+                         b'lift-signed-v1\ncommitment-2026-12-21.json\n1797818400000\n{"proof":1}')
+
+    def test_only_validated_names_show_as_place_changes(self):
+        self.assertEqual(self.put("place-1x.json", '{"kind":"nowhere"}'), 204)  # any other file
+        db = connect(self.path)
+        self.assertEqual(db.execute("SELECT count(*) FROM place_changes").fetchone(), (0,))
+        db.close()
+        self.assertEqual(self.get(f"/{SECRET}/")[0], 200)
 
 
 class ZoneTest(unittest.TestCase):

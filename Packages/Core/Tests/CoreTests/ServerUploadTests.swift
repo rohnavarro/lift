@@ -28,8 +28,15 @@ import Testing
 
 @Test func answersTellWhetherToGoOn() {
     #expect(ServerUpload.answer(status: 204) == .stored)
-    for status in [400, 413, 422] { #expect(ServerUpload.answer(status: status) == .refused) }
+    for status in [400, 403, 409, 413, 422] { #expect(ServerUpload.answer(status: status) == .refused) }
     for status in [nil, 301, 401, 404, 500] as [Int?] { #expect(ServerUpload.answer(status: status) == .failed) }
+}
+
+@Test func theSignedBytesAreThoseTheServerChecks() {
+    // The same vector as server/test_lift_server.py.
+    let bytes = ServerUpload.signedBytes(
+        name: "commitment-2026-12-21.json", signedAt: 1_797_818_400_000, body: Data(#"{"proof":1}"#.utf8))
+    #expect(bytes == Data("lift-signed-v1\ncommitment-2026-12-21.json\n1797818400000\n{\"proof\":1}".utf8))
 }
 
 @Test func foodsAreFetchedAtMostDaily() {

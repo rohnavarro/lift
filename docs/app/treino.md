@@ -45,7 +45,7 @@ flowchart LR
 
 ### Recordes pessoais
 - Por exercício (`Core/Records.swift`): maior carga, 1RM estimado (Epley), mais reps com aquela carga ou mais pesada, e maior volume numa série. Aquecimento não conta, exercício assistido não tem recorde e a primeira vez de um exercício não é recorde.
-- O histórico do Hevy entra por **Ajustes → Importar recordes do Hevy** (e sozinho uma vez, se já houver chave). Só as melhores séries ficam guardadas, em `records.json`; os treinos do Hevy não vão para o histórico.
+- O histórico do Hevy entra por **Ajustes → Hevy → Importar recordes do Hevy** (e sozinho uma vez, se já houver chave). Só as melhores séries ficam guardadas, em `records.json`; os treinos do Hevy não vão para o histórico.
 - Os recordes do dia aparecem no resumo do dia, na aba Treino.
 
 ### Consistência
@@ -66,7 +66,7 @@ flowchart LR
 - Para exercícios de perna, em que o pulso quase não mexe: "Contar aqui" no cartão do exercício. Prenda o iPhone na máquina, longe das partes móveis, ou ponha no bolso (`iOS/LiveSensorView.swift`).
 
 ### Gravar e rotular séries (para calibrar)
-- **Relógio → Gravar uma série** (ou Ajustes → Avançado → Gravações no iPhone): contagem de 3 s, fique parado, faça a série, fique parado mais 3 s, Parar, informe as reps reais.
+- **Relógio → Gravar uma série** (ou Ajustes → Contagem de reps → Gravações no iPhone): contagem de 3 s, fique parado, faça a série, fique parado mais 3 s, Parar, informe as reps reais.
 - Cada série vira um CSV (`Core/SetRecording.swift`).
 - **Séries de treino** também são gravadas (quando o relógio ou o iPhone conta), com a contagem do app. Quando você corrige o número ou toca "Está certo", no relógio ou no iPhone, o `reps` do arquivo passa a ser o seu, com `confirmed`, assim que o treino é salvo — ou quando o arquivo chega do relógio, se for depois (`Library.label`). O nome do arquivo não muda: o que vale é o cabeçalho. No treino só no relógio, o OK já confirma.
 - **Calibrar com minhas gravações** (`iOS/Library.swift`): usa só gravações rotuladas (as feitas à parte e as séries de treino confirmadas) e testa combinações de `maxSetup`, `peakHeight`, `peakDistance` e `cutoffHz` até errar menos (`Core/DetectorParameters.swift`).

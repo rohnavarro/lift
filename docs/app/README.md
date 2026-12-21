@@ -90,9 +90,9 @@ iPhone: 4 abas, só ícones (o nome é para o VoiceOver)
 ├─ Treino: recado do Kilo, semana e sequência, prontidão do dia, resumo do dia, rotinas com prévia, histórico, treino ativo, iPhone como sensor, engrenagem → Ajustes
 ├─ Refeições: recado do Kilo, cartão Corpo (balança), semana, metas, água, 4 refeições, adicionar
 ├─ Sono: noite escolhida, prontidão, nota, fases, corpo à noite, a manhã do relógio, duas semanas, sono e treino
-└─ Kilo: chat, cartões de proposta, menu Juramento
+└─ Kilo: chat, cartões de proposta, menu Juramento, engrenagem → Ajustes
 Por cima de tudo: relatório de ontem ou juramento (manhã), faixa "Bloqueado" + "Não vou hoje"
-Ajustes: Compromisso (casa, academia) · Despertar (janela do alarme, apps abertos) · Hevy · Avançado (Claude, servidor, gravações, calibrar)
+Ajustes (uma linha cada, com o estado): Casa e academia · Despertar (janela do alarme, apps abertos) · Kilo (servidor, chave da Claude) · Hevy · Contagem de reps (gravações, calibrar, rotina de conferência)
 
 Relógio: o alarme (à noite vem primeiro; some durante um treino) · treino do iPhone (abre sozinho) · gravar · treino interrompido · rotinas · gravar uma série
 Widget "Esta semana": tela inicial e tela de bloqueio
@@ -132,4 +132,4 @@ Pesquisa de 2026-12-21. Cinco formas, da mais barata para a mais cara:
 2. **Página-mapa** ([mapa.html](mapa.html)): o dia, as peças, o estado e as melhorias numa tela só, para enxergar o todo.
 3. **Mapa de telas com prints reais.** O CI já tira prints nos testes de interface (`scripts/ui_test.sh`); juntar esses prints num quadro (FigJam, Excalidraw ou um quadro do Claude) mostra o fluxo de verdade, e não o que a gente acha que ele é.
 4. **Modelo C4** (Contexto → Contêineres → Componentes) com Structurizr ou IcePanel, se o projeto crescer e outras pessoas contribuírem. Para um app de uma pessoa, o diagrama de peças acima já cobre os dois primeiros níveis.
-5. **Painel dos seus próprios dados.** O servidor já guarda tudo em SQLite com views (`workouts`, `sets`, `weighings`, dias de compromisso, e `nights`/`wakeups`, do sono). Um painel (Datasette, Metabase ou Grafana no Coolify) mostra o que *está acontecendo* de fato: sequência, faltas por dia da semana, horário em que sai de casa, sono contra treino. É o que mais ajuda a decidir o que melhorar, sem mandar nada a terceiros.
+5. **Painel dos seus próprios dados.** O servidor já guarda tudo em SQLite com views (`workouts`, `sets`, `weighings`, dias de compromisso, e `nights`/`wakeups`, do sono). Em vez de Datasette, Metabase ou Grafana (outro serviço, mais RAM, outra senha), o próprio servidor desenha a página `/<segredo>/data` (`server/dashboard.py`, HTML com SVG, sem JavaScript e sem pedir nada de fora; link na página do compromisso). Ela mostra: calendário das últimas 12 semanas, peso e gordura, volume e séries por semana (sem aquecimento), 1RM estimado por exercício e quanto a contagem de reps acertou. **Refeições não estão lá, porque o app não as envia ao servidor; o sono já chega (`nights`, `wakeups`), mas ainda não tem gráfico.** Um painel mostra o que *está acontecendo* de fato: sequência, faltas por dia da semana, horário em que sai de casa, sono contra treino. É o que mais ajuda a decidir o que melhorar, sem mandar nada a terceiros.

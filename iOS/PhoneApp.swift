@@ -51,7 +51,7 @@ struct PhoneApp: App {
     }
 
     /// Kilo as a tab icon: a template image, so it tints like the symbols.
-    @MainActor private static let kiloIcon: UIImage = {
+    @MainActor static let kiloIcon: UIImage = {
         let kilo = Mascot(color: .black, eyes: .black, animated: false, cutsEyes: true).frame(width: 32, height: 17)
         let renderer = ImageRenderer(content: kilo)
         renderer.scale = 3

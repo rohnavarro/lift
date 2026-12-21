@@ -46,6 +46,17 @@
         }
       }
     },
+    "6 p.m. and the water isn't done. Drink now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "São 18h e a água não fechou. Bebe agora."
+          }
+        }
+      }
+    },
     "A new record. That's how it's done.": {
       "extractionState": "manual",
       "localizations": {
@@ -53,6 +64,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recorde novo. É assim que se faz."
+          }
+        }
+      }
+    },
+    "Add a bottle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somar uma garrafa"
           }
         }
       }
@@ -860,6 +882,28 @@
         }
       }
     },
+    "Midday and not a single bottle. Drink water.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meio-dia e nenhuma garrafa. Bebe água."
+          }
+        }
+      }
+    },
+    "Midday and only one bottle. Drink the second one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meio-dia e só uma garrafa. Bebe a segunda."
+          }
+        }
+      }
+    },
     "Morning. Shoes on and out the door before noon?": {
       "extractionState": "manual",
       "localizations": {
@@ -1208,6 +1252,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recordes"
+          }
+        }
+      }
+    },
+    "Remove a bottle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirar uma garrafa"
           }
         }
       }
@@ -1758,6 +1813,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando a série"
+          }
+        }
+      }
+    },
+    "Water: %lld of %lld bottles": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Água: %lld de %lld garrafas"
+          }
+        }
+      }
+    },
+    "Water: only %lld of %lld bottles. Drink.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Água: só %lld de %lld garrafas. Bebe."
           }
         }
       }

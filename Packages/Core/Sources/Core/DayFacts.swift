@@ -54,6 +54,8 @@ public struct DayFacts: Equatable, Sendable {
     /// nil when no goal is set, so food is not tracked.
     public var proteinGoal: Double?
     public var lunchLogged: Bool
+    /// The hour of each bottle of water drunk.
+    public var waterHours: [Int]
     /// nil when never weighed.
     public var daysSinceWeighing: Int?
     public var lastNight: LastNight?
@@ -72,6 +74,7 @@ public struct DayFacts: Equatable, Sendable {
         proteinEaten = food.total(on: day).protein
         proteinGoal = food.goal?.daily.protein
         lunchLogged = food.entries(on: day).contains { $0.meal == .lunch }
+        waterHours = food.bottles(on: day).map { Calendar.current.component(.hour, from: $0.at) }
         daysSinceWeighing = weighings.map(\.date).max().map { last in
             var days = 0
             while Days.adding(-days, to: day) > Days.key(last) { days += 1 }
@@ -116,6 +119,7 @@ public struct KiloWord: Equatable, Sendable {
         case proteinShort(grams: Int)
         case shortSleep(hours: Double)
         case streak(days: Int)
+        case water(bottles: Int, goal: Int)
     }
 
     public var mood: Mood
@@ -161,6 +165,8 @@ extension DayFacts {
             lines.append(.proteinShort(grams: grams))
         } else if !status.doneToday, let lastNight, lastNight.isShort {
             lines.append(.shortSleep(hours: lastNight.hours))
+        } else if hour >= 13 && waterHours.count < WaterBottle.dailyGoal {
+            lines.append(.water(bottles: waterHours.count, goal: WaterBottle.dailyGoal))
         } else if mood != .angry, streak >= 3 {
             lines.append(.streak(days: streak))
         }

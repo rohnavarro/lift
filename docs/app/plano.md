@@ -44,7 +44,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 3.1 | Balança: sexo padrão igual na tela e na fórmula, aviso sem altura, peso no Apple Saúde, apagar pesagem | Sonnet | ⬜ 📱 | |
-| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | 👀 | [#21](https://github.com/rohnavarro/lift/pull/21) |
+| 3.2 | Refeições: meta acompanha peso e objetivo; estimativa repetida vira "os de sempre"; erro legível | Sonnet | ✅ | [#21](https://github.com/rohnavarro/lift/pull/21) |
 | 3.3 | Alimentos pessoais: tirar os 42 do `foods.json`, guardar no servidor, o app puxa como "seus alimentos" | Sonnet | ⬜ | |
 | 3.4 | "Lift" → "Kilo" nos textos, `PRIVACY.md` em dia (refeições, Open Food Facts, balança, Saúde) | Haiku | ⬜ | |
 | 3.5 | Ajustes mais simples e fácil de achar | Opus desenha | ⬜ ❓ | |
@@ -98,3 +98,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 6.5 abriu o #25 (em cima do #22). ❓ Rotina não tem dia da semana, então o "hoje é Push" é palpite: a rotina feita há mais tempo.
 - 2026-12-21: 4.6 em revisão (#26): o Python conta igual ao Swift nos 29 fixtures; os números de acerto ainda são de dados sintéticos (falta 5.4).
 - 2026-12-21: 6.4 abriu o #27 (o Hevy traz só os recordes, não os treinos). Os PRs da onda 6 conflitam entre si e com a `next`; um Sonnet está empilhando: #22 → #23 → #24 → #27 → #25.
+- 2026-12-21: #21 (3.2, refeições) mergeado na `next`.

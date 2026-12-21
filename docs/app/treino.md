@@ -37,7 +37,15 @@ flowchart LR
 - **Carga sugerida:** a da última vez em que você fez o exercício, a menos que a rotina tenha mudado depois disso (`Core/WorkoutLog.swift`).
 - Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
 - O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
-- **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy".
+- **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy". Depois de salvar aparece o fechamento: duração, volume, séries, recordes batidos (com o anterior), músculos treinados e o Kilo comemorando.
+
+### Recordes pessoais
+- Por exercício (`Core/Records.swift`): maior carga, 1RM estimado (Epley), mais reps com aquela carga ou mais pesada, e maior volume numa série. Aquecimento não conta, exercício assistido não tem recorde e a primeira vez de um exercício não é recorde.
+- O histórico do Hevy entra por **Ajustes → Importar recordes do Hevy** (e sozinho uma vez, se já houver chave). Só as melhores séries ficam guardadas, em `records.json`; os treinos do Hevy não vão para o histórico.
+- Os recordes do dia aparecem no resumo do dia, na aba Treino.
+
+### Consistência
+- Tocar na sequência, na aba Treino, abre (`iOS/ConsistencyView.swift`, `Core/TrainingStats.swift`): treinos e séries por semana nas últimas 12 semanas, duração média e séries por músculo nas últimas 4 semanas, com aviso abaixo de 10 por semana. Conta só os treinos salvos no Kilo.
 
 ### O relógio conta durante o treino do iPhone
 - O iPhone abre o app do relógio sozinho (`HKHealthStore.startWatchApp`).

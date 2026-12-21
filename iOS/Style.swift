@@ -179,6 +179,11 @@ private struct SwipeStop: ScrollTargetBehavior {
     }
 }
 
+extension TimeInterval {
+    /// "1h 5m".
+    var hoursAndMinutes: String { Duration.seconds(self).formatted(.units(allowed: [.hours, .minutes], width: .narrow)) }
+}
+
 /// "24:10", or "1:24:10" after an hour.
 func clock(_ seconds: TimeInterval) -> String {
     let duration = Duration.seconds(max(0, seconds.rounded()))

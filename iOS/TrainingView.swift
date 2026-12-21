@@ -8,6 +8,7 @@ struct TrainingView: View {
     @State private var importsFile = false
     @State private var isImporting = false
     @State private var showsWorkout = false
+    @State private var summary: CompletedWorkout?
     @State private var showsSettings = false
     @State private var edited: Plan?
     @State private var createsRoutine = false
@@ -70,7 +71,9 @@ struct TrainingView: View {
             .messageAlert($message)
         }
         // On the stack, so that it also opens from a routine's preview.
-        .fullScreenCover(isPresented: $showsWorkout) { ActiveWorkoutView() }
+        .fullScreenCover(isPresented: $showsWorkout, onDismiss: showSummary) { ActiveWorkoutView() }
+        .sheet(item: $summary) { WorkoutSummary(workout: $0) }
+        .onAppear { library.importRecordsIfNeeded() }
     }
 
     private var routines: some View {
@@ -100,6 +103,11 @@ struct TrainingView: View {
             }
         }
         .listRowBackground(Color.card)
+    }
+
+    private func showSummary() {
+        summary = active.summary
+        active.summary = nil
     }
 
     private func delete(_ plan: Plan) {

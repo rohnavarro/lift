@@ -24,12 +24,18 @@ struct WeekSection: View {
         let day = selected.flatMap { week.contains($0) ? $0 : nil } ?? today
 
         Section {
-            VStack(spacing: 16) {
-                HStack(spacing: 0) {
-                    ForEach(week, id: \.self) { key in
-                        dayButton(key, state: states[key] ?? .planned, isToday: key == today, isSelected: key == day)
-                    }
+            HStack(spacing: 0) {
+                ForEach(week, id: \.self) { key in
+                    dayButton(key, state: states[key] ?? .planned, isToday: key == today, isSelected: key == day)
                 }
+            }
+            .padding(.vertical, 4)
+            .listRowSeparator(.hidden)
+            .onAppear(perform: refresh)
+            .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in refresh() }
+            .onChange(of: scenePhase) { if scenePhase == .active { refresh() } }
+
+            NavigationLink { ConsistencyView() } label: {
                 HStack(spacing: 12) {
                     Mascot(mood: worked.contains(today) ? .happy : .normal).frame(width: 36, height: 36)
                     let streak = rules.streak(today: today, proofs: proofs, worked: worked)
@@ -44,10 +50,7 @@ struct WeekSection: View {
                     Text("\(status.done) of \(status.goal) this week").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            .padding(.vertical, 4)
-            .onAppear(perform: refresh)
-            .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in refresh() }
-            .onChange(of: scenePhase) { if scenePhase == .active { refresh() } }
+            .accessibilityIdentifier("consistency")
 
             DaySummary(
                 date: Days.noon(day), now: now,
@@ -149,11 +152,10 @@ private struct DaySummary: View {
     let reviewDue: Bool
     let workouts: [CompletedWorkout]
     @State private var health = HealthDay()
-
-    /// Personal records set that day. Empty until there is a records engine (task 6.4) to fill it.
-    private var records: [String] { [] }
+    @Environment(Library.self) private var library
 
     var body: some View {
+        let records = workouts.sorted { $0.startedAt < $1.startedAt }.flatMap { library.records(in: $0) }
         VStack(alignment: .leading, spacing: 12) {
             Text(line).font(.headline)
             if reviewDue { Text("Review pending").font(.subheadline).foregroundStyle(.orange) }
@@ -165,8 +167,8 @@ private struct DaySummary: View {
                     Stat(title: "Sets", value: Text(String(workouts.reduce(0) { $0 + $1.setCount })))
                 }
             }
-            ForEach(records, id: \.self) { record in
-                Label(record, systemImage: "trophy.fill").font(.subheadline)
+            ForEach(Array(records.enumerated()), id: \.offset) { _, record in
+                RecordRow(record: record)
             }
         }
         .padding(.vertical, 4)

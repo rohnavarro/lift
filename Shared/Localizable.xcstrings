@@ -13,6 +13,17 @@
         }
       }
     },
+    "%lld new records. You were on fire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld recordes novos. Você voou."
+          }
+        }
+      }
+    },
     "%lld of %lld this week": {
       "extractionState": "manual",
       "localizations": {
@@ -31,6 +42,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld reps"
+          }
+        }
+      }
+    },
+    "A new record. That's how it's done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorde novo. É assim que se faz."
           }
         }
       }
@@ -112,6 +134,39 @@
         }
       }
     },
+    "Average duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duração média"
+          }
+        }
+      }
+    },
+    "Average sets per week, without warm-ups. A set counts half for a muscle it only helps. The arrow marks under 10.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Média de séries por semana, sem aquecimento. A série conta metade para o músculo que só ajuda. A seta marca abaixo de 10."
+          }
+        }
+      }
+    },
+    "Before: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes: %@"
+          }
+        }
+      }
+    },
     "Bench press": {
       "extractionState": "manual",
       "localizations": {
@@ -119,6 +174,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supino"
+          }
+        }
+      }
+    },
+    "Best set volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior volume numa série"
           }
         }
       }
@@ -174,6 +240,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fechar"
+          }
+        }
+      }
+    },
+    "Consistency": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consistência"
           }
         }
       }
@@ -332,6 +409,17 @@
         }
       }
     },
+    "Done. Showing up is what counts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito. O que conta é aparecer."
+          }
+        }
+      }
+    },
     "End workout": {
       "extractionState": "manual",
       "localizations": {
@@ -339,6 +427,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Encerrar treino"
+          }
+        }
+      }
+    },
+    "Estimated 1RM": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM estimado"
           }
         }
       }
@@ -416,6 +515,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frequência cardíaca %lld"
+          }
+        }
+      }
+    },
+    "Heaviest weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior carga"
           }
         }
       }
@@ -552,6 +662,17 @@
         }
       }
     },
+    "Import records from Hevy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar recordes do Hevy"
+          }
+        }
+      }
+    },
     "Imported %lld routines.": {
       "extractionState": "manual",
       "localizations": {
@@ -559,6 +680,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld rotinas importadas."
+          }
+        }
+      }
+    },
+    "Imported records from %lld workouts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes importados de %lld treinos."
+          }
+        }
+      }
+    },
+    "Importing records…": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importando recordes…"
           }
         }
       }
@@ -728,6 +871,17 @@
         }
       }
     },
+    "Most reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais reps"
+          }
+        }
+      }
+    },
     "Motion sensors are not available on this device.": {
       "extractionState": "manual",
       "localizations": {
@@ -746,6 +900,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gráfico do movimento, %lld reps"
+          }
+        }
+      }
+    },
+    "Muscles trained": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculos treinados"
+          }
+        }
+      }
+    },
+    "Muscles, last 4 weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Músculos, últimas 4 semanas"
           }
         }
       }
@@ -1025,6 +1201,17 @@
         }
       }
     },
+    "Records": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes"
+          }
+        }
+      }
+    },
     "Remove key": {
       "extractionState": "manual",
       "localizations": {
@@ -1153,6 +1340,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Série %lld de %lld"
+          }
+        }
+      }
+    },
+    "Sets per muscle. A set counts half for a muscle it only helps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries por músculo. A série conta metade para o músculo que só ajuda."
+          }
+        }
+      }
+    },
+    "Sets per week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries por semana"
           }
         }
       }
@@ -1476,6 +1685,17 @@
         }
       }
     },
+    "Under 10 sets a week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos de 10 séries por semana"
+          }
+        }
+      }
+    },
     "Unfinished workout": {
       "extractionState": "manual",
       "localizations": {
@@ -1542,6 +1762,17 @@
         }
       }
     },
+    "Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana"
+          }
+        }
+      }
+    },
     "Why is today a penalty day?": {
       "extractionState": "manual",
       "localizations": {
@@ -1582,6 +1813,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Treinos"
+          }
+        }
+      }
+    },
+    "Workouts, last 12 weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos, últimas 12 semanas"
+          }
+        }
+      }
+    },
+    "Workouts per week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos por semana"
           }
         }
       }

@@ -32,7 +32,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
 | 2.1 | Câmera negada: o juramento passa por tempo; "Não vou hoje" sempre alcançável | Sonnet | ⬜ 📱 | |
-| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | 👀 | [#19](https://github.com/rohnavarro/lift/pull/19) |
+| 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | 👀 | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ⬜ | |
 | 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ⬜ 📱 | |
@@ -94,3 +94,4 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 - 2026-12-21: 6.1 abriu o #22; 6.5 (Kilo que puxa a conversa) começou em cima do #22.
 - 2026-12-21: 6.3 abriu o #23 (um exercício por vez; a última série leva ao próximo). Conferir no aparelho se arrastar numa série apaga em vez de trocar de exercício.
 - 2026-12-21: 6.2 abriu o #24 (apagar com arrasto inteiro desfaz em 6 s em vez de perguntar). 6.4 começou em cima do #24. O #22 já compila no CI.
+- 2026-12-21: #19 (2.2) mergeado na `next`.

@@ -8,6 +8,7 @@ import UserNotifications
     static let refreshTask = "dev.rodrigonava.lift.coach"
     private static var last = (day: "", proof: Proof.none)
     private static var library: Library?
+    private static var planning: Task<Void, Never>?
 
     /// Call once from the App's init: listens to the store (also when the app is woken in the background by a location event) and plans the day.
     static func start(library: Library) {
@@ -30,11 +31,25 @@ import UserNotifications
                 Task { await reschedule(library: library) }
             }
         }
+        // Logging a meal cancels the reminder about it.
+        NotificationCenter.default.addObserver(forName: FoodLogStore.didChange, object: nil, queue: .main) { _ in
+            Task { await reschedule(library: library) }
+        }
         Task { await reschedule(library: library) }
     }
 
-    /// Replaces the planned notifications of today and tomorrow.
+    /// Replaces the planned notifications of today and tomorrow. One at a time, so an older plan cannot land on a newer one.
     static func reschedule(library: Library) async {
+        let previous = planning
+        let next = Task {
+            await previous?.value
+            await plan(library: library)
+        }
+        planning = next
+        await next.value
+    }
+
+    private static func plan(library: Library) async {
         let center = UNUserNotificationCenter.current()
         let store = CommitmentStore.shared
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("coach.") }
@@ -44,15 +59,22 @@ import UserNotifications
         let today = calendar.startOfDay(for: Date())
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
         var evening: String?
+        let lastNight = await Tomorrow.lastNight()
         for date in [today, tomorrow] {
             let day = Days.key(date)
-            for nudge in store.rules.nudges(on: day, status: store.status(today: day)) {
+            // Tomorrow's night has not happened yet.
+            let facts = DayFacts.current(day: day, library: library, lastNight: date == today ? lastNight : nil)
+            for nudge in store.rules.nudges(on: day, status: facts.status, facts: facts) {
                 guard let fire = calendar.date(bySettingHour: nudge.hour, minute: nudge.minute, second: 0, of: date),
                       fire > Date() else { continue }
                 var detail: String?
                 if nudge.kind == .eve {
                     if evening == nil { evening = Tomorrow.describe(await Tomorrow.plan()) }
                     detail = evening
+                } else if nudge.kind.isData {
+                    detail = data(nudge.kind, facts: facts)
+                } else if nudge.kind == .morning && facts.status.missedYesterday {
+                    detail = KiloWord(mood: .angry, lines: [.missedYesterday], plan: facts.plan).text
                 }
                 let content = UNMutableNotificationContent()
                 content.title = Coach.name
@@ -103,7 +125,7 @@ import UserNotifications
         let fallback = detail ?? line(kind, day: day, gymOnly: gymOnly)
         let today = Days.key(Date())
         // Short timeout: the app may be woken in the background for only a few seconds.
-        guard day == today, let client = ClaudeClient.configured(transport: {
+        guard !kind.isData, day == today, let client = ClaudeClient.configured(transport: {
             var request = $0
             request.timeoutInterval = 8
             return try await URLSession.shared.data(for: request)
@@ -138,6 +160,17 @@ import UserNotifications
         return trimmed
     }
 
+    /// The reminders that carry a fact of the app, as it is when they are planned; every change plans them again.
+    private static func data(_ kind: NudgeKind, facts: DayFacts) -> String? {
+        switch kind {
+        case .lunch: String(localized: "It's 2 p.m. and lunch isn't logged. Eat and write it down.")
+        case .protein: facts.proteinShort.map { KiloWord.Line.proteinShort(grams: $0).text }
+        case .weighIn: facts.daysSinceWeighing.map { String(localized: "\($0) days without weighing. Step on the scale this morning.") }
+        case .bedtime: String(localized: "Last night was too late. Phone down and bed now.")
+        default: nil
+        }
+    }
+
     /// Ready lines for when there is no key or no network. The day of the month picks one, so it changes daily but not on every launch.
     private static func line(_ kind: NudgeKind, day: String, gymOnly: Bool) -> String {
         if gymOnly {
@@ -147,6 +180,9 @@ import UserNotifications
         }
         let lines: [String]
         switch kind {
+        // Always come with their text, from `data`.
+        case .lunch, .protein, .weighIn, .bedtime:
+            return ""
         case .morning, .eve:
             lines = [
                 String(localized: "Morning. Shoes on and out the door before noon?"),

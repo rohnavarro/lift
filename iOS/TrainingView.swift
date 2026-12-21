@@ -17,6 +17,11 @@ struct TrainingView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    KiloWordCard()
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
                 WeekSection()
                 Section {
                     Group {

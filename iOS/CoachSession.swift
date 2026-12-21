@@ -46,6 +46,8 @@ import SwiftUI
     private static let memoryKey = "coachMemory"
     private static let memoryThroughKey = "coachMemoryThrough"
     private static let openedForKey = "coachOpenedFor"
+    private static let raisedKey = "coachRaised"
+    private static let wordKey = "coachWord"
     /// Past this many unsummarized lines, the older ones fold into `memory`; the last `keptLines` stay word for word.
     private static let foldAt = 40
     private static let keptLines = 10
@@ -172,6 +174,47 @@ import SwiftUI
         guard let topic = nextTopic, UserDefaults.standard.string(forKey: Self.openedForKey) != topic.key + topic.stamp else { return false }
         UserDefaults.standard.set(topic.key + topic.stamp, forKey: Self.openedForKey)
         return true
+    }
+
+    /// Puts Kilo's own opening in the chat, written by the app, when today holds something he has not raised yet.
+    /// Skipped while a talk of `topics` is about to start, or a card waits for an answer.
+    func open() {
+        guard !isSending, waiting == nil, !hasKey || nextTopic == nil else { return }
+        let today = Days.key(Date())
+        let facts = DayFacts.current(library: library)
+        let raised = (UserDefaults.standard.stringArray(forKey: Self.raisedKey) ?? []).filter { $0.hasPrefix(today) }
+        let news = facts.openings(hour: Calendar.current.component(.hour, from: Date()))
+            .filter { !raised.contains("\(today).\($0.situation)") }
+        guard !news.isEmpty else { return }
+        // The plan's name goes with the lines about going, not with the ones about food or the report.
+        let going = news.contains { ["missedYesterday", "weekAtRisk"].contains($0.situation) }
+        let word = KiloWord(mood: .normal, lines: news, plan: going ? facts.plan : nil)
+        lines.append(Line(role: .user, text: Coach.openingRequest, shown: ""))
+        lines.append(Line(role: .assistant, text: word.text))
+        save()
+        UserDefaults.standard.set(raised + news.map { "\(today).\($0.situation)" }, forKey: Self.raisedKey)
+    }
+
+    /// `text` in Kilo's voice. Claude is asked at most once a day; any other text, and offline, comes back as it is.
+    func word(_ text: String) async -> String {
+        let today = Days.key(Date())
+        let saved = UserDefaults.standard.dictionary(forKey: Self.wordKey) as? [String: String] ?? [:]
+        if saved["day"] == today { return saved["source"] == text ? saved["reply"] ?? text : text }
+        guard !CommandLine.arguments.contains("-uiTest"), let client = ClaudeClient.configured() else { return text }
+        // Marked before asking, so a second card or a failure does not ask again.
+        let asked = ["day": today, "source": text]
+        UserDefaults.standard.set(asked, forKey: Self.wordKey)
+        let brief = brief
+        // Its own task: leaving the tab must not cancel the one request of the day.
+        return await Task {
+            guard let reply = try? await client.send(
+                system: brief.system, context: brief.now, messages: [.init(.user, Coach.wordRequest(text))], maxTokens: 300)
+            else { return text }
+            let said = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !said.isEmpty, said.count <= 200 else { return text }
+            UserDefaults.standard.set(asked.merging(["reply": said]) { $1 }, forKey: Self.wordKey)
+            return said
+        }.value
     }
 
     /// Folds the older lines into `memory`, as chat apps do, so a long chat stops costing more with every message.

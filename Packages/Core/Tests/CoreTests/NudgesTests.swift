@@ -54,6 +54,41 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
     #expect(rules.nudges(on: "2026-12-18", status: rules.status(today: "2026-12-18", proofs: proofs)).first?.hour == 9)
 }
 
+private func dataNudges(_ day: String, _ proofs: [String: Proof], _ edit: (inout DayFacts) -> Void) -> [NudgeKind] {
+    var facts = DayFacts(day: day, proofs: proofs)
+    edit(&facts)
+    return rules.nudges(on: day, status: facts.status, facts: facts).map(\.kind)
+}
+
+private func everythingWrong(_ facts: inout DayFacts) {
+    facts.proteinGoal = 160
+    facts.daysSinceWeighing = 9
+    facts.lastNight = LastNight(bedtime: 120, hours: 5)
+}
+
+@Test func dataNudgesFillTheDayUpToTheCap() {
+    // Wednesday done: nothing from the commitment before the eve, which a Thursday rest has none of.
+    #expect(dataNudges("2026-12-16", ["2026-12-16": .workout], everythingWrong) == [.weighIn, .lunch, .protein, .bedtime])
+    // A normal training day has three of its own, so only the most pressing fits.
+    #expect(dataNudges("2026-12-16", ["2026-12-14": .leftHome, "2026-12-15": .leftHome], everythingWrong) == [.morning, .checkIn, .protein, .eve])
+}
+
+@Test func theCommitmentIsNeverDroppedForData() {
+    let proofs: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none]
+    #expect(dataNudges("2026-12-18", proofs, everythingWrong) == [.penalty, .morning, .mustGo, .lastCall, .checkIn, .eve])
+}
+
+@Test func loggedOrTrackedNothingMeansNoNudge() {
+    #expect(dataNudges("2026-12-17", [:]) { $0.daysSinceWeighing = 6 } == dataNudges("2026-12-17", [:]) { _ in })
+    let logged = dataNudges("2026-12-16", ["2026-12-16": .workout]) {
+        $0.proteinGoal = 160
+        $0.proteinEaten = 150
+        $0.lunchLogged = true
+    }
+    #expect(logged.isEmpty)
+    #expect(dataNudges("2026-12-30", [:], everythingWrong).isEmpty)
+}
+
 @Test func leavingHomeKeepsPushingToTheGymOnAPenaltyDay() {
     var proofs: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none, "2026-12-18": .leftHome]
     let status = rules.status(today: "2026-12-18", proofs: proofs)

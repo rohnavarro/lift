@@ -37,7 +37,6 @@ struct WeekSection: View {
 
             NavigationLink { ConsistencyView() } label: {
                 HStack(spacing: 12) {
-                    Mascot(mood: worked.contains(today) ? .happy : .normal).frame(width: 36, height: 36)
                     let streak = rules.streak(today: today, proofs: proofs, worked: worked)
                     Label {
                         Text(String(streak)).font(.number(.title3))

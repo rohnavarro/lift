@@ -33,6 +33,7 @@ final class FollowModel {
 
     func begin() async {
         guard let workout = link.workout else { return }
+        counter.onPhase = { [weak self] in self?.counterChanged($0) }
         sets = workout.sets
         if let end = workout.restEndsAt, end > .now { rest(until: end) } else { await lift() }
     }
@@ -80,7 +81,7 @@ final class FollowModel {
     /// When detection missed the end of the set.
     func done() {
         guard step == .lifting, let set = current else { return }
-        complete(counter.finishSet() ?? set.reps ?? 1)
+        complete(counter.finishSet() ?? (liveReps == 0 ? nil : liveReps) ?? set.reps ?? 1)
     }
 
     func correct(by change: Int) {

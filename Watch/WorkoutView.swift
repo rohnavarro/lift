@@ -3,7 +3,6 @@ import SwiftUI
 
 struct WorkoutView: View {
     @State var model: WorkoutModel
-    @Environment(LiveCounter.self) private var counter
     @Environment(Sensors.self) private var sensors
     @Environment(\.dismiss) private var dismiss
     @State private var showsOptions = false
@@ -32,7 +31,6 @@ struct WorkoutView: View {
         }
         .task { await model.begin() }
         .onDisappear { model.pause() }
-        .onChange(of: counter.phase) { model.counterChanged(counter.phase) }
     }
 
     private func page(@ViewBuilder content: () -> some View) -> some View {

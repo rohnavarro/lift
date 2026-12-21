@@ -18,7 +18,6 @@ struct ActiveWorkoutView: View {
             if let log = active.log { content(log) }
         }
         .onChange(of: active.log == nil) { if active.log == nil { dismiss() } }
-        .onChange(of: counter.phase) { if case .done(let reps) = counter.phase { counted(reps) } }
         .onDisappear { stopCounting() }
     }
 
@@ -88,6 +87,7 @@ struct ActiveWorkoutView: View {
     private func count(_ id: UUID, in log: WorkoutLog) async {
         guard countedSet == nil, let set = log.upcoming.first(where: { $0.id == id }) else { return }
         countedSet = id
+        counter.onPhase = { if case .done(let reps) = $0 { counted(reps) } }
         await counter.start(library.payload.parameters(for: set.pattern))
         if counter.phase == .off { countedSet = nil }
     }
@@ -110,6 +110,7 @@ struct ActiveWorkoutView: View {
     private func stopCounting() {
         guard countedSet != nil else { return }
         countedSet = nil
+        counter.onPhase = nil
         counter.stop()
         Task { await sensors.endWorkout(save: false) }
     }

@@ -11,8 +11,6 @@ struct CommitmentSnapshot {
     var done: Set<String>
     /// A missed day's review is still unwritten.
     var reviewDue: Bool
-    /// Today's deadline to leave home, while it still matters.
-    var leaveBy: Date?
 
     init(_ store: CommitmentStore = .shared, at now: Date = .now) {
         rules = store.rules
@@ -20,9 +18,6 @@ struct CommitmentSnapshot {
         status = store.status(today: today)
         done = Set(Days.week(of: today).filter { store.proof(on: $0) >= store.rules.minimumProof })
         reviewDue = store.reviewDue(at: now) != nil
-        let deadline = Calendar.current.date(bySettingHour: rules.leaveBy, minute: 0, second: 0, of: now) ?? now
-        let open = (status.plannedToday || status.mustGoToday) && !status.doneToday && !status.isVacation
-        leaveBy = open && now < deadline ? deadline : nil
     }
 }
 
@@ -44,11 +39,7 @@ struct CommitmentView: View {
     }
 
     @ViewBuilder private var review: some View {
-        if snapshot.reviewDue {
-            Text("Review pending").foregroundStyle(.orange)
-        } else if let leaveBy = snapshot.leaveBy {
-            Text("Leave by \(leaveBy, format: .dateTime.hour().minute())").foregroundStyle(.secondary)
-        }
+        if snapshot.reviewDue { Text("Review pending").foregroundStyle(.orange) }
     }
 
     /// Monday to Sunday: filled when the day counts, a ring on training days, a dash on rest days.

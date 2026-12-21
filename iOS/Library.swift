@@ -54,6 +54,8 @@ final class Library: NSObject {
             .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
             .sorted { $0.startedAt > $1.startedAt }
         Task { await server.sync() }
+        // A saved workout changes what is worth a reminder.
+        Task { await CoachNotifications.refresh() }
     }
 
     /// The movement of a set counted by this iPhone during a workout.

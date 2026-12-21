@@ -54,10 +54,12 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
     #expect(rules.nudges(on: "2026-12-18", status: rules.status(today: "2026-12-18", proofs: proofs)).first?.hour == 9)
 }
 
-private func dataNudges(_ day: String, _ proofs: [String: Proof], _ edit: (inout DayFacts) -> Void) -> [NudgeKind] {
+private func dataNudges(
+    _ day: String, _ proofs: [String: Proof], delivered: [PlannedNudge] = [], after: Int = -1, _ edit: (inout DayFacts) -> Void
+) -> [NudgeKind] {
     var facts = DayFacts(day: day, proofs: proofs)
     edit(&facts)
-    return rules.nudges(on: day, status: facts.status, facts: facts).map(\.kind)
+    return rules.nudges(on: day, status: facts.status, facts: facts, delivered: delivered, after: after).map(\.kind)
 }
 
 private func everythingWrong(_ facts: inout DayFacts) {
@@ -66,19 +68,23 @@ private func everythingWrong(_ facts: inout DayFacts) {
     facts.lastNight = LastNight(bedtime: 120, hours: 5)
 }
 
-@Test func dataNudgesFillTheDayUpToTheCap() {
-    // Wednesday done: nothing from the commitment before the eve, which a Thursday rest has none of.
-    #expect(dataNudges("2026-12-16", ["2026-12-16": .workout], everythingWrong) == [.water, .lunch, .waterLate, .protein])
-    // A normal training day has three of its own, so only the most pressing fits.
-    #expect(dataNudges("2026-12-16", ["2026-12-14": .leftHome, "2026-12-15": .leftHome], everythingWrong) == [.morning, .water, .checkIn, .eve])
-}
+private let done: [String: Proof] = ["2026-12-16": .workout]
+private let atHome: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome]
 
-@Test func withTheWaterInTheOtherDataNudgesGetTheSlots() {
-    let done = dataNudges("2026-12-16", ["2026-12-16": .workout]) {
+@Test func remindersCloserThanTwoHoursKeepTheMoreImportantOne() {
+    // Wednesday done: protein at 19h30 is too close to the 18h water.
+    #expect(dataNudges("2026-12-16", done, everythingWrong) == [.weighIn, .water, .lunch, .waterLate, .bedtime])
+    // With the water in, protein gets its place.
+    let watered = dataNudges("2026-12-16", done) {
         everythingWrong(&$0)
         $0.waterHours = [8, 11]
     }
-    #expect(done == [.weighIn, .lunch, .protein, .bedtime])
+    #expect(watered == [.weighIn, .lunch, .protein, .bedtime])
+}
+
+@Test func theCommitmentSilencesRemindersNextToIt() {
+    // The morning push takes the scale's hour and the check-in takes lunch's.
+    #expect(dataNudges("2026-12-16", atHome, everythingWrong) == [.morning, .water, .checkIn, .waterLate, .eve, .bedtime])
 }
 
 @Test func theCommitmentIsNeverDroppedForData() {
@@ -88,7 +94,7 @@ private func everythingWrong(_ facts: inout DayFacts) {
 
 @Test func loggedOrTrackedNothingMeansNoNudge() {
     #expect(dataNudges("2026-12-17", [:]) { $0.daysSinceWeighing = 6 } == dataNudges("2026-12-17", [:]) { _ in })
-    let logged = dataNudges("2026-12-16", ["2026-12-16": .workout]) {
+    let logged = dataNudges("2026-12-16", done) {
         $0.proteinGoal = 160
         $0.proteinEaten = 150
         $0.lunchLogged = true
@@ -96,6 +102,42 @@ private func everythingWrong(_ facts: inout DayFacts) {
     }
     #expect(logged.isEmpty)
     #expect(dataNudges("2026-12-30", [:], everythingWrong).isEmpty)
+}
+
+@Test func aFiredNudgeStillCountsAfterItLeavesThePlan() {
+    // Six already fired, none of them planned any more: nothing else today.
+    let six = [NudgeKind.morning, .mustGo, .lastCall, .checkIn, .leftHome, .weighIn].map { PlannedNudge(kind: $0, hour: 8, minute: 0) }
+    #expect(dataNudges("2026-12-16", done, delivered: six, after: 12 * 60, everythingWrong).isEmpty)
+    #expect(dataNudges("2026-12-16", done, delivered: Array(six.prefix(5)), after: 12 * 60, everythingWrong) == [.water])
+}
+
+@Test func whatFiredIsNotSentAgainAndSilencesWhatIsNextToIt() {
+    let water = [PlannedNudge(kind: .water, hour: 13, minute: 0)]
+    let left = [PlannedNudge(kind: .leftHome, hour: 12, minute: 30)]
+    let plan = { (delivered: [PlannedNudge]) in dataNudges("2026-12-16", done, delivered: delivered, after: 13 * 60) { $0.proteinGoal = 160 } }
+    #expect(plan(water) == [.lunch, .waterLate])
+    // Sent the moment it happened, it silences nothing, and 13h is already past.
+    #expect(plan(left) == [.lunch, .waterLate])
+}
+
+@Test func whatIsPastIsNotPlannedAndSilencesNothing() {
+    // At 17h30 the 13h water never went out, so it can't be in the way of anything.
+    #expect(dataNudges("2026-12-16", atHome, after: 17 * 60 + 30, everythingWrong) == [.waterLate, .eve, .bedtime])
+}
+
+@Test func theLogKeepsWhatFiredToday() {
+    var log = NudgeLog()
+    log.add(.morning, on: "2026-12-16", minute: 10 * 60)
+    log.add(.eve, on: "2026-12-16", minute: 21 * 60 + 30)
+    log.add(.morning, on: "2026-12-17", minute: 10 * 60)
+    log.keepFired(today: "2026-12-16", minute: 10 * 60)
+    #expect(log.nudges(on: "2026-12-16") == [PlannedNudge(kind: .morning, hour: 10, minute: 0)])
+    #expect(log.nudges(on: "2026-12-17").isEmpty)
+    // What was planned yesterday for today has fired once its time passed.
+    log.add(.water, on: "2026-12-17", minute: 13 * 60)
+    log.keepFired(today: "2026-12-17", minute: 14 * 60)
+    #expect(log.nudges(on: "2026-12-17") == [PlannedNudge(kind: .water, hour: 13, minute: 0)])
+    #expect(log.nudges(on: "2026-12-16").isEmpty)
 }
 
 @Test func leavingHomeKeepsPushingToTheGymOnAPenaltyDay() {

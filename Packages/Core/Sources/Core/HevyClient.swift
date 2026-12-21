@@ -53,6 +53,12 @@ public struct HevyClient: Sendable {
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
+    /// Every workout in the account, only as much of each as records need. 10 a page is Hevy's limit.
+    public func workouts() async throws -> [CompletedWorkout] {
+        try await allPages("workouts", size: 10) { (page: WorkoutsPage) in (page.workouts, page.page_count) }
+            .compactMap(\.completed)
+    }
+
     /// Creates the routine and returns its id there. Never retried, like `send`.
     public func create(_ plan: Plan) async throws -> String {
         let missing = plan.exercises.filter { $0.hevyTemplateID == nil }.map(\.name)
@@ -126,6 +132,46 @@ public struct HevyClient: Sendable {
 private struct RoutinesPage: Decodable {
     let page_count: Int
     let routines: [Routine]
+}
+
+private struct WorkoutsPage: Decodable {
+    let page_count: Int
+    let workouts: [ImportedWorkout]
+}
+
+private struct ImportedWorkout: Decodable {
+    struct Exercise: Decodable {
+        let title: String
+        let exercise_template_id: String?
+        let sets: [Set]
+    }
+
+    struct Set: Decodable {
+        let type: String?
+        let weight_kg: Double?
+        /// null in timed and distance exercises.
+        let reps: Double?
+    }
+
+    let title: String?
+    let start_time: String
+    let end_time: String?
+    let exercises: [Exercise]
+
+    var completed: CompletedWorkout? {
+        guard let start = date(start_time) else { return nil }
+        return CompletedWorkout(
+            title: title ?? "", startedAt: start, endedAt: end_time.flatMap(date) ?? start,
+            exercises: exercises.map { exercise in
+                CompletedExercise(
+                    name: exercise.title, hevyTemplateID: exercise.exercise_template_id,
+                    sets: exercise.sets.compactMap { set in
+                        set.reps.flatMap { Int(exactly: $0.rounded()) }.map {
+                            CompletedSet(reps: $0, weightKg: set.weight_kg, type: set.type.flatMap(SetType.init))
+                        }
+                    })
+            })
+    }
 }
 
 private struct TemplatesPage: Decodable {

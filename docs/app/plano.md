@@ -22,9 +22,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | ⬜ | |
-| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | ⬜ | |
-| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | ⬜ | |
+| 1.1 | Relatório sem rede: 3 h num dia normal, sem liberação num dia de punição; texto do relatório marcado como dado para a Claude julgar (sem injeção de instruções) | Sonnet | 🔄 | |
+| 1.2 | Casa e academia: mudança vale a partir de amanhã, fica registrada e vai para o servidor | Sonnet | 🔄 | |
+| 1.3 | Servidor: fuso padrão São Paulo; proxy da Claude só aceita os modelos do app | Sonnet | 🔄 | |
 | 1.4 | Dia assinado no iPhone (chave no Secure Enclave); o servidor só aceita dia assinado | Opus planeja, Sonnet faz | ⬜ ❓ | |
 
 ## Onda 2: o que trava ou contradiz
@@ -72,4 +72,5 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 ## Histórico
 
-- 2026-12-21: plano criado; documentação em `docs/app/`.
+- 2026-12-21: plano criado; documentação em `docs/app/` (PR #15).
+- 2026-12-21: onda 1 começou: 1.1, 1.2 e 1.3 com o Sonnet.

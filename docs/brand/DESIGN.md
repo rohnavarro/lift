@@ -4,6 +4,8 @@
 
 O Kilo é um coach que **fala pouco e cobra muito**. O app é escuro, os números são grandes, o violeta aparece pouco e quem dá personalidade é o mascote.
 
+**Para quem é:** uma pessoa só, o Rodrigo, num iPhone 16 com letra no tamanho normal. Desenhe e confira nesse aparelho. Os itens da auditoria sobre texto grande e VoiceOver não são prioridade.
+
 Fontes: [`Shared/Palette.swift`](../../Shared/Palette.swift), [`iOS/Style.swift`](../../iOS/Style.swift), [`Shared/Mascot.swift`](../../Shared/Mascot.swift). O estudo de marca (`docs/brand/index.html`, `paletas.html`, `animacoes.html`) ainda não está no git; onde ele diverge do código (cartão de 24 pt lá, 20 pt aqui; animações que não foram feitas), vale o código.
 
 ## Cores

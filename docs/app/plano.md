@@ -69,7 +69,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | # | Tarefa | Quem | Estado | PR |
 |---|---|---|---|---|
 | 5.1 | Sono (PR #14): revisar, testar no aparelho, mergear | Opus revisa, Rodrigo testa | ✅ 📱 | [#14](https://github.com/rohnavarro/lift/pull/14) |
-| 5.2 | Painel dos seus dados: página de gráficos no próprio servidor do Kilo (sem Datasette nem Metabase) | Sonnet + deploy do Rodrigo | 👀 | [#49](https://github.com/rohnavarro/lift/pull/49) |
+| 5.2 | Painel dos seus dados: página de gráficos no próprio servidor do Kilo (sem Datasette nem Metabase) | Sonnet + deploy do Rodrigo | ✅ | [#49](https://github.com/rohnavarro/lift/pull/49) |
 | 5.3 | Programa do PC (Arch) que lê o comprovante | Rodrigo, ou Sonnet se pedir | ⬜ | |
 | 5.4 | Medir o acerto da contagem com gravações reais | Rodrigo grava, Sonnet analisa | ⬜ 📱 | |
 | 5.5 | TestFlight e App Store | Rodrigo | ⬜ | |
@@ -157,3 +157,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: 5.2 abriu o #49: página `/data` no servidor, com calendário de 12 semanas, peso, gordura, volume, séries, 1RM por exercício e acerto da contagem.
 - 2026-12-21: 1.4 abriu o #47: dias e mudanças de lugar assinados com uma chave do Secure Enclave; depois da primeira chave, o servidor recusa o que vier sem assinatura. Testar um dia de verdade no iPhone logo depois do deploy.
 - 2026-12-21: #46 (3.5, Ajustes) mergeado na `next`, telas conferidas. 4.5 começou em cima do #47: dias de treino valem a partir da segunda seguinte, férias a partir de amanhã, a meta da semana passa a ser o número de dias de treino e o passado não muda.
+- 2026-12-21: #49 (5.2, painel) mergeado na `next`. Aparece em `/data` depois do redeploy.

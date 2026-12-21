@@ -59,10 +59,12 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(verify(public_key(SEED), data["receipt"].encode(), base64.b64decode(data["signature"])))
         return body, json.loads(data["receipt"])
 
-    def put_day(self, day, proof, emergencies=None):
+    def put_day(self, day, proof, emergencies=None, triggers=None):
         body = {"proof": proof, "leftHomeAt": 788000000.5}
         if emergencies is not None:
             body["emergencies"] = emergencies
+        if triggers is not None:
+            body["review"] = {"triggers": triggers, "whatHappened": "slept late", "plan": "phone away", "at": 788000000}
         return self.put(f"commitment-{day}.json", json.dumps(body))
 
     def week_of_proofs(self):
@@ -117,6 +119,8 @@ class ServerTest(unittest.TestCase):
     def test_commitment_day_review(self):
         review = {"triggers": "phone in bed", "whatHappened": "slept at 4", "plan": "phone in the kitchen", "at": 788000000}
         self.assertEqual(self.put("commitment-2026-12-15.json", json.dumps({"proof": 0, "review": review})), 204)
+        self.assertEqual(self.query("SELECT day, at, triggers, what_happened, plan FROM reviews"),
+                         [("2026-12-15", "2025-12-21 08:53:20", "phone in bed", "slept at 4", "phone in the kitchen")])
         self.assertNotEqual(self.put("commitment-2026-12-16.json", json.dumps({"proof": 0, "review": {"plan": 1}})), 204)
 
     def test_takes_the_day_as_swift_encodes_it(self):
@@ -138,9 +142,13 @@ class ServerTest(unittest.TestCase):
 
     def test_receipt(self):
         self.week_of_proofs()
+        # Wednesday was missed: even with today done, nothing unlocks until its review is written.
+        self.assertEqual((self.receipt()[1]["reviewDue"], self.receipt()[1]["unlock"]), (True, False))
+        self.put_day("2026-12-16", 0, triggers="phone")
         body, receipt = self.receipt()
         self.assertEqual(receipt, {"day": "2026-12-17", "proof": "leftHome", "done": True, "mustGoToday": False, "vacation": False,
-                                   "emergency": False, "rest": True, "unlock": True, "validUntil": "2026-12-18T00:00:00-03:00"})
+                                   "emergency": False, "rest": True, "reviewDue": False, "unlock": True,
+                                   "validUntil": "2026-12-18T00:00:00-03:00"})
         self.assertEqual(self.receipt()[0], body)
         self.put_day("2026-12-17", 1, [{"reason": "x", "approved": True, "at": 788000000}])
         receipt = self.receipt()[1]
@@ -175,6 +183,9 @@ class ServerTest(unittest.TestCase):
 
     def test_web_page(self):
         self.week_of_proofs()
+        self.assertIn("Write yesterday's review", self.get(f"/{SECRET}/")[2])
+        self.put_day("2026-12-09", 0, triggers="Phone in bed; <b>late</b>")
+        self.put_day("2026-12-16", 0, triggers="phone in bed, rain")
         self.put_day("2026-12-17", 1, [{"reason": "<script>x</script>", "approved": False, "at": 788000000}])
         for path in (f"/{SECRET}/", f"/{SECRET}"):
             status, header, text = self.get(path)
@@ -185,6 +196,10 @@ class ServerTest(unittest.TestCase):
             self.assertIn("Streak", text)
             self.assertIn("&lt;script&gt;x&lt;/script&gt;", text)
             self.assertNotIn("<script>", text)
+            self.assertIn("rain · slept late · phone away", text)  # this week's review
+            self.assertNotIn("<b>late</b>", text)  # last week's isn't listed, and is escaped anyway
+            self.assertIn("phone in bed ×2", text)
+            self.assertNotIn("Write yesterday's review", text)
         self.assertIn("Esta semana", self.get(f"/{SECRET}/", "pt-BR")[2])
 
     def test_load_key(self):

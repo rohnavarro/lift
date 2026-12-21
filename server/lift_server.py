@@ -13,6 +13,7 @@ import os
 import re
 import sqlite3
 import sys
+from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,11 +29,13 @@ NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
                vacation="Vacation", week="This week", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
-               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day",
+               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first",
+               reviews="Reviews this week", repeated="Triggers that repeat",
                later="later", now="today"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
-               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso",
+               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem",
+               reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
                later="depois", now="hoje"),
 }
 PROOFS = ["none", "leftHome", "atGym", "workout"]
@@ -74,6 +77,12 @@ CREATE VIEW emergencies AS
 SELECT substr(f.name, 12, 10) AS day, datetime((e.value ->> 'at') + 978307200, 'unixepoch') AS at,
        e.value ->> 'reason' AS reason, e.value ->> 'approved' AS approved
 FROM files f, json_each(f.info, '$.emergencies') e WHERE f.name GLOB 'commitment-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json';
+DROP VIEW IF EXISTS reviews;
+CREATE VIEW reviews AS
+SELECT substr(name, 12, 10) AS day, datetime((info ->> '$.review.at') + 978307200, 'unixepoch') AS at,
+       info ->> '$.review.triggers' AS triggers, info ->> '$.review.whatHappened' AS what_happened,
+       info ->> '$.review.plan' AS plan
+FROM files WHERE name GLOB 'commitment-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json' AND info -> 'review' IS NOT NULL;
 """
 
 
@@ -170,8 +179,14 @@ def streak(today, counted):
     return total
 
 
-def page(t, today, counted, rows, state, token):
-    """The web page, as HTML. `rows` are the emergencies, already local."""
+def repeated(triggers):
+    """Triggers named in more than one review, most frequent first; each review lists them split by , ; or lines."""
+    counts = Counter(word for text in triggers for word in {w.strip().lower() for w in re.split(r"[,;\n]", text)} if word)
+    return [(word, n) for word, n in counts.most_common() if n > 1]
+
+
+def page(t, today, counted, rows, state, token, reviews, due):
+    """The web page, as HTML. `rows` are the emergencies, already local; `reviews` are (day, triggers, what happened, plan)."""
     marks = []
     for d in commitment.week(today):
         if counted.get(d, 0) >= commitment.MINIMUM_PROOF:
@@ -184,6 +199,8 @@ def page(t, today, counted, rows, state, token):
             mark = t["now"] if d == today else t["missed"] if d < today else t["later"]
         marks.append(f"<li>{d[5:]} · {mark}</li>")
     lines = [f"<p>{t['done'] if state['doneToday'] else t['pending']}</p>"]
+    if due:
+        lines.append(f"<p><b>{t['due']}</b></p>")
     if state["mustGoToday"]:
         lines.append(f"<p><b>{t['must']}</b></p>")
     if state["isVacation"]:
@@ -192,6 +209,10 @@ def page(t, today, counted, rows, state, token):
         lines.append(f"<p>{t['rest'].capitalize()}</p>")
     emergencies = "".join(f"<li>{when} · {t['approved'] if ok else t['refused']} · {html.escape(why)}</li>"
                           for when, ok, why in rows) or f"<li>{t['none']}</li>"
+    monday = commitment.week(today)[0]
+    week_reviews = "".join(f"<li>{d[5:]} · {' · '.join(html.escape(x) for x in texts)}</li>"
+                           for d, *texts in reviews if d >= monday) or f"<li>{t['none']}</li>"
+    triggers = "".join(f"<li>{html.escape(word)} ×{n}</li>" for word, n in repeated(r[1] for r in reviews)) or f"<li>{t['none']}</li>"
     return f"""<!doctype html>
 <html lang="{t['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{t['title']}</title>
@@ -203,6 +224,10 @@ def page(t, today, counted, rows, state, token):
 <h2>{t['week']} · {state['done']}/{state['goal']}</h2>
 <ul>{''.join(marks)}</ul>
 <h2>{t['streak']}: {streak(today, counted)}</h2>
+<h2>{t['reviews']}</h2>
+<ul>{week_reviews}</ul>
+<h2>{t['repeated']}</h2>
+<ul>{triggers}</ul>
 <h2>{t['emergencies']}</h2>
 <ul>{emergencies}</ul>
 <h2>{t['pc']}</h2>
@@ -252,16 +277,20 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
         def receipt(self):
             now = clock().astimezone(zone)
             today = now.date().isoformat()
-            rows, counted = self.read("SELECT approved_emergency FROM commitment_days WHERE day = ?", today)
+            rows, counted = self.read("SELECT (SELECT approved_emergency FROM commitment_days WHERE day = ?), "
+                                      "EXISTS (SELECT 1 FROM reviews WHERE day = ?)", today, commitment.add_days(-1, today))
+            (emergency, reviewed), = rows
             state = commitment.status(today, counted)
             rest = not state["plannedToday"] and not state["isVacation"]
+            # Same as CommitmentStore.reviewDue: nothing unlocks until the miss is reviewed.
+            due = state["missedYesterday"] and not reviewed
             until = datetime.combine(now.date() + timedelta(days=1), time(), zone).isoformat()
             return json.dumps({
                 "day": today, "proof": PROOFS[counted.get(today, 0)], "done": state["doneToday"],
                 "mustGoToday": state["mustGoToday"], "vacation": state["isVacation"],
-                "emergency": bool(rows and rows[0][0]), "rest": rest,
+                "emergency": bool(emergency), "rest": rest, "reviewDue": due,
                 # A rest day that isn't a must is free: reward, not punishment.
-                "unlock": state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"]),
+                "unlock": not due and (state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"])),
                 "validUntil": until}, sort_keys=True, separators=(",", ":"))
 
         def web(self):
@@ -269,10 +298,13 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             today = now.date().isoformat()
             since = commitment.add_days(-30, today)
             rows, counted = self.read("SELECT day, at, reason, approved FROM emergencies WHERE day >= ? ORDER BY at DESC", since)
+            reviews = self.read("SELECT day, triggers, what_happened, plan FROM reviews ORDER BY day")[0]
+            state = commitment.status(today, counted)
+            reviewed = any(d == commitment.add_days(-1, today) for d, *_ in reviews)
             local = [(datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d %H:%M"),
                       bool(ok), why) for _, at, why, ok in rows]
             t = TEXT["pt" if self.headers.get("Accept-Language", "").lower().startswith("pt") else "en"]
-            self.send("text/html; charset=utf-8", page(t, today, counted, local, commitment.status(today, counted), token),
+            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed),
                       ("Referrer-Policy", "no-referrer"))
 
         def do_GET(self):

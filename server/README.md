@@ -11,22 +11,22 @@ The whole address is a secret. Query the `workouts`, `sets` and `recordings` vie
 
 ## Commitment
 
-The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json` (signed, see below): the best proof of the day, when you left home, the emergency requests and the review written after a miss. Each change of home or gym is sent as `place-<milliseconds>.json` (the place, when it was asked, the day it counts from and whether it cancels a pending change). Query the `commitment_days`, `emergencies`, `reviews` and `place_changes` views. The server works out the week with the same rules as the app (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
+The app also sends each day of the commitment (see [docs/compromisso.md](../docs/compromisso.md)) as `commitment-YYYY-MM-DD.json` (signed, see below): the best proof of the day, when you left home, the emergency requests and the review written after a miss. Each change of home or gym is sent as `place-<milliseconds>.json` (the place, when it was asked, the day it counts from and whether it cancels a pending change). Each change of the training days or of the vacations is sent as `rules-<milliseconds>.json`: `{"kind": "trainingDays" | "vacations", "at", "day", "cancel", "trainingDays": [1, 3, 5] | "vacations": [["2026-12-29", "2027-01-09"]]}`. The list is the whole one from `day` on (Monday is 1, vacations include both ends). The server refuses (422) one whose `day` is not later than the local day of `at`, so a change never reaches today or a day gone by, and one whose `day` for the training days is not a Monday. An older app sends none and the starting rules (5 days, the vacation of 2026-12-29 to 2027-01-09) rule, as before; an older server stores the file without reading it. Query the `commitment_days`, `emergencies`, `reviews`, `place_changes` and `rule_changes` views. The server works out the week with the same rules as the app, each day judged with the rules in force for it (`commitment.py`, tested against the same cases as `Core/Commitment.swift`).
 
 With the bathroom scale on, the app sends `weighings.json`, every weighing so far. Query the `weighings` view: weight, body fat, muscle, water, visceral fat, bone, BMR, metabolic age and the raw impedances.
 
-- `https://YOUR-SERVER/PASSWORD/` is a web page with today, the week, the streak of weeks that met the goal, this week's miss reviews, the triggers that repeat across reviews and the emergencies.
+- `https://YOUR-SERVER/PASSWORD/` is a web page with today, the week, the streak of weeks that met the goal, this week's miss reviews, the triggers that repeat across reviews, the emergencies and the changes of home, gym, training days and vacations.
 - `https://YOUR-SERVER/READ/today` is today's receipt, signed with Ed25519, for a program on a computer. `READ` is a read-only code made from the password; the web page shows it. See [docs/pc.md](../docs/pc.md).
 - `https://YOUR-SERVER/key` is the public key. The private key is made on first start in `/data/signing.key` (`LIFT_KEY` to move it); keep it with your backups.
 - Days follow the `TZ` time zone, `America/Sao_Paulo` when unset.
 
 ## Signed requests
 
-The password is enough to PUT a file, so on its own it could forge a day and unlock the PC. The iPhone therefore signs its days and place changes with a P-256 key that never leaves its Secure Enclave.
+The password is enough to PUT a file, so on its own it could forge a day and unlock the PC. The iPhone therefore signs its days, place changes and rule changes with a P-256 key that never leaves its Secure Enclave.
 
 **Enrolment.** Before each sync the app sends `device-key.json`, `{"publicKey": "<base64 of the x9.63 key, 65 bytes>"}`. The server trusts the first valid key it sees: the same one again answers 204, a different one 409, and nothing sent with the password replaces or deletes it (422 when it isn't a P-256 key). Until a key is enrolled, unsigned days are accepted, so an older app keeps working.
 
-**The request.** Once a key is enrolled, `commitment-YYYY-MM-DD.json` and `place-<milliseconds>.json` need two headers:
+**The request.** Once a key is enrolled, `commitment-YYYY-MM-DD.json`, `place-<milliseconds>.json` and `rules-<milliseconds>.json` need two headers:
 
 | Header | Value |
 |---|---|

@@ -13,6 +13,17 @@
         }
       }
     },
+    "%lld a week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld por semana"
+          }
+        }
+      }
+    },
     "%lld new records. You were on fire.": {
       "extractionState": "manual",
       "localizations": {
@@ -46,6 +57,61 @@
         }
       }
     },
+    "A new vacation starts tomorrow at the earliest. A coming one can be changed or removed. One running can only have its end moved, to today or later. Past ones stay as they were.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias novas começam amanhã, no mínimo. As que ainda vão começar podem mudar ou sair. As que estão em andamento só mudam o último dia, para hoje ou depois. As que já passaram ficam como estavam."
+          }
+        }
+      }
+    },
+    "Add vacation": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar férias"
+          }
+        }
+      }
+    },
+    "Changes Monday": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muda na segunda"
+          }
+        }
+      }
+    },
+    "Coming up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pela frente"
+          }
+        }
+      }
+    },
+    "Counts from Monday": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vale a partir de segunda"
+          }
+        }
+      }
+    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -64,6 +130,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Informe sua altura abaixo para ter gordura, músculo e água a partir da próxima pesagem."
+          }
+        }
+      }
+    },
+    "First day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeiro dia"
           }
         }
       }
@@ -772,6 +849,17 @@
         }
       }
     },
+    "Last day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último dia"
+          }
+        }
+      }
+    },
     "Lat pulldown": {
       "extractionState": "manual",
       "localizations": {
@@ -1025,6 +1113,17 @@
         }
       }
     },
+    "No vacations": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem férias"
+          }
+        }
+      }
+    },
     "No workout session: keep the screen on while recording.": {
       "extractionState": "manual",
       "localizations": {
@@ -1131,6 +1230,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saiu de casa. A parte mais difícil já foi."
+          }
+        }
+      }
+    },
+    "Over": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminou"
           }
         }
       }
@@ -1256,6 +1366,17 @@
         }
       }
     },
+    "Remove vacation": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover férias"
+          }
+        }
+      }
+    },
     "Renew my oath": {
       "extractionState": "manual",
       "localizations": {
@@ -1285,6 +1406,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje é dia de descanso."
+          }
+        }
+      }
+    },
+    "Running": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em andamento"
           }
         }
       }
@@ -1597,6 +1729,17 @@
         }
       }
     },
+    "The weekly goal is the number of training days. A change counts from the next Monday, because the goal is weekly; the weeks gone by keep the days they had. At least one day stays.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A meta da semana é o número de dias de treino. A mudança vale a partir da próxima segunda, porque a meta é semanal; as semanas que já passaram ficam com os dias que tinham. Pelo menos um dia fica."
+          }
+        }
+      }
+    },
     "The workout session ended. Keep the screen on or start again.": {
       "extractionState": "manual",
       "localizations": {
@@ -1626,6 +1769,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este é o seu juramento"
+          }
+        }
+      }
+    },
+    "This vacation is running: only its last day can move, to today or later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas férias estão em andamento: só o último dia pode mudar, para hoje ou depois."
+          }
+        }
+      }
+    },
+    "Today and the days gone by can't change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje e os dias que passaram não mudam."
           }
         }
       }
@@ -1773,6 +1938,17 @@
         }
       }
     },
+    "Vacations": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias"
+          }
+        }
+      }
+    },
     "Version %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1846,6 +2022,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Semana feita."
+          }
+        }
+      }
+    },
+    "Weekly goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta da semana"
           }
         }
       }

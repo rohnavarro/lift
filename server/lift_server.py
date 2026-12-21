@@ -2,7 +2,7 @@
 
 The app does PUT /<secret>/<file name> with a finished workout (json), the movement of a set (csv) or its settings
 (payload.json). Every file is kept whole; `workouts`, `sets` and `recordings` are views of them for queries.
-The iPhone signs its commitment days and place changes (README.md, "Signed requests"), so the password alone can't forge one.
+The iPhone signs its commitment days, place changes and rule changes (README.md, "Signed requests"), so the password alone can't forge one.
 The owner PUTs their own foods (my-foods.json) the same way, and the app gets them back with a GET.
 """
 
@@ -39,8 +39,10 @@ CLAUDE_FIELDS = {"model", "max_tokens", "system", "messages", "tools", "tool_cho
                  "cache_control"}
 DAY_NAME = re.compile(r"commitment-\d{4}-\d\d-\d\d\.json")
 PLACE_NAME = re.compile(r"place-\d+\.json")
+RULES_NAME = re.compile(r"rules-\d+\.json")  # a change of training days or vacations
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,200}\.(json|csv)")
 DEVICE_KEY = "device-key.json"  # the iPhone's public key; the first one stays
+SWIFT_EPOCH = 978307200  # seconds from 1970 to 2001, where the dates the app encodes begin
 MAX_AHEAD_MS = 300_000  # a signing time further ahead than this would lock the file until then
 
 TEXT = {
@@ -49,14 +51,18 @@ TEXT = {
                none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", penalty="penalty day: only the gym unlocks",
                reviews="Reviews this week", repeated="Triggers that repeat",
                later="later", now="today",
-               places="Home and gym changes, last 30 days", home="home", gym="gym", counts="counts from", cancelled="change cancelled"),
+               places="Home and gym changes, last 30 days", home="home", gym="gym", counts="counts from", cancelled="change cancelled",
+               rules="Training days and vacations changes, last 30 days", trainingDays="training days", vacations="vacations",
+               weekdays=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], nothing="none"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
                none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", penalty="dia de punição: só a academia libera",
                reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
                later="depois", now="hoje",
                places="Mudanças de casa e academia, últimos 30 dias", home="casa", gym="academia", counts="vale a partir de",
-               cancelled="mudança cancelada"),
+               cancelled="mudança cancelada",
+               rules="Mudanças de dias de treino e férias, últimos 30 dias", trainingDays="dias de treino", vacations="férias",
+               weekdays=["seg", "ter", "qua", "qui", "sex", "sáb", "dom"], nothing="nenhuma"),
 }
 PROOFS = ["none", "leftHome", "atGym", "workout"]
 DER_PREFIX = bytes.fromhex("302a300506032b6570032100")  # SubjectPublicKeyInfo of an Ed25519 key
@@ -121,6 +127,11 @@ SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind'
        info ->> '$.place.latitude' AS latitude, info ->> '$.place.longitude' AS longitude, info ->> '$.place.name' AS name,
        info ->> 'cancel' AS cancel
 FROM files WHERE name GLOB 'place-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*';  -- as PLACE_NAME
+DROP VIEW IF EXISTS rule_changes;
+CREATE VIEW rule_changes AS
+SELECT datetime((info ->> 'at') + 978307200, 'unixepoch') AS at, info ->> 'kind' AS kind, info ->> 'day' AS day,
+       info ->> 'cancel' AS cancel, info -> 'trainingDays' AS training_days, info -> 'vacations' AS vacations
+FROM files WHERE name GLOB 'rules-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*';  -- as RULES_NAME
 COMMIT;
 """
 
@@ -156,6 +167,47 @@ def check_place(info):
             and isinstance(place.get("name", ""), str)):
         raise ValueError("bad place change")
     date.fromisoformat(day)
+
+
+def is_day(x):
+    """A local day written yyyy-MM-dd, the form days are compared in."""
+    if not (isinstance(x, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", x)):
+        return False
+    try:
+        date.fromisoformat(x)
+    except ValueError:
+        return False
+    return True
+
+
+def rules_shape(info):
+    """Whether a rule change has the form commitment.Rules reads (Core/Commitment.swift's RuleChange)."""
+    if not (isinstance(info, dict) and is_day(info.get("day"))):
+        return False
+    if info.get("kind") == "trainingDays":
+        days = info.get("trainingDays")
+        # A week's goal is its number, so the day must be a Monday: a week never has two goals.
+        return (isinstance(days, list) and 1 <= len(days) <= 7 and len(set(days)) == len(days)
+                and all(type(d) is int and 1 <= d <= 7 for d in days) and date.fromisoformat(info["day"]).isoweekday() == 1)
+    if info.get("kind") == "vacations":
+        ranges = info.get("vacations")
+        return isinstance(ranges, list) and all(
+            isinstance(r, list) and len(r) == 2 and is_day(r[0]) and is_day(r[1]) and r[0] <= r[1] for r in ranges)
+    return False
+
+
+def check_rules(info, zone):
+    """Raises ValueError when a change of training days or vacations isn't what the app sends, or doesn't count from
+    a later day than the local day it was made: a change never reaches today or a day gone by."""
+    at = info.get("at") if isinstance(info, dict) else None
+    if not (rules_shape(info) and is_number(at) and math.isfinite(at) and isinstance(info.get("cancel"), bool)):
+        raise ValueError("bad rule change")
+    try:
+        made = datetime.fromtimestamp(at + SWIFT_EPOCH, zone).date().isoformat()
+    except (OverflowError, OSError, ValueError):
+        raise ValueError("bad rule change")
+    if info["day"] <= made:
+        raise ValueError("rule change counts from today or before")
 
 
 def check_foods(foods):
@@ -222,8 +274,8 @@ def server_zone(environ):
     return ZoneInfo(environ.get("TZ") or "America/Sao_Paulo")
 
 
-def describe(name, body):
-    """What can be queried about a file, as JSON. Raises ValueError when it isn't from Lift."""
+def describe(name, body, zone=timezone.utc):
+    """What can be queried about a file, as JSON. Raises ValueError when it isn't from Lift. `zone` is where days turn."""
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)
@@ -236,6 +288,8 @@ def describe(name, body):
             check_day(name, info)
         elif PLACE_NAME.fullmatch(name):
             check_place(info)
+        elif RULES_NAME.fullmatch(name):
+            check_rules(info, zone)
         elif name == DEVICE_KEY and not device_key(info):
             raise ValueError("bad public key")
         return json.dumps(info)
@@ -270,7 +324,7 @@ def store(db, name, body, info, app, at, signature, now):
         key = enrolled(db)
         if key and name == DEVICE_KEY:
             return 204 if device_key(json.loads(info)) == key else 409
-        if key and (DAY_NAME.fullmatch(name) or PLACE_NAME.fullmatch(name)):
+        if key and (DAY_NAME.fullmatch(name) or PLACE_NAME.fullmatch(name) or RULES_NAME.fullmatch(name)):
             if not re.fullmatch(r"[0-9]{1,15}", at) or int(at) > now.timestamp() * 1000 + MAX_AHEAD_MS:
                 return 403
             try:
@@ -304,6 +358,14 @@ def proofs(db):
             db.execute("SELECT day, proof, approved_emergency FROM commitment_days")}
 
 
+def rules(db):
+    """The training days and vacations in force on each day: the changes the app sent, oldest first."""
+    rows = db.execute("SELECT info FROM files WHERE name GLOB 'rules-[0-9]*.json' AND substr(name, 7, length(name) - 11) NOT GLOB '*[^0-9]*' "
+                      "ORDER BY CAST(substr(name, 7, length(name) - 11) AS INTEGER), name")
+    # One an older server stored unchecked doesn't stop the week from being worked out.
+    return commitment.Rules(info for info in (json.loads(row[0]) for row in rows) if rules_shape(info))
+
+
 def load_key(path):
     """The 32-byte signing seed; made on first use."""
     if not os.path.exists(path):
@@ -322,18 +384,18 @@ def read_token(secret):
     return hmac.new(secret.encode(), b"read", "sha256").hexdigest()[:32]
 
 
-def streak(today, counted):
+def streak(today, counted, rules):
     """Consecutive weeks meeting the goal; all-vacation weeks are skipped."""
     monday = commitment.week(today)[0]
     if not counted:
         return 0
     first = min(counted)
-    now = commitment.status(today, counted)
+    now = commitment.status(today, counted, rules)
     if now["done"] < now["goal"]:
         monday = commitment.add_days(-7, monday)
     total = 0
     while (sunday := commitment.add_days(6, monday)) >= first:
-        week = commitment.status(sunday, counted)
+        week = commitment.status(sunday, counted, rules)
         if week["goal"]:
             if week["done"] < week["goal"]:
                 break
@@ -348,20 +410,21 @@ def repeated(triggers):
     return [(word, n) for word, n in counts.most_common() if n > 1]
 
 
-def page(t, today, counted, rows, state, token, reviews, due, places):
-    """The web page, as HTML. `rows` are the emergencies and `places` the changes of home and gym, their times already local;
+def page(t, today, counted, rows, state, token, reviews, due, places, rules, rule_rows):
+    """The web page, as HTML. `rows` are the emergencies and `places` the changes of home and gym and `rule_rows` those of training days and vacations, their times already local;
+    `rules` are what is in force for each day;
     `reviews` are (day, triggers, what happened, plan)."""
     marks = []
     for d in commitment.week(today):
         if counted.get(d, 0) >= commitment.MINIMUM_PROOF:
             mark = t["ok"]
-        elif commitment.is_vacation(d):
+        elif commitment.is_vacation(d, rules):
             mark = t["vacation"]
-        elif not commitment.is_training_day(d):
+        elif not commitment.is_training_day(d, rules):
             mark = t["rest"]
         else:
             mark = t["now"] if d == today else t["missed"] if d < today else t["later"]
-        if d <= today and commitment.status(d, counted)["penalty"]:
+        if d <= today and commitment.status(d, counted, rules)["penalty"]:
             mark += f" · {t['penalty']}"
         marks.append(f"<li>{d[5:]} · {mark}</li>")
     lines = [f"<p>{t['done'] if state['doneToday'] else t['pending']}</p>"]
@@ -381,6 +444,14 @@ def page(t, today, counted, rows, state, token, reviews, due, places):
         f"<li>{when} · {t[kind]} · {html.escape(name or f'{lat:.4f}, {lon:.4f}')} · "
         f"{t['cancelled'] if cancel else t['counts'] + ' ' + day}</li>"
         for when, kind, day, lat, lon, name, cancel in places) or f"<li>{t['none']}</li>"
+    def rule_text(kind, days, vacations):
+        if kind == "trainingDays":
+            return f"{t['trainingDays']}: {', '.join(t['weekdays'][d - 1] for d in sorted(json.loads(days)))}"
+        return f"{t['vacations']}: " + (", ".join(f"{a} → {b}" for a, b in json.loads(vacations)) or t["nothing"])
+
+    rule_changes = "".join(
+        f"<li>{when} · {rule_text(kind, days, vacations)} · {t['cancelled'] if cancel else t['counts'] + ' ' + day}</li>"
+        for when, kind, day, cancel, days, vacations in rule_rows) or f"<li>{t['none']}</li>"
     monday = commitment.week(today)[0]
     week_reviews = "".join(f"<li>{d[5:]} · {' · '.join(html.escape(x) for x in texts)}</li>"
                            for d, *texts in reviews if d >= monday) or f"<li>{t['none']}</li>"
@@ -395,7 +466,7 @@ def page(t, today, counted, rows, state, token, reviews, due, places):
 {''.join(lines)}
 <h2>{t['week']} · {state['done']}/{state['goal']}</h2>
 <ul>{''.join(marks)}</ul>
-<h2>{t['streak']}: {streak(today, counted)}</h2>
+<h2>{t['streak']}: {streak(today, counted, rules)}</h2>
 <h2>{t['reviews']}</h2>
 <ul>{week_reviews}</ul>
 <h2>{t['repeated']}</h2>
@@ -404,6 +475,8 @@ def page(t, today, counted, rows, state, token, reviews, due, places):
 <ul>{emergencies}</ul>
 <h2>{t['places']}</h2>
 <ul>{changes}</ul>
+<h2>{t['rules']}</h2>
+<ul>{rule_changes}</ul>
 <h2>{t['pc']}</h2>
 <p><code>/{token}/today</code><br><code>/key</code></p>
 </body></html>
@@ -445,7 +518,7 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
         def read(self, sql, *args):
             db = connect(path)
             try:
-                return db.execute(sql, args).fetchall(), proofs(db)
+                return db.execute(sql, args).fetchall(), proofs(db), rules(db)
             finally:
                 db.close()
 
@@ -457,10 +530,10 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
         def receipt(self):
             now = clock().astimezone(zone)
             today = now.date().isoformat()
-            rows, counted = self.read("SELECT (SELECT approved_emergency FROM commitment_days WHERE day = ?), "
+            rows, counted, rule = self.read("SELECT (SELECT approved_emergency FROM commitment_days WHERE day = ?), "
                                       "EXISTS (SELECT 1 FROM reviews WHERE day = ?)", today, commitment.add_days(-1, today))
             (emergency, reviewed), = rows
-            state = commitment.status(today, counted)
+            state = commitment.status(today, counted, rule)
             rest = not state["plannedToday"] and not state["isVacation"]
             # Same as CommitmentStore.reviewDue: nothing unlocks until the miss is reviewed.
             due = state["missedYesterday"] and not reviewed
@@ -479,9 +552,9 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             now = clock().astimezone(zone)
             today = now.date().isoformat()
             since = commitment.add_days(-30, today)
-            rows, counted = self.read("SELECT day, at, reason, approved FROM emergencies WHERE day >= ? ORDER BY at DESC", since)
+            rows, counted, rule = self.read("SELECT day, at, reason, approved FROM emergencies WHERE day >= ? ORDER BY at DESC", since)
             reviews = self.read("SELECT day, triggers, what_happened, plan FROM reviews ORDER BY day")[0]
-            state = commitment.status(today, counted)
+            state = commitment.status(today, counted, rule)
             reviewed = any(d == commitment.add_days(-1, today) for d, *_ in reviews)
             def when(at):
                 return datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d %H:%M")
@@ -490,8 +563,10 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             places = self.read("SELECT at, kind, day, latitude, longitude, name, cancel FROM place_changes "
                                "WHERE at >= ? ORDER BY at DESC", since)[0]
             places = [(when(at), *rest) for at, *rest in places]
+            rule_rows = [(when(at), *rest) for at, *rest in self.read(
+                "SELECT at, kind, day, cancel, training_days, vacations FROM rule_changes WHERE at >= ? ORDER BY at DESC", since)[0]]
             t = TEXT["pt" if self.headers.get("Accept-Language", "").lower().startswith("pt") else "en"]
-            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places),
+            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places, rule, rule_rows),
                       ("Referrer-Policy", "no-referrer"))
 
         def do_GET(self):
@@ -527,7 +602,7 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             if len(body) < int(length):
                 return self.reply(400)
             try:
-                info = describe(name, body)
+                info = describe(name, body, zone)
             except (ValueError, IndexError):
                 return self.reply(422)
             db = connect(path)

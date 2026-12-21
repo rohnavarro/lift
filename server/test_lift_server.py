@@ -244,6 +244,51 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("academia · &lt;Gym&gt; · vale a partir de 2026-12-18", page)
 
+    def rule(self, kind, day, **extra):
+        """A change of training days or vacations made now, as the app sends it."""
+        return {"kind": kind, "day": day, "at": self.now.timestamp() - 978307200, "cancel": False} | extra
+
+    def test_rule_changes(self):
+        training = self.rule("trainingDays", "2026-12-21", trainingDays=[1, 3, 5])
+        vacations = self.rule("vacations", "2026-12-18", vacations=[["2026-12-29", "2027-01-09"], ["2026-12-24", "2026-12-26"]])
+        self.assertEqual(self.put("rules-1797807200500.json", json.dumps(training)), 204)
+        self.assertEqual(self.put("rules-1797807200600.json", json.dumps(vacations)), 204)
+        self.assertEqual(self.put("rules-1797807200700.json", json.dumps(self.rule("vacations", "2026-12-18", vacations=[], cancel=True))), 204)
+        self.assertEqual(self.query("SELECT kind, day, cancel, training_days, vacations FROM rule_changes ORDER BY day, at"),
+                         [("vacations", "2026-12-18", 0, None, '[["2026-12-29","2027-01-09"],["2026-12-24","2026-12-26"]]'),
+                          ("vacations", "2026-12-18", 1, None, "[]"), ("trainingDays", "2026-12-21", 0, "[1,3,5]", None)])
+        # Counting from the local day it was made, or before, would excuse today or rewrite the past; a week has one goal.
+        bad = [{"day": "2026-12-17"}, {"day": "2026-12-10"}, {"day": "2026-12-1"}, {"day": "tomorrow"},
+               {"day": "2026-12-22", "trainingDays": [1]}, {"trainingDays": []}, {"trainingDays": [1, 1]}, {"trainingDays": [0]},
+               {"trainingDays": [8]}, {"trainingDays": [True]}, {"trainingDays": "1"}, {"cancel": None}, {"at": "now"},
+               {"at": float("inf")}, {"kind": "goal"}]
+        for change in bad:
+            self.assertEqual(self.put("rules-1.json", json.dumps(training | change)), 422, change)
+        for change in ({"vacations": [["2026-12-30", "2026-12-29"]]}, {"vacations": [["2026-12-30"]]}, {"vacations": "none"},
+                       {"vacations": [["2026-12-30", "2026-13-01"]]}, {"day": "2026-12-17"}):
+            self.assertEqual(self.put("rules-1.json", json.dumps(vacations | change)), 422, change)
+        # The day it was made is the local one: 22:30 in São Paulo is already the 18th in UTC.
+        late = self.rule("trainingDays", "2026-12-21", trainingDays=[1]) | {"at": datetime(2026, 12, 18, 1, 30, tzinfo=timezone.utc).timestamp() - 978307200}
+        self.assertEqual(self.put("rules-2.json", json.dumps(late | {"day": "2026-12-18"})), 422)
+        self.assertEqual(self.put("rules-2.json", json.dumps(late)), 204)
+        self.assertEqual(self.query("SELECT count(*) FROM rule_changes"), [(4,)])
+
+    def test_rule_changes_judge_each_day_by_its_own_rules(self):
+        self.put("rules-1.json", json.dumps(self.rule("vacations", "2026-12-18", vacations=[["2026-12-24", "2026-12-26"]])))
+        self.put("rules-2.json", json.dumps(self.rule("trainingDays", "2026-12-21", trainingDays=[2])))
+        self.week_of_proofs()
+        for now, vacation, rest in ((datetime(2026, 12, 17, 15, tzinfo=timezone.utc), False, True),  # Thursday, no change counts yet
+                                    (datetime(2026, 12, 25, 15, tzinfo=timezone.utc), True, False),
+                                    (datetime(2026, 12, 29, 15, tzinfo=timezone.utc), False, False),  # the built-in vacation was replaced
+                                    (datetime(2026, 12, 23, 15, tzinfo=timezone.utc), False, True)):  # only Tuesday trains now
+            self.now = now
+            receipt = self.receipt()[1]
+            self.assertEqual((receipt["vacation"], receipt["rest"]), (vacation, rest), now)
+        status, _, page = self.get(f"/{SECRET}/", "pt-BR")
+        self.assertIn("dias de treino: ter · vale a partir de 2026-12-21", page)
+        self.assertIn("férias: 2026-12-24 → 2026-12-26 · vale a partir de 2026-12-18", page)
+        self.assertIn("training days: Tue", self.get(f"/{SECRET}/")[2])
+
     def test_receipt(self):
         self.week_of_proofs()
         # Wednesday was missed: even with today done, nothing unlocks until its review is written.
@@ -395,7 +440,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
         self.assertEqual(self.put("device-key.json", phone_key(PHONE)), 204)
         self.assertEqual(self.put("device-key.json", phone_key(OTHER_PHONE)), 409)
-        for name, body in ((day, done), ("place-1.json", place)):
+        rules = json.dumps({"kind": "trainingDays", "day": "2026-12-21", "at": 1, "cancel": False, "trainingDays": [1]})
+        for name, body in ((day, done), ("place-1.json", place), ("rules-1.json", rules)):
             self.assertEqual(self.put(name, body), 403, name)
             self.assertEqual(self.signed(name, body, d=OTHER_PHONE), 403, name)
         now = int(self.now.timestamp() * 1000)
@@ -408,6 +454,8 @@ class ServerTest(unittest.TestCase):
         self.assertFalse(self.unlock())
         self.assertEqual(self.signed(day, done), 204)
         self.assertEqual(self.signed("place-1.json", place), 204)
+        self.assertEqual(self.signed("rules-1.json", rules), 204)
+        self.assertEqual(self.signed("rules-1.json", rules, at=int(self.now.timestamp() * 1000) - 1), 403)  # replayed
         self.assertTrue(self.unlock())
         self.assertEqual(self.put("my-foods.json", "[]"), 204)  # other files don't need it
 

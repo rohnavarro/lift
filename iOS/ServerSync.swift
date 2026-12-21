@@ -19,7 +19,7 @@ final class ServerSync {
     @ObservationIgnored private var sent = UserDefaults.standard.dictionary(forKey: "sentToServer") as? [String: Date] ?? [:] {
         didSet { UserDefaults.standard.set(sent, forKey: "sentToServer") }
     }
-    /// The body last sent for each commitment day and change of place, so one that changes is sent again.
+    /// The body last sent for each commitment day and change of place or rules, so one that changes is sent again.
     @ObservationIgnored private var sentDays = UserDefaults.standard.dictionary(forKey: "sentDaysToServer") as? [String: Data] ?? [:] {
         didSet { UserDefaults.standard.set(sentDays, forKey: "sentDaysToServer") }
     }
@@ -75,7 +75,8 @@ final class ServerSync {
         // Looks again after each one, as more may have arrived.
         while true {
             let days = ServerUpload.unsent(
-                days: CommitmentStore.shared.days, places: CommitmentStore.shared.placeChanges, sent: sentDays)
+                days: CommitmentStore.shared.days, places: CommitmentStore.shared.placeChanges,
+                rules: CommitmentStore.shared.ruleChanges, sent: sentDays)
             let files = unsent()
             waiting = days.count + files.count
             // Days first: they are small, and the PC waits for today's.
@@ -92,7 +93,7 @@ final class ServerSync {
                 response = try? await URLSession.shared.upload(for: request, fromFile: file!.url).1 as? HTTPURLResponse
             }
             guard Keychain.read(.serverAddress).flatMap(URL.init(string:)) == address else { break }
-            switch ServerUpload.answer(status: response?.statusCode) {
+            switch ServerUpload.answer(status: response?.statusCode, isRuleChange: day?.isRuleChange == true) {
             case .stored:
                 if let day { sentDays[day.key] = day.body } else if let file { sent[name] = file.changed }
             case .refused:

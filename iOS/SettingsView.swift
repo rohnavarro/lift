@@ -3,7 +3,7 @@ import SwiftUI
 
 /// One row for each thing to set up, saying how it stands; each opens its own screen.
 struct SettingsView: View {
-    enum Page: Hashable { case places, wake, kilo, hevy, counting }
+    enum Page: Hashable { case places, trainingDays, vacations, wake, kilo, hevy, counting }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(Library.self) private var library
@@ -18,6 +18,7 @@ struct SettingsView: View {
         let store = CommitmentStore.shared
         let hasHome = store.home != nil
         let changes = store.pendingChange(.home) != nil || store.pendingChange(.gym) != nil
+        let rules = store.rules, today = Days.key(.now)
         let wakes = WakeSection.isReady
         let talks = ClaudeClient.configured() != nil
         return NavigationStack(path: $path) {
@@ -25,6 +26,10 @@ struct SettingsView: View {
                 Section {
                     row(.places, Text("Home and gym"), Image(systemName: "house"),
                         state: !hasHome ? Text("Not marked") : changes ? Text("Changes tomorrow") : Text("Marked"), warns: !hasHome)
+                    row(.trainingDays, Text("Training days"), Image(systemName: "calendar"),
+                        state: rules.pendingTrainingDays(today: today) != nil ? Text("Changes Monday")
+                            : Text("\(rules.weeklyGoal(on: today)) a week"))
+                    row(.vacations, Text("Vacations"), Image(systemName: "sun.max"), state: vacationState(rules, today: today))
                     row(.wake, Text("Wake up"), Image(systemName: "alarm"),
                         state: !wakes ? Text("Off") : WakeShared.alarm.map { Text($0, format: .dateTime.weekday().hour().minute()) } ?? Text("No alarm"),
                         warns: !wakes)
@@ -45,6 +50,13 @@ struct SettingsView: View {
             .onAppear { visits += 1 }
             .navigationDestination(for: Page.self) { screen($0).toolbar { done } }
         }
+    }
+
+    /// The vacation running or the next one, or that the list changes tomorrow.
+    private func vacationState(_ rules: CommitmentRules, today: String) -> Text {
+        if rules.pendingVacations(today: today) != nil { return Text("Changes tomorrow") }
+        let next = rules.vacations(on: today).filter { $0.upperBound >= today }.min { $0.lowerBound < $1.lowerBound }
+        return next.map { Text(verbatim: VacationsSettings.describe($0)) } ?? Text("No vacations")
     }
 
     private var done: some ToolbarContent {
@@ -78,6 +90,10 @@ struct SettingsView: View {
         switch page {
         case .places:
             Form { CommitmentSection() }.navigationTitle("Home and gym")
+        case .trainingDays:
+            TrainingDaysSettings()
+        case .vacations:
+            VacationsSettings()
         case .wake:
             Form { WakeSection() }.navigationTitle("Wake up")
         case .kilo:

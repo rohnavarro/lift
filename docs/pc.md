@@ -4,7 +4,7 @@ Contrato para o programa do PC (Arch Linux), que libera a sessão quando o dia d
 
 ## De onde vem
 
-O iPhone manda cada dia para o [servidor do Lift](../server/README.md). O servidor calcula o dia com as mesmas regras do app (`server/commitment.py` e `Core/Commitment.swift` passam pelos mesmos casos de teste) e assina o comprovante de hoje com Ed25519. A chave privada fica só no servidor (`/data/signing.key`, criada na primeira vez que ele sobe).
+O iPhone manda cada dia para o [servidor do Lift](../server/README.md). O servidor calcula o dia com as mesmas regras do app (`server/commitment.py` e `Core/Commitment.swift` passam pelos mesmos casos de teste), inclusive os dias de treino e as férias que o usuário mudou (`rules-<ms>.json`), cada dia com as regras que valiam para ele e assina o comprovante de hoje com Ed25519. A chave privada fica só no servidor (`/data/signing.key`, criada na primeira vez que ele sobe).
 
 | Endereço | O que é |
 |---|---|
@@ -37,7 +37,7 @@ A assinatura cobre exatamente os bytes UTF-8 da string `receipt`. Confira a assi
 | `mustGoToday` | Hoje não dá para faltar (faltou ontem, ou a semana precisa de todos os dias que sobram). |
 | `vacation` | Dia de férias: não conta nem falha. |
 | `emergency` | Houve saída de emergência aprovada hoje. O dia é falta. |
-| `rest` | Dia de descanso: fora dos dias de treino (seg, ter, qua, sex e sáb) e fora das férias. |
+| `rest` | Dia de descanso: fora dos dias de treino (no início seg, ter, qua, sex e sáb; mudam em Ajustes) e fora das férias. |
 | `reviewDue` | Ontem foi dia de treino perdido e o relatório da falta ainda não foi escrito no app. |
 | `penalty` | Dia de punição e por quê: `twoInARow` (duas faltas seguidas) e/ou `weekLost` (a semana não fecha mais a meta). Lista vazia nos outros dias. |
 | `unlock` | Sem `reviewDue`, e: em dia de punição, só com `proof` `atGym` ou `workout`; nos outros dias, com `done`, `vacation` ou `rest` sem `mustGoToday`. **É o único campo que decide** se libera. |

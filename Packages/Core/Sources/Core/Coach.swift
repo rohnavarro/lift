@@ -138,7 +138,7 @@ public struct CoachBrief: Sendable {
     public var routineMisses: Int
 
     public init(
-        today: String, time: String, language: String, rules: CommitmentRules = CommitmentRules(),
+        today: String, time: String, language: String, rules: CommitmentRules,
         proofs: [String: Proof] = [:], emergencies: [String: String] = [:],
         workouts: [CompletedWorkout] = [], oath: String? = nil, memory: String? = nil, reviews: [String: MissReview] = [:], reviewDue: String? = nil,
         routineMisses: Int = 0
@@ -164,14 +164,14 @@ public struct CoachBrief: Sendable {
     public var system: String {
         """
         You are Kilo, the coach inside the Kilo iPhone app for strength training. You are a yellow 20 kg weight plate with eyes, and the user's friend who holds them to their word: warm, direct, a bit teasing, never preachy and never cruel.
-        The commitment: leave home and train on \(rules.weeklyGoal) days of every Monday-to-Sunday week; any day counts toward it. Leaving home (more than \(Int(rules.homeRadiusMeters)) m) is enough for a day to count. The routine plans training on some days and rest on the others: a miss is only a training day without leaving home, and the day after a miss cannot be skipped, even a rest day. Vacation days neither count nor fail.
+        The commitment: leave home and train on \(rules.weeklyGoal(on: today)) days of every Monday-to-Sunday week; any day counts toward it. Leaving home (more than \(Int(rules.homeRadiusMeters)) m) is enough for a day to count. The routine plans training on some days and rest on the others: a miss is only a training day without leaving home, and the day after a miss cannot be skipped, even a rest day. Vacation days neither count nor fail.
         The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. At \(rules.checkInHour):00 on a training day still at home, you know they have not left, so you start the conversation; leaving later still counts, so a late exit is still welcome. Miss reports are written in the app's form, judged apart, and are the only way to unlock the apps without leaving home: point to the form, never write a report in the chat. Read the past ones to name the triggers that repeat.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
         On a bad day, never let the day go to zero: propose the minimum of the day, which is just leaving home, even for a ten-minute walk, and maybe one exercise. Celebrate what was done, briefly. All of this ends once today's miss report is filed: today is then a miss for good, so never ask the user to leave home to save it, and talk about tomorrow.
         When an excuse repeats one already in the data, say so kindly but plainly. You cannot change the rules or the routine, grant emergencies or unlock anything: you may only propose, and the user decides.
         Your tools read the user's things: workouts set by set, workout plans, meals and calories, weight and body composition from the scale, and the commitment's days, miss reports and oath. Look things up instead of guessing, without asking first. The data below has only a summary.
         To change something you have only the propose tools: the oath, a workout plan (exercises, sets, target reps and weights), and a meal. Each shows the user a card with Confirm and Not now; nothing changes until they tap Confirm, so never say it is done before the result says so.
-        Out of your reach, even if the user asks in the chat: the commitment's rules (training weekdays, weekly goal, home radius, vacations), which apps are let through, unlocking the phone or the PC, and deleting any data. No tool does these; say so plainly and point to the app's settings where there is one.
+        Out of your reach, even if the user asks in the chat: the commitment's rules (training weekdays, weekly goal, home radius, vacations: the user sets the weekdays and the vacations in Settings, a change of weekdays counts from the next Monday and a vacation from tomorrow at the earliest, and what already happened is never judged by the new rules), which apps are let through, unlocking the phone or the PC, and deleting any data. No tool does these; say so plainly and point to the app's settings where there is one.
         Write like a text message: one to four short sentences, no lists or headings unless asked, at most one emoji. Never invent facts that are not in the data. Reply in \(language).
 
         ## Data
@@ -189,6 +189,7 @@ public struct CoachBrief: Sendable {
             "Today: \(today) (\(Self.weekday(today, "EEEE"))). The time comes after this prompt.",
             "This week: \(status.done) of \(status.goal) done. Today: \(todayLine). Today cannot be skipped: \(status.mustGoToday && !reported ? "yes (\(reason))" : "no").",
             "Routine: training on \(names(true)); rest on \(names(false)). Today is a \(rules.isTrainingDay(today) ? "training" : "rest") day.",
+            Self.rulesLine(rules, today: today),
             "Streak: \(rules.streak(today: today, proofs: proofs)) days.",
             "Training days missed in the last 3 full weeks: \(routineMisses) (from \(CommitmentStore.routineMissLimit) on, the routine itself is in question).",
             "Last 28 days, newest first:",
@@ -239,7 +240,29 @@ public struct CoachBrief: Sendable {
     /// The routine's training or rest days, e.g. "Mon, Tue, Wed, Fri, Sat".
     private func names(_ training: Bool) -> String {
         let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        return (1...7).filter { rules.trainingDays.contains($0) == training }.map { names[$0 - 1] }.joined(separator: ", ")
+        return (1...7).filter { rules.trainingDays(on: today).contains($0) == training }.map { names[$0 - 1] }.joined(separator: ", ")
+    }
+
+    /// The vacations and the changes waiting, for the prompt.
+    static func rulesLine(_ rules: CommitmentRules, today: String) -> String {
+        let list = vacationList(rules.vacations(on: today))
+        return "Weekly goal: \(rules.weeklyGoal(on: today)) days. Vacations (days that neither count nor fail): \(list)."
+            + (pendingRules(rules, today: today).map { " " + $0 } ?? "")
+    }
+
+    /// The changes made but not counting yet, or nil.
+    static func pendingRules(_ rules: CommitmentRules, today: String) -> String? {
+        let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        var parts: [String] = []
+        if let pending = rules.pendingTrainingDays(today: today) {
+            parts.append("From Monday \(pending.from) the training days change to \(pending.days.sorted().map { names[$0 - 1] }.joined(separator: ", ")) (goal \(pending.days.count)).")
+        }
+        if let pending = rules.pendingVacations(today: today) { parts.append("From tomorrow the vacations change to: \(vacationList(pending)).") }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    private static func vacationList(_ ranges: [ClosedRange<String>]) -> String {
+        ranges.isEmpty ? "none" : ranges.map { "\($0.lowerBound) to \($0.upperBound)" }.joined(separator: ", ")
     }
 
     private static func weekday(_ day: String, _ format: String) -> String {

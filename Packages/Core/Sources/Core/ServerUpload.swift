@@ -13,12 +13,15 @@ public enum ServerUpload {
         public var key: String
         public var name: String
         public var body: Data
+        /// A change of training days or vacations: files an older server doesn't know.
+        public var isRuleChange: Bool { name.hasPrefix("rules-") }
     }
 
-    /// The days and place changes not sent as they are now, days first and the newest day before the others.
-    /// Each day is `commitment-yyyy-MM-dd.json` and each change of home or gym `place-<milliseconds>.json`,
-    /// the way the server reads them (server/lift_server.py). One file per change, so none is ever overwritten.
-    public static func unsent(days: [String: CommitmentDay], places: [PlaceChange], sent: [String: Data]) -> [Record] {
+    /// The days and changes not sent as they are now, days first and the newest day before the others.
+    /// Each day is `commitment-yyyy-MM-dd.json`, each change of home or gym `place-<milliseconds>.json` and each change of
+    /// training days or vacations `rules-<milliseconds>.json`, the way the server reads them (server/lift_server.py).
+    /// One file per change, so none is ever overwritten.
+    public static func unsent(days: [String: CommitmentDay], places: [PlaceChange], rules: [RuleChange], sent: [String: Data]) -> [Record] {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let dayRecords = days.sorted { $0.key > $1.key }.compactMap { key, day in
@@ -28,7 +31,11 @@ public enum ServerUpload {
             let name = "place-\(Int(change.at.timeIntervalSince1970 * 1000)).json"
             return (try? encoder.encode(change)).map { Record(key: name, name: name, body: $0) }
         }
-        return (dayRecords + placeRecords).filter { sent[$0.key] != $0.body }
+        let ruleRecords = rules.compactMap { change in
+            let name = "rules-\(Int(change.at.timeIntervalSince1970 * 1000)).json"
+            return (try? encoder.encode(change)).map { Record(key: name, name: name, body: $0) }
+        }
+        return (dayRecords + placeRecords + ruleRecords).filter { sent[$0.key] != $0.body }
     }
 
     /// What the iPhone signs, so the password alone can't forge a day: server/README.md, "Signed requests".
@@ -45,9 +52,11 @@ public enum ServerUpload {
         case failed
     }
 
-    /// nil when there was no response.
-    public static func answer(status: Int?) -> Answer {
-        switch status {
+    /// nil when there was no response. `isRuleChange`: a server that doesn't know the file may say so with 404, 405, 415 or 501,
+    /// and that must not stop the days behind it.
+    public static func answer(status: Int?, isRuleChange: Bool = false) -> Answer {
+        if isRuleChange, let status, [404, 405, 415, 501].contains(status) { return .refused }
+        return switch status {
         case .some(200..<300): .stored
         // 403: a day without a signature the server takes. 409: the server holds another iPhone's key.
         case 400, 403, 409, 413, 422: .refused

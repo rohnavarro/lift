@@ -57,7 +57,7 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
 private func dataNudges(
     _ day: String, _ proofs: [String: Proof], delivered: [PlannedNudge] = [], after: Int = -1, _ edit: (inout DayFacts) -> Void
 ) -> [NudgeKind] {
-    var facts = DayFacts(day: day, proofs: proofs)
+    var facts = DayFacts(day: day, rules: CommitmentRules(), proofs: proofs)
     edit(&facts)
     return rules.nudges(on: day, proofs: proofs, facts: facts, delivered: delivered, after: after).map(\.kind)
 }

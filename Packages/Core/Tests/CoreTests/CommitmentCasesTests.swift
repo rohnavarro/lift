@@ -11,6 +11,14 @@ private struct Case: Decodable {
     }
     let name, today: String
     let proofs: [String: Proof]
+    /// Only the day and what changes: the time it was asked doesn't matter to the rules.
+    struct Change: Decodable {
+        let kind: RuleChange.Kind
+        let day: String
+        let trainingDays: [Int]?
+        let vacations: [ClosedRange<String>]?
+    }
+    let rules: [Change]?
     let expect: Expect
 }
 
@@ -20,12 +28,16 @@ private let cases = try! JSONDecoder().decode(
         .appending(path: "commitment-cases.json")))
 
 @Test func commitmentCasesAreThere() {
-    #expect(cases.count >= 15)
+    #expect(cases.count >= 37)
 }
 
 @Test(arguments: cases.map(\.name)) func sharedCommitmentCase(name: String) {
     let c = cases.first { $0.name == name }!
-    let s = CommitmentRules().status(today: c.today, proofs: c.proofs)
+    var rules = CommitmentRules()
+    rules.changes = (c.rules ?? []).map {
+        RuleChange(kind: $0.kind, at: .distantPast, day: $0.day, trainingDays: $0.trainingDays, vacations: $0.vacations)
+    }
+    let s = rules.status(today: c.today, proofs: c.proofs)
     #expect(s.done == c.expect.done, "\(name): done")
     #expect(s.goal == c.expect.goal, "\(name): goal")
     #expect(s.isVacation == c.expect.isVacation, "\(name): isVacation")

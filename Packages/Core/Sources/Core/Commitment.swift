@@ -6,28 +6,108 @@ public enum Proof: Int, Codable, Comparable, Sendable {
     public static func < (a: Proof, b: Proof) -> Bool { a.rawValue < b.rawValue }
 }
 
+/// A change of the training days or of the vacations. It is recorded when asked and counts from `day`, never earlier,
+/// so no change can excuse today or rewrite a day that went by. Every day is judged with the rules in force for it.
+public struct RuleChange: Codable, Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable { case trainingDays, vacations }
+    public var kind: Kind
+    /// When it was asked.
+    public var at: Date
+    /// The local day it counts from: the next Monday for training days, tomorrow at the earliest for vacations.
+    public var day: String
+    /// Drops a pending change by going back to what was in force.
+    public var cancel: Bool
+    /// The whole list from `day` on (1 for Monday through 7 for Sunday), for `.trainingDays`.
+    public var trainingDays: [Int]?
+    /// The whole list from `day` on, both ends included, for `.vacations`.
+    public var vacations: [ClosedRange<String>]?
+
+    public init(kind: Kind, at: Date, day: String, cancel: Bool = false, trainingDays: [Int]? = nil, vacations: [ClosedRange<String>]? = nil) {
+        self.kind = kind
+        self.at = at
+        self.day = day
+        self.cancel = cancel
+        self.trainingDays = trainingDays
+        self.vacations = vacations
+    }
+}
+
 /// The rules of the commitment to go to the gym. Days are local calendar days written as "yyyy-MM-dd".
+/// The training days and the vacations depend on the day: ask with `trainingDays(on:)`, `weeklyGoal(on:)` and `isVacation(_:)`.
 public struct CommitmentRules: Codable, Equatable, Sendable {
-    public var weeklyGoal = 5
     /// The weakest proof that still makes a day count.
     public var minimumProof = Proof.leftHome
     /// Leaving this far from home counts as leaving.
     public var homeRadiusMeters = 200.0
-    /// The planned gym days, 1 for Monday through 7 for Sunday. The goal still counts any day; a planned day skipped is a miss.
-    public var trainingDays: Set<Int> = [1, 2, 3, 5, 6]
     /// Leaving usually happens before noon and never after this hour, so from it the coach knows you stayed home
     /// and starts talking. Leaving later still counts, unless the day's miss report is already filed.
     public var checkInHour = 15
     /// The alarm rings inside this window, in hours of the day.
     public var wakeWindow = 8...12
+    /// What the user set, oldest first. Without any, `startingTrainingDays` and `startingVacations` rule every day.
+    public var changes: [RuleChange] = []
+
+    /// The planned gym days before any change, 1 for Monday through 7 for Sunday. The goal is their number, but it counts any day;
+    /// a planned day skipped is a miss.
+    public static let startingTrainingDays: Set<Int> = [1, 2, 3, 5, 6]
     /// Days that neither count nor fail, both ends included.
-    public var vacations: [ClosedRange<String>] = [("2026-12-29"..."2027-01-09")]
+    public static let startingVacations: [ClosedRange<String>] = [("2026-12-29"..."2027-01-09")]
 
     public init() {}
 
-    public func isVacation(_ day: String) -> Bool { vacations.contains { $0.contains(day) } }
+    /// The last change of `kind` counting from `day` or before; a later one of the same day wins.
+    private func latest(_ kind: RuleChange.Kind, on day: String) -> RuleChange? {
+        var best: RuleChange?
+        for change in changes where change.kind == kind && change.day <= day && change.day >= best?.day ?? "" { best = change }
+        return best
+    }
 
-    public func isTrainingDay(_ day: String) -> Bool { !isVacation(day) && trainingDays.contains(Days.weekday(day)) }
+    public func trainingDays(on day: String) -> Set<Int> {
+        latest(.trainingDays, on: day)?.trainingDays.map(Set.init) ?? Self.startingTrainingDays
+    }
+
+    /// The number of training days: what a week asks.
+    public func weeklyGoal(on day: String) -> Int { trainingDays(on: day).count }
+
+    public func vacations(on day: String) -> [ClosedRange<String>] { latest(.vacations, on: day)?.vacations ?? Self.startingVacations }
+
+    public func isVacation(_ day: String) -> Bool { vacations(on: day).contains { $0.contains(day) } }
+
+    public func isTrainingDay(_ day: String) -> Bool { !isVacation(day) && trainingDays(on: day).contains(Days.weekday(day)) }
+
+    /// The Monday a change of training days asked on `today` counts from.
+    public static func nextMonday(after today: String) -> String { Days.adding(8 - Days.weekday(today), to: today) }
+
+    /// The training days from the next Monday on, when they differ from today's.
+    public func pendingTrainingDays(today: String) -> (from: String, days: Set<Int>)? {
+        let monday = Self.nextMonday(after: today), days = trainingDays(on: monday)
+        return days == trainingDays(on: today) ? nil : (monday, days)
+    }
+
+    /// The vacations from tomorrow on, when they differ from today's.
+    public func pendingVacations(today: String) -> [ClosedRange<String>]? {
+        let list = vacations(on: Days.adding(1, to: today))
+        return list == vacations(on: today) ? nil : list
+    }
+
+    /// Whether `list` can replace today's vacations: today and the days before stay as they are, so a vacation starts
+    /// tomorrow at the earliest, a running one only has its end moved to today or later, and a past one is untouched.
+    public func allowsVacations(_ list: [ClosedRange<String>], today: String) -> Bool {
+        let past = { (list: [ClosedRange<String>]) in Self.merged(list.filter { $0.lowerBound <= today }.map { $0.lowerBound...min($0.upperBound, today) }) }
+        return past(list) == past(vacations(on: today))
+    }
+
+    static func merged(_ ranges: [ClosedRange<String>]) -> [ClosedRange<String>] {
+        var result: [ClosedRange<String>] = []
+        for range in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = result.last, range.lowerBound <= Days.adding(1, to: last.upperBound) {
+                result[result.count - 1] = last.lowerBound...max(last.upperBound, range.upperBound)
+            } else {
+                result.append(range)
+            }
+        }
+        return result
+    }
 }
 
 /// Why today is a penalty day.
@@ -41,7 +121,7 @@ public enum PenaltyReason: String, Codable, Sendable {
 public struct WeekStatus: Equatable, Sendable {
     /// Days done this week, Monday first, today included.
     public let done: Int
-    /// Fewer than `weeklyGoal` when the week has vacation days.
+    /// Fewer than the weekly goal when the week has vacation days.
     public let goal: Int
     public let isVacation: Bool
     /// Yesterday was a planned day and was not done. Missing two days in a row is not allowed.
@@ -83,7 +163,7 @@ extension CommitmentRules {
         let counts = { (day: String) in (proofs[day] ?? .none) >= minimumProof }
         let started = { (day: String) in proofs.keys.min().map { day >= $0 } ?? false }
         let open = { (day: String) in Days.week(of: day).filter { !self.isVacation($0) } }
-        let goal = { (day: String) in Int((Double(self.weeklyGoal * open(day).count) / 7).rounded(.up)) }
+        let goal = { (day: String) in Int((Double(self.weeklyGoal(on: Days.week(of: day)[0]) * open(day).count) / 7).rounded(.up)) }
         let done = { (day: String) in open(day).filter { $0 <= day && counts($0) }.count }
         /// As of the end of `day`, the days left in its week cannot reach the goal.
         let lost = { (day: String) in goal(day) - done(day) > open(day).filter { $0 > day }.count }

@@ -48,7 +48,7 @@ Ordem: primeiro o que anula o compromisso, depois o que trava ou confunde, depoi
 - ~~Correções de reps não chegam às gravações~~ (resolvido: a calibração usa as séries de treino confirmadas ou corrigidas).
 - **Treino só no iPhone** (ou todo contado pelo iPhone, nas pernas) não grava nada no Apple Saúde.
 - ~~A análise em Python ficou para trás da versão Swift~~ (resolvido no PR #26; os números de acerto ainda vêm de dados sintéticos).
-- **Regras compiladas e duplicadas:** férias e dias de treino estão no Swift e no Python; mudar exige build novo.
+- ~~Regras compiladas e duplicadas~~ (resolvido: dias de treino e férias se mudam em Ajustes, valem por dia e vão ao servidor como `rules-<ms>.json`; os valores iniciais ainda estão nos dois idiomas, mas só valem sem nenhuma mudança).
 - **Sem teste:** `WakeShared`, `EmergencyExit`, `MissReviewView`, `CoachSession`, `CommitmentLocation` (visita à academia), `ServerSync`, `BathroomScale`, `Nutrition.estimate`, Open Food Facts.
 - **`PRIVACY.md` desatualizado:** não fala de foto de refeição (servidor → Anthropic), código de barras (Open Food Facts), refeições no Saúde; manda ligar a balança em Ajustes, mas ela fica em Histórico → Corpo.
 - **`Shared/Foods/foods.json`** tem 42 alimentos do seu export pessoal do MyFitnessPal, num repositório público.

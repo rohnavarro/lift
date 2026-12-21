@@ -15,7 +15,7 @@ enum WakeShared {
 
     static var rules: CommitmentRules {
         var rules = store.rules
-        if isDemo { rules.vacations = [] }
+        if isDemo { rules.changes.append(RuleChange(kind: .vacations, at: .distantPast, day: "0000-01-01", vacations: [])) }
         return rules
     }
 

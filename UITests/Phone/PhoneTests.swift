@@ -385,5 +385,16 @@ final class PhoneTests: XCTestCase {
         openSettings("places", in: app)
         XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
         capture("commitment-settings")
+        tap(app.navigationBars.buttons["BackButton"])
+        openSettings("trainingDays", in: app)
+        XCTAssertTrue(app.navigationBars["Dias de treino"].waitForExistence(timeout: 10))
+        capture("commitment-settings-training-days")
+        tap(app.navigationBars.buttons["BackButton"])
+        openSettings("vacations", in: app)
+        XCTAssertTrue(app.buttons["Adicionar férias"].waitForExistence(timeout: 10))
+        capture("commitment-settings-vacations")
+        tap(app.buttons["Adicionar férias"])
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 10))
+        capture("commitment-settings-vacation-editor")
     }
 }

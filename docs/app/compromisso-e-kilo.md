@@ -33,6 +33,8 @@ flowchart TD
 | Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `Core/Circles.swift`, `Core/CommitmentStore.swift` (`GymVisit`) |
 | Treino | Salvo no iPhone (também o finalizado pelo relógio) ou recebido do relógio, com pelo menos 3 séries contadas pelo sensor (3 reps ou mais), num dia em que você já saiu de casa (em dia de punição, já foi à academia). Vale para o dia em que começou; o Kilo comemora se for hoje. | `Core/Plan.swift` (`isProof`), `iOS/Library.swift` |
 | Mudar casa ou academia | Em Ajustes → Casa e academia. Vale a partir do dia seguinte (dá para cancelar antes), fica no histórico e vai para o servidor. Só no dia em que a casa é marcada pela primeira vez, marcar um lugar ainda não definido vale na hora. | `SettingsView.swift`, `CommitmentStore.swift` |
+| Mudar dias de treino | Em Ajustes → Dias de treino: sete chaves, pelo menos uma fica ligada. Vale a partir da **próxima segunda** (a meta é semanal) e a meta da semana passa a ser o número de dias. Dá para cancelar enquanto não vale. Entra no histórico (`RuleChange`) e vai para o servidor como `rules-<ms>.json`. | `iOS/RulesSettings.swift`, `Core/Commitment.swift`, `Core/CommitmentStore.swift` (`setTrainingDays`) |
+| Mudar férias | Em Ajustes → Férias: intervalos de datas, as duas pontas incluídas. Uma nova começa amanhã, no mínimo; uma que ainda vai começar pode mudar ou sair; a que está rodando só muda o último dia, para hoje ou depois; as que passaram não se mexem. Vale a partir de amanhã, dá para cancelar. Nada mudado hoje altera hoje. | `iOS/RulesSettings.swift`, `CommitmentRules.allowsVacations`, `CommitmentStore.setVacations` |
 | Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale: sair de casa conta na semana, mas widget e Kilo mostram "Saiu de casa — hoje só a academia libera" e os avisos continuam puxando para a academia. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
 | Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera, quando amanhã é dia de treino, obrigatório (inclusive pela conta da semana) ou punição, contando o dia de hoje como está. Lembretes de dados: água às 13h e 18h ([Refeições](refeicoes.md#água)), almoço 15h, proteína 19h30, peso 9h30, sono 23h30. Um lembrete só sai se não houver outro aviso a menos de 2 h (compromisso > água e refeições > peso > sono) e se o dia tiver menos de 6 avisos, contando os já enviados; os do compromisso nunca caem. Com o relatório de hoje enviado, saem só a véspera e os lembretes de dados. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
 | 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. Com o relatório de hoje já enviado, não há conversa nem aviso das 15h: o dia é falta, e o Kilo (chat e cartão) não chama para sair; fala de amanhã. O widget e o cartão da semana dizem "Hoje ficou como falta. Bora pensar em amanhã.". | `CoachSession.swift`, `CoachView.swift`, `Widgets/CommitmentView.swift` |
@@ -41,19 +43,21 @@ flowchart TD
 
 ## Regras
 
-Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/commitment.py` (os dois passam pelos mesmos casos de teste).
+Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/commitment.py` (os dois passam pelos mesmos casos de teste, `commitment-cases.json`, que inclui regras com data).
+
+**Dias de treino e férias dependem do dia.** Cada dia e cada semana é julgado com as regras que valiam *para ele*: `status`, sequência, consistência, calendário, faltas da rotina e o comprovante perguntam por dia (`trainingDays(on:)`, `weeklyGoal(on:)`, `isVacation(_:)`), nunca com as de hoje. Sem nenhuma mudança gravada, valem os valores iniciais (a tabela abaixo, com as férias de 2026-12-29 a 2027-01-09, que também se editam). As mudanças são um registro só de acréscimo (`CommitmentStore.ruleChanges`): cada uma tem o instante em que foi pedida e o dia a partir do qual vale, e o servidor recusa uma que não valha depois do dia local em que foi feita.
 
 | Regra | Valor |
 |---|---|
-| Meta | 5 dias por semana (segunda a domingo), menos na proporção das férias |
-| Dias de treino | Seg, ter, qua, sex, sáb (quinta e domingo descanso) |
+| Meta | Um dia por dia de treino (5 no início), de segunda a domingo, menos na proporção das férias |
+| Dias de treino | No início: seg, ter, qua, sex, sáb (quinta e domingo descanso). Mudam em Ajustes, a partir da próxima segunda |
 | Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino (3 séries contadas pelo sensor; marcada à mão não conta) |
 | Obrigatório hoje | Faltou ontem, ou a semana precisa de todos os dias que sobram |
 | Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min; sem a Claude, nada libera por tempo |
 | Rotina para repensar | 4 faltas ou mais em 3 semanas: o Kilo pergunta o que mudar |
 | Check-in | 15h (não é prazo) |
 | Janela do alarme | 8h–12h |
-| Férias | 2026-12-29 a 2027-01-09 |
+| Férias | No início: 2026-12-29 a 2027-01-09. Mudam em Ajustes, a partir de amanhã |
 
 ```mermaid
 stateDiagram-v2
@@ -90,8 +94,8 @@ Aba **Kilo** (`iOS/CoachView.swift`, `CoachSession.swift`, `Core/Coach.swift`).
 | GET | `/health` | Está no ar (204) |
 | GET | `/key` | Chave pública Ed25519 (PEM) |
 | GET | `/<leitura>/today` | Comprovante de hoje, assinado. `<leitura>` = HMAC(senha, "read"), só lê |
-| GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios, mudanças de casa e academia |
-| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso e mudanças de lugar, `place-<ms>.json`, são validados e, com um iPhone registrado, precisam da assinatura dele). `device-key.json` registra o iPhone: a primeira chave fica, outra leva 409 |
+| GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios, mudanças de casa e academia, de dias de treino e de férias |
+| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso, mudanças de lugar, `place-<ms>.json`, e de regras, `rules-<ms>.json`, são validados e, com um iPhone registrado, precisam da assinatura dele). `device-key.json` registra o iPhone: a primeira chave fica, outra leva 409 |
 | POST | `/<senha>/claude` | Repassa para a Claude com a chave do servidor; só aceita o que o app manda (modelo `claude-opus-5-5`, `max_tokens` até 4000), senão 400 |
 | POST | `/<senha>/food/estimate` | Estima uma refeição |
 

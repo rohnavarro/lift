@@ -65,7 +65,7 @@ public struct DayFacts: Equatable, Sendable {
     public var reported: Bool
 
     public init(
-        day: String, rules: CommitmentRules = CommitmentRules(), proofs: [String: Proof] = [:], workouts: [CompletedWorkout] = [],
+        day: String, rules: CommitmentRules, proofs: [String: Proof] = [:], workouts: [CompletedWorkout] = [],
         plans: [Plan] = [], food: FoodLog = FoodLog(), weighings: [Weighing] = [], lastNight: LastNight? = nil, reviewDue: Bool = false,
         reported: Bool = false
     ) {
@@ -100,7 +100,7 @@ public struct DayFacts: Equatable, Sendable {
     /// On a training day of the commitment, the routine marked for that weekday, else the next of the rotation.
     /// None on the other days, even if one is marked: they are for rest.
     public static func todaysPlan(
-        plans: [Plan], day: String, rules: CommitmentRules = CommitmentRules(), after workouts: [CompletedWorkout] = []
+        plans: [Plan], day: String, rules: CommitmentRules, after workouts: [CompletedWorkout] = []
     ) -> Plan? {
         guard rules.isTrainingDay(day) else { return nil }
         if let marked = plans.scheduled(on: day) { return marked }

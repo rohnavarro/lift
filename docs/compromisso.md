@@ -6,8 +6,10 @@ O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa
 
 ## Regras (já em `Packages/Core/Sources/Core/Commitment.swift`)
 
+Os valores abaixo são os **iniciais**: dias de treino e férias mudam em Ajustes (ver o fim da lista) sem build novo, e cada dia é julgado com as regras que valiam para ele.
+
 - **Dia cumprido:** sair de casa, a mais de 200 m (`Proof.leftHome`). Provas mais fortes, já previstas: `atGym` (RedFit da Vila Matilde) e `workout` (treino registrado no relógio).
-- **Meta:** 5 dias por semana, de segunda a domingo. É a regra principal: qualquer dia conta.
+- **Meta:** um dia por dia de treino (5 no início), de segunda a domingo. É a regra principal: qualquer dia conta.
 - **Rotina:** treino segunda, terça, quarta, sexta e sábado; quinta e domingo são descanso (`trainingDays`). O alarme só toca em dia de treino, ou num descanso que virou obrigatório.
 - **Nunca 2 faltas seguidas:** falta é um dia de treino sem sair de casa. Depois de uma falta, o dia seguinte é obrigatório (`mustGoToday`), mesmo que seja descanso. Pular um descanso não é falta.
 - **15h:** normalmente sai antes das 12h e nunca depois das 15h. Às 15h de um dia de treino ainda em casa, o Kilo sabe que você não saiu e começa a conversa (`checkInHour`, `checkInDue`). Sair depois ainda conta, a não ser que o relatório de hoje já tenha sido enviado: aí o dia é falta e o check-in não acontece.
@@ -20,7 +22,8 @@ O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa
 - **Liberar os apps:** só de dois jeitos. (1) Sair de casa / ir à academia. (2) Justificar por que não foi num formulário com três caixas de texto (gatilhos, o que aconteceu, plano para amanhã) que a Claude precisa aceitar como completo e sincero; se recusar, diz o que falta e você corrige. Aceito, o dia continua sendo falta, mas os apps liberam. Isso substitui a saída de emergência.
 - **Relatório da falta:** no dia em que você faltar, o Kilo puxa o relatório já nessa conversa das 15h: os gatilhos que te puxaram, o que aconteceu e o plano para amanhã não repetir. Se o dia acabar sem saída e sem relatório, ele vira obrigatório na manhã seguinte: nada desbloqueia (nem o celular, nem o PC) até ele existir. O plano aparece na manhã seguinte junto com o juramento (`MissReview`, `reviewDue`, `lastPlan`).
 - **Mínimo do dia:** num dia ruim, o mínimo é sair de casa. O coach propõe esse mínimo em vez de zerar a semana.
-- **Férias:** de 2026-12-29 a 2027-01-09. A meta da semana cai na proporção dos dias de férias, e um dia de férias nunca conta como falta.
+- **Férias:** no início, de 2026-12-29 a 2027-01-09. A meta da semana cai na proporção dos dias de férias, e um dia de férias nunca conta como falta.
+- **Mudar dias de treino e férias** (Ajustes → Dias de treino e Férias): sem abrir brecha, porque ninguém pode desculpar hoje nem reescrever o passado. Dias de treino: a mudança vale a partir da **próxima segunda** e a meta vira o número de dias; pelo menos um fica. Férias: intervalos com as duas pontas incluídas; uma nova começa amanhã, no mínimo; uma futura muda ou sai; uma em andamento só muda o fim, para hoje ou depois; as passadas não se mexem. Dá para cancelar o que ainda não vale. Tudo fica num registro só de acréscimo, com o dia em que foi pedido e o dia em que vale (`RuleChange`), e vai para o servidor (`rules-<ms>.json`). O Kilo diz as regras de hoje e a mudança pendente, mas não muda nada sozinho.
 - **Recompensa, não punição:** o PC libera a sessão quando o dia está cumprido.
 
 ## Contratos entre as frentes

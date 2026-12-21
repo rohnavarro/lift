@@ -100,7 +100,7 @@ struct PhoneApp: App {
                 Task { await CommitmentLocation.shared.checkNow() }
                 Task { await CoachNotifications.reschedule(library: library) }
             }
-            .tint(.plate)
+            .tint(.done)
             .preferredColorScheme(.dark)
             .environment(library)
             .environment(active)

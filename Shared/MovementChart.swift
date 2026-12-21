@@ -9,7 +9,7 @@ struct MovementChart: View {
     let isLive: Bool
 
     private static let visibleSeconds = 12.0
-    private static let fill = LinearGradient(colors: [.green.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
+    private static let fill = LinearGradient(colors: [Color.done.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
 
     private var duration: Double { Double(movement.curve.count) / movement.samplesPerSecond }
     private var start: Double { isLive ? max(0, duration - Self.visibleSeconds) : 0 }
@@ -25,7 +25,7 @@ struct MovementChart: View {
                 AreaMark(x: .value("Time", time), yStart: .value("Movement", lowest), yEnd: .value("Movement", value))
                     .foregroundStyle(Self.fill)
                 LineMark(x: .value("Time", time), y: .value("Movement", value))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.done)
                     .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
             ForEach(Array(movement.reps.enumerated()).filter { $0.element >= first }, id: \.element) { number, i in

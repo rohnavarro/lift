@@ -30,7 +30,7 @@ struct RoutineEditor: View {
                     Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
                         .buttonStyle(PillButtonStyle(fills: true))
                     if plan != nil {
-                        Text("Changes stay in Lift. A routine that is already in Hevy does not change there.")
+                        Text("Changes stay in Kilo. A routine that is already in Hevy does not change there.")
                             .font(.footnote).foregroundStyle(.secondary)
                     } else if Keychain.read() != nil {
                         Toggle("Also create in Hevy", isOn: $alsoInHevy).tint(.done).padding(.horizontal, 8)

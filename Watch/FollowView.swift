@@ -70,12 +70,12 @@ struct FollowView: View {
 
     @ViewBuilder private var correction: some View {
         if let counted = model.counted {
-            Text("Lift counted \(counted.lift). How many were they?").font(.footnote).foregroundStyle(.secondary)
+            Text("Kilo counted \(counted.lift). How many were they?").font(.footnote).foregroundStyle(.secondary)
             Adjuster(Text("\(counted.reps) reps").font(.title3.bold())) { model.correct(by: $0) }
             if counted.confirmed {
-                Label("Saved", systemImage: "checkmark").font(.footnote).foregroundStyle(.green)
+                Label("Saved", systemImage: "checkmark").font(.footnote).foregroundStyle(Color.done)
             } else {
-                Button("That's right") { model.confirm() }.tint(.green).frame(maxWidth: .infinity)
+                Button("That's right") { model.confirm() }.tint(.done).frame(maxWidth: .infinity)
             }
         }
     }
@@ -87,7 +87,7 @@ struct FollowView: View {
     @ViewBuilder private func resting(until end: Date) -> some View {
         RestRing(end: end)
         correction
-        Button("Start now") { Task { await model.endRest() } }.tint(.green).frame(maxWidth: .infinity)
+        Button("Start now") { Task { await model.endRest() } }.tint(.done).frame(maxWidth: .infinity)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         NextFigure(exercise: model.current?.exercise)
         next

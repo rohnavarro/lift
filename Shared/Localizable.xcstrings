@@ -673,24 +673,24 @@
         }
       }
     },
-    "Lift counted %lld": {
+    "Kilo counted %lld": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift contou %lld"
+            "value": "O Kilo contou %lld"
           }
         }
       }
     },
-    "Lift counted %lld reps": {
+    "Kilo counted %lld reps": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift contou %lld reps"
+            "value": "O Kilo contou %lld reps"
           }
         }
       }
@@ -1828,13 +1828,13 @@
         }
       }
     },
-    "Changes stay in Lift. A routine that is already in Hevy does not change there.": {
+    "Changes stay in Kilo. A routine that is already in Hevy does not change there.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As mudanças ficam no Lift. Uma rotina que já está no Hevy não muda lá."
+            "value": "As mudanças ficam no Kilo. Uma rotina que já está no Hevy não muda lá."
           }
         }
       }
@@ -1927,13 +1927,13 @@
         }
       }
     },
-    "Delete this routine from Lift?": {
+    "Delete this routine from Kilo?": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagar esta rotina do Lift?"
+            "value": "Apagar esta rotina do Kilo?"
           }
         }
       }
@@ -2862,24 +2862,24 @@
         }
       }
     },
-    "Lift counted %lld. How many were they?": {
+    "Kilo counted %lld. How many were they?": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift contou %lld. Quantas foram?"
+            "value": "O Kilo contou %lld. Quantas foram?"
           }
         }
       }
     },
-    "Lift counts by itself": {
+    "Kilo counts by itself": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift conta sozinho"
+            "value": "O Kilo conta sozinho"
           }
         }
       }
@@ -3016,13 +3016,13 @@
         }
       }
     },
-    "The server didn't accept everything. Lift tries again when it opens.": {
+    "The server didn't accept everything. Kilo tries again when it opens.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O servidor não recebeu tudo. O Lift tenta de novo quando for aberto."
+            "value": "O servidor não recebeu tudo. O Kilo tenta de novo quando for aberto."
           }
         }
       }
@@ -3104,13 +3104,13 @@
         }
       }
     },
-    "Choose Discord, WhatsApp, Spotify and Lift, or every app stays locked.": {
+    "Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha Discord, WhatsApp, Spotify e Lift, ou todos os apps ficam bloqueados."
+            "value": "Escolha Discord, WhatsApp, Spotify e Kilo, ou todos os apps ficam bloqueados."
           }
         }
       }
@@ -3126,13 +3126,13 @@
         }
       }
     },
-    "Everything opens again as soon as you leave home. Discord, WhatsApp, Spotify and Lift stay open.": {
+    "Everything opens again as soon as you leave home. Discord, WhatsApp, Spotify and Kilo stay open.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tudo abre de novo assim que você sair de casa. Discord, WhatsApp, Spotify e Lift continuam abertos."
+            "value": "Tudo abre de novo assim que você sair de casa. Discord, WhatsApp, Spotify e Kilo continuam abertos."
           }
         }
       }
@@ -3148,13 +3148,13 @@
         }
       }
     },
-    "Lift needs the camera to check you're reading. Allow it in Settings.": {
+    "Kilo needs the camera to check you're reading. Allow it in Settings.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lift precisa da câmera para ver se você está lendo. Permita nos Ajustes."
+            "value": "O Kilo precisa da câmera para ver se você está lendo. Permita nos Ajustes."
           }
         }
       }

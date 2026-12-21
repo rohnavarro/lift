@@ -114,7 +114,7 @@ struct ExerciseCards: View {
                 stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.25),
                         .init(color: .black, location: 0.75), .init(color: .clear, location: 0.9)],
                 startPoint: .leading, endPoint: .trailing))
-            .background(.black)
+            .background(Color.screen)
     }
 
     private func options(_ exercise: Binding<LoggedExercise>) -> some View {
@@ -177,7 +177,7 @@ struct ExerciseCards: View {
                 NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
                 Button { closeKeyboard(); log.setDone(set.id, !set.isDone) } label: {
                     Image(systemName: "checkmark").font(.headline)
-                        .foregroundStyle(set.isDone ? Color.black : .secondary)
+                        .foregroundStyle(set.isDone ? Color.onDone : .secondary)
                         .frame(width: 44, height: 40)
                         .background(set.isDone ? Color.done : .raised, in: .rect(cornerRadius: 10))
                 }
@@ -190,7 +190,7 @@ struct ExerciseCards: View {
             }
             if set.isDone, let counted = set.counted {
                 HStack {
-                    Text("Lift counted \(counted)").foregroundStyle(.secondary)
+                    Text("Kilo counted \(counted)").foregroundStyle(.secondary)
                     Spacer()
                     if set.confirmed == true {
                         Label("Checked", systemImage: "checkmark").foregroundStyle(Color.done)

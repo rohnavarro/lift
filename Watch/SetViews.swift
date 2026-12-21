@@ -42,11 +42,11 @@ struct LiftingStatus: View {
             if let movement = counter.movement { MovementChart(movement: movement, isLive: true) }
         } else if counter.phase != .off {
             // The watch also vibrates at this moment.
-            Text("Go!").font(.system(size: 44, weight: .bold, design: .rounded)).foregroundStyle(.green)
+            Text("Go!").font(.system(size: 44, weight: .bold, design: .rounded)).foregroundStyle(Color.done)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text("Lift counts by itself").font(.footnote).foregroundStyle(.secondary)
+            Text("Kilo counts by itself").font(.footnote).foregroundStyle(.secondary)
         } else if sensors.warning == nil {
-            Text("Wait…").font(.system(.title, design: .rounded).bold()).foregroundStyle(.yellow)
+            Text("Wait…").font(.system(.title, design: .rounded).bold()).foregroundStyle(Color.partial)
         }
     }
 }
@@ -61,9 +61,9 @@ struct RestRing: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, end.timeIntervalSince(context.date))
                 ZStack {
-                    Circle().stroke(Color.yellow.opacity(0.2), lineWidth: 8)
+                    Circle().stroke(Color.partial.opacity(0.2), lineWidth: 8)
                     Circle().trim(from: 0, to: min(1, left / total))
-                        .stroke(Color.yellow, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .stroke(Color.partial, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 1), value: left)
                 }
@@ -75,7 +75,7 @@ struct RestRing: View {
                     .padding(.horizontal, 10)
             }
             .frame(width: 76, height: 76)
-            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(.yellow)
+            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(Color.partial)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(4)

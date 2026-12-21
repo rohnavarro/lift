@@ -74,7 +74,7 @@ struct WorkoutView: View {
 
     @ViewBuilder private func resting(until end: Date) -> some View {
         RestRing(end: end)
-        Button("Start now") { Task { await model.endRest() } }.tint(.green).frame(maxWidth: .infinity)
+        Button("Start now") { Task { await model.endRest() } }.tint(.done).frame(maxWidth: .infinity)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         NextFigure(exercise: model.run.exercise?.name)
         header

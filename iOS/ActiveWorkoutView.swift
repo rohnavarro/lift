@@ -142,6 +142,6 @@ private struct WorkoutStats: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Color.black)
+        .background(Color.screen)
     }
 }

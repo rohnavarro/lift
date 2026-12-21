@@ -28,7 +28,7 @@ struct WakeSection: View {
                 Button("Apps open in the morning") { picking = true }
                 Text("Apps chosen: \(allowed.applicationTokens.count)").foregroundStyle(.secondary)
                 if allowed.applicationTokens.isEmpty {
-                    Text("Choose Discord, WhatsApp, Spotify and Lift, or every app stays locked.").foregroundStyle(.orange)
+                    Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(.orange)
                 }
             }
         } header: {

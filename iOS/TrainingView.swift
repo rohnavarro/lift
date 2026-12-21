@@ -18,6 +18,8 @@ struct TrainingView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    let trainedToday = library.workouts.contains { Calendar.current.isDateInToday($0.startedAt) }
+                    Mascot(mood: trainedToday ? .happy : .normal).frame(height: 72).frame(maxWidth: .infinity)
                     WeekStrip(days: library.workouts.map(\.startedAt))
                     WeekScore()
                     if let log = active.log {
@@ -48,7 +50,7 @@ struct TrainingView: View {
             .sheet(item: $edited) { RoutineEditor(plan: $0) }
             .fileImporter(isPresented: $importsFile, allowedContentTypes: [.json]) { importFile($0) }
             .confirmationDialog(
-                "Delete this routine from Lift?", isPresented: Binding { deleted != nil } set: { if !$0 { deleted = nil } },
+                "Delete this routine from Kilo?", isPresented: Binding { deleted != nil } set: { if !$0 { deleted = nil } },
                 titleVisibility: .visible, presenting: deleted
             ) { plan in
                 Button("Delete routine", role: .destructive) { library.delete(plan) }
@@ -198,7 +200,7 @@ private struct WeekStrip: View {
                     Text(day, format: .dateTime.weekday(.abbreviated)).font(.caption).foregroundStyle(.secondary)
                     Text(day, format: .dateTime.day())
                         .font(.number(.body))
-                        .foregroundStyle(trained ? Color.black : .primary)
+                        .foregroundStyle(trained ? Color.onDone : .primary)
                         .frame(width: 36, height: 36)
                         .background(trained ? Color.done : .clear, in: .circle)
                         .overlay { if calendar.isDateInToday(day) { Circle().strokeBorder(Color.plate, lineWidth: 2) } }

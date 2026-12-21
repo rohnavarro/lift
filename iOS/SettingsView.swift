@@ -179,7 +179,7 @@ private struct ServerSection: View {
                 } else {
                     Text("Files waiting to be sent: \(server.waiting)")
                 }
-                if server.failed { Text("The server didn't accept everything. Lift tries again when it opens.").foregroundStyle(.orange) }
+                if server.failed { Text("The server didn't accept everything. Kilo tries again when it opens.").foregroundStyle(.orange) }
                 Button("Remove address", role: .destructive) { refused = !server.setAddress(nil) }
             } else {
                 SecureField("Server address", text: $address)

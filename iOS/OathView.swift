@@ -58,7 +58,7 @@ struct OathView: View {
         VStack(alignment: .leading, spacing: 20) {
             if denied {
                 Spacer()
-                Text("Lift needs the camera to check you're reading. Allow it in Settings.").font(.title3)
+                Text("Kilo needs the camera to check you're reading. Allow it in Settings.").font(.title3)
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
@@ -110,7 +110,7 @@ struct OathView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.ignoresSafeArea())
+        .background(Color.screen.ignoresSafeArea())
         .interactiveDismissDisabled()
         .task { await begin() }
         .onDisappear { tracker.stop() }

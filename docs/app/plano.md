@@ -35,7 +35,7 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 | 2.2 | Dia de punição: widget, Kilo e avisos só dizem "cumprido" com a prova que libera | Sonnet | ✅ | [#19](https://github.com/rohnavarro/lift/pull/19) |
 | 2.3 | Gravar a prova "treino" ao salvar um treino com séries contadas | Sonnet | ✅ | [#20](https://github.com/rohnavarro/lift/pull/20) |
 | 2.4 | Relatório cedo × Kilo das 15h: um texto só, coerente | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
-| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | 👀 📱 | [#36](https://github.com/rohnavarro/lift/pull/36) |
+| 2.5 | Envio ao servidor com o celular bloqueado (Keychain depois do primeiro desbloqueio) e saída de casa logo após reiniciar | Sonnet | ✅ 📱 | [#36](https://github.com/rohnavarro/lift/pull/36) |
 | 2.6 | Aviso das 21h30 enxerga amanhã obrigatório pela semana e pela punição | Sonnet | ✅ 📱 | [#32](https://github.com/rohnavarro/lift/pull/32) |
 | 2.7 | Relatório de ontem sem rede: a tela cheia prende até 3 h, mesmo já na academia. Liberar ao sair de casa ou encurtar a espera? | Sonnet | ⬜ ❓ | |
 | 2.8 | Widget depois do relatório: ainda pode dizer "hoje é obrigatório" num dia que já virou falta | Sonnet | ✅ 📱 | [#35](https://github.com/rohnavarro/lift/pull/35) |
@@ -55,9 +55,9 @@ Legenda: ⬜ a fazer · 🔄 em andamento · 👀 em revisão · ✅ mergeado ·
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | ⬜ | |
+| 4.1 | Lógica da manhã (`WakeShared`, liberação do relatório, visita à academia, envio ao servidor) movida para o Core, com testes | Sonnet | 🔄 | |
 | 4.2 | Um motor de treino só (relógio sozinho e com iPhone) | Opus planeja, Sonnet faz | ⬜ 📱 | |
-| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | 👀 | [#39](https://github.com/rohnavarro/lift/pull/39) |
+| 4.3 | Correções de reps chegam às gravações, para a calibração aprender | Sonnet | ✅ | [#39](https://github.com/rohnavarro/lift/pull/39) |
 | 4.4 | Treino só no iPhone também vai para o Apple Saúde | Sonnet | ⬜ 📱 | |
 | 4.5 | Férias e dias de treino configuráveis, sem build novo | Sonnet | ⬜ ❓ | |
 | 4.6 | Análise em Python alcança a versão Swift | Sonnet | ✅ | [#26](https://github.com/rohnavarro/lift/pull/26) |
@@ -139,3 +139,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: #37 (3.4, Lift → Kilo e PRIVACY) mergeado na `next`. Ficaram com "Lift" só os READMEs.
 - 2026-12-21: 2.5 abriu o #36: Keychain legível com o celular bloqueado (abrir o app uma vez depois de atualizar) e saída de casa antes do primeiro desbloqueio vai para uma fila. Não testado no aparelho.
 - 2026-12-21: #35 (2.8 e 3.6) mergeado na `next`. Conferir no iPhone se a frase mais longa cabe no widget da tela bloqueada.
+- 2026-12-21: #36 (2.5) e #39 (4.3) mergeados na `next`. Os dois pedem deploy do servidor (o #39) e abrir o app uma vez depois de atualizar (o #36). 4.1 começou.

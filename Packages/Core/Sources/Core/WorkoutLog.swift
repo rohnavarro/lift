@@ -60,6 +60,12 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         }
     }
 
+    /// The exercise to do now: the one with the set being counted, or else with the next set to do.
+    public func current(live set: UUID? = nil) -> UUID? {
+        let next = set ?? upcoming.first?.id
+        return exercises.first { $0.sets.contains { $0.id == next } }?.id
+    }
+
     public var remote: RemoteWorkout {
         RemoteWorkout(startedAt: startedAt, status: .active, sets: upcoming, restEndsAt: restEndsAt, doneSets: doneSets)
     }
@@ -163,6 +169,11 @@ public struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
     }
 
     public func rest(after type: SetType?) -> Int { type == .warmup ? warmupRest(warmupRestSeconds, normal: restSeconds) : restSeconds }
+
+    public var isDone: Bool { !sets.isEmpty && sets.allSatisfy(\.isDone) }
+
+    /// Done, and no count of a sensor waits for the user's word: nothing is left to look at.
+    public var isSettled: Bool { isDone && sets.allSatisfy { $0.counted == nil || $0.confirmed == true } }
 
     /// An exercise added during a workout, with the same sets as the last time.
     public init(_ exercise: CatalogExercise, history: [CompletedWorkout]) {

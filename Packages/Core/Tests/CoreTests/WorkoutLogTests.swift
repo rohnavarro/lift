@@ -157,3 +157,22 @@ private let history = [
     let old = try JSONDecoder().decode(RemoteWorkout.self, from: JSONSerialization.data(withJSONObject: json))
     #expect(old.doneSets == nil && old.sets == log.remote.sets)
 }
+
+@Test func knowsTheCurrentExerciseAndWhenItIsSettled() {
+    var log = WorkoutLog(title: "Day", exercises: ["a", "b"].map {
+        LoggedExercise(name: $0, pattern: nil, placement: .wrist, hevyTemplateID: nil, sets: [LoggedSet(reps: 10)])
+    })
+    let (a, b) = (log.exercises[0], log.exercises[1])
+    #expect(log.current() == a.id)
+    #expect(log.current(live: b.sets[0].id) == b.id)
+
+    log.apply(SetResult(setID: a.sets[0].id, reps: 8, sizes: [], ranges: []))
+    #expect(log.exercises[0].isDone && !log.exercises[0].isSettled)
+    #expect(log.current() == b.id)
+    log.confirm(a.sets[0].id)
+    #expect(log.exercises[0].isSettled)
+
+    log.setDone(b.sets[0].id, true)
+    #expect(log.exercises[1].isSettled)
+    #expect(log.current() == nil)
+}

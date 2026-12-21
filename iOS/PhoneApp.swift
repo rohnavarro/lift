@@ -15,6 +15,7 @@ struct PhoneApp: App {
     @State private var wake = Date.now
     @State private var justifies = false
     @State private var tab = 0
+    @State private var showsWorkout = false
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -44,14 +45,27 @@ struct PhoneApp: App {
         CoachNotifications.start(library: library)
     }
 
+    /// Kilo as a tab icon: a template image, so it tints like the symbols.
+    @MainActor private static let kiloIcon: UIImage = {
+        let kilo = Mascot(color: .black, eyes: .black, animated: false, cutsEyes: true).frame(width: 32, height: 17)
+        let renderer = ImageRenderer(content: kilo)
+        renderer.scale = 3
+        return renderer.uiImage?.withRenderingMode(.alwaysTemplate) ?? UIImage()
+    }()
+
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                Tab("Training", systemImage: "dumbbell", value: 0) { TrainingView() }
-                Tab("Meals", systemImage: "fork.knife", value: 3) { MealsView() }
-                Tab("History", systemImage: "calendar", value: 1) { HistoryView() }
-                Tab(Coach.name, systemImage: "bubble.left.and.text.bubble.right", value: 2) { CoachView() }
+                // Icons only; the names are for VoiceOver.
+                Tab(value: 0) { TrainingView() } label: { Image(systemName: "dumbbell") }
+                    .accessibilityLabel(Text("Training"))
+                Tab(value: 3) { MealsView() } label: { Image(systemName: "fork.knife") }
+                    .accessibilityLabel(Text("Meals"))
+                Tab(value: 2) { CoachView() } label: { Image(uiImage: Self.kiloIcon) }
+                    .accessibilityLabel(Text(verbatim: Coach.name))
             }
+            .runningWorkout(active.log) { showsWorkout = true }
+            .fullScreenCover(isPresented: $showsWorkout) { ActiveWorkoutView() }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
                     HStack {
@@ -119,5 +133,42 @@ struct PhoneApp: App {
             await WakeAlarm.scheduleRefresh()
         }
         .backgroundTask(.appRefresh(CoachNotifications.refreshTask)) { await CoachNotifications.refresh() }
+    }
+}
+
+private extension View {
+    /// The workout in progress, pinned above the tab bar; the workout screen covers both.
+    @ViewBuilder func runningWorkout(_ log: WorkoutLog?, open: @escaping () -> Void) -> some View {
+        // shortcut: 26.0 can't hide an empty accessory, so it has no bar, only the card in Training.
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: log != nil) {
+                if let log { RunningBar(log: log, open: open) }
+            }
+        } else {
+            self
+        }
+    }
+}
+
+private struct RunningBar: View {
+    let log: WorkoutLog
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading) {
+                    Text(log.title).font(.subheadline.weight(.semibold))
+                    if let exercise = log.upcoming.first?.exercise { Text(exercise).font(.caption).foregroundStyle(.secondary) }
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(log.startedAt, style: .timer).font(.number(.body)).multilineTextAlignment(.trailing)
+            }
+            .padding(.horizontal, 16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Continue workout"))
     }
 }

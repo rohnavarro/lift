@@ -32,6 +32,7 @@ flowchart LR
 - **Carga sugerida:** a da última vez em que você fez o exercício, a menos que a rotina tenha mudado depois disso (`Core/WorkoutLog.swift`).
 - Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
 - O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
+- **Prova do compromisso:** um treino salvo (no iPhone ou só no relógio) com pelo menos 3 séries contadas pelo sensor, de 3 reps ou mais, grava a prova `treino` no dia em que começou, se nesse dia você já saiu de casa (em dia de punição, já foi à academia): o treino reforça o dia, não substitui sair. Série marcada à mão, ou fechada no relógio sem nada detectado, não conta ([compromisso](compromisso-e-kilo.md)).
 - **Finalizar** mostra o resumo e salva; opcional: "Também salvar no Hevy".
 
 ### O relógio conta durante o treino do iPhone

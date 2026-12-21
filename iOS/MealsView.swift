@@ -13,6 +13,7 @@ struct MealsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    BodyCard()
                     DayStrip()
                     if let goal = nutrition.log.goal {
                         GoalRings(total: nutrition.total, goal: goal.daily)
@@ -29,6 +30,7 @@ struct MealsView: View {
             }
             .screen()
             .navigationTitle("Meals")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if nutrition.log.goal != nil {
                     Button { setsGoal = true } label: { Label("Daily goal", systemImage: "target") }

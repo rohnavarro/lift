@@ -111,12 +111,12 @@ final class Nutrition {
         return food
     }
 
-    /// Items the AI saw, ready to review. A match in the bundled list keeps the list's numbers.
+    /// Items the AI saw, ready to review. A match in the bundled list or in the user's foods keeps those numbers.
     func estimate(text: String?, image: UIImage?, meal: Meal) async throws -> (drafts: [Draft], note: String?) {
         let estimate = try await FoodAPI.estimate(text: text, image: image, meal: meal)
         let at = time(for: meal)
         let drafts = estimate.items.map { item -> Draft in
-            if let match = item.match, let food = catalog?.food(id: match) {
+            if let match = item.match, let food = catalog?.food(id: match) ?? log.myFoods.first(where: { $0.id == match }) {
                 let portion = item.portion.flatMap { label in food.portions.first { $0.label == label } }
                 return Draft(entry: FoodEntry(food: food, grams: item.grams, portion: portion, meal: meal, at: at), confidence: item.confidence)
             }

@@ -99,6 +99,26 @@ public struct CompletedWorkout: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+extension CompletedWorkout {
+    /// A workout proves the day with at least 3 sets counted by a sensor. It is the strongest proof (it unlocks even a
+    /// penalty day), so sets checked or typed by hand don't count: ticking boxes at home is free, moving three sets is not.
+    /// A real workout has far more than 3, so a set the sensor missed here and there costs nothing.
+    public var isProof: Bool {
+        exercises.flatMap(\.sets).filter { ($0.counted ?? 0) >= SetDetector.fewestReps }.count >= 3
+    }
+}
+
+extension CommitmentStore {
+    /// Records the day the workout started, if the workout counts as proof and the day already has the proof that
+    /// unlocks it (left home, or the gym on a penalty day): it strengthens a day, never replaces getting out.
+    /// Otherwise three sets waved at home would beat leaving.
+    public func record(_ workout: CompletedWorkout) {
+        let day = Days.key(workout.startedAt)
+        guard workout.isProof, proof(on: day) >= Wake.unlockingProof(penalty: status(today: day).penalty, rules: rules) else { return }
+        record(.workout, on: day, at: workout.startedAt)
+    }
+}
+
 public struct CompletedExercise: Codable, Equatable, Sendable {
     public var name: String
     public var hevyTemplateID: String?
@@ -118,7 +138,7 @@ public struct CompletedSet: Codable, Equatable, Sendable {
     /// Size of each rep compared to the first. nil when no sensor counted the set.
     public var repSizes: [Double]?
     public var ranges: [RepRange]?
-    /// What the sensor counted, when the reps were corrected or confirmed after it.
+    /// What the sensor counted, kept after the reps are corrected. nil when no sensor counted the set.
     public var counted: Int?
     public var confirmed: Bool?
 

@@ -60,6 +60,12 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         }
     }
 
+    /// The exercise to do now: the one with the set being counted, or else with the next set to do.
+    public func current(live set: UUID? = nil) -> UUID? {
+        let next = set ?? upcoming.first?.id
+        return exercises.first { $0.sets.contains { $0.id == next } }?.id
+    }
+
     public var remote: RemoteWorkout {
         RemoteWorkout(startedAt: startedAt, status: .active, sets: upcoming, restEndsAt: restEndsAt, doneSets: doneSets)
     }
@@ -88,7 +94,8 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             if result.confirmed == true { exercises[e].sets[s].confirmed = true }
         } else if result.reps > 0 {
             exercises[e].sets[s].reps = result.reps
-            exercises[e].sets[s].counted = result.reps
+            // Reps the user confirmed were not counted by a sensor: the watch's Done with nothing detected.
+            exercises[e].sets[s].counted = result.confirmed == true ? nil : result.reps
             exercises[e].sets[s].repSizes = result.sizes
             exercises[e].sets[s].ranges = result.ranges
             // Rest started when the set ended, even when the news arrived later.
@@ -162,6 +169,11 @@ public struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
     }
 
     public func rest(after type: SetType?) -> Int { type == .warmup ? warmupRest(warmupRestSeconds, normal: restSeconds) : restSeconds }
+
+    public var isDone: Bool { !sets.isEmpty && sets.allSatisfy(\.isDone) }
+
+    /// Done, and no count of a sensor waits for the user's word: nothing is left to look at.
+    public var isSettled: Bool { isDone && sets.allSatisfy { $0.counted == nil || $0.confirmed == true } }
 
     /// An exercise added during a workout, with the same sets as the last time.
     public init(_ exercise: CatalogExercise, history: [CompletedWorkout]) {

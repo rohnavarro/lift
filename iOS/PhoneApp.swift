@@ -69,7 +69,7 @@ struct PhoneApp: App {
                     .accessibilityLabel(Text(verbatim: Coach.name))
             }
             .runningWorkout(active.log) { showsWorkout = true }
-            .fullScreenCover(isPresented: $showsWorkout) { ActiveWorkoutView() }
+            .workoutCover(isPresented: $showsWorkout)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if blocked {
                     HStack {

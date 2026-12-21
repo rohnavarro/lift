@@ -1,0 +1,106 @@
+# Compromisso e o coach Kilo
+
+> Parte da [documentação do app](README.md). Estado do código: branch `next` (2026-12-21). O plano e o porquê de cada regra estão em [compromisso.md](../compromisso.md), [coach.md](../coach.md) e [pc.md](../pc.md); aqui está o que o código faz hoje.
+
+O objetivo: fazer você **sair de casa e ir treinar**. O celular acorda você, bloqueia os apps até você sair, e o Kilo (o coach, uma anilha de 20 kg) acompanha o dia. O PC só libera com o comprovante do servidor.
+
+## Um dia
+
+```mermaid
+flowchart TD
+    N["21h: remarca o alarme<br/>pelo sono do Apple Saúde"] --> A["Alarme (8h–12h)<br/>só em dia de treino, obrigatório ou punição"]
+    A --> L["Apps bloqueados<br/>menos os que você escolheu"]
+    L --> RV{"Ontem foi falta<br/>sem relatório?"}
+    RV -- sim --> MR["Relatório da falta<br/>(tela cheia, sem fechar)"] --> O
+    RV -- não --> O["Juramento<br/>só avança com você olhando"]
+    O --> W{"Saiu de casa?"}
+    W -- "sim (> 200 m)" --> U["Desbloqueia<br/>(punição: só a academia)"]
+    W -- "não, 15h" --> C["Kilo puxa conversa<br/>atalho para o relatório"]
+    C --> R2["Relatório aceito pela Claude<br/>dia é falta, apps liberam"]
+    U --> S["Servidor assina o<br/>comprovante do dia"]
+    R2 --> S
+    S --> PC["PC libera a sessão<br/>se unlock = true"]
+```
+
+| Hora | O que acontece | Onde |
+|---|---|---|
+| 21h (e a cada mudança) | Remarca o alarme: ciclos de 90 min desde que dormiu (+15 min), o primeiro com 5 ciclos dentro de 8h–12h. Sem dado de sono: mediana das últimas noites → horário sugerido pelo Kilo → 8h. | `iOS/WakeAlarm.swift`, `Core/Wake.swift` |
+| Alarme | AlarmKit toca mesmo no silencioso. Ao parar, o bloqueio sobe. A extensão `WakeMonitor` também sobe o bloqueio na hora do alarme. | `WakeAlarm.swift`, `Extensions/WakeMonitor` |
+| Relatório de ontem | Se ontem foi dia de treino sem prova e sem relatório, ele vem antes do juramento e não fecha. | `iOS/MissReviewView.swift`, `Wake/WakeShared.swift` |
+| Juramento | 2,5 palavras/s, só enquanto a câmera frontal (ARKit) vê você olhando. Mostra o plano de ontem e o motivo da punição. Não desbloqueia nada. | `iOS/OathView.swift`, `Core/Oath.swift` |
+| Bloqueio | Todos os apps menos os escolhidos. Faixa no app: "Bloqueado até você sair de casa / chegar na academia" e o botão "Não vou hoje". | `WakeShared.swift`, `PhoneApp.swift`, `Extensions/WakeShield` |
+| Sair de casa | Cerca de 200 m em volta de casa (`CLMonitor`). Abrir o app também confere a distância. | `iOS/CommitmentLocation.swift` |
+| Academia | 20 min dentro de um círculo de 100 m. | `CommitmentLocation.swift`, `CommitmentStore.swift` |
+| Desbloqueio | A prova muda o store, o app remarca e o bloqueio cai. Em dia de punição só a academia vale: sair de casa conta na semana, mas widget e Kilo mostram "Saiu de casa — hoje só a academia libera" e os avisos continuam puxando para a academia. Às 23h59 cai de qualquer jeito. | `PhoneApp.swift`, `Core/Wake.swift` |
+| Avisos | 9h punição · 10h manhã · 11h e 14h só em dia obrigatório · 15h check-in · 21h30 véspera. "Saiu de casa" na hora. | `Core/Nudges.swift`, `iOS/CoachNotifications.swift` |
+| 15h | Dia de treino ainda sem prova: o app abre na aba Kilo uma vez, ele começa a conversa e oferece o relatório. Sair depois ainda conta. | `CoachSession.swift`, `CoachView.swift` |
+| Relatório | Três caixas (gatilhos, o que aconteceu, plano de amanhã), 10 palavras cada, julgadas pela Claude. Aceito: o dia segue falta e os apps liberam (em dia de punição, 60 min depois). Recusado: ela diz o que falta. Erro ou sem rede: o relatório vale sem julgamento depois de 3 h; em dia de punição o pedido de liberar não tem espera (o texto fica guardado: envie de novo com rede, ou vá à academia). O relatório de ontem pela manhã sempre tem a espera de 3 h, porque não libera o bloqueio de hoje. | `MissReviewView.swift`, `Core/Emergency.swift` |
+| Sempre que muda | O dia vai para o servidor; o PC lê o comprovante assinado. | `iOS/ServerSync.swift`, `server/lift_server.py` |
+
+## Regras
+
+Ficam em `Packages/Core/Sources/Core/Commitment.swift`, copiadas em `server/commitment.py` (os dois passam pelos mesmos casos de teste).
+
+| Regra | Valor |
+|---|---|
+| Meta | 5 dias por semana (segunda a domingo), menos na proporção das férias |
+| Dias de treino | Seg, ter, qua, sex, sáb (quinta e domingo descanso) |
+| Prova mínima | Sair de casa (> 200 m). Mais fortes: academia (20 min a 100 m), treino |
+| Obrigatório hoje | Faltou ontem, ou a semana precisa de todos os dias que sobram |
+| Dia de punição | Duas faltas seguidas, ou a semana ficou perdida ontem. Só a academia libera; relatório aceito espera 60 min; sem a Claude, nada libera por tempo |
+| Rotina para repensar | 4 faltas ou mais em 3 semanas: o Kilo pergunta o que mudar |
+| Check-in | 15h (não é prazo) |
+| Janela do alarme | 8h–12h |
+| Férias | 2026-12-29 a 2027-01-09 |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Livre
+    Livre --> Bloqueado: alarme tocou e o dia não está cumprido
+    Bloqueado --> Bloqueado: juramento / relatório de ontem
+    Bloqueado --> Livre: prova (saiu de casa ou academia)
+    Bloqueado --> Livre: relatório aceito (+60 min se punição)
+    Bloqueado --> Livre: 3 h sem rede / erro (nunca em punição)
+    Bloqueado --> Livre: 23h59
+```
+
+**A prova do dia** só sobe: nenhuma < saiu de casa < academia < treino. Um relatório aceito faz o dia contar como nenhuma prova.
+
+## O Kilo
+
+Aba **Kilo** (`iOS/CoachView.swift`, `CoachSession.swift`, `Core/Coach.swift`).
+
+- **Modelo:** `claude-opus-5-5`, esforço baixo, com cache do prompt (`Core/Claude.swift`).
+- **Chave:** a de Ajustes → Avançado → Claude, se houver; senão passa pelo servidor (`POST /<senha>/claude`), que guarda a chave.
+- **Quem ele é** (prompt em `Coach.swift`): um amigo que cobra a palavra dada. Conhece as regras, a rotina só de manhã, sua semana, sequência, últimos 28 dias, 8 relatórios, 10 treinos, o juramento e a memória da conversa. Responde em 1 a 4 frases. Não muda regras nem desbloqueia nada; aponta o formulário do relatório em vez de escrevê-lo no chat.
+- **Ferramentas de leitura:** treinos, rotinas, refeições, corpo e compromisso (`Core/CoachTools.swift`).
+- **Ferramentas que propõem:** juramento, rotina e refeição. Cada proposta vira um cartão com Confirmar / Agora não; só Confirmar aplica.
+- **Memória:** a conversa é resumida a cada 40 linhas, mantendo 10.
+- **Avisos do dia:** a Claude escreve os de hoje (até 160 caracteres, cache por dia); sem ela, frases prontas.
+- **Melhor horário de amanhã** (`iOS/Tomorrow.swift`, `Core/BestTime.swift`): clima do WeatherKit em casa, dia da semana, sequência, se é obrigatório e a mediana do horário de dormir. Treino entre 9h e 11h, chuva pesa 3×, temperatura fora de 15–28 °C pesa. Acordar = treino − 90 min; dormir = acordar − 7h45. Grava `suggestedWakeTime`, que o alarme usa.
+- **Juramento:** em Kilo → menu Juramento: colar notas (por exemplo, o que você já disse ao ChatGPT; prompt em [juramento-prompt.md](../juramento-prompt.md)), renovar ou ver.
+
+## Servidor e PC
+
+| Método | Caminho | Para quê |
+|---|---|---|
+| GET | `/health` | Está no ar (204) |
+| GET | `/key` | Chave pública Ed25519 (PEM) |
+| GET | `/<leitura>/today` | Comprovante de hoje, assinado. `<leitura>` = HMAC(senha, "read"), só lê |
+| GET | `/<senha>/` | Página web: hoje, semana, sequência, relatórios |
+| PUT | `/<senha>/<nome>.json\|csv` | Guarda um arquivo (dias de compromisso são validados) |
+| POST | `/<senha>/claude` | Repassa para a Claude com a chave do servidor; só aceita o que o app manda (modelo `claude-opus-5-5`, `max_tokens` até 4000), senão 400 |
+| POST | `/<senha>/food/estimate` | Estima uma refeição |
+
+O comprovante tem `day`, `proof`, `done`, `mustGoToday`, `vacation`, `emergency`, `unlock` e `validUntil` (meia-noite seguinte), entre outros. O PC confere a assinatura e só olha `unlock`. Detalhes e código de exemplo: [pc.md](../pc.md).
+
+## Onde os dados ficam
+
+| O quê | Onde |
+|---|---|
+| Dias (prova, hora que saiu, relatórios), casa e academia | `commitment.json` no App Group `group.dev.rodrigonava.lift` |
+| Estado da manhã (alarme, juramento, liberação, rascunho do relatório, apps permitidos, horário sugerido, juramento) | UserDefaults do App Group, chaves `wake.*`, `suggestedWakeTime`, `oath` |
+| Conversa com o Kilo | `Documents/coach.json`; memória em UserDefaults |
+| Chaves: Claude, servidor (com a senha), Hevy | Keychain, só neste aparelho e com ele desbloqueado |
+| Cópia de tudo | Servidor: SQLite em `/data`, chave de assinatura em `/data/signing.key` |

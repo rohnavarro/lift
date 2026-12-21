@@ -4,8 +4,8 @@ import Foundation
 public enum Coach {
     public static let name = "Kilo"
 
-    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("morning", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "checkIn", "penalty"); `detail` adds facts such as tomorrow's best time.
-    public static func nudgeRequest(_ kind: String, detail: String? = nil) -> String {
+    /// Asks for one notification text. `kind` is one of NudgeKind's raw values ("morning", "mustGo", "lastCall", "leftHome", "workoutDone", "eve", "checkIn", "penalty"); `detail` adds facts such as tomorrow's best time. `gymOnly` is a penalty day before the gym.
+    public static func nudgeRequest(_ kind: String, detail: String? = nil, gymOnly: Bool = false) -> String {
         let meanings = [
             "morning": "a \"let's go\" in the morning, to leave home before noon",
             "mustGo": "today cannot be skipped; push for at least leaving home before noon",
@@ -21,6 +21,7 @@ public enum Coach {
         ]
         if let meaning = meanings[kind] { lines.append("Meaning: \(meaning).") }
         if let detail { lines.append(detail) }
+        if gymOnly { lines.append("Today is a penalty day: leaving home does not unlock anything, only the gym does. Push toward the gym.") }
         return lines.joined(separator: "\n")
     }
 
@@ -180,7 +181,7 @@ public struct CoachBrief: Sendable {
 
     private var data: String {
         let status = rules.status(today: today, proofs: proofs)
-        let todayLine = status.isVacation ? "vacation" : status.doneToday ? "done" : "not done yet"
+        let todayLine = status.isVacation ? "vacation" : status.gymDue ? "left home, so it counts, but still locked until the gym" : status.doneToday ? "done" : "not done yet"
         let penalties = status.penalty.map { $0 == .twoInARow ? "two misses in a row" : "the week's goal became out of reach yesterday" }
         let reason = status.missedYesterday ? "missed yesterday" : "the week needs every day left"
         var lines = [

@@ -135,8 +135,10 @@ extension DayFacts {
         if status.isVacation { return KiloWord(mood: .waiting, lines: [.vacation]) }
         let main: KiloWord.Line
         let mood: KiloWord.Mood
-        var names = !status.doneToday
-        if status.doneToday {
+        // Leaving home on a penalty day counts, but the gym is still due.
+        let done = status.doneToday && !status.gymDue
+        var names = !done
+        if done {
             (main, mood) = (toGo == 0 ? .weekComplete(done: status.done) : .done(done: status.done, toGo: toGo), .happy)
         } else if !status.penalty.isEmpty {
             (main, mood) = (.penalty, .angry)

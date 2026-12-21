@@ -1,0 +1,176 @@
+import Core
+import SwiftUI
+
+/// The top of Training: the week, colored by how each day went, the streak, and the chosen day's numbers and workouts.
+struct WeekSection: View {
+    @Environment(Library.self) private var library
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var days = CommitmentStore.shared.days
+    @State private var now = Date()
+    /// nil is today.
+    @State private var selected: String?
+
+    var body: some View {
+        let rules = CommitmentStore.shared.rules
+        let today = Days.key(now)
+        let week = Days.week(of: today)
+        let proofs = days.mapValues(\.counted)
+        let workouts = Dictionary(grouping: library.workouts) { Days.key($0.startedAt) }
+        let worked = Set(workouts.keys)
+        let states = Dictionary(uniqueKeysWithValues: week.map {
+            ($0, rules.state(of: $0, today: today, proofs: proofs, worked: worked))
+        })
+        let status = rules.status(today: today, proofs: proofs)
+        let day = selected.flatMap { week.contains($0) ? $0 : nil } ?? today
+
+        Section {
+            HStack(spacing: 0) {
+                ForEach(week, id: \.self) { key in
+                    dayButton(key, state: states[key] ?? .planned, isToday: key == today, isSelected: key == day)
+                }
+            }
+            .padding(.vertical, 4)
+            .listRowSeparator(.hidden)
+            .onAppear(perform: refresh)
+            .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in refresh() }
+            .onChange(of: scenePhase) { if scenePhase == .active { refresh() } }
+
+            NavigationLink { ConsistencyView() } label: {
+                HStack(spacing: 12) {
+                    let streak = rules.streak(today: today, proofs: proofs, worked: worked)
+                    Label {
+                        Text(String(streak)).font(.number(.title3))
+                    } icon: {
+                        Image(systemName: "flame.fill").foregroundStyle(streak > 0 ? Color.partial : .secondary)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Streak: \(streak)"))
+                    Spacer()
+                    Text("\(status.done) of \(status.goal) this week").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("consistency")
+
+            DaySummary(
+                date: Days.noon(day), now: now,
+                line: line(day, today: today, state: states[day] ?? .planned, status: status, rules: rules),
+                reviewDue: day == today && CommitmentStore.shared.reviewDue(at: now) != nil,
+                workouts: workouts[day] ?? []
+            )
+            // Another day's numbers must not show while these are read.
+            .id(day)
+
+            ForEach(workouts[day] ?? []) { workout in
+                NavigationLink(workout.title) { CompletedWorkoutView(workout: workout) }
+            }
+        }
+        .listRowBackground(Color.card)
+    }
+
+    private func refresh() {
+        days = CommitmentStore.shared.days
+        now = Date()
+    }
+
+    private func line(_ day: String, today: String, state: DayState, status: WeekStatus, rules: CommitmentRules) -> LocalizedStringKey {
+        if rules.isVacation(day), state != .trained { return "Vacation" }
+        guard day == today, state != .trained else { return state.title }
+        if !status.penalty.isEmpty { return "Penalty day: gym only" }
+        if status.mustGoToday { return "Today is a must" }
+        return state == .rest ? "Today is rest" : "Training day today"
+    }
+
+    private func dayButton(_ key: String, state: DayState, isToday: Bool, isSelected: Bool) -> some View {
+        let date = Days.noon(key)
+        return Button { selected = key } label: {
+            VStack(spacing: 6) {
+                Text(date, format: .dateTime.weekday(.narrow)).font(.caption).foregroundStyle(.secondary)
+                Text(date, format: .dateTime.day())
+                    .font(.number(.body))
+                    .foregroundStyle(state.textColor)
+                    .frame(width: 34, height: 34)
+                    .background(state.fill, in: .circle)
+                    .overlay {
+                        if isToday {
+                            Circle().strokeBorder(Color.plate, lineWidth: 2)
+                        } else if state == .planned {
+                            Circle().strokeBorder(.tertiary, lineWidth: 1)
+                        }
+                    }
+            }
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .background(isSelected ? Color.raised : .clear, in: .capsule)
+            .contentShape(.rect)
+        }
+        // Not the row's style, or a tap on the row would press every day at once.
+        .buttonStyle(.borderless)
+        .tint(.primary)
+        .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityValue(Text(state.title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private extension DayState {
+    var title: LocalizedStringKey {
+        switch self {
+        case .trained: "Trained"
+        case .missed: "Missed"
+        case .penalty: "Penalty day"
+        case .rest: "Rest day"
+        case .planned: "Training day"
+        }
+    }
+
+    var fill: Color {
+        switch self {
+        case .trained: .done
+        case .missed: .partial.opacity(0.25)
+        case .penalty: .red
+        case .rest, .planned: .clear
+        }
+    }
+
+    var textColor: Color {
+        switch self {
+        case .trained: .onDone
+        case .missed: .partial
+        case .penalty: .white
+        case .rest: .secondary
+        case .planned: .primary
+        }
+    }
+}
+
+private struct DaySummary: View {
+    let date: Date
+    /// Ticks when the app comes back, to read Health again.
+    let now: Date
+    let line: LocalizedStringKey
+    let reviewDue: Bool
+    let workouts: [CompletedWorkout]
+    @State private var health = HealthDay()
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        let records = workouts.sorted { $0.startedAt < $1.startedAt }.flatMap { library.records(in: $0) }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(line).font(.headline)
+            if reviewDue { Text("Review pending").font(.subheadline).foregroundStyle(.orange) }
+            HStack {
+                Stat(title: "Active calories", value: Text(health.activeKcal.map { "\(Int($0)) kcal" as String } ?? "–"))
+                Stat(title: "Steps", value: Text(health.steps.map { Int($0).formatted() } ?? "–"))
+                if !workouts.isEmpty {
+                    Stat(title: "Volume", value: Text(workouts.reduce(0.0) { $0 + $1.volumeKg }.kilograms))
+                    Stat(title: "Sets", value: Text(String(workouts.reduce(0) { $0 + $1.setCount })))
+                }
+            }
+            ForEach(Array(records.enumerated()), id: \.offset) { _, record in
+                RecordRow(record: record)
+            }
+        }
+        .padding(.vertical, 4)
+        .task(id: now) { health = await HealthDay.read(date) }
+    }
+}

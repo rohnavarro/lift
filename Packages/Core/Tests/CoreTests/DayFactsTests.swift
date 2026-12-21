@@ -64,6 +64,12 @@ private let goodWeek: [String: Proof] = ["2026-12-14": .workout, "2026-12-15": .
     #expect(facts.openings(hour: 9).isEmpty)
 }
 
+@Test func leavingHomeOnAPenaltyDayDoesNotReadAsDone() {
+    let facts = DayFacts(day: "2026-12-18", proofs: ["2026-12-15": .leftHome, "2026-12-16": .none, "2026-12-17": .none, "2026-12-18": .leftHome])
+    #expect(facts.status.gymDue)
+    #expect(facts.word(hour: 9).mood == .angry && facts.word(hour: 9).lines.first == .penalty)
+}
+
 @Test func doneIsHappyAndProteinIsForDinner() {
     let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .workout, "2026-12-16": .workout], food: food(protein: 100, day: "2026-12-16"))
     #expect(facts.word(hour: 9) == KiloWord(mood: .happy, lines: [.done(done: 3, toGo: 2), .streak(days: 3)], plan: nil))

@@ -52,6 +52,10 @@ public struct WeekStatus: Equatable, Sendable {
     public let plannedToday: Bool
     /// Empty on a normal day. On a penalty day only the gym counts and the review no longer unlocks anything.
     public let penalty: [PenaltyReason]
+    /// Today's proof already lifts the lock: leaving home, or only the gym on a penalty day.
+    public let unlockedToday: Bool
+    /// Left home on a penalty day: the day counts, but only the gym unlocks it.
+    public var gymDue: Bool { doneToday && !unlockedToday }
 }
 
 extension CommitmentRules {
@@ -78,10 +82,12 @@ extension CommitmentRules {
         if started(yesterday) && lost(yesterday) && !(Days.week(of: before) == Days.week(of: yesterday) && lost(before)) {
             penalty.append(.weekLost)
         }
+        let active = vacation ? [] : penalty
         return WeekStatus(
             done: done(today), goal: goal(today), isVacation: vacation, missedYesterday: missed,
             mustGoToday: !vacation && !doneToday && (missed || goal(today) - done(today) >= left),
-            doneToday: doneToday, plannedToday: isTrainingDay(today), penalty: vacation ? [] : penalty
+            doneToday: doneToday, plannedToday: isTrainingDay(today), penalty: active,
+            unlockedToday: (proofs[today] ?? .none) >= Wake.unlockingProof(penalty: active, rules: self)
         )
     }
 }
@@ -106,6 +112,11 @@ public enum Days {
 
     /// The local day of `date`.
     public static func key(_ date: Date, in zone: TimeZone = .current) -> String { formatter(zone).string(from: date) }
+
+    /// Noon of that local day, to show it or to ask for what happened in it.
+    public static func noon(_ day: String, in zone: TimeZone = .current) -> Date {
+        formatter(zone).date(from: day)!.addingTimeInterval(12 * 3600)
+    }
 
     public static func adding(_ days: Int, to day: String) -> String {
         let utc = formatter(calendar.timeZone)

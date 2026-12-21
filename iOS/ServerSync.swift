@@ -36,8 +36,7 @@ final class ServerSync {
     /// nil removes the address. Returns false when it can't be used.
     func setAddress(_ new: String?) -> Bool {
         if let new {
-            // The password is the path. Without https, iOS would refuse every request.
-            guard let url = URL(string: new), url.scheme == "https", url.host() != nil, url.path().count > 1 else { return false }
+            guard ServerUpload.isUsable(address: new) else { return false }
         }
         guard Keychain.write(new, to: .serverAddress) else { return false }
         hasAddress = new != nil
@@ -61,7 +60,8 @@ final class ServerSync {
         failed = false
         // Looks again after each one, as more may have arrived.
         while true {
-            let days = unsentDays()
+            let days = ServerUpload.unsent(
+                days: CommitmentStore.shared.days, places: CommitmentStore.shared.placeChanges, sent: sentDays)
             let files = unsent()
             waiting = days.count + files.count
             // Days first: they are small, and the PC waits for today's.
@@ -77,13 +77,13 @@ final class ServerSync {
                 response = try? await URLSession.shared.upload(for: request, fromFile: file!.url).1 as? HTTPURLResponse
             }
             guard Keychain.read(.serverAddress).flatMap(URL.init(string:)) == address else { break }
-            switch response?.statusCode {
-            case .some(200..<300):
+            switch ServerUpload.answer(status: response?.statusCode) {
+            case .stored:
                 if let day { sentDays[day.key] = day.body } else if let file { sent[name] = file.changed }
-            case 400, 413, 422:  // only this file
+            case .refused:
                 refused.insert(name)
                 failed = true
-            default:
+            case .failed:
                 failed = true
                 return
             }
@@ -94,7 +94,7 @@ final class ServerSync {
     /// Brings `my-foods.json`, which the user put on their server (server/README.md), into "your foods", at most daily.
     /// A server without it answers 404, and the next sync asks again.
     private func fetchFoods(from address: URL) async {
-        if let fetchedFoods, Date.now.timeIntervalSince(fetchedFoods) < 86_400 { return }
+        guard ServerUpload.foodsDue(fetched: fetchedFoods, now: .now) else { return }
         let request = URLRequest(url: address.appending(path: "my-foods.json"), timeoutInterval: 30)
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
@@ -108,21 +108,6 @@ final class ServerSync {
         guard background != .invalid else { return }
         UIApplication.shared.endBackgroundTask(background)
         background = .invalid
-    }
-
-    /// Each day as `commitment-yyyy-MM-dd.json` and each change of home or gym as `place-<milliseconds>.json`,
-    /// the way the server reads them (server/lift_server.py). One file per change, so none is ever overwritten.
-    private func unsentDays() -> [(key: String, name: String, body: Data)] {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let days = CommitmentStore.shared.days.sorted { $0.key > $1.key }.compactMap { key, day in
-            (try? encoder.encode(day)).map { (key: key, name: "commitment-\(key).json", body: $0) }
-        }
-        let places = CommitmentStore.shared.placeChanges.compactMap { change in
-            let name = "place-\(Int(change.at.timeIntervalSince1970 * 1000)).json"
-            return (try? encoder.encode(change)).map { (key: name, name: name, body: $0) }
-        }
-        return (days + places).filter { sentDays[$0.key] != $0.body }
     }
 
     private func unsent() -> [(url: URL, changed: Date)] {

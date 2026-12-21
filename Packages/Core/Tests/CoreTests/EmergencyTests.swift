@@ -108,3 +108,52 @@ private let status = CommitmentRules().status(today: "2026-12-20", proofs: [:])
     #expect(text.components(separatedBy: "</report>").count == 2)
     #expect(text.contains("<history>\nPast reports"))
 }
+
+@Test func anUnjudgedReportIsReleasedAtExactlyThreeHours() throws {
+    let sent = noon("2026-12-17")
+    let p = try #require(PendingReport.unjudged(.unlockToday, day: "2026-12-17", penalty: [], at: sent, rules: rules))
+    #expect(p.unlock && !p.accepted)
+    #expect(!p.isDue(at: sent + 3 * 3600 - 1))
+    #expect(p.isDue(at: sent + 3 * 3600))
+    #expect(p.sentAt(rules: rules) == sent)
+    // Yesterday's review unlocks no apps.
+    #expect(PendingReport.unjudged(.yesterdaysMiss, day: "2026-12-16", penalty: [], at: sent, rules: rules)?.unlock == false)
+}
+
+@Test func aReportSentBeforeMidnightStaysOnItsDay() throws {
+    let sent = noon("2026-12-17") + 11 * 3600
+    let p = try #require(PendingReport.unjudged(.unlockToday, day: "2026-12-17", penalty: [], at: sent, rules: rules))
+    #expect(Days.key(p.releaseAt) == "2026-12-18")
+    #expect(Days.key(p.sentAt(rules: rules)) == "2026-12-17")
+}
+
+@Test func aPenaltyDayNeverStartsAnOfflineUnlock() {
+    #expect(PendingReport.unjudged(.unlockToday, day: "2026-12-17", penalty: [.weekLost], at: noon("2026-12-17"), rules: rules) == nil)
+}
+
+@Test func anAcceptedPenaltyReportWaitsAnHourOrTheShorterRunningWait() {
+    let now = noon("2026-12-17")
+    let p = PendingReport.penaltyAccepted(day: "2026-12-17", running: nil, at: now, rules: rules)
+    #expect(p == PendingReport(day: "2026-12-17", unlock: true, releaseAt: now + 3600, accepted: true, sent: now))
+    let running = PendingReport(day: "2026-12-17", unlock: true, releaseAt: now + 600)
+    #expect(PendingReport.penaltyAccepted(day: "2026-12-17", running: running, at: now, rules: rules).releaseAt == now + 600)
+}
+
+@Test func aPenaltyReportAcceptedAfterMidnightStaysOnItsDay() {
+    let accepted = noon("2026-12-17") - 11 * 3600
+    let p = PendingReport.penaltyAccepted(day: "2026-12-17", running: nil, at: accepted, rules: rules)
+    #expect(p.sentAt(rules: rules) == accepted)
+    // Kept before the send time was stored: the old reckoning.
+    let old = PendingReport(day: "2026-12-17", unlock: true, releaseAt: noon("2026-12-17"))
+    #expect(old.sentAt(rules: rules) == noon("2026-12-17") - 3 * 3600)
+}
+
+@Test func aReleaseDoesNotUnlockADayThatCountsAlready() {
+    var p = PendingReport(day: "2026-12-17", unlock: true, releaseAt: noon("2026-12-17"))
+    #expect(p.stillUnlocks(today: "2026-12-17", doneToday: false))
+    #expect(!p.stillUnlocks(today: "2026-12-17", doneToday: true))
+    // Released the next day: what counts today says nothing about the report's day.
+    #expect(p.stillUnlocks(today: "2026-12-18", doneToday: true))
+    p.unlock = false
+    #expect(!p.stillUnlocks(today: "2026-12-17", doneToday: false))
+}

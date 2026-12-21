@@ -146,7 +146,11 @@ struct MissReviewView: View {
             Text(answer).font(.title3)
             switch purpose {
             case .yesterdaysMiss:
-                Button("Continue", action: onDone).buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+                Button("Continue") {
+                    EmergencyExit.accept(review, day: day, unlock: false)
+                    onDone()
+                }
+                .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
             case .unlockToday:
                 if let waiting {
                     countdown(waiting)
@@ -199,7 +203,10 @@ struct MissReviewView: View {
             }
             guard let verdict = ReviewJudge.verdict(from: reply) else { throw URLError(.cannotParseResponse) }
             if verdict.approved {
-                if purpose == .unlockToday && !WakeShared.penalty().isEmpty {
+                if purpose == .yesterdaysMiss {
+                    // Kept on Continue: recorded now, the morning would skip to the oath before the answer is read.
+                    pending = nil
+                } else if !WakeShared.penalty().isEmpty {
                     // A penalty day: the report is kept now, and the apps unlock only after the wait.
                     WakeShared.store.recordReview(review, on: day)
                     let p = WakeShared.Pending(

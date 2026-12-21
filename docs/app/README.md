@@ -107,6 +107,8 @@ Widget "Esta semana": tela inicial e tela de bloqueio
 | [plano.md](plano.md) | O plano vivo: ondas, tarefas, quem faz, estado |
 | [mapa.html](mapa.html) | Tudo isso em uma página visual |
 
+Antes de mexer em tela: [DESIGN.md](../brand/DESIGN.md) (cores, tipografia, componentes, movimento, voz e auditoria).
+
 Planos e decisões (o porquê): [compromisso.md](../compromisso.md), [coach.md](../coach.md), [pc.md](../pc.md), [RELEASE.md](../RELEASE.md).
 
 ## Estado

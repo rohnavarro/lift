@@ -2,30 +2,49 @@ import Core
 import SwiftUI
 
 struct HistoryView: View {
+    var body: some View {
+        NavigationStack { HistoryList() }
+    }
+}
+
+/// Every finished workout, under the body card. Also opened from the Training tab.
+struct HistoryList: View {
     @Environment(Library.self) private var library
+    @State private var undo: Undo?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    BodyCard()
-                    if library.workouts.isEmpty {
-                        ContentUnavailableView(
-                            "No workouts yet", systemImage: "calendar", description: Text("What you finish shows up here.")
-                        )
+        List {
+            Section { BodyCard() }.listRowBackground(Color.card)
+            if library.workouts.isEmpty {
+                ContentUnavailableView(
+                    "No workouts yet", systemImage: "calendar", description: Text("What you finish shows up here.")
+                )
+                .listRowBackground(Color.clear)
+            }
+            ForEach(library.workouts) { workout in
+                Section {
+                    NavigationLink { CompletedWorkoutView(workout: workout) } label: {
+                        WorkoutCard(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
                     }
-                    ForEach(library.workouts) { workout in
-                        NavigationLink { CompletedWorkoutView(workout: workout) } label: {
-                            WorkoutCard(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
-                        }
-                        .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button("Delete workout", systemImage: "trash", role: .destructive) { delete(workout) }
                     }
                 }
-                .padding()
+                .listRowBackground(Color.card)
             }
-            .screen()
-            .navigationTitle("History")
         }
+        .listSectionSpacing(12)
+        .scrollContentBackground(.hidden)
+        .screen()
+        .navigationTitle("History")
+        .navigationBarTitleDisplayMode(.inline)
+        .undoBar($undo)
+    }
+
+    private func delete(_ workout: CompletedWorkout) {
+        library.delete(workout)
+        // The recordings stay, so writing the file back restores everything.
+        undo = Undo { _ = library.save(workout) }
     }
 }
 
@@ -53,11 +72,11 @@ private struct WorkoutCard: View {
                 }
             }
         }
-        .card()
+        .padding(.vertical, 4)
     }
 }
 
-private struct CompletedWorkoutView: View {
+struct CompletedWorkoutView: View {
     let workout: CompletedWorkout
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss

@@ -3,7 +3,7 @@ import XCTest
 final class PhoneTests: XCTestCase {
     @MainActor func testWholeWorkout() {
         let app = launch("-scaleSample")
-        XCTAssertTrue(app.staticTexts["Superiores A"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(any("Superiores A", in: app).waitForExistence(timeout: 30))
         // Left over when a previous attempt failed halfway.
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
         if running.exists {
@@ -11,6 +11,8 @@ final class PhoneTests: XCTestCase {
             discard(in: app)
         }
         capture("1-training")
+        openRoutine(in: app)
+        capture("1-routine")
         tap(app.buttons["Iniciar Superiores A"])
 
         // Last time it was 10 reps of 60 kg, and the routine asks for the same.
@@ -72,11 +74,12 @@ final class PhoneTests: XCTestCase {
     @MainActor func testShowsTheSetWhileItIsCounted() {
         let app = launch("-demoMotion")
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
-        tap(app.staticTexts["Treino"].firstMatch)
+        tap(app.buttons["Treino"].firstMatch)
         if running.exists {
             running.tap()
             discard(in: app)
         }
+        openRoutine(in: app)
         tap(app.buttons["Iniciar Superiores A"])
         tap(app.buttons["Contar aqui"])
         let chart = NSPredicate(format: "label MATCHES %@", "Gráfico do movimento, ([4-9]|[1-9][0-9]) reps")
@@ -103,7 +106,7 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Descanso de 1:30, 1:00 no aquecimento"].waitForExistence(timeout: 10))
         capture("8-routine")
         tap(app.buttons["Salvar"])
-        XCTAssertTrue(app.staticTexts["Braços"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any("Braços", in: app).waitForExistence(timeout: 10))
 
         tap(app.buttons["Ajustes"].firstMatch)
         XCTAssertTrue(app.buttons["Marcar casa aqui"].waitForExistence(timeout: 10))
@@ -262,6 +265,13 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Enviar"])
         XCTAssertTrue(any("os apps liberam 60 minutos depois", in: app).waitForExistence(timeout: 10))
         capture("penalty-3-wait")
+    }
+
+    /// The preview of the seeded routine, which starts it.
+    @MainActor private func openRoutine(in app: XCUIApplication) {
+        let row = app.descendants(matching: .any)["routine-Superiores A"].firstMatch
+        for _ in 0..<3 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        tap(row)
     }
 
     /// Kilo's key, the server and the counting, at the bottom of Settings.

@@ -1,18 +1,14 @@
 import Core
 import SwiftUI
 
-/// The top of History: the last weight, how it moved in 30 days and the body composition. Opens `BodyView`.
+/// A list row at the top of History: the last weight, how it moved in 30 days and the body composition. Opens `BodyView`.
 struct BodyCard: View {
     @Environment(BathroomScale.self) private var scale
 
     var body: some View {
         NavigationLink { BodyView() } label: {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Body").font(.headline)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
-                }
+                Text("Body").font(.headline)
                 if let last = scale.weighings.last {
                     HStack(alignment: .firstTextBaseline) {
                         Text(last.weightKg.kilograms).font(.number(.largeTitle))
@@ -32,9 +28,8 @@ struct BodyCard: View {
                     Label("Connect scale", systemImage: "scalemass").font(.headline).foregroundStyle(Color.done)
                 }
             }
-            .card()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
     }
 }
 

@@ -112,6 +112,11 @@ final class Library: NSObject {
         update { $0.plans.removeAll { $0.id == plan.id } }
     }
 
+    /// Puts a deleted routine back where it was.
+    func restore(_ plan: Plan, at index: Int) {
+        update { $0.plans.insert(plan, at: min(index, $0.plans.count)) }
+    }
+
     /// Returns how many movement patterns improved.
     func calibrate() async -> Int {
         let urls = recordings.map(\.url)

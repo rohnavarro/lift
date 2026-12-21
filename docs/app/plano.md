@@ -98,6 +98,19 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 | 7.3 | `docs/brand/DESIGN.md`: cores, tipografia, componentes, movimento e voz num arquivo só, tirado da `Palette`, da `Style` e de `docs/brand`; auditoria P0–P3 de acessibilidade (texto grande, toque, VoiceOver) como lista no fim | Sonnet | ✅ | [#42](https://github.com/rohnavarro/lift/pull/42) |
 | 7.4 | Tom do bloqueio e do dia de punição como Opal e Gentler Streak: cobrar sem humilhar | Opus desenha | ❓ Rodrigo olha os shots do Opal e do Gentler Streak no 60fps antes | |
 
+## Onda 8: esforço da série e dados no banco (2026-12-21)
+
+Plano completo em [esforco.md](esforco.md). Regra do Rodrigo: tudo que é pessoal dele vai para o banco do servidor do Kilo, nunca para o repositório, que é público.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 8.1 | Medir a velocidade de cada rep e a queda na série (T1) | Opus planeja, Sonnet faz | ✅ | [#52](https://github.com/rohnavarro/lift/pull/52) |
+| 8.2 | Script que lê as séries do banco e diz se dá para estimar o esforço (T2) | Sonnet | 🔄 | |
+| 8.3 | Perguntar "Dava mais quantas?" no relógio e no iPhone (T3) | Sonnet | 🔄 📱 | |
+| 8.4 | Gravar 12 séries (3 exercícios, 3 até a falha e 1 folgada em cada) | Rodrigo | ⬜ 📱 | |
+| 8.5 | Modelo por exercício, estimativa e sugestão de carga (T4 e T5) | Sonnet | ⬜ só se 8.4 passar | |
+| 8.6 | Refeições, água, conversa com o Kilo e recordes do Hevy no banco | Sonnet | 🔄 | |
+
 ## Histórico
 
 - 2026-12-21: #41 (7.2, semana feita) mergeado na `next`. 7.1–7.3 prontos; 7.4 espera o Rodrigo.
@@ -160,3 +173,4 @@ Referências: [60fps.design](https://60fps.design/) (Duolingo, Opal, Gentler Str
 - 2026-12-21: #49 (5.2, painel) mergeado na `next`. Aparece em `/data` depois do redeploy.
 - 2026-12-21: #48 junta a `main` (sono) na `next`, já com os Ajustes e o painel novos; os rodapés de Ajustes voltaram a avisar que o sono vai ao servidor e à Claude. Falta o CI. A ordem é #48, depois #47, depois 4.5.
 - 2026-12-21: #50 mergeado na `next`: junta o sono (#48), o dia assinado (#47) e as férias e dias de treino (4.5) num CI só; telas conferidas. Mudança só em documentação não roda mais o CI. A `main` está inteira dentro da `next`: falta o Rodrigo aprovar `next` → `main`, fazer o deploy do servidor e testar no aparelho.
+- 2026-12-21: onda 8 criada. #52 (8.1, velocidade de cada rep) mergeado na `next`; 8.2, 8.3 e 8.6 em andamento. Na simulação a contagem perde reps quando as últimas saem 3× mais lentas; não se mexe nela antes das gravações reais (8.4).

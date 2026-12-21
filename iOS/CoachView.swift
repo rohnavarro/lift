@@ -109,6 +109,7 @@ struct CoachView: View {
 
     private var summary: LocalizedStringKey {
         if status.isVacation { return "Vacation." }
+        if !status.unlockedToday && CommitmentStore.shared.reportFiled(on: Days.key(Date())) { return "Today is a miss. On to tomorrow." }
         if status.mustGoToday { return "Today can't be skipped." }
         if status.gymDue { return "Left home — the gym unlocks today" }
         if !status.penalty.isEmpty && !status.unlockedToday { return "Penalty day: gym only" }

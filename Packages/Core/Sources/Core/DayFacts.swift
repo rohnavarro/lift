@@ -61,10 +61,13 @@ public struct DayFacts: Equatable, Sendable {
     public var lastNight: LastNight?
     /// Yesterday was missed and its report is not written.
     public var reviewDue: Bool
+    /// This day's own miss report is filed, so nothing asks to leave home for it.
+    public var reported: Bool
 
     public init(
         day: String, rules: CommitmentRules = CommitmentRules(), proofs: [String: Proof] = [:], workouts: [CompletedWorkout] = [],
-        plans: [Plan] = [], food: FoodLog = FoodLog(), weighings: [Weighing] = [], lastNight: LastNight? = nil, reviewDue: Bool = false
+        plans: [Plan] = [], food: FoodLog = FoodLog(), weighings: [Weighing] = [], lastNight: LastNight? = nil, reviewDue: Bool = false,
+        reported: Bool = false
     ) {
         self.day = day
         status = rules.status(today: day, proofs: proofs)
@@ -82,6 +85,7 @@ public struct DayFacts: Equatable, Sendable {
         }
         self.lastNight = lastNight
         self.reviewDue = reviewDue
+        self.reported = reported
     }
 
     public var toGo: Int { max(0, status.goal - status.done) }
@@ -121,7 +125,7 @@ public struct KiloWord: Equatable, Sendable {
 
     /// One sentence; the app writes it in the user's language.
     public enum Line: Equatable, Sendable {
-        case vacation, penalty, missedYesterday, reviewDue
+        case vacation, penalty, missedYesterday, reviewDue, missedToday
         case weekAtRisk(toGo: Int, spare: Bool)
         case done(done: Int, toGo: Int)
         case training(done: Int, toGo: Int)
@@ -155,6 +159,9 @@ extension DayFacts {
         var names = !done
         if done {
             (main, mood) = (toGo == 0 ? .weekComplete(done: status.done) : .done(done: status.done, toGo: toGo), .happy)
+        } else if reported && !status.unlockedToday {
+            (main, mood) = (.missedToday, .waiting)
+            names = false
         } else if !status.penalty.isEmpty {
             (main, mood) = (.penalty, .angry)
         } else if status.missedYesterday {
@@ -189,7 +196,7 @@ extension DayFacts {
     public func openings(hour: Int) -> [KiloWord.Line] {
         if status.isVacation { return [] }
         var lines: [KiloWord.Line] = []
-        if !status.doneToday && status.penalty.isEmpty {
+        if !reported && !status.doneToday && status.penalty.isEmpty {
             if status.missedYesterday {
                 lines.append(.missedYesterday)
             } else if status.mustGoToday || weekAtRisk {

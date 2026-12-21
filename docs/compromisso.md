@@ -10,7 +10,7 @@ O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa
 - **Meta:** 5 dias por semana, de segunda a domingo. É a regra principal: qualquer dia conta.
 - **Rotina:** treino segunda, terça, quarta, sexta e sábado; quinta e domingo são descanso (`trainingDays`). O alarme só toca em dia de treino, ou num descanso que virou obrigatório.
 - **Nunca 2 faltas seguidas:** falta é um dia de treino sem sair de casa. Depois de uma falta, o dia seguinte é obrigatório (`mustGoToday`), mesmo que seja descanso. Pular um descanso não é falta.
-- **15h:** normalmente sai antes das 12h e nunca depois das 15h. Às 15h de um dia de treino ainda em casa, o Kilo sabe que você não saiu e começa a conversa (`checkInHour`, `checkInDue`). Sair depois ainda conta.
+- **15h:** normalmente sai antes das 12h e nunca depois das 15h. Às 15h de um dia de treino ainda em casa, o Kilo sabe que você não saiu e começa a conversa (`checkInHour`, `checkInDue`). Sair depois ainda conta, a não ser que o relatório de hoje já tenha sido enviado: aí o dia é falta e o check-in não acontece.
 - **Dia de punição** (`WeekStatus.penalty`): no dia seguinte a (1) duas faltas seguidas (um dia de treino perdido e o dia seguinte, que tinha virado obrigatório, também), ou (2) a semana ficar perdida (não dá mais para chegar a 5). Nesse dia:
   - só a **academia** (`atGym`) libera os apps e o PC; sair de casa não basta;
   - o formulário de justificativa ainda existe, mas aceito só libera depois de **60 minutos**;

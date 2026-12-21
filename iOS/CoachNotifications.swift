@@ -35,7 +35,7 @@ import UserNotifications
                 last = (today, proof)
                 if proof == .workout && before < .workout {
                     Task { await post(.workoutDone, library: library) }
-                } else if before == .none && (proof == .leftHome || proof == .atGym) {
+                } else if before == .none && (proof == .leftHome || proof == .atGym) && !store.reportFiled(on: Days.key(Date())) {
                     Task { await post(.leftHome, library: library) }
                 }
                 Task { await reschedule(library: library) }
@@ -71,13 +71,14 @@ import UserNotifications
         let now = minute(of: Date())
         log.keepFired(today: Days.key(today), minute: now)
         var evening: String?
+        let proofs = store.days.mapValues(\.counted)
         let lastNight = await Tomorrow.lastNight()
         for date in [today, tomorrow] {
             let day = Days.key(date)
             // Tomorrow's night has not happened yet.
             let facts = DayFacts.current(day: day, library: library, lastNight: date == today ? lastNight : nil)
             let nudges = store.rules.nudges(
-                on: day, status: facts.status, facts: facts, delivered: log.nudges(on: day), after: date == today ? now : -1)
+                on: day, proofs: proofs, facts: facts, delivered: log.nudges(on: day), after: date == today ? now : -1)
             for nudge in nudges {
                 guard let fire = calendar.date(bySettingHour: nudge.hour, minute: nudge.minute, second: 0, of: date),
                       fire > Date() else { continue }
@@ -147,7 +148,8 @@ import UserNotifications
             return try await URLSession.shared.data(for: request)
         }) else { return fallback }
 
-        let id = "\(day).\(kind.rawValue)"
+        // The detail is part of the key: tomorrow's time changes when tomorrow becomes a must.
+        let id = "\(day).\(kind.rawValue)\(detail ?? "")"
         var cache = UserDefaults.standard.dictionary(forKey: "coachNudges") as? [String: String] ?? [:]
         if let cached = cache[id] { return cached }
 

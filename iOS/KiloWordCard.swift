@@ -70,7 +70,8 @@ extension DayFacts {
         return DayFacts(
             day: day, rules: store.rules, proofs: store.days.mapValues(\.counted), workouts: library.workouts, plans: library.payload.plans,
             food: food, weighings: (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: BathroomScale.url))) ?? [],
-            lastNight: lastNight, reviewDue: day == Days.key(.now) && store.reviewDue() != nil)
+            lastNight: lastNight, reviewDue: day == Days.key(.now) && store.reviewDue() != nil,
+            reported: store.reportFiled(on: day))
     }
 }
 
@@ -88,6 +89,7 @@ extension KiloWord.Line {
         case .penalty: String(localized: "Penalty day: only the gym unlocks today.")
         case .missedYesterday: String(localized: "You skipped yesterday. No excuses today.")
         case .reviewDue: String(localized: "Yesterday's miss report is still waiting.")
+        case .missedToday: String(localized: "Today is a miss. On to tomorrow.")
         case .weekAtRisk(let toGo, true): String(localized: "\(toGo) still to go this week, with one day to spare.")
         case .weekAtRisk(let toGo, false): String(localized: "\(toGo) still to go this week and no day to spare.")
         case .done(let done, let toGo): String(localized: "Done for today. \(done) this week, \(toGo) to go.")

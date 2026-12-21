@@ -164,3 +164,9 @@ private let weekly = [plan("Upper 1", on: [1]), plan("Lower 1", on: [2]), plan("
 @Test func importingAgainKeepsTheWeekdays() {
     #expect(plan("Push").keepingLocalSettings(of: plan("Push", on: [2])).weekdays == [2])
 }
+
+@Test func aFiledReportStopsKiloAskingToLeave() {
+    let facts = DayFacts(day: "2026-12-16", proofs: ["2026-12-14": .workout, "2026-12-15": .none], reviewDue: true, reported: true)
+    #expect(facts.word(hour: 9) == KiloWord(mood: .waiting, lines: [.missedToday]))
+    #expect(facts.openings(hour: 9) == [.reviewDue])
+}

@@ -170,6 +170,15 @@ private func at(_ day: String, _ hour: Int) -> Date {
     #expect(!store.checkInDue(at: at("2026-12-15", 18), calendar: saoPaulo))
 }
 
+@Test func aFiledReportEndsTheCheckIn() {
+    let store = temporaryStore()
+    #expect(!store.reportFiled(on: "2026-12-15"))
+    let morning = at("2026-12-15", 9)
+    store.recordReview(MissReview(triggers: "phone in bed", whatHappened: "slept at 4", plan: "phone charges in the kitchen", at: morning), on: "2026-12-15")
+    #expect(store.reportFiled(on: "2026-12-15"))
+    #expect(!store.checkInDue(at: at("2026-12-15", 15), calendar: saoPaulo))
+}
+
 @Test func aMissNeedsItsReviewTheNextDay() {
     let store = temporaryStore()
     let morning = at("2026-12-14", 9)

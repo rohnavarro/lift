@@ -1817,6 +1817,17 @@
         }
       }
     },
+    "Today is a miss. On to tomorrow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje ficou como falta. Bora pensar em amanhã."
+          }
+        }
+      }
+    },
     "Water: %lld of %lld bottles": {
       "extractionState": "manual",
       "localizations": {

@@ -1,0 +1,3 @@
+*
+!server/*.py
+!Shared/Foods/foods.json

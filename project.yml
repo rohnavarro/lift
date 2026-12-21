@@ -12,7 +12,7 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Change the app name here and the bundle id just below; and in fastlane/Fastfile.
-    APP_DISPLAY_NAME: Lift
+    APP_DISPLAY_NAME: Kilo
     APP_BUNDLE_ID: dev.rodrigonava.lift
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 packages:
@@ -49,10 +49,10 @@ targets:
         CFBundleLocalizations: [en, pt-BR]
         ITSAppUsesNonExemptEncryption: false
         NSMotionUsageDescription: Motion sensors are recorded to detect your sets and count reps.
-        NSHealthShareUsageDescription: Heart rate is recorded together with your sets, and your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train.
-        NSHealthUpdateUsageDescription: Your workouts are saved to Apple Health, and a workout session keeps the sensors running.
+        NSHealthShareUsageDescription: Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, and your weight sets your daily calorie goal.
+        NSHealthUpdateUsageDescription: Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running.
         NSAlarmKitUsageDescription: The morning alarm wakes you inside your window so you get up and leave home to train.
-        NSCameraUsageDescription: The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved.
+        NSCameraUsageDescription: The front camera checks that you are reading the morning oath; that image stays on this iPhone and is never saved. The back camera reads barcodes and photographs your meals to estimate their calories.
         BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake, dev.rodrigonava.lift.coach]
         UIBackgroundModes: [fetch, bluetooth-central]
         NSBluetoothAlwaysUsageDescription: Lift reads your bathroom scale over Bluetooth when you step on it, even with the app closed.
@@ -147,11 +147,11 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.dev.rodrigonava.lift]
-  # The screen a blocked app shows, in Lift's colors.
+  # The screen a blocked app shows, in Kilo's colors.
   WakeShield:
     type: app-extension
     platform: iOS
-    sources: [Extensions/WakeShield, {path: Shared/Localizable.xcstrings, buildPhase: resources}]
+    sources: [Extensions/WakeShield, Shared/Palette.swift, {path: Shared/Localizable.xcstrings, buildPhase: resources}]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).wake-shield

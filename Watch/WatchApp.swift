@@ -50,7 +50,7 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             List {
                 if link.workout != nil {
-                    NavigationLink(value: Route.follow) { row("Workout on the iPhone", "iphone", .green) }
+                    NavigationLink(value: Route.follow) { row("Workout on the iPhone", "iphone", .done) }
                 }
                 Section {
                     NavigationLink(value: Route.quickRecording) { row("Start recording", "record.circle", .red) }
@@ -78,7 +78,7 @@ struct HomeView: View {
                     // One at a time: starting another would overwrite the unfinished one.
                     if saved == nil {
                         ForEach(link.payload.plans) { plan in
-                            NavigationLink(value: Route.plan(plan)) { row("\(plan.name)", "dumbbell.fill", .yellow) }
+                            NavigationLink(value: Route.plan(plan)) { row("\(plan.name)", "dumbbell.fill", .partial) }
                         }
                     }
                     if link.payload.plans.isEmpty {
@@ -87,7 +87,7 @@ struct HomeView: View {
                 }
                 NavigationLink(value: Route.recordings) { row("Record a set", "waveform.path", .cyan) }
             }
-            .navigationTitle("Lift")
+            .navigationTitle("Kilo")
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .plan(let plan): workout(WorkoutRun(plan: plan))

@@ -90,7 +90,7 @@ struct RecordView: View {
     }
 
     @ViewBuilder private var labeling: some View {
-        Text("Lift counted \(recorder.counted) reps").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+        Text("Kilo counted \(recorder.counted) reps").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
         if let movement = recorder.movement {
             MovementChart(movement: movement, isLive: false)
         }

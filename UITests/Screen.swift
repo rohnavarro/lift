@@ -25,7 +25,7 @@ extension XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(chart).firstMatch.waitForExistence(timeout: 60))
         capture("record-live")
         tap(app.buttons["Parar"])
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'O Lift contou'")).firstMatch
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'O Kilo contou'")).firstMatch
             .waitForExistence(timeout: 10))
         capture("record-done")
         for _ in 0..<3 where !app.buttons["Salvar"].isHittable { app.swipeUp(velocity: .slow) }

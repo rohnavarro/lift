@@ -25,13 +25,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The front camera checks that you are reading the morning oath. The image stays on this iPhone and is never saved."
+            "value": "The front camera checks that you are reading the morning oath; that image stays on this iPhone and is never saved. The back camera reads barcodes and photographs your meals to estimate their calories."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A câmera frontal confere que você está lendo o juramento da manhã. A imagem fica neste iPhone e nunca é salva."
+            "value": "A câmera frontal confere que você está lendo o juramento da manhã; essa imagem fica neste iPhone e nunca é salva. A câmera traseira lê códigos de barras e fotografa suas refeições para estimar as calorias."
           }
         }
       }
@@ -42,13 +42,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart rate is recorded together with your sets, and your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train."
+            "value": "Heart rate is recorded together with your sets, your sleep sets the morning alarm at the end of a cycle and helps the coach pick tomorrow's time to train, and your weight sets your daily calorie goal."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A frequência cardíaca é gravada junto com as suas séries, e o seu sono define o alarme da manhã no fim de um ciclo e ajuda o coach a escolher o horário de treinar amanhã."
+            "value": "A frequência cardíaca é gravada junto com as suas séries, o seu sono define o alarme da manhã no fim de um ciclo e ajuda o coach a escolher o horário de treinar amanhã, e o seu peso define a meta diária de calorias."
           }
         }
       }
@@ -59,13 +59,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your workouts are saved to Apple Health, and a workout session keeps the sensors running."
+            "value": "Your workouts and the meals you log are saved to Apple Health, and a workout session keeps the sensors running."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus treinos são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
+            "value": "Seus treinos e as refeições que você registra são salvos no Apple Health, e uma sessão de treino mantém os sensores ligados."
           }
         }
       }

@@ -1,12 +1,16 @@
 name: lift-server
 services:
   lift-server:
-    build: .
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
     restart: unless-stopped
     environment:
       LIFT_SECRET: ${LIFT_SECRET:?}
       TZ: ${TZ:-America/Sao_Paulo}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FOOD_MODEL: ${FOOD_MODEL:-}
+      FOODS_PATH: /foods/foods.json
     ports:
       - "127.0.0.1:8098:8080"
     volumes:

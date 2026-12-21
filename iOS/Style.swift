@@ -1,20 +1,9 @@
 import Core
 import SwiftUI
 
-/// The plate colors of a gym, on black.
-extension Color {
-    static let card = Color(red: 0.090, green: 0.094, blue: 0.106)
-    static let raised = Color(red: 0.141, green: 0.149, blue: 0.169)
-    static let plate = Color(red: 1, green: 0.776, blue: 0.102)
-    static let onPlate = Color(red: 0.11, green: 0.09, blue: 0)
-    static let done = Color(red: 0.208, green: 0.769, blue: 0.416)
-    static let doneRow = Color(red: 0.059, green: 0.165, blue: 0.102)
-    static let partial = Color(red: 1, green: 0.478, blue: 0.349)
-}
-
 extension Font {
     /// Numbers are read from a distance, in the middle of a set.
-    static func number(_ style: Font.TextStyle) -> Font { .system(style).weight(.bold).width(.condensed).monospacedDigit() }
+    static func number(_ style: Font.TextStyle) -> Font { .system(style, design: .rounded).weight(.heavy).monospacedDigit() }
 }
 
 extension View {
@@ -22,7 +11,7 @@ extension View {
         padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: .rect(cornerRadius: 20))
     }
 
-    func screen() -> some View { background(Color.black) }
+    func screen() -> some View { background(Color.screen) }
 }
 
 struct PillButtonStyle: ButtonStyle {

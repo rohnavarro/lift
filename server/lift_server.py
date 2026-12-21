@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
 import commitment
+import food_estimate
 from ed25519 import public_key, sign
 
 MAX_BYTES = 20_000_000  # ten minutes of movement is about 8 MB
@@ -253,7 +254,8 @@ def page(t, today, counted, rows, state, token, reviews, due):
 """
 
 
-def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.utc), claude_key=None, claude_url=CLAUDE_URL):
+def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.utc), claude_key=None, claude_url=CLAUDE_URL,
+                 food=food_estimate.make_estimator({}, "")):
     public = public_key(seed)
     token = read_token(secret)
 
@@ -369,10 +371,19 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             self.reply(204)
 
         def do_POST(self):
-            """POST /<secret>/claude: the app talks to Claude through here, so the API key never leaves the server."""
+            """POST /<secret>/claude passes a Messages API call through with the server's key; /<secret>/food/estimate reads a meal."""
             given, _, name = self.path.removeprefix("/").partition("/")
-            if not hmac.compare_digest(given.encode(), secret.encode()) or name != "claude":
+            if not hmac.compare_digest(given.encode(), secret.encode()) or name not in ("claude", "food/estimate"):
                 return self.reply(404)
+            if name == "food/estimate":
+                length = self.headers.get("Content-Length", "")
+                if not length.isdecimal():
+                    return self.reply(400)
+                if int(length) > food_estimate.MAX_REQUEST:
+                    return self.reply(413)
+                status, answer = food(self.rfile.read(int(length)))
+                self.send("application/json", json.dumps(answer, ensure_ascii=False), status=status)
+                return
             if not claude_key:
                 return self.reply(503)
             length = self.headers.get("Content-Length", "")
@@ -412,4 +423,7 @@ if __name__ == "__main__":
     print("public key", base64.b64encode(public_key(seed)).decode(), flush=True)  # public
     connect(database).close()
     zone = ZoneInfo(os.environ.get("TZ", "UTC"))
-    ThreadingHTTPServer(("0.0.0.0", 8080), make_handler(database, key, seed, zone, claude_key=os.environ.get("ANTHROPIC_API_KEY"))).serve_forever()
+    foods = food_estimate.load_foods(os.environ.get("FOODS_PATH", food_estimate.DEFAULT_FOODS))
+    food = food_estimate.make_estimator(foods, os.environ.get("ANTHROPIC_API_KEY", ""),
+                                        os.environ.get("FOOD_MODEL") or food_estimate.DEFAULT_MODEL)
+    ThreadingHTTPServer(("0.0.0.0", 8080), make_handler(database, key, seed, zone, claude_key=os.environ.get("ANTHROPIC_API_KEY"), food=food)).serve_forever()

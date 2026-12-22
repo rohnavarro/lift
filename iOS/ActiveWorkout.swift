@@ -3,6 +3,7 @@ import Core
 import HealthKit
 import Observation
 import SwiftUI
+import UserNotifications
 
 /// The workout in progress on the iPhone. Saved after every change, and followed by the watch.
 @MainActor
@@ -20,12 +21,14 @@ final class ActiveWorkout {
     private(set) var bpm: Int?
     /// Why a workout finished on the watch did not reach Hevy.
     var message: LocalizedStringKey?
-    /// The workout just saved on the finish screen, whose summary shows once that screen is closed.
+    /// The workout just saved, whose summary shows once its screen is closed.
+    /// shortcut: only in memory, so iOS closing the app before it is opened loses the summary; save it if that happens.
     var summary: CompletedWorkout?
     /// The workout screen is up, so a tap on the Live Activity has nothing to open.
     @ObservationIgnored var isOnScreen = false
 
     @ObservationIgnored private let library: Library
+    @ObservationIgnored private var notices: [WorkoutNotice]?
     private static let file = URL.documentsDirectory.appending(path: "active-log.json")
 
     init(library: Library) {
@@ -54,6 +57,7 @@ final class ActiveWorkout {
         let remote = new.remote(history: library.workouts)
         if remote != oldRemote { library.send(remote) }
         showActivity()
+        plan(WorkoutNotice.all(for: new))
     }
 
     /// Once the workout is stored.
@@ -69,6 +73,17 @@ final class ActiveWorkout {
         bpm = nil
         try? FileManager.default.removeItem(at: Self.file)
         showActivity()
+        plan([])
+    }
+
+    /// Takes the place of the notices planned before.
+    private func plan(_ new: [WorkoutNotice]) {
+        guard new != notices else { return }
+        notices = new
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: WorkoutNotice.Kind.allCases.map(\.rawValue))
+        center.removeDeliveredNotifications(withIdentifiers: WorkoutNotice.Kind.allCases.map(\.rawValue))
+        for notice in new { center.add(notice.request) }
     }
 
     private func showActivity(starting: Bool = false) {
@@ -112,6 +127,7 @@ final class ActiveWorkout {
     /// The same as saving on the iPhone with its usual choices.
     private func finishFromWatch(_ log: WorkoutLog) {
         guard let workout = log.finished(), library.save(workout) else { return }
+        summary = workout
         finish()
         guard Keychain.read() != nil else { return }
         // The message may have woken the app in the background, which gives it little time.
@@ -132,6 +148,46 @@ final class ActiveWorkout {
         // Opening Lift on the watch by hand does the same, so a failure here needs no message.
         try? await store.requestAuthorization(toShare: [HKQuantityType.workoutType()], read: [HKQuantityType(.heartRate)])
         try? await store.startWatchApp(toHandle: configuration)
+    }
+}
+
+/// What the workout says when the app is not on screen; iOS shows none of these over the app itself.
+private struct WorkoutNotice: Equatable {
+    enum Kind: String, CaseIterable { case rest = "workout.rest", open = "workout.open" }
+
+    let kind: Kind
+    let date: Date
+    var next: RemoteWorkout.NextSet?
+
+    static func all(for log: WorkoutLog) -> [WorkoutNotice] {
+        var notices: [WorkoutNotice] = []
+        // While the watch leads, it taps the wrist itself.
+        if log.watchRecords != true, let end = log.restEndsAt, let next = log.upcoming.first {
+            notices.append(WorkoutNotice(kind: .rest, date: end, next: next))
+        }
+        if log.doneSets > 0, let last = log.lastSetAt {
+            notices.append(WorkoutNotice(kind: .open, date: last.addingTimeInterval(WorkoutLog.forgottenAfter)))
+        }
+        return notices.filter { $0.date > .now }
+    }
+
+    var request: UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        switch kind {
+        case .rest:
+            content.title = String(localized: "Rest is over")
+            if let next {
+                let set = String(localized: "Set \(next.number) of \(next.count)")
+                content.body = [next.exercise, set, next.weightKg?.kilograms].compactMap(\.self).joined(separator: " · ")
+            }
+        case .open:
+            content.title = String(localized: "Your workout is still open")
+            content.body = String(localized: "If you are done, tap Finish to save it.")
+        }
+        content.sound = .default
+        return UNNotificationRequest(
+            identifier: kind.rawValue, content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false))
     }
 }
 

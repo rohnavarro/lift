@@ -3,12 +3,17 @@ import Foundation
 /// A workout being done on the iPhone. Unlike `WorkoutRun`, every set can be edited, added or done in any order.
 /// Also the draft of a routine while it is edited.
 public struct WorkoutLog: Codable, Equatable, Sendable {
+    /// No rest lasts this long: a workout with no new set for this many seconds was left open.
+    public static let forgottenAfter: TimeInterval = 30 * 60
+
     /// Also the id of the finished workout, so that saving twice does not duplicate it.
     public private(set) var id = UUID()
     public var title: String
     public let startedAt: Date
     public var exercises: [LoggedExercise]
     public var restEndsAt: Date?
+    /// When the last set was done, which is when a workout left open really ended.
+    public private(set) var lastSetAt: Date?
     /// The exercise whose sets come next.
     public var focus: UUID?
     /// The watch's workout session is recording this one, so it reaches Apple Health from there.
@@ -87,9 +92,20 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             (exercises[e].sets[s].counted, exercises[e].sets[s].confirmed) = (nil, nil)
             exercises[e].sets[s].reserve = nil
         }
+        if isDone { lastSetAt = now }
         focus = exercises[e].id
         let rest = exercises[e].rest(after: exercises[e].sets[s].type)
         restEndsAt = isDone && rest > 0 && !upcoming.isEmpty ? now.addingTimeInterval(Double(rest)) : nil
+    }
+
+    /// The load of a set, which the ones after it take too: it is typed once per exercise.
+    public mutating func setWeight(_ id: UUID, to weightKg: Double) {
+        guard let (e, s) = find(id) else { return }
+        let followers = exercises[e].followers(of: id)
+        exercises[e].sets[s].weightKg = weightKg
+        for i in exercises[e].sets.indices where followers.contains(exercises[e].sets[i].id) {
+            exercises[e].sets[i].weightKg = weightKg
+        }
     }
 
     /// A set counted by a sensor, or a correction of one. A set checked by hand is left alone.
@@ -103,6 +119,7 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
             if result.confirmed == true { exercises[e].sets[s].confirmed = true }
             // A late copy of the count has no answer, and must not erase the one given since.
             if let reserve = result.reserve { exercises[e].sets[s].reserve = reserve }
+            if let weight = result.weightKg { setWeight(result.setID, to: weight) }
         } else if result.reps > 0 {
             exercises[e].sets[s].reps = result.reps
             // Reps the user confirmed were not counted by a sensor: the watch's Done with nothing detected.
@@ -129,16 +146,10 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
 
     /// Only what was done. nil when nothing was.
     public func finished(at date: Date = Date()) -> CompletedWorkout? {
-        let done = exercises.compactMap { exercise -> CompletedExercise? in
-            let sets = exercise.sets.filter(\.isDone).map {
-                CompletedSet(
-                    reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes, ranges: $0.ranges,
-                    counted: $0.counted, confirmed: $0.confirmed, reserve: $0.reserve, id: $0.id)
-            }
-            return sets.isEmpty ? nil : CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
-        }
+        let done = exercises.map(\.completed).filter { !$0.sets.isEmpty }
         guard !done.isEmpty else { return nil }
-        var workout = CompletedWorkout(id: id, title: title, startedAt: startedAt, endedAt: date, exercises: done)
+        var workout = CompletedWorkout(
+            id: id, title: title, startedAt: startedAt, endedAt: workoutEnd(at: date, lastSetAt: lastSetAt), exercises: done)
         if watchRecords != true { workout.writesHealth = true }
         return workout
     }
@@ -161,6 +172,12 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
         }
         return nil
     }
+}
+
+/// When a workout ended. Finished long after its last set, it had been forgotten open, and the last set was the end.
+func workoutEnd(at date: Date, lastSetAt: Date?) -> Date {
+    guard let lastSetAt, date.timeIntervalSince(lastSetAt) > WorkoutLog.forgottenAfter else { return date }
+    return lastSetAt
 }
 
 public struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
@@ -211,6 +228,24 @@ public struct LoggedExercise: Codable, Equatable, Identifiable, Sendable {
         let position = sets[..<index].filter { ($0.type ?? .normal) == type }.count
         let same = last.filter { ($0.type ?? .normal) == type }
         return same.indices.contains(position) ? same[position] : nil
+    }
+
+    /// The sets that take the load typed for this one: the next of the same type, not done, up to one that had another load.
+    public func followers(of id: UUID) -> [UUID] {
+        guard let index = sets.firstIndex(where: { $0.id == id }) else { return [] }
+        let set = sets[index]
+        return sets[(index + 1)...]
+            .filter { !$0.isDone && ($0.type ?? .normal) == (set.type ?? .normal) }
+            .prefix { $0.weightKg == set.weightKg }.map(\.id)
+    }
+
+    /// The sets done so far.
+    var completed: CompletedExercise {
+        CompletedExercise(name: name, hevyTemplateID: hevyTemplateID, sets: sets.filter(\.isDone).map {
+            CompletedSet(
+                reps: $0.reps ?? 0, weightKg: $0.weightKg, type: $0.type, repSizes: $0.repSizes, ranges: $0.ranges,
+                counted: $0.counted, confirmed: $0.confirmed, reserve: $0.reserve, id: $0.id)
+        })
     }
 
     /// Copies the last set, which is what the next one usually is.
@@ -349,11 +384,14 @@ public struct SetResult: Codable, Equatable, Sendable {
     public var confirmed: Bool?
     /// The answer to how many reps were left.
     public var reserve: Int?
+    /// The load the user set on the watch. nil when it was not touched.
+    public var weightKg: Double?
 
     public init(
         setID: UUID, reps: Int, sizes: [Double], ranges: [RepRange]? = nil, endedAt: Date = Date(), confirmed: Bool? = nil,
-        reserve: Int? = nil
+        reserve: Int? = nil, weightKg: Double? = nil
     ) {
+        self.weightKg = weightKg
         self.confirmed = confirmed
         self.reserve = reserve
         self.setID = setID

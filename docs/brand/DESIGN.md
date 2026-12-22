@@ -175,7 +175,7 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 - [ ] **Dias do calendário não crescem** · círculos fixos de 34 e 36 pt (`WeekSection.swift:98`, `MealsView.swift:116`): com texto grande o número passa do círculo. **Correção:** `.dynamicTypeSize(...DynamicTypeSize.xxxLarge)` nas duas faixas.
 - [x] **Widget em cor errada** · `Widgets/CommitmentView.swift:66`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
 - [ ] **"Desfazer" some em 3 s** · `iOS/AddFoodView.swift:198`. Pouco para quem usa VoiceOver (o `undoBar` dá 6 s). **Correção:** 6 s e anunciar o aviso.
-- [ ] **O Kilo acha que é uma anilha amarela** · `Packages/Core/Sources/Core/Coach.swift:166`. O prompt diz "yellow 20 kg weight plate"; o app mostra um halter branco. Ele pode se descrever errado no chat. **Correção:** trocar a frase.
+- [x] **O Kilo acha que é uma anilha amarela** · `Packages/Core/Sources/Core/Coach.swift:166`. O prompt diz "yellow 20 kg weight plate"; o app mostra um halter branco. Ele pode se descrever errado no chat. **Correção:** trocar a frase.
 
 ### P3
 

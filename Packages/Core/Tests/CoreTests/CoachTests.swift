@@ -175,3 +175,13 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(system.contains(", 1 awakenings\nSleep debt over 7 nights: 1 h 40 min."))
     #expect(!brief().system.contains("Sleep, newest first"))
 }
+
+@Test func knowsTheWorkoutPlansAndTodaysOne() {
+    func plan(_ name: String, _ days: Set<Int>?) -> Plan { Plan(id: name, name: name, exercises: [], weekdays: days) }
+    var data = brief(today: "2026-12-18")
+    #expect(!data.system.contains("Workout plans:"))
+    data.plans = [plan("Push", [5, 1]), plan("Pull", nil)]
+    #expect(data.system.contains("Workout plans: Push (Mon, Fri); Pull (no fixed day).\nToday's workout: Push.\n"))
+    data.today = "2026-12-17"
+    #expect(!data.system.contains("Today's workout"), "a rest day")
+}

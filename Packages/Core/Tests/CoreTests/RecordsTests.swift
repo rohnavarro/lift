@@ -120,3 +120,18 @@ private func kinds(_ records: [PersonalRecord]) -> [PersonalRecord.Kind] { recor
     }
     await #expect(throws: HevyError.rateLimited) { try await client.workouts() }
 }
+
+@Test func marksEachSetThatBeatsAllBefore() {
+    let book = RecordBook([workout(0, [(60, 10)])])
+    var log = WorkoutLog(title: "x", startedAt: start.addingTimeInterval(day), exercises: [LoggedExercise(
+        name: "Bench", pattern: nil, placement: .wrist, hevyTemplateID: "T1",
+        sets: [(SetType?.some(.warmup), 80.0, 10), (nil, 60, 10), (nil, 62.5, 10), (nil, 62.5, 10), (nil, 65, 10), (nil, 70, 10)].map {
+            LoggedSet(type: $0.0, weightKg: $0.1, reps: $0.2)
+        })])
+    let ids = log.exercises[0].sets.map(\.id)
+    #expect(book.recordSets(in: log).isEmpty)
+    for id in ids.dropLast() { log.setDone(id, true) }
+    // Neither the warm-up, nor the same as last time, nor the same record twice, nor a set still to do.
+    #expect(book.recordSets(in: log) == [ids[2], ids[4]])
+    #expect(RecordBook().recordSets(in: log).isEmpty, "the first time has nothing to beat")
+}

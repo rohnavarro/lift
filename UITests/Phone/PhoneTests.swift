@@ -150,10 +150,13 @@ final class PhoneTests: XCTestCase {
         let done = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Série feita", "Set done"])).firstMatch
         if done.waitForExistence(timeout: 3) {
             done.tap()
-            sleep(2)
+            // As slow to redraw as to draw.
+            sleep(12)
             capture("island-resting")
         }
         app.activate()
+        sleep(2)
+        capture("island-app")
         discard(in: app)
     }
 

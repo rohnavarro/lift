@@ -143,7 +143,7 @@ struct CoachView: View {
                 .accessibilityLabel("Send")
             }
             .padding(.horizontal).padding(.vertical, 8)
-            .background(Color.black)
+            .background(Color.screen)
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Connect your server or add a Claude key to talk to \(Coach.name).")
@@ -151,7 +151,7 @@ struct CoachView: View {
             }
             .card()
             .padding(.horizontal).padding(.vertical, 8)
-            .background(Color.black)
+            .background(Color.screen)
         }
     }
 

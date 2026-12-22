@@ -56,7 +56,8 @@ final class PhoneTests: XCTestCase {
 
         // History is a row at the bottom of Training.
         let history = app.buttons["Histórico"].firstMatch
-        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        // The row is below the fold and doesn't exist yet; this waits for Training to be back.
+        XCTAssertTrue(app.buttons["Adicionar"].firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<3 where !history.isHittable { app.swipeUp(velocity: .slow) }
         tap(history)
         let saved = any("1 × Supino reto (barra)", in: app)
@@ -188,7 +189,7 @@ final class PhoneTests: XCTestCase {
             capture("10-coach-not-connected")
             open.tap()
         } else {
-            tap(app.navigationBars.buttons["BackButton"])
+            back(in: app)
             tap(app.buttons["Ajustes"].firstMatch)
             openSettings("kilo", in: app)
         }
@@ -196,12 +197,12 @@ final class PhoneTests: XCTestCase {
         capture("11-claude-key-saved")
         // The row says how things stand on the way back.
         tap(app.buttons["Remover chave"].firstMatch)
-        tap(app.navigationBars.buttons["BackButton"])
+        back(in: app)
         XCTAssertTrue(app.buttons["settings-kilo"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["settings-kilo"].label.contains("Não conectado"))
         openSettings("kilo", in: app)
         saveClaudeKey(in: app)
-        tap(app.navigationBars.buttons["BackButton"])
+        back(in: app)
         XCTAssertTrue(app.buttons["settings-kilo"].label.contains("Conectado"))
         capture("11-settings-connected")
         tap(app.buttons["Pronto"].firstMatch)
@@ -333,6 +334,13 @@ final class PhoneTests: XCTestCase {
         let row = app.descendants(matching: .any)["routine-Superiores A"].firstMatch
         for _ in 0..<3 where !row.isHittable { app.swipeUp(velocity: .slow) }
         tap(row)
+    }
+
+    /// The back button on top: a sheet over the chat leaves the chat's own one behind it.
+    @MainActor private func back(in app: XCUIApplication) {
+        let buttons = app.navigationBars.buttons.matching(identifier: "BackButton")
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 20))
+        tap(buttons.element(boundBy: buttons.count - 1))
     }
 
     /// One of the rows of Settings.

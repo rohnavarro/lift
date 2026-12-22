@@ -88,7 +88,7 @@ flowchart LR
 ```
 iPhone: 4 abas, só ícones (o nome é para o VoiceOver)
 ├─ Treino: recado do Kilo, semana e sequência, prontidão do dia, resumo do dia, rotinas com prévia, histórico, treino ativo, iPhone como sensor, engrenagem → Ajustes
-├─ Refeições: recado do Kilo, cartão Corpo (balança), semana, metas, água, 4 refeições, adicionar
+├─ Refeições: dia, calorias e macros, água, 4 refeições; ícone de ajustes → meta diária, corpo e balança
 ├─ Sono: noite escolhida, prontidão, nota, fases, corpo à noite, a manhã do relógio, duas semanas, sono e treino
 └─ Kilo: chat, cartões de proposta, menu Juramento, engrenagem → Ajustes
 Por cima de tudo: relatório de ontem ou juramento (manhã), faixa "Bloqueado" + "Não vou hoje"

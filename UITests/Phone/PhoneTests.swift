@@ -73,9 +73,33 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.buttons["Exportar gravações"].exists)
         capture("7-quality")
 
-        // The body: weight, its trend and the scale, from the top of Meals. A swipe from the edge goes back.
+        // Meals: the goal from its settings, some food and water, then the body. A swipe from the edge goes back.
         tap(app.buttons["Refeições"].firstMatch)
-        tap(any("Corpo", in: app))
+        tap(app.buttons["Ajustes das refeições"])
+        tap(any("Meta diária", in: app))
+        XCTAssertTrue(app.buttons["Salvar"].waitForExistence(timeout: 10))
+        capture("meals-goal")
+        tap(app.buttons["Salvar"])
+        XCTAssertTrue(app.buttons["Salvar"].waitForNonExistence(timeout: 10))
+        capture("meals-settings")
+        tap(app.buttons["Pronto"].firstMatch)
+        tap(app.buttons["Adicionar alimento em Almoço"])
+        let search = app.textFields["Buscar alimentos"]
+        tap(search)
+        search.typeText("Arroz")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adicionar Arroz'")).firstMatch)
+        tap(app.buttons["Pronto"].firstMatch)
+        // Both drops are already full when a previous attempt got this far.
+        let drop = app.buttons["Somar uma garrafa"].firstMatch
+        if drop.waitForExistence(timeout: 5) { drop.tap() }
+        XCTAssertTrue(app.buttons["Tirar uma garrafa"].firstMatch.waitForExistence(timeout: 10))
+        capture("meals")
+        tap(app.buttons["meals-day"])
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 10))
+        capture("meals-day")
+        tap(app.buttons["Pronto"].firstMatch)
+        tap(app.buttons["Ajustes das refeições"])
+        tap(any("Corpo e balança", in: app))
         let findScale = app.buttons["Procurar outra balança"]
         XCTAssertTrue(findScale.waitForExistence(timeout: 10))
         XCTAssertTrue(any("Últimos 30 dias", in: app).exists)

@@ -2,11 +2,18 @@
 
 > Parte da [documentação do app](README.md). Estado do código: branch `next` (2026-12-21).
 
-Aba **Refeições**: semana no topo, anéis da meta do dia e quatro cartões (café, almoço, lanche, jantar).
+Aba **Refeições**, de cima para baixo:
+
+- **O dia:** setas para o anterior e o próximo (nunca depois de hoje); tocar no nome do dia abre um calendário.
+- **Calorias e macros:** quanto falta da meta, com barras; passou, fica laranja e diz quanto. Sem meta, o que foi comido.
+- **Água** (abaixo).
+- **Refeições** (café, almoço, lanche, jantar): cada uma com seu **+**. Tocar num item edita, arrastar apaga, segurar oferece "Registrar de novo hoje". Em um dia passado, segurar o nome da refeição oferece "Copiar para hoje".
+
+O ícone de ajustes abre **Meta diária** e **Corpo e balança** ([corpo](corpo-e-sono.md)).
 
 ```mermaid
 flowchart LR
-    A[+ ou ⋯ do cartão] --> B{Como adicionar}
+    A[+ da refeição] --> B{Como adicionar}
     B -->|Buscar| L[Lista embutida<br/>545 alimentos TACO + seus]
     B -->|Código de barras| BC[Seus alimentos → lista → Open Food Facts]
     B -->|Foto ou descrição| E[Servidor /food/estimate<br/>Claude estima itens e gramas]
@@ -20,7 +27,7 @@ flowchart LR
 
 ## Passo a passo
 
-1. **Refeições → +** (a refeição é escolhida pela hora) ou o menu ⋯ de um cartão.
+1. **Refeições → +** na linha da refeição.
 2. Escolha como adicionar (`iOS/AddFoodView.swift`):
    - **Buscar** na lista embutida, com + rápido, ou escolher em "Os de sempre";
    - **Foto** (câmera traseira ou galeria);
@@ -39,7 +46,7 @@ flowchart LR
 
 ## Água
 
-Contada em garrafas de 2 L, nunca em ml. A linha **Água: 1 de 2 garrafas** soma uma garrafa por toque em **+**; **−** tira a última. Grava em `food-log.json` e, no Apple Saúde, uma amostra `dietaryWater` de 2 L por garrafa (`Core/Water.swift`, `iOS/HealthFood.swift`).
+Contada em garrafas de 2 L, nunca em ml. A linha **Água, 2 de 4 L** tem uma gota por garrafa da meta: tocar numa vazia soma uma garrafa, numa cheia tira a última. Segurar a linha soma ou tira além da meta. Grava em `food-log.json` e, no Apple Saúde, uma amostra `dietaryWater` de 2 L por garrafa (`Core/Water.swift`, `iOS/HealthFood.swift`).
 
 Avisos: às **13h** se houver menos de 2 garrafas e às **18h** se a meta (2) não fechou. Não saem se houver outro aviso mais importante a menos de 2 h, nem depois de 6 avisos no dia (`Core/Nudges.swift`); os do compromisso vêm primeiro, depois água, almoço (15h) e proteína (19h30). Registrar as garrafas antes da hora cancela o aviso. A partir das 13h o recado do Kilo também pode cobrar.
 

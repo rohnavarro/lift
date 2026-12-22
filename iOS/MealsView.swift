@@ -1,54 +1,38 @@
 import Core
 import SwiftUI
 
-/// The day's food: what is left of the goal, and each meal.
+/// The day's food: what is left of the goal, the water and each meal.
 struct MealsView: View {
     @Environment(Nutrition.self) private var nutrition
-    @State private var addsFood = false
     @State private var addMeal: Meal?
-    @State private var setsGoal = false
+    @State private var showsSettings = false
     @State private var edited: FoodEntry?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    KiloWordCard()
-                    BodyCard()
-                    DayStrip()
-                    if let goal = nutrition.log.goal {
-                        GoalRings(total: nutrition.total, goal: goal.daily)
-                    } else {
-                        goalInvite
-                    }
+                    DayPicker()
+                    NutritionCard(total: nutrition.total, goal: nutrition.log.goal?.daily)
                     WaterRow()
-                    ForEach(Meal.allCases, id: \.self) { meal in
-                        MealCard(meal: meal, add: { add(meal) }, edit: { edited = $0 })
+                    VStack(spacing: 8) {
+                        ForEach(Meal.allCases, id: \.self) { meal in
+                            if meal != Meal.allCases.first { Divider() }
+                            MealSection(meal: meal, add: { addMeal = meal }, edit: { edited = $0 })
+                        }
                     }
+                    .card()
                 }
                 .padding()
-                // Room for the add button.
-                .padding(.bottom, 72)
             }
             .screen()
             .navigationTitle("Meals")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if nutrition.log.goal != nil {
-                    Button { setsGoal = true } label: { Label("Daily goal", systemImage: "target") }
-                }
+                Button { showsSettings = true } label: { Label("Meal settings", systemImage: "slider.horizontal.3") }
             }
-            .overlay(alignment: .bottomTrailing) {
-                Button { add(nil) } label: {
-                    Image(systemName: "plus").font(.title2.bold()).foregroundStyle(Color.onDone)
-                        .frame(width: 60, height: 60).background(Color.done, in: .circle)
-                        .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
-                }
-                .padding(20)
-                .accessibilityLabel("Add food")
-            }
-            .sheet(isPresented: $addsFood) { AddFoodView(meal: addMeal ?? .byTime()) }
-            .sheet(isPresented: $setsGoal) { GoalSheet() }
+            .sheet(item: $addMeal) { AddFoodView(meal: $0) }
+            .sheet(isPresented: $showsSettings) { MealSettings() }
             .sheet(item: $edited) { entry in
                 NavigationStack {
                     AmountEditor(food: entry.food, grams: entry.grams, portion: entry.portion, action: "Save") { grams, portion in
@@ -62,159 +46,221 @@ struct MealsView: View {
             }
         }
     }
-
-    private var goalInvite: some View {
-        Button { setsGoal = true } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Set a daily goal").font(.headline)
-                    Text("Kilo suggests calories and macros from your weight, height and age.").font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-            }
-            .card()
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func add(_ meal: Meal?) {
-        addMeal = meal
-        addsFood = true
-    }
 }
 
-/// The week of the day on screen; a dot marks days with food logged.
-private struct DayStrip: View {
+/// The daily goal and the body, which are set up rather than looked at every day.
+private struct MealSettings: View {
     @Environment(Nutrition.self) private var nutrition
+    @Environment(BathroomScale.self) private var scale
+    @Environment(\.dismiss) private var dismiss
+    @State private var setsGoal = false
+    @State private var opensBody = false
+    @State private var detent = PresentationDetent.medium
 
     var body: some View {
-        let week = Days.week(of: nutrition.day)
-        HStack(spacing: 0) {
-            Button { move(-7) } label: { Image(systemName: "chevron.left").frame(width: 28, height: 44) }
-                .accessibilityLabel("Previous week")
-            ForEach(week, id: \.self) { day in
-                dayButton(day)
+        NavigationStack {
+            Form {
+                row("Daily goal") {
+                    if let goal = nutrition.log.goal {
+                        Text(verbatim: "\(Int(goal.daily.kcal.rounded()).formatted()) kcal")
+                    } else {
+                        Text("Not set")
+                    }
+                } action: {
+                    setsGoal = true
+                }
+                row("Body and scale") {
+                    if let last = scale.weighings.last {
+                        Text(last.weightKg.kilograms)
+                    } else if !scale.isOn {
+                        Text("Connect scale")
+                    }
+                } action: {
+                    if scale.weighings.isEmpty { scale.setEnabled(true) }
+                    detent = .large
+                    opensBody = true
+                }
             }
-            Button { move(7) } label: { Image(systemName: "chevron.right").frame(width: 28, height: 44) }
-                .accessibilityLabel("Next week")
-                .disabled(week.contains(nutrition.today))
+            .scrollContentBackground(.hidden)
+            .screen()
+            .navigationTitle("Meal settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationDestination(isPresented: $opensBody) { BodyView() }
+            .sheet(isPresented: $setsGoal) { GoalSheet() }
         }
-        .font(.subheadline.weight(.semibold))
+        .presentationDetents([.medium, .large], selection: $detent)
     }
 
-    private func dayButton(_ day: String) -> some View {
-        let date = Nutrition.date(of: day)
-        let selected = day == nutrition.day
-        let logged = !nutrition.log.entries(on: day).isEmpty
-        return Button { nutrition.day = day } label: {
-            VStack(spacing: 4) {
-                Text(date, format: .dateTime.weekday(.abbreviated)).font(.caption).foregroundStyle(.secondary)
-                Text(date, format: .dateTime.day())
-                    .font(.number(.body))
-                    .foregroundStyle(selected ? Color.onDone : Color.primary)
-                    .frame(width: 36, height: 36)
-                    .background(selected ? Color.done : Color.clear, in: .circle)
-                    .overlay { if day == nutrition.today, !selected { Circle().strokeBorder(Color.plate, lineWidth: 2) } }
-                Circle().fill(logged ? Color.done : Color.clear).frame(width: 5, height: 5)
+    private func row(_ title: LocalizedStringKey, @ViewBuilder state: () -> some View, action: @escaping () -> Void) -> some View {
+        let value = state()
+        return Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title).foregroundStyle(Color.primary)
+                Spacer(minLength: 0)
+                value.foregroundStyle(Color.secondary)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Color.secondary)
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .disabled(day > nutrition.today)
-        .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func move(_ days: Int) {
-        let target = Days.adding(days, to: nutrition.day)
-        nutrition.day = min(target, nutrition.today)
     }
 }
 
-/// Bottles of water of the day on screen: one tap, one bottle.
+/// The day on screen, one step at a time or picked from a calendar.
+private struct DayPicker: View {
+    @Environment(Nutrition.self) private var nutrition
+    @State private var picks = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            arrow("Previous day", "chevron.left", by: -1)
+            Button { picks = true } label: {
+                title.font(.headline).frame(minWidth: 160, minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("meals-day")
+            arrow("Next day", "chevron.right", by: 1).disabled(nutrition.isToday)
+        }
+        .frame(maxWidth: .infinity)
+        .sheet(isPresented: $picks) {
+            NavigationStack {
+                DatePicker("Day", selection: day, in: ...Nutrition.date(of: nutrition.today, hour: 23, minute: 59), displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .padding(.horizontal)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { picks = false } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var day: Binding<Date> {
+        Binding { Nutrition.date(of: nutrition.day) } set: { nutrition.day = Days.key($0) }
+    }
+
+    private var title: Text {
+        if nutrition.isToday { return Text("Today") }
+        if nutrition.day == Days.adding(-1, to: nutrition.today) { return Text("Yesterday") }
+        let date = Nutrition.date(of: nutrition.day).formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+        return Text(verbatim: date.prefix(1).uppercased() + date.dropFirst())
+    }
+
+    private func arrow(_ label: LocalizedStringKey, _ systemImage: String, by days: Int) -> some View {
+        Button { nutrition.day = Days.adding(days, to: nutrition.day) } label: {
+            Image(systemName: systemImage).font(.headline).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// What is left of the goal; past it, turns orange and says by how much. Without a goal, what was eaten.
+private struct NutritionCard: View {
+    let total: Nutrients
+    let goal: Nutrients?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            calories
+            HStack(alignment: .top, spacing: 16) {
+                macro("Protein", total.protein, goal?.protein)
+                macro("Carbs", total.carbs, goal?.carbs)
+                macro("Fat", total.fat, goal?.fat)
+            }
+        }
+        .card()
+        .animation(.snappy, value: total.kcal)
+    }
+
+    private var calories: some View {
+        let left = goal.map { $0.kcal - total.kcal }
+        let over = (left ?? 0) < -0.5
+        let target = whole(goal?.kcal ?? 0)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: whole(left.map(abs) ?? total.kcal))
+                    .font(.number(.largeTitle))
+                    .foregroundStyle(over ? Color.partial : Color.primary)
+                    .contentTransition(.numericText())
+                Group {
+                    if goal == nil {
+                        Text("kcal eaten")
+                    } else if over {
+                        Text("kcal over \(target)")
+                    } else {
+                        Text("kcal left of \(target)")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(over ? Color.partial : Color.secondary)
+            }
+            if let goal { bar(total.kcal, goal.kcal, over: over) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func macro(_ title: LocalizedStringKey, _ eaten: Double, _ goal: Double?) -> some View {
+        let excess = goal.map { eaten - $0 } ?? 0
+        let over = excess > 0.5
+        let amount = "\(whole(excess)) g"
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: goal.map { "\(whole(eaten))/\(whole($0))" } ?? "\(whole(eaten)) g")
+                .font(.number(.body))
+                .foregroundStyle(over ? Color.partial : Color.primary)
+            if let goal { bar(eaten, goal, over: over) }
+            if over { Text("\(amount) over").font(.caption2).foregroundStyle(Color.partial) }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func bar(_ eaten: Double, _ goal: Double, over: Bool) -> some View {
+        ProgressView(value: goal > 0 ? min(max(eaten / goal, 0), 1) : 0).tint(over ? Color.partial : Color.done)
+    }
+
+    private func whole(_ value: Double) -> String { Int(value.rounded()).formatted() }
+}
+
+/// Water of the day on screen: a drop for each bottle of the goal, one tap each. A long press goes past the goal.
 private struct WaterRow: View {
     @Environment(Nutrition.self) private var nutrition
 
     var body: some View {
         let count = nutrition.log.bottles(on: nutrition.day).count
-        HStack(spacing: 12) {
-            Text("Water: \(count) of \(WaterBottle.dailyGoal) bottles").font(.headline)
+        let drunk = liters(count), goal = liters(WaterBottle.dailyGoal)
+        HStack(spacing: 4) {
+            Text("Water").font(.headline)
             Spacer(minLength: 0)
-            Button { nutrition.removeBottle() } label: { Image(systemName: "minus").font(.headline).frame(width: 44, height: 44) }
-                .disabled(count == 0)
-                .accessibilityLabel("Remove a bottle")
-            Button { nutrition.addBottle() } label: {
-                Image(systemName: "plus").font(.title3.bold()).foregroundStyle(Color.onDone)
-                    .frame(width: 64, height: 44).background(Color.done, in: .capsule)
+            Text("\(drunk) of \(goal) L").font(.subheadline).foregroundStyle(.secondary).padding(.trailing, 8)
+            ForEach(0..<WaterBottle.dailyGoal, id: \.self) { index in
+                let filled = index < count
+                Button { filled ? nutrition.removeBottle() : nutrition.addBottle() } label: {
+                    Image(systemName: filled ? "drop.fill" : "drop")
+                        .font(.title2)
+                        .foregroundStyle(filled ? Color.done : Color.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(filled ? Text("Remove a bottle") : Text("Add a bottle"))
             }
-            .accessibilityLabel("Add a bottle")
         }
         .card()
-    }
-}
-
-private struct GoalRings: View {
-    let total: Nutrients
-    let goal: Nutrients
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let columns = typeSize.isAccessibilitySize ? 2 : 4
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: columns), spacing: 16) {
-            Ring(title: "Calories", eaten: total.kcal, goal: goal.kcal, unit: "")
-            Ring(title: "Protein", eaten: total.protein, goal: goal.protein, unit: "g")
-            Ring(title: "Carbs", eaten: total.carbs, goal: goal.carbs, unit: "g")
-            Ring(title: "Fat", eaten: total.fat, goal: goal.fat, unit: "g")
-        }
-        .card()
-    }
-}
-
-/// Fills as the day's food reaches the goal; past it, turns orange and says by how much.
-private struct Ring: View {
-    let title: LocalizedStringKey
-    let eaten: Double
-    let goal: Double
-    let unit: String
-    @ScaledMetric(relativeTo: .body) private var size = 62.0
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        // Two of the largest rings don't fit side by side; normal sizes stay under the cap.
-        let side = min(size, 140)
-        let lines: Int? = typeSize.isAccessibilitySize ? nil : 1
-        let left = goal - eaten
-        let over = left < -0.5
-        let share = goal > 0 ? min(eaten / goal, 1) : 0
-        let amount = unit.isEmpty ? String(Int(abs(left).rounded())) : "\(Int(abs(left).rounded())) \(unit)"
-        let target = unit.isEmpty ? String(Int(goal.rounded())) : "\(Int(goal.rounded())) \(unit)"
-        VStack(spacing: 6) {
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(lines).minimumScaleFactor(0.7)
-            ZStack {
-                Circle().stroke(Color.raised, lineWidth: 6)
-                Circle().trim(from: 0, to: share)
-                    .stroke(over ? Color.partial : Color.done, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(verbatim: String(Int(eaten.rounded())))
-                    .font(.number(.subheadline)).lineLimit(1).minimumScaleFactor(0.5).padding(8)
-                    .contentTransition(.numericText())
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 20))
+        .contextMenu {
+            Button("Add a bottle", systemImage: "plus") { nutrition.addBottle() }
+            if count > 0 {
+                Button("Remove a bottle", systemImage: "minus") { nutrition.removeBottle() }
             }
-            .frame(width: side, height: side)
-            .animation(.snappy, value: eaten)
-            (over ? Text("\(amount) over") : Text("\(amount) left"))
-                .font(.caption2).foregroundStyle(over ? Color.partial : Color.secondary)
-                .lineLimit(lines).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(over ? Text("\(amount) over the goal") : Text("\(amount) left of \(target)"))
     }
+
+    private func liters(_ bottles: Int) -> String { (Double(bottles) * WaterBottle.liters).formatted() }
 }
 
-private struct MealCard: View {
+private struct MealSection: View {
     let meal: Meal
     let add: () -> Void
     let edit: (FoodEntry) -> Void
@@ -224,25 +270,27 @@ private struct MealCard: View {
         let entries = nutrition.entries(meal)
         let kcal = entries.reduce(0) { $0 + $1.nutrients.kcal }
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                HStack {
                     Text(meal.title).font(.headline)
+                    Spacer(minLength: 0)
                     if !entries.isEmpty { Text(verbatim: "\(Int(kcal.rounded())) kcal").font(.subheadline).foregroundStyle(.secondary) }
                 }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
                 .accessibilityElement(children: .combine)
-                Spacer()
-                Menu {
-                    Button("Add food", systemImage: "plus", action: add)
+                .contextMenu {
                     if !nutrition.isToday, !entries.isEmpty {
                         Button("Copy to today", systemImage: "arrow.uturn.forward") {
                             nutrition.copyToToday(meal, from: nutrition.day)
                             nutrition.day = nutrition.today
                         }
                     }
-                } label: {
-                    Image(systemName: "ellipsis").font(.headline).frame(width: 44, height: 44)
                 }
-                .accessibilityLabel(Text("\(Text(meal.title)) options"))
+                Button(action: add) {
+                    Image(systemName: "plus").font(.title3).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Add food to \(Text(meal.title))"))
             }
             ForEach(entries) { entry in
                 SwipeToRemove(label: Text("Remove \(entry.food.name)")) {
@@ -255,12 +303,7 @@ private struct MealCard: View {
                         }
                 }
             }
-            if entries.isEmpty {
-                Button(action: add) { Label("Add food", systemImage: "plus").font(.subheadline.weight(.semibold)) }
-                    .frame(minHeight: 44)
-            }
         }
-        .card()
     }
 }
 

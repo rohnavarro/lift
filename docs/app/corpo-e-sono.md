@@ -4,7 +4,7 @@
 
 ## Corpo e a balança Relaxmedic
 
-**Onde:** aba Refeições → cartão Corpo (`iOS/BodyView.swift`). Antes da primeira pesagem, tocar no cartão com "Conectar balança" liga a balança e abre a tela; o mesmo botão existe dentro dela.
+**Onde:** aba Refeições → ícone de ajustes → **Corpo e balança** (`iOS/BodyView.swift`); a linha mostra o último peso ou "Conectar balança". Antes da primeira pesagem, tocar nela liga a balança e abre a tela; o mesmo botão existe dentro dela.
 
 ```mermaid
 sequenceDiagram

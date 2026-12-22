@@ -132,12 +132,12 @@ O que se sente no treino e na manhã seguinte. O Rodrigo autorizou a noite intei
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 10.1 | Carga digitada uma vez vale para as séries seguintes, e dá para pôr a carga no relógio, durante o descanso | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
-| 10.2 | Barra de descanso com +30 s e Pular, e aviso do fim do descanso com o iPhone bloqueado | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
-| 10.3 | Recorde marcado na série, na hora | Opus 5.6 | 👀 | [#68](https://github.com/rohnavarro/lift/pull/68) |
-| 10.4 | Treino esquecido aberto: lembrete em 30 min e duração até a última série | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
-| 10.5 | Treino concluído no relógio mostra o resumo no iPhone | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
-| 10.6 | O Kilo sabe as rotinas, os dias delas e o treino de hoje; o aviso da manhã diz qual é | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.1 | Carga digitada uma vez vale para as séries seguintes, e dá para pôr a carga no relógio, durante o descanso | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.2 | Barra de descanso com +30 s e Pular, e aviso do fim do descanso com o iPhone bloqueado | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.3 | Recorde marcado na série, na hora | Opus 5.6 | ✅ | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.4 | Treino esquecido aberto: lembrete em 30 min e duração até a última série | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.5 | Treino concluído no relógio mostra o resumo no iPhone | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.6 | O Kilo sabe as rotinas, os dias delas e o treino de hoje; o aviso da manhã diz qual é | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
 
 ## Histórico
 
@@ -212,3 +212,4 @@ O que se sente no treino e na manhã seguinte. O Rodrigo autorizou a noite intei
 - 2026-12-22: o Rodrigo aprovou o visual (luz azul, laranja só em alerta). O #62 junta #58, #59, #60 e #61 e recebe o visual novo em três partes (Início e conversa; Treino; Refeições e Sono). Os prints saem de uma rodada só, no #62.
 - 2026-12-22: #66 levou a onda 9 para a `main` (`6fb13cb`), a pedido do Rodrigo, e o build 31 foi para o TestFlight. #67: o teste de tela mostra que "Série feita" na ilha marca a série e começa o descanso. Falta o Rodrigo conferir no iPhone os itens 📱 de 9.4 e 9.5.
 - 2026-12-22: onda 10 criada na madrugada, com as duas pendências da onda 6 que sobravam (resumo do treino terminado pelo relógio e rotinas na conversa do Kilo). Ficam para o Rodrigo: 7.4 (tom do escudo), 8.4 (as 12 séries, que decidem a 8.5) e os itens 📱.
+- 2026-12-22: #68 (onda 10) mergeado na `next` e levado para a `main` pelo #69 (`3a078a8`), com CI e testes de tela verdes; build 32 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: aviso do fim do descanso com o iPhone bloqueado, lembrete de treino aberto, carga pela coroa do relógio e o resumo no iPhone depois de concluir pelo relógio.

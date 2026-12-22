@@ -7295,17 +7295,6 @@
         }
       }
     },
-    "As usual": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normal"
-          }
-        }
-      }
-    },
     "Average %@": {
       "extractionState": "manual",
       "localizations": {
@@ -7324,17 +7313,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próximo alarme %@ · deite até %@"
-          }
-        }
-      }
-    },
-    "Off its usual": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fora do normal"
           }
         }
       }
@@ -7467,6 +7445,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pular"
+          }
+        }
+      }
+    },
+    "Heart": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coração"
+          }
+        }
+      }
+    },
+    "Variation": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variação"
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura"
+          }
+        }
+      }
+    },
+    "Oxygen": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxigênio"
+          }
+        }
+      }
+    },
+    "%lld of %lld as usual": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld no normal"
           }
         }
       }

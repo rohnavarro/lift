@@ -509,6 +509,8 @@ final class PhoneTests: XCTestCase {
         }
         chart.press(forDuration: 0.3, thenDragTo: chart.withOffset(CGVector(dx: 130, dy: 0)), withVelocity: .slow, thenHoldForDuration: 5)
         XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 5), "lifting the finger brings the title back")
+        app.swipeUp()
+        capture("sleep-2")
         for (row, content, name) in [
             ("Seu corpo à noite", "Batimentos", "sleep-body"),
             ("Últimas duas semanas", "Sono e treino", "sleep-weeks"),

@@ -60,6 +60,7 @@ private struct MealSettings: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 row("Daily goal") {
                     if let goal = nutrition.log.goal {
                         Text(verbatim: "\(Int(goal.daily.kcal.rounded()).formatted()) kcal")
@@ -80,6 +81,8 @@ private struct MealSettings: View {
                     detent = .large
                     opensBody = true
                 }
+                }
+                .listRowBackground(Color.slate)
             }
             .scrollContentBackground(.hidden)
             .screen()
@@ -179,7 +182,7 @@ private struct NutritionCard: View {
                         HStack(spacing: 8) {
                             Text(verbatim: source.name).lineLimit(1).frame(width: 140, alignment: .leading)
                             bar(source.grams, most, over: false)
-                            Text(verbatim: "\(whole(source.grams)) g").font(.number(.footnote)).frame(width: 48, alignment: .trailing)
+                            Text(verbatim: "\(whole(source.grams)) g").font(.figure(.footnote)).frame(width: 48, alignment: .trailing)
                         }
                         .font(.footnote)
                         .accessibilityElement(children: .combine)
@@ -208,7 +211,8 @@ private struct NutritionCard: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: whole(left.map(abs) ?? total.kcal))
-                    .font(.number(.largeTitle))
+                    // Font.figure at a size no text style has.
+                    .font(.system(size: 46, weight: .light).monospacedDigit())
                     .foregroundStyle(over ? Color.partial : Color.primary)
                     .contentTransition(.numericText())
                 Group {
@@ -236,7 +240,7 @@ private struct NutritionCard: View {
         let cell = VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(verbatim: goal.map { "\(whole(eaten))/\(whole($0))" } ?? "\(whole(eaten)) g")
-                .font(.number(.body))
+                .font(.figure(.title3))
                 .foregroundStyle(over ? Color.partial : Color.primary)
             if let goal { bar(eaten, goal, over: over) }
             if over { Text("\(amount) over").font(.caption2).foregroundStyle(Color.partial) }
@@ -255,7 +259,7 @@ private struct NutritionCard: View {
     }
 
     private func bar(_ eaten: Double, _ goal: Double, over: Bool) -> some View {
-        ProgressView(value: goal > 0 ? min(max(eaten / goal, 0), 1) : 0).tint(over ? Color.partial : Color.done)
+        ProgressView(value: goal > 0 ? min(max(eaten / goal, 0), 1) : 0).tint(over ? Color.partial : Color.plate)
     }
 
     private func whole(_ value: Double) -> String { Int(value.rounded()).formatted() }
@@ -270,9 +274,11 @@ private struct WaterRow: View {
         let count = nutrition.log.bottles(on: nutrition.day).count
         let drunk = liters(count), goal = liters(WaterBottle.dailyGoal)
         HStack(spacing: 4) {
-            Text("Water").font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Water").font(.headline)
+                Text("\(drunk) of \(goal) L").font(.subheadline).foregroundStyle(.secondary)
+            }
             Spacer(minLength: 0)
-            Text("\(drunk) of \(goal) L").font(.subheadline).foregroundStyle(.secondary).padding(.trailing, 8)
             ForEach(0..<WaterBottle.dailyGoal, id: \.self) { index in
                 let filled = index < count
                 Button {
@@ -280,7 +286,7 @@ private struct WaterRow: View {
                     filled ? nutrition.removeBottle() : nutrition.addBottle()
                 } label: {
                     Image(systemName: filled ? "drop.fill" : "drop")
-                        .font(.title2)
+                        .font(.title)
                         .foregroundStyle(filled ? Color.done : Color.secondary)
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
@@ -291,7 +297,7 @@ private struct WaterRow: View {
         }
         .card()
         .sensoryFeedback(.selection, trigger: taps)
-        .contentShape(.contextMenuPreview, .rect(cornerRadius: 20))
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 24))
         .contextMenu {
             Button("Add a bottle", systemImage: "plus") { nutrition.addBottle() }
             if count > 0 {
@@ -395,6 +401,7 @@ struct GoalSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section {
                     row("Weight", unit: "kg", value: $weight)
                     row("Height", unit: "cm", value: $height)
@@ -423,6 +430,8 @@ struct GoalSheet: View {
                 } footer: {
                     Text("Suggested from the numbers above. Change any of them.")
                 }
+                }
+                .listRowBackground(Color.slate)
             }
             .scrollContentBackground(.hidden)
             .screen()

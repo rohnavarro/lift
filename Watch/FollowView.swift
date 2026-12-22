@@ -9,6 +9,7 @@ struct FollowView: View {
     @State private var confirmsFinish = false
     /// The set whose load is being chosen.
     @State private var loading: CountedSet?
+    @State private var position = ScrollPosition(edge: .top)
 
     var body: some View {
         ScrollView {
@@ -18,6 +19,7 @@ struct FollowView: View {
                 case .resting(let end): resting(until: end)
                 case .allDone:
                     Text("All sets done").font(.headline)
+                    if let change = model.change { ChangeNote(change: change) }
                     correction
                     notASet
                     Text("You can still add more on the iPhone.").font(.footnote)
@@ -33,6 +35,9 @@ struct FollowView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
         }
+        .scrollPosition($position)
+        // Finishing or starting a set by hand is at the bottom, and what comes next starts at the top.
+        .onChange(of: model.counted?.set.id) { position.scrollTo(edge: .top) }
         .toolbar {
             if let bpm = sensors.bpm {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -103,6 +108,7 @@ struct FollowView: View {
 
     @ViewBuilder private func resting(until end: Date) -> some View {
         RestRing(end: end)
+        if let change = model.change { ChangeNote(change: change) }
         correction
         Button("Start now") { Task { await model.endRest() } }.tint(.done).frame(maxWidth: .infinity)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)

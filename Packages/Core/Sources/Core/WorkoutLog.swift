@@ -76,9 +76,13 @@ public struct WorkoutLog: Codable, Equatable, Sendable {
     /// What the watch gets. `history` says which sets ask how many reps were left.
     public func remote(history: [CompletedWorkout] = []) -> RemoteWorkout {
         var sets = upcoming
+        let last = exercises.map { history.lastTime($0)?.sets ?? [] }
         for i in sets.indices {
-            guard let (e, s) = find(sets[i].id), history.asksReserve(s, of: exercises[e]) else { continue }
-            sets[i].asksReserve = true
+            guard let (e, s) = find(sets[i].id) else { continue }
+            if !exercises[e].name.isAssisted, let previous = exercises[e].previous(s, in: last[e]) {
+                (sets[i].lastReps, sets[i].lastWeightKg) = (previous.reps, previous.weightKg)
+            }
+            if history.asksReserve(s, of: exercises[e]) { sets[i].asksReserve = true }
         }
         return RemoteWorkout(startedAt: startedAt, status: .active, sets: sets, restEndsAt: restEndsAt, doneSets: doneSets)
     }
@@ -355,6 +359,9 @@ public struct RemoteWorkout: Codable, Equatable, Sendable {
         public var restSeconds: Int
         /// Ask how many reps were left. nil from an older iPhone.
         public var asksReserve: Bool?
+        /// The same set the last time. nil when there was none, or from an older iPhone.
+        public var lastReps: Int?
+        public var lastWeightKg: Double?
     }
 
     public var startedAt: Date

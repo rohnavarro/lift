@@ -1,10 +1,11 @@
 import Core
 import SwiftUI
 
-/// Every finished workout. Opened from the Training tab.
+/// Every finished workout, or how each exercise is going. Opened from the Training tab.
 struct HistoryList: View {
     @Environment(Library.self) private var library
     @State private var undo: Undo?
+    @State private var showsExercises = false
 
     var body: some View {
         List {
@@ -14,7 +15,8 @@ struct HistoryList: View {
                 )
                 .listRowBackground(Color.clear)
             }
-            ForEach(library.workouts) { workout in
+            if showsExercises { Section { ExerciseList() } }
+            ForEach(showsExercises ? [] : library.workouts) { workout in
                 Section {
                     NavigationLink { CompletedWorkoutView(workout: workout) } label: {
                         WorkoutCard(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
@@ -31,6 +33,16 @@ struct HistoryList: View {
         .screen()
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("History", selection: $showsExercises) {
+                    Text("Workouts").tag(false)
+                    Text("Exercises").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+            }
+        }
         .undoBar($undo)
     }
 
@@ -70,28 +82,50 @@ private struct WorkoutCard: View {
 }
 
 struct CompletedWorkoutView: View {
-    let workout: CompletedWorkout
     @Environment(Library.self) private var library
+    private let opened: CompletedWorkout
+    /// As it is now, after a load is corrected.
+    private var workout: CompletedWorkout { library.workouts.first { $0.id == opened.id } ?? opened }
+
+    init(workout: CompletedWorkout) { opened = workout }
+
     @Environment(\.dismiss) private var dismiss
     @State private var isSending = false
     @State private var confirmsDelete = false
     @State private var message: LocalizedStringKey?
+    @State private var load: SetLoad?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(workout.startedAt, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute()).foregroundStyle(.secondary)
-                WorkoutNumbers(workout: workout)
-                ForEach(Array(workout.exercises.enumerated()), id: \.offset) { _, exercise in
+                WorkoutNumbers(workout: workout).card()
+                ForEach(Array(workout.exercises.enumerated()), id: \.offset) { e, exercise in
                     let full = RepRange.full(library.workouts.ranges(of: exercise.name, hevyTemplateID: exercise.hevyTemplateID))
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(exercise.name).font(.headline)
-                        ForEach(Array(exercise.sets.enumerated()), id: \.offset) { _, set in
+                        NavigationLink { ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID) } label: {
+                            HStack(spacing: 12) {
+                                FigureThumbnail(exercise: exercise.name)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(exercise.name).font(.headline).multilineTextAlignment(.leading)
+                                    if let change = library.progress(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID)?
+                                        .change(on: workout.startedAt) { ChangeText(change: change) }
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        ForEach(Array(exercise.sets.enumerated()), id: \.offset) { s, set in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text("\(set.reps) reps")
                                     Spacer()
-                                    if let weight = set.weightKg { Text(weight.kilograms) }
+                                    Button { load = SetLoad(workout: workout, exercise: e, set: s) } label: {
+                                        set.weightKg.map { Text($0.kilograms) } ?? Text("Set the load").foregroundStyle(Color.sky)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                                 .font(.figure(.body))
                                 RepQuality(reps: set.reps, ranges: set.ranges, full: full)
@@ -123,6 +157,7 @@ struct CompletedWorkoutView: View {
             }
         }
         .messageAlert($message)
+        .loadAlert($load)
     }
 
     private func send() async {

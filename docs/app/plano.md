@@ -139,6 +139,16 @@ O que se sente no treino e na manhã seguinte. O Rodrigo autorizou a noite intei
 | 10.5 | Treino concluído no relógio mostra o resumo no iPhone | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
 | 10.6 | O Kilo sabe as rotinas, os dias delas e o treino de hoje; o aviso da manhã diz qual é | Opus 5.6 | ✅ 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
 
+## Onda 11: evolução do exercício (manhã de 2026-12-22)
+
+O que acontece depois do treino: ver se cada exercício está andando, em palavras, sem número técnico.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 11.1 | Evolução de cada exercício (veredito, gráfico da melhor série, dia a dia), aberta pelo Histórico, pelo treino salvo, pela rotina e durante o treino | Opus 5.6 | 👀 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
+| 11.2 | Pôr ou corrigir a carga de um treino já salvo | Opus 5.6 | 👀 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
+| 11.3 | O descanso do relógio mostra a série contra a da última vez | Opus 5.6 | 👀 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
+
 ## Histórico
 
 - 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.
@@ -213,3 +223,4 @@ O que se sente no treino e na manhã seguinte. O Rodrigo autorizou a noite intei
 - 2026-12-22: #66 levou a onda 9 para a `main` (`6fb13cb`), a pedido do Rodrigo, e o build 31 foi para o TestFlight. #67: o teste de tela mostra que "Série feita" na ilha marca a série e começa o descanso. Falta o Rodrigo conferir no iPhone os itens 📱 de 9.4 e 9.5.
 - 2026-12-22: onda 10 criada na madrugada, com as duas pendências da onda 6 que sobravam (resumo do treino terminado pelo relógio e rotinas na conversa do Kilo). Ficam para o Rodrigo: 7.4 (tom do escudo), 8.4 (as 12 séries, que decidem a 8.5) e os itens 📱.
 - 2026-12-22: #68 (onda 10) mergeado na `next` e levado para a `main` pelo #69 (`3a078a8`), com CI e testes de tela verdes; build 32 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: aviso do fim do descanso com o iPhone bloqueado, lembrete de treino aberto, carga pela coroa do relógio e o resumo no iPhone depois de concluir pelo relógio.
+- 2026-12-22: onda 11 criada. O treino só no relógio ainda não mostra a comparação com a última vez: ele não recebe o histórico, e isso anda junto com o motor único (4.2).

@@ -41,16 +41,18 @@ struct RoutineDetail: View {
             .listRowBackground(Color.card)
             Section {
                 ForEach(Array(exercises.enumerated()), id: \.offset) { _, exercise in
-                    HStack(spacing: 12) {
-                        FigureThumbnail(exercise: exercise.name)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(exercise.name).font(.headline)
-                            ForEach(Array(exercise.setGroups.enumerated()), id: \.offset) { _, group in
-                                Text(describe(group)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    NavigationLink { ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID) } label: {
+                        HStack(spacing: 12) {
+                            FigureThumbnail(exercise: exercise.name)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(exercise.name).font(.headline)
+                                ForEach(Array(exercise.setGroups.enumerated()), id: \.offset) { _, group in
+                                    Text(describe(group)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                                }
                             }
                         }
+                        .accessibilityElement(children: .combine)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             } footer: {
                 if let unsupported = plan.unsupported {

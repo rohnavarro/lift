@@ -99,6 +99,10 @@ public struct RecordBook: Codable, Equatable, Sendable {
         }
     }
 
+    func marks(name: String, hevyTemplateID: String?) -> [Mark] {
+        index(of: CompletedExercise(name: name, hevyTemplateID: hevyTemplateID, sets: [])).map { entries[$0].marks } ?? []
+    }
+
     /// The sets of a workout in progress that beat everything before it and the sets done before them today.
     public func recordSets(in log: WorkoutLog) -> Set<UUID> {
         var found: Set<UUID> = []
@@ -131,7 +135,7 @@ extension CompletedExercise {
     var workingSets: [CompletedSet] { sets.filter { $0.type != .warmup && $0.reps > 0 } }
 
     /// By Hevy's id when both have one, else by name, as `lastTime` does.
-    func isSame(name other: String, hevyTemplateID otherID: String?) -> Bool {
+    public func isSame(name other: String, hevyTemplateID otherID: String?) -> Bool {
         if let hevyTemplateID, let otherID { hevyTemplateID == otherID } else { name == other }
     }
 }

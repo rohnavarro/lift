@@ -153,6 +153,8 @@ struct ActiveWorkoutView: View {
     @ViewBuilder private func rest(_ log: Binding<WorkoutLog>) -> some View {
         if isResting, !isTyping, let end = log.wrappedValue.restEndsAt {
             RestBar(log: log, end: end).padding(.horizontal, 12).padding(.bottom, 8)
+                // In the list, a sliver of a button under the bar would show, and take the tap.
+                .background(Color.screen)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }

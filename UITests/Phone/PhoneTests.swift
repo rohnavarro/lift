@@ -85,6 +85,37 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
     }
 
+    /// The workout in the Dynamic Island, from the Home Screen.
+    @MainActor func testLiveActivity() {
+        let app = launch()
+        let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
+        tap(app.buttons["Treino"].firstMatch)
+        if running.exists {
+            running.tap()
+            discard(in: app)
+        }
+        openRoutine(in: app)
+        tap(app.buttons["Iniciar Superiores A"])
+        XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        _ = springboard.wait(for: .runningForeground, timeout: 10)
+        sleep(2)
+        capture("island-compact")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.5)
+        sleep(1)
+        capture("island-expanded")
+        // Not asserted: whether springboard shows the island's buttons to a test depends on the simulator.
+        let done = springboard.buttons["Série feita"]
+        if done.waitForExistence(timeout: 3) {
+            done.tap()
+            sleep(2)
+            capture("island-resting")
+        }
+        app.activate()
+        discard(in: app)
+    }
+
     /// The set is drawn in the workout while it is counted, here by the iPhone itself.
     @MainActor func testShowsTheSetWhileItIsCounted() {
         let app = launch("-demoMotion", "-workoutShowsList", "YES")

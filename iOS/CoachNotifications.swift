@@ -200,6 +200,11 @@ import UserNotifications
 
     /// Ready lines for when there is no key or no network. The day of the month picks one, so it changes daily but not on every launch.
     private static func line(_ kind: NudgeKind, day: String, gymOnly: Bool) -> String {
+        if CommitmentRules.isTest(day), gymOnly || kind == .penalty {
+            return kind == .leftHome
+                ? String(localized: "You left home! For real, today would still take the gym.")
+                : KiloWord.Line.penalty.text
+        }
         if gymOnly {
             return kind == .leftHome
                 ? String(localized: "You left home. Today only the gym unlocks: go!")

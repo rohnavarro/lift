@@ -90,7 +90,10 @@ extension KiloWord.Line {
     var text: String {
         switch self {
         case .vacation: String(localized: "Vacation. Rest well, I'll be here.")
-        case .penalty: String(localized: "Penalty day: only the gym unlocks today.")
+        case .penalty:
+            WakeShared.isTest()
+                ? String(localized: "Test: today would be a penalty day, and only the gym would unlock.")
+                : String(localized: "Penalty day: only the gym unlocks today.")
         case .missedYesterday: String(localized: "You skipped yesterday. No excuses today.")
         case .reviewDue: String(localized: "Yesterday's miss report is still waiting.")
         case .missedToday: String(localized: "Today is a miss. On to tomorrow.")

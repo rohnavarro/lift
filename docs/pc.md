@@ -23,7 +23,7 @@ Limites: o servidor confia na **primeira** chave que receber, e o que foi gravad
 ## O comprovante
 
 ```json
-{"receipt": "{\"day\":\"2026-12-21\",\"done\":true,\"emergency\":false,\"penalty\":[],\"mustGoToday\":false,\"proof\":\"leftHome\",\"rest\":false,\"reviewDue\":false,\"unlock\":true,\"vacation\":false,\"validUntil\":\"2026-12-22T00:00:00-03:00\"}",
+{"receipt": "{\"day\":\"2026-12-21\",\"done\":true,\"emergency\":false,\"penalty\":[],\"mustGoToday\":false,\"proof\":\"leftHome\",\"rest\":false,\"reviewDue\":false,\"test\":false,\"unlock\":true,\"vacation\":false,\"validUntil\":\"2026-12-22T00:00:00-03:00\"}",
  "signature": "base64 de 64 bytes"}
 ```
 
@@ -40,7 +40,8 @@ A assinatura cobre exatamente os bytes UTF-8 da string `receipt`. Confira a assi
 | `rest` | Dia de descanso: fora dos dias de treino (no início seg, ter, qua, sex e sáb; mudam em Ajustes) e fora das férias. |
 | `reviewDue` | Ontem foi dia de treino perdido e o relatório da falta ainda não foi escrito no app. |
 | `penalty` | Dia de punição e por quê: `twoInARow` (duas faltas seguidas) e/ou `weekLost` (a semana não fecha mais a meta). Lista vazia nos outros dias. |
-| `unlock` | Sem `reviewDue`, e: em dia de punição, só com `proof` `atGym` ou `workout`; nos outros dias, com `done`, `vacation` ou `rest` sem `mustGoToday`. **É o único campo que decide** se libera. |
+| `test` | Período de teste (até 2027-01-10): `unlock` é sempre `true`. Com `penalty`, `reviewDue` ou `done: false`, o PC só avisa que estaria travado. |
+| `unlock` | Em `test`, sempre. Fora dele: sem `reviewDue`, e: em dia de punição, só com `proof` `atGym` ou `workout`; nos outros dias, com `done`, `vacation` ou `rest` sem `mustGoToday`. **É o único campo que decide** se libera. |
 | `validUntil` | Meia-noite seguinte, com fuso. Depois disso o comprovante não vale mais. |
 
 O mesmo conteúdo sempre gera o mesmo comprovante, então pode buscar a cada minuto sem custo.

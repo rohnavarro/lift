@@ -17,6 +17,8 @@ struct PhoneApp: App {
 
     @State private var wake = Date.now
     @State private var justifies = false
+    /// Yesterday's report, opened from the strip in the test period.
+    @State private var reviews = false
     @State private var tab = AppTab.home
     /// Here, not in HomeView: the chat must open even before Home has appeared.
     @State private var homePath: [HomeRoute] = []
@@ -26,8 +28,9 @@ struct PhoneApp: App {
 
     /// Reading `wake` makes these re-evaluate whenever it ticks.
     /// Yesterday's review, then the oath, each taking the whole screen until done.
-    private var morning: Bool { _ = wake; return WakeShared.reviewDue() != nil || WakeShared.oathDue() }
+    private var morning: Bool { _ = wake; return WakeShared.forcedReview() != nil || WakeShared.oathDue() }
     private var dayIsDone: Bool { _ = wake; return CommitmentStore.shared.status.doneToday }
+    /// In the test period, would be blocked.
     private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !morning }
 
     init() {
@@ -73,7 +76,7 @@ struct PhoneApp: App {
             // Stacked, not a safe area inset: that one covers each tab's navigation bar, and with it the way into Settings.
             VStack(spacing: 0) {
                 if blocked {
-                    LockStrip { justifies = true }
+                    LockStrip { justifies = true } onReview: { reviews = true }
                 }
                 TabView(selection: $tab) {
                     // Icons only; the names are for VoiceOver.
@@ -90,7 +93,7 @@ struct PhoneApp: App {
                 .workoutCover(isPresented: $showsWorkout)
             }
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
-                if let day = WakeShared.reviewDue() {
+                if let day = WakeShared.forcedReview() {
                     MissReviewView(day: day, purpose: .yesterdaysMiss) { wake = .now }
                 } else {
                     OathView { wake = .now }
@@ -98,6 +101,11 @@ struct PhoneApp: App {
             }
             .sheet(isPresented: $justifies, onDismiss: { wake = .now }) {
                 MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
+            }
+            .sheet(isPresented: $reviews, onDismiss: { wake = .now }) {
+                if let day = WakeShared.reviewDue() {
+                    MissReviewView(day: day, purpose: .yesterdaysMiss) { reviews = false }
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
             .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in openChat() }
@@ -189,18 +197,29 @@ private struct RunningBar: View {
     }
 }
 
-/// What unlocks the apps today, above every tab.
+/// What unlocks the apps today, above every tab; in the test period, what would.
 private struct LockStrip: View {
     let onNotGoing: () -> Void
+    let onReview: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // Side by side, large text squeezes the button until its label is cut.
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        // Outside the test the review takes the whole screen before this strip shows.
+        let review = WakeShared.reviewDue() != nil
         layout {
             Group {
-                if WakeShared.penalty().isEmpty {
+                if WakeShared.isTest() {
+                    if review {
+                        Text("Test: it would be locked until yesterday's report")
+                    } else if WakeShared.penalty().isEmpty {
+                        Text("Test: it would be locked until you leave home")
+                    } else {
+                        Text("Test: penalty day, it would be locked until the gym")
+                    }
+                } else if WakeShared.penalty().isEmpty {
                     Text("Locked until you leave home")
                 } else {
                     Text("Locked until you get to the gym")
@@ -208,7 +227,7 @@ private struct LockStrip: View {
             }
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Not going today", action: onNotGoing)
+            Button(review ? "Write report" : "Not going today", action: review ? onReview : onNotGoing)
                 .buttonStyle(PillButtonStyle(fills: large))
         }
         .padding(.horizontal).padding(.vertical, 8)

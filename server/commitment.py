@@ -9,6 +9,9 @@ MINIMUM_PROOF = 1
 STARTING_TRAINING_DAYS = [1, 2, 3, 5, 6]  # Monday is 1; a planned day skipped is a miss; the weekly goal is how many
 STARTING_VACATIONS = [("2026-12-29", "2027-01-09")]  # both ends included
 
+# Core's CommitmentRules.testUntil: through this day nothing locks, the penalties are only announced.
+TEST_UNTIL = "2027-01-10"
+
 
 class Rules:
     """The training days and vacations in force on each day. `changes` are the files the app sends (`rules-<ms>.json`),
@@ -87,5 +90,5 @@ def status(today, proofs, rules):
     return {
         "done": done(today), "goal": goal(today), "isVacation": vacation, "missedYesterday": missed,
         "mustGoToday": not vacation and not done_today and (missed or goal(today) - done(today) >= left),
-        "doneToday": done_today, "plannedToday": is_training_day(today, rules), "penalty": [] if vacation else penalty,
+        "doneToday": done_today, "plannedToday": is_training_day(today, rules), "penalty": [] if vacation or before <= TEST_UNTIL < today else penalty,
     }

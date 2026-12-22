@@ -54,8 +54,6 @@ struct LiftingStatus: View {
 /// The rest running out, as a ring.
 struct RestRing: View {
     let end: Date
-    /// The set just done, beside the one of the last time.
-    var change: SetChange?
     @State private var total = 1.0
 
     var body: some View {
@@ -77,29 +75,25 @@ struct RestRing: View {
                     .padding(.horizontal, 10)
             }
             .frame(width: 76, height: 76)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(Color.sky)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                if let change { ChangeNote(change: change) }
-            }
+            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(Color.sky)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(4)
         .onChange(of: end, initial: true) { total = max(1, end.timeIntervalSinceNow) }
     }
 }
 
-/// "+2 reps, since last time".
+/// "+2 reps since last time".
 struct ChangeNote: View {
     let change: SetChange
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: change.text).font(.system(.headline, design: .rounded))
-                .foregroundStyle(change.isBetter ? Color.done : .primary)
-            if change != .same { Text("Since last time").font(.caption2).foregroundStyle(.secondary) }
+        Group {
+            if change == .same { Text(verbatim: change.text) } else { Text("\(change.text) since last time") }
         }
-        .minimumScaleFactor(0.7)
-        .accessibilityElement(children: .combine)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(change.isBetter ? Color.done : .primary)
+        .lineLimit(1).minimumScaleFactor(0.7)
     }
 }
 

@@ -7636,13 +7636,13 @@
         }
       }
     },
-    "First time": {
+    "Starting point": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primeira vez"
+            "value": "Ponto de partida"
           }
         }
       }
@@ -7735,13 +7735,13 @@
         }
       }
     },
-    "Since last time": {
+    "%@ since last time": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desde a última vez"
+            "value": "%@ desde a última vez"
           }
         }
       }

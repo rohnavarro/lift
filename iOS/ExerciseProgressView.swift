@@ -14,7 +14,12 @@ struct ExerciseProgressView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 let images = ExerciseFigures.images(for: name)
-                if !images.isEmpty { ExerciseHero(images: images) }
+                if !images.isEmpty {
+                    // From side to side, and with no edge at the top, where the screen has its light.
+                    ExerciseHero(images: images)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25)], startPoint: .top, endPoint: .bottom))
+                        .padding(.horizontal, -16)
+                }
                 if let progress {
                     if let trend = progress.trend { TrendCard(trend: trend) }
                     if progress.compared.count > 1 { BestSetsCard(sessions: progress.compared) }
@@ -192,9 +197,11 @@ struct ExerciseList: View {
                     Text(exercise.name).font(.headline)
                     Text(verbatim: last.best.described).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     if let trend = progress.trend {
-                        Label { Text(trend.title) } icon: { Image(systemName: trend.symbol) }
-                            .labelIconToTitleSpacing(4)
-                            .font(.footnote.weight(.semibold)).foregroundStyle(trend.color)
+                        HStack(spacing: 4) {
+                            Image(systemName: trend.symbol)
+                            Text(trend.title)
+                        }
+                        .font(.footnote.weight(.semibold)).foregroundStyle(trend.color)
                     }
                 }
                 Spacer(minLength: 0)
@@ -212,7 +219,7 @@ struct ExerciseList: View {
 private extension ExerciseProgress.Trend {
     var title: LocalizedStringKey {
         switch self {
-        case .first: "First time"
+        case .first: "Starting point"
         case .up: "Going up"
         case .early: "Too soon to tell"
         case .stalled(let workouts, _): "No gain in \(workouts) workouts"
@@ -234,9 +241,10 @@ private extension ExerciseProgress.Trend {
 }
 
 private extension CompletedSet {
-    /// "60 kg × 10", or "10 reps" with no load.
+    /// "60 kg × 10", or "10 reps" with no load. Never split between two lines.
     var described: String {
-        if let weightKg, weightKg > 0 { "\(weightKg.kilograms) × \(reps)" } else { String(localized: "\(reps) reps") }
+        let text = if let weightKg, weightKg > 0 { "\(weightKg.kilograms) × \(reps)" } else { String(localized: "\(reps) reps") }
+        return text.replacing(" ", with: "\u{A0}")
     }
 
     /// "60 × 10", as in the table of a workout.

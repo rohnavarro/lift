@@ -146,3 +146,15 @@ private func watchNight(_ evening: String, bedHour: Int = 23, bedMinute: Int = 1
     #expect(abs(result.afterShort - 0.9) < 0.001)
     #expect(SleepAndTraining.compare(nights: nights, workouts: Array(workouts.prefix(2)), in: zone) == nil)
 }
+
+@Test func aTimeInAGapPicksTheNearestSegment() {
+    func at(_ minute: Double) -> Date { Date(timeIntervalSinceReferenceDate: minute * 60) }
+    let segments = [(0.0, 10.0, SleepStage.core), (20, 30, .rem)].map {
+        SleepSegment(start: at($0.0), end: at($0.1), stage: $0.2, source: "watch")
+    }
+    #expect(segments.nearest(to: at(5))?.stage == .core)
+    #expect(segments.nearest(to: at(13))?.stage == .core)
+    #expect(segments.nearest(to: at(17))?.stage == .rem)
+    #expect(segments.nearest(to: at(99))?.stage == .rem)
+    #expect([SleepSegment]().nearest(to: at(0)) == nil)
+}

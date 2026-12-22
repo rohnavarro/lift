@@ -424,6 +424,14 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Sono"].firstMatch)
         XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
         capture("sleep-1")
+        // The finger held on the stages chart. The test blocks while it is down, so the picture is taken from a task meanwhile.
+        let chart = app.staticTexts["Fases"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 40, dy: 110))
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            self.capture("sleep-scrub")
+        }
+        chart.press(forDuration: 0.3, thenDragTo: chart.withOffset(CGVector(dx: 130, dy: 0)), withVelocity: .slow, thenHoldForDuration: 5)
+        XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 5), "lifting the finger brings the title back")
         for (row, content, name) in [
             ("Seu corpo à noite", "Batimentos", "sleep-body"),
             ("Últimas duas semanas", "Sono e treino", "sleep-weeks"),

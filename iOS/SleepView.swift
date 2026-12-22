@@ -233,22 +233,47 @@ private struct ScoreParts: View {
 
 private struct StagesCard: View {
     let night: Night
+    /// Where the finger is on the chart.
+    @State private var scrubbed: Date?
 
     private static let order: [SleepStage] = [.awake, .rem, .core, .deep]
 
     var body: some View {
+        let segments = night.segments.filter { $0.stage != .inBed }
+        let span = (segments.map(\.start).min() ?? night.bedtime)...(segments.map(\.end).max() ?? night.wake)
+        let time = scrubbed.map { min(max($0, span.lowerBound), span.upperBound) }
+        let picked = time.flatMap { segments.nearest(to: $0) }
         VStack(alignment: .leading, spacing: 12) {
-            Text("Stages").font(.headline)
-            if night.hasStages {
-                Chart(night.segments.filter { $0.stage != .inBed }, id: \.start) { segment in
-                    RectangleMark(
-                        xStart: .value("Start", segment.start), xEnd: .value("End", segment.end),
-                        y: .value("Stage", segment.stage.name))
-                        .foregroundStyle(segment.stage.color)
-                        .cornerRadius(2)
+            // In the header: the finger would cover a note on the chart. A fixed height, so nothing jumps.
+            VStack(alignment: .leading, spacing: 0) {
+                if let picked, let time {
+                    Text(verbatim: "\(picked.stage.name) · \(clockTime(time))").font(.headline).foregroundStyle(picked.stage.color)
+                    Text(verbatim: "\(sleepDuration(picked.end.timeIntervalSince(picked.start))) · \(clockTime(picked.start))–\(clockTime(picked.end))")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("Stages").font(.headline)
                 }
+            }
+            .frame(height: 42, alignment: .topLeading)
+            if night.hasStages {
+                Chart {
+                    ForEach(segments, id: \.start) { segment in
+                        RectangleMark(
+                            xStart: .value("Start", segment.start), xEnd: .value("End", segment.end),
+                            y: .value("Stage", segment.stage.name))
+                            .foregroundStyle(segment.stage.color)
+                            .cornerRadius(2)
+                            .opacity(picked == nil || picked == segment ? 1 : 0.35)
+                    }
+                    if let time {
+                        RuleMark(x: .value("Time", time)).foregroundStyle(Color.plate).lineStyle(StrokeStyle(lineWidth: 1))
+                    }
+                }
+                .chartXScale(domain: span)
                 .chartYScale(domain: Self.order.map(\.name))
                 .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 2)) { _ in AxisValueLabel(format: .dateTime.hour()) } }
+                .chartXSelection(value: $scrubbed)
+                .sensoryFeedback(trigger: picked?.start) { _, new in new == nil ? nil : .selection }
                 .frame(height: 150)
                 .accessibilityHidden(true)
                 HStack {
@@ -268,6 +293,8 @@ private struct StagesCard: View {
         }
         .card()
     }
+
+    private func clockTime(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
     private func duration(_ stage: SleepStage, _ time: TimeInterval) -> some View {
         Text(verbatim: "\(stage.name) \(time.hoursAndMinutes)")
@@ -389,6 +416,8 @@ private struct MorningCard: View {
 private struct TrendCard: View {
     let nights: [Night]
     let until: String
+    /// Where the finger is on the chart.
+    @State private var scrubbed: Date?
 
     private static func recent(_ nights: [Night], until: String) -> ArraySlice<Night> {
         nights.filter { $0.day <= until }.suffix(14)
@@ -402,18 +431,52 @@ private struct TrendCard: View {
     var body: some View {
         let recent = Self.recent(nights, until: until)
         let average = Self.average(nights, until: until)
+        let calendar = Calendar.current
+        let first = calendar.startOfDay(for: recent.first?.wake ?? .now)
+        let end = calendar.startOfDay(for: recent.last?.wake ?? .now).addingTimeInterval(86400)
+        let hours = max(Sleep.target, recent.map(\.asleep).max() ?? 0) / 3600
+        // Each bar fills its day, so the finger is on the night whose noon is nearest.
+        let picked = scrubbed.flatMap { date in
+            recent.min {
+                abs(calendar.startOfDay(for: $0.wake).timeIntervalSince(date) + 43200)
+                    < abs(calendar.startOfDay(for: $1.wake).timeIntervalSince(date) + 43200)
+            }
+        }
         VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let picked {
+                    let gap = picked.asleep - Sleep.target
+                    Text(picked.wake, format: .dateTime.weekday().day().month()).font(.headline)
+                    HStack(spacing: 4) {
+                        Text(verbatim: "\(sleepDuration(picked.asleep)) ·")
+                        if gap < 0 {
+                            Text("\(sleepDuration(-gap)) below target").foregroundStyle(Color.partial)
+                        } else {
+                            Text("\(sleepDuration(gap)) above target")
+                        }
+                    }
+                    .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("Last two weeks").font(.headline)
+                }
+            }
+            .frame(height: 42, alignment: .topLeading)
             Chart {
                 ForEach(Array(recent)) { night in
                     BarMark(x: .value("Night", night.wake, unit: .day), y: .value("Hours", night.asleep / 3600))
                         .foregroundStyle(night.asleep >= Sleep.target ? Color.done : .partial)
                         .cornerRadius(3)
+                        .opacity(picked == nil || picked?.day == night.day ? 1 : 0.35)
                 }
                 RuleMark(y: .value("Target", Sleep.target / 3600))
                     .foregroundStyle(Color.plate.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
             }
+            .chartXScale(domain: first...end)
+            .chartYScale(domain: 0...hours.rounded(.up))
             .chartXAxis { AxisMarks(values: .stride(by: .day, count: 2)) { _ in AxisValueLabel(format: .dateTime.day()) } }
+            .chartXSelection(value: $scrubbed)
+            .sensoryFeedback(trigger: picked?.day) { _, new in new == nil ? nil : .selection }
             .frame(height: 140)
             .accessibilityHidden(true)
             HStack {

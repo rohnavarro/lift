@@ -80,6 +80,16 @@ public struct Night: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+public extension Sequence where Element == SleepSegment {
+    /// The segment at `date`, or in a gap the nearest one.
+    func nearest(to date: Date) -> SleepSegment? {
+        func distance(_ segment: SleepSegment) -> TimeInterval {
+            Swift.max(0, segment.start.timeIntervalSince(date), date.timeIntervalSince(segment.end))
+        }
+        return self.min { distance($0) < distance($1) }
+    }
+}
+
 public enum Sleep {
     /// Five 90-minute cycles, as the alarm plans (`Wake.fullCycles`).
     public static let target: TimeInterval = Double(Wake.fullCycles) * Wake.cycle

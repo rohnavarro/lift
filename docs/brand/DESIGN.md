@@ -86,7 +86,7 @@ Um halter de uma cor só (giz). **O humor muda só os olhos**, nunca o corpo. Se
 | `waiting` | traços | Esperando (15h e nada, férias, IA pensando). |
 | `angry` | inclinados | Hoje não pode faltar, falta a academia, punição. |
 
-Não desenhe o Kilo de outro jeito (ícone da aba é o mesmo `Mascot` com `cutsEyes`).
+Não desenhe o Kilo de outro jeito (o ícone dele em Ajustes é o mesmo `Mascot` com `cutsEyes`).
 
 ## Movimento
 

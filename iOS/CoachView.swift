@@ -9,11 +9,9 @@ extension Notification.Name {
 
 struct CoachView: View {
     @Environment(CoachSession.self) private var session
-    @State private var status = CommitmentStore.shared.status
     @State private var text = ""
     @State private var message: LocalizedStringKey?
     @State private var hasKey = true
-    @State private var showsSettings = false
     @State private var showsKiloSettings = false
     @State private var showsNotes = false
     @State private var showsOath = false
@@ -21,54 +19,47 @@ struct CoachView: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        header
-                        if session.lines.isEmpty {
-                            Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false)
-                        }
-                        ForEach(session.lines) { line in
-                            // Lines of tool results only have nothing to show.
-                            if !(line.shown ?? line.text).isEmpty {
-                                Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
-                            }
-                            if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
-                            ForEach(session.proposals(in: line)) { proposal in
-                                ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
-                                    Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
-                                }
-                            }
-                        }
-                        if checkInDue { reportShortcut }
-                        if session.isSending {
-                            Bubble(text: Text("\(Coach.name) is typing…"), isUser: false)
-                        }
-                        Color.clear.frame(height: 1).id("end")
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    if session.lines.isEmpty {
+                        Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false)
                     }
-                    .padding()
+                    ForEach(session.lines) { line in
+                        // Lines of tool results only have nothing to show.
+                        if !(line.shown ?? line.text).isEmpty {
+                            Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
+                        }
+                        if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
+                        ForEach(session.proposals(in: line)) { proposal in
+                            ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
+                                Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
+                            }
+                        }
+                    }
+                    if checkInDue { reportShortcut }
+                    if session.isSending {
+                        Bubble(text: Text("\(Coach.name) is typing…"), isUser: false)
+                    }
+                    Color.clear.frame(height: 1).id("end")
                 }
-                // The keyboard hides the tab bar: dragging the chat or tapping it puts the keyboard away.
-                .scrollDismissesKeyboard(.interactively)
-                .simultaneousGesture(TapGesture().onEnded { typing = false })
-                .onChange(of: session.lines.count) { proxy.scrollTo("end") }
-                .onChange(of: session.isSending) { proxy.scrollTo("end") }
+                .padding()
             }
-            .defaultScrollAnchor(.bottom)
-            .screen()
-            .navigationTitle(Text(verbatim: Coach.name))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    oathMenu
-                    Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
-                }
-            }
-            .safeAreaInset(edge: .bottom) { inputBar }
+            // The keyboard hides the tab bar: dragging the chat or tapping it puts the keyboard away.
+            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(TapGesture().onEnded { typing = false })
+            .onChange(of: session.lines.count) { proxy.scrollTo("end") }
+            .onChange(of: session.isSending) { proxy.scrollTo("end") }
         }
+        .defaultScrollAnchor(.bottom)
+        .screen()
+        .navigationTitle(Text(verbatim: Coach.name))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { oathMenu }
+        }
+        .safeAreaInset(edge: .bottom) { inputBar }
         .messageAlert($message)
-        .sheet(isPresented: $showsSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView() }
         .sheet(isPresented: $showsKiloSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView(page: .kilo) }
         .sheet(isPresented: $showsNotes) {
             NotesSheet { notes in
@@ -77,12 +68,10 @@ struct CoachView: View {
         }
         .sheet(isPresented: $showsOath) { OathSheet(oath: session.oath ?? "") }
         .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in
-            status = CommitmentStore.shared.status
             checkInDue = CommitmentStore.shared.checkInDue()
             Task { if let error = await session.commentOnNewReport() { message = error } }
         }
         .onAppear {
-            status = CommitmentStore.shared.status
             checkInDue = CommitmentStore.shared.checkInDue()
             hasKey = session.hasKey
         }
@@ -94,34 +83,6 @@ struct CoachView: View {
             if let error = await session.speakUpIfDue() { message = error; return }
             message = await session.commentOnNewReport()
         }
-    }
-
-    private var header: some View {
-        HStack(spacing: 16) {
-            Mascot(mood: mood).frame(width: 96, height: 52)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(status.done) of \(status.goal) this week").font(.headline)
-                Text(summary).font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
-        .card()
-    }
-
-    /// Kilo's eyes follow the day.
-    private var mood: Mascot.Mood {
-        if status.isVacation { return .waiting }
-        if status.unlockedToday { return .happy }
-        return status.mustGoToday || status.gymDue ? .angry : .normal
-    }
-
-    private var summary: LocalizedStringKey {
-        if status.isVacation { return "Vacation." }
-        if !status.unlockedToday && CommitmentStore.shared.reportFiled(on: Days.key(Date())) { return "Today is a miss. On to tomorrow." }
-        if status.mustGoToday { return "Today can't be skipped." }
-        if status.gymDue { return "Left home — the gym unlocks today" }
-        if !status.penalty.isEmpty && !status.unlockedToday { return "Penalty day: gym only" }
-        if status.doneToday { return "Today is done." }
-        return status.plannedToday ? "Training day today." : "Rest day today."
     }
 
     /// The way into the miss report form, which belongs to the lock: the only unlock without leaving home.

@@ -1,6 +1,8 @@
 import Core
 import SwiftUI
 
+enum AppTab: Hashable { case home, training, meals, sleep }
+
 @main
 struct PhoneApp: App {
     @State private var library: Library
@@ -15,7 +17,9 @@ struct PhoneApp: App {
 
     @State private var wake = Date.now
     @State private var justifies = false
-    @State private var tab = 0
+    @State private var tab = AppTab.home
+    /// Here, not in HomeView: the chat must open even before Home has appeared.
+    @State private var homePath: [HomeRoute] = []
     @State private var showsWorkout = false
 
     @Environment(\.scenePhase) private var scenePhase
@@ -50,7 +54,7 @@ struct PhoneApp: App {
         CoachNotifications.start(library: library)
     }
 
-    /// Kilo as a tab icon: a template image, so it tints like the symbols.
+    /// Kilo as an icon: a template image, so it tints like the symbols.
     @MainActor static let kiloIcon: UIImage = {
         let kilo = Mascot(color: .black, eyes: .black, animated: false, cutsEyes: true).frame(width: 32, height: 17)
         let renderer = ImageRenderer(content: kilo)
@@ -58,18 +62,23 @@ struct PhoneApp: App {
         return renderer.uiImage?.withRenderingMode(.alwaysTemplate) ?? UIImage()
     }()
 
+    private func openChat() {
+        tab = .home
+        homePath = [.chat]
+    }
+
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
                 // Icons only; the names are for VoiceOver.
-                Tab(value: 0) { TrainingView() } label: { Image(systemName: "dumbbell") }
+                Tab(value: AppTab.home) { HomeView(path: $homePath) { tab = $0 } } label: { Image(systemName: "house.fill") }
+                    .accessibilityLabel(Text("Overview"))
+                Tab(value: AppTab.training) { TrainingView() } label: { Image(systemName: "dumbbell") }
                     .accessibilityLabel(Text("Training"))
-                Tab(value: 3) { MealsView() } label: { Image(systemName: "fork.knife") }
+                Tab(value: AppTab.meals) { MealsView() } label: { Image(systemName: "fork.knife") }
                     .accessibilityLabel(Text("Meals"))
-                Tab(value: 4) { SleepView() } label: { Image(systemName: "bed.double.fill") }
+                Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "bed.double.fill") }
                     .accessibilityLabel(Text("Sleep"))
-                Tab(value: 2) { CoachView() } label: { Image(uiImage: Self.kiloIcon) }
-                    .accessibilityLabel(Text(verbatim: Coach.name))
             }
             .runningWorkout(active.log) { showsWorkout = true }
             .workoutCover(isPresented: $showsWorkout)
@@ -89,7 +98,7 @@ struct PhoneApp: App {
                 MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
-            .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in tab = 2 }
+            .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in openChat() }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))
@@ -106,7 +115,7 @@ struct PhoneApp: App {
                 guard scenePhase == .active else { return }
                 wake = .now
                 // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk, once for each.
-                if !CommandLine.arguments.contains("-uiTest"), coach.opensForNews() { tab = 2 }
+                if !CommandLine.arguments.contains("-uiTest"), coach.opensForNews() { openChat() }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }

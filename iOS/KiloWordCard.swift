@@ -3,11 +3,11 @@ import Core
 import SwiftUI
 
 extension Notification.Name {
-    /// The word of the day was tapped: the app opens Kilo's tab.
+    /// The word of the day was tapped: the app opens the chat on Home.
     static let openKilo = Notification.Name("openKilo")
 }
 
-/// Kilo's word of the day, at the top of a tab. Tapping it opens the chat.
+/// Kilo's word of the day, at the top of Home. Tapping it opens the chat.
 struct KiloWordCard: View {
     @Environment(Library.self) private var library
     @Environment(CoachSession.self) private var session
@@ -26,14 +26,18 @@ struct KiloWordCard: View {
         Button { NotificationCenter.default.post(name: .openKilo, object: nil) } label: {
             HStack(spacing: 14) {
                 Mascot(mood: face(word.mood)).frame(width: 64, height: 36)
-                Text(verbatim: voiced?.source == source ? voiced?.text ?? source : source)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: voiced?.source == source ? voiced?.text ?? source : source)
+                        .font(.subheadline.weight(.semibold))
+                    Text("Tap to talk to me").font(.footnote).foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .card()
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("kilo-word")
         .accessibilityHint(Text("Opens the chat with \(Coach.name)"))
         .onAppear { now = .now }
         .onChange(of: scenePhase) { now = .now }

@@ -59,7 +59,7 @@ flowchart LR
       W[Apple Watch<br/>conta reps, batimentos]
     end
     subgraph iPhone
-      APP[App Kilo<br/>Treino · Refeições · Sono · Kilo]
+      APP[App Kilo<br/>Início · Treino · Refeições · Sono]
       EXT[Extensões<br/>WakeMonitor · WakeShield · Widget]
       AG[(App Group<br/>commitment.json · food-log.json)]
     end
@@ -87,10 +87,10 @@ flowchart LR
 
 ```
 iPhone: 4 abas, só ícones (o nome é para o VoiceOver)
-├─ Treino: recado do Kilo, semana e sequência, prontidão do dia, resumo do dia, rotinas com prévia, histórico, treino ativo, iPhone como sensor, engrenagem → Ajustes
+├─ Início: recado do Kilo (abre o chat: cartões de proposta, menu Juramento), prontidão do dia, resumos de treino, refeições e sono (levam à aba), engrenagem → Ajustes
+├─ Treino: semana e sequência, prontidão do dia, resumo do dia, rotinas com prévia, histórico, treino ativo, iPhone como sensor, engrenagem → Ajustes
 ├─ Refeições: recado do Kilo, cartão Corpo (balança), semana, metas, água, 4 refeições, adicionar
-├─ Sono: noite escolhida, prontidão, nota, fases, corpo à noite, a manhã do relógio, duas semanas, sono e treino
-└─ Kilo: chat, cartões de proposta, menu Juramento, engrenagem → Ajustes
+└─ Sono: noite escolhida, prontidão, nota, fases, corpo à noite, a manhã do relógio, duas semanas, sono e treino
 Por cima de tudo: relatório de ontem ou juramento (manhã), faixa "Bloqueado" + "Não vou hoje"
 Ajustes (uma linha cada, com o estado): Casa e academia · Despertar (janela do alarme, apps abertos) · Kilo (servidor, chave da Claude) · Hevy · Contagem de reps (gravações, calibrar, rotina de conferência)
 

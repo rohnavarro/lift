@@ -4534,6 +4534,17 @@
         }
       }
     },
+    "Where it came from": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De onde veio"
+          }
+        }
+      }
+    },
     "Meal settings": {
       "extractionState": "manual",
       "localizations": {

@@ -5,7 +5,7 @@
 Aba **Refeições**, de cima para baixo:
 
 - **O dia:** setas para o anterior e o próximo (nunca depois de hoje); tocar no nome do dia abre um calendário.
-- **Calorias e macros:** quanto falta da meta, com barras; passou, fica laranja e diz quanto. Sem meta, o que foi comido.
+- **Calorias e macros:** quanto falta da meta, com barras; passou, fica laranja e diz quanto. Sem meta, o que foi comido. Tocar em proteína, carboidrato ou gordura mostra os três alimentos do dia que mais deram aquele macro; tocar de novo fecha.
 - **Água** (abaixo).
 - **Refeições** (café, almoço, lanche, jantar): cada uma com seu **+**. Tocar num item edita, arrastar apaga, segurar oferece "Registrar de novo hoje". Em um dia passado, segurar o nome da refeição oferece "Copiar para hoje".
 

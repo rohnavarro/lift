@@ -13,7 +13,7 @@ struct MealsView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     DayPicker()
-                    NutritionCard(total: nutrition.total, goal: nutrition.log.goal?.daily)
+                    NutritionCard(total: nutrition.total, goal: nutrition.log.goal?.daily, entries: nutrition.log.entries(on: nutrition.day))
                     WaterRow()
                     VStack(spacing: 8) {
                         ForEach(Meal.allCases, id: \.self) { meal in
@@ -154,21 +154,51 @@ private struct DayPicker: View {
 }
 
 /// What is left of the goal; past it, turns orange and says by how much. Without a goal, what was eaten.
+/// Tapping a macro shows the foods that gave the most of it.
 private struct NutritionCard: View {
     let total: Nutrients
     let goal: Nutrients?
+    let entries: [FoodEntry]
+    @State private var opened: KeyPath<Nutrients, Double>?
 
     var body: some View {
+        let sources = opened.map(top) ?? []
         VStack(alignment: .leading, spacing: 14) {
             calories
-            HStack(alignment: .top, spacing: 16) {
-                macro("Protein", total.protein, goal?.protein)
-                macro("Carbs", total.carbs, goal?.carbs)
-                macro("Fat", total.fat, goal?.fat)
+            HStack(alignment: .top, spacing: 0) {
+                macro("Protein", \.protein, goal?.protein).accessibilityIdentifier("macro-protein")
+                macro("Carbs", \.carbs, goal?.carbs)
+                macro("Fat", \.fat, goal?.fat)
+            }
+            // The cells' own padding, so their text lines up with the calories.
+            .padding(.horizontal, -8)
+            if let most = sources.first?.grams {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Where it came from").font(.caption).foregroundStyle(.secondary)
+                    ForEach(sources, id: \.id) { source in
+                        HStack(spacing: 8) {
+                            Text(verbatim: source.name).lineLimit(1).frame(width: 140, alignment: .leading)
+                            bar(source.grams, most, over: false)
+                            Text(verbatim: "\(whole(source.grams)) g").font(.number(.footnote)).frame(width: 48, alignment: .trailing)
+                        }
+                        .font(.footnote)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
             }
         }
         .card()
         .animation(.snappy, value: total.kcal)
+        .animation(.snappy, value: opened)
+        .sensoryFeedback(.selection, trigger: opened)
+    }
+
+    /// The three foods that gave the most of `part`, entries of the same food added up.
+    private func top(_ part: KeyPath<Nutrients, Double>) -> [(id: String, name: String, grams: Double)] {
+        let foods = Dictionary(grouping: entries, by: \.food.id).values.map { same in
+            (id: same[0].food.id, name: same[0].food.name, grams: same.reduce(0) { $0 + $1.nutrients[keyPath: part] })
+        }
+        return Array(foods.filter { $0.grams >= 0.5 }.sorted { ($1.grams, $0.name) < ($0.grams, $1.name) }.prefix(3))
     }
 
     private var calories: some View {
@@ -198,11 +228,12 @@ private struct NutritionCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func macro(_ title: LocalizedStringKey, _ eaten: Double, _ goal: Double?) -> some View {
+    private func macro(_ title: LocalizedStringKey, _ part: KeyPath<Nutrients, Double>, _ goal: Double?) -> some View {
+        let eaten = total[keyPath: part]
         let excess = goal.map { eaten - $0 } ?? 0
         let over = excess > 0.5
         let amount = "\(whole(excess)) g"
-        return VStack(alignment: .leading, spacing: 4) {
+        let cell = VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(verbatim: goal.map { "\(whole(eaten))/\(whole($0))" } ?? "\(whole(eaten)) g")
                 .font(.number(.body))
@@ -213,7 +244,14 @@ private struct NutritionCard: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .padding(8)
+        .background(opened == part && !entries.isEmpty ? Color.raised : Color.clear, in: .rect(cornerRadius: 12))
+        .contentShape(.rect)
+        return Button {
+            guard !entries.isEmpty else { return }
+            opened = opened == part ? nil : part
+        } label: { cell }
+            .buttonStyle(.plain)
     }
 
     private func bar(_ eaten: Double, _ goal: Double, over: Bool) -> some View {
@@ -226,6 +264,7 @@ private struct NutritionCard: View {
 /// Water of the day on screen: a drop for each bottle of the goal, one tap each. A long press goes past the goal.
 private struct WaterRow: View {
     @Environment(Nutrition.self) private var nutrition
+    @State private var taps = 0
 
     var body: some View {
         let count = nutrition.log.bottles(on: nutrition.day).count
@@ -236,7 +275,10 @@ private struct WaterRow: View {
             Text("\(drunk) of \(goal) L").font(.subheadline).foregroundStyle(.secondary).padding(.trailing, 8)
             ForEach(0..<WaterBottle.dailyGoal, id: \.self) { index in
                 let filled = index < count
-                Button { filled ? nutrition.removeBottle() : nutrition.addBottle() } label: {
+                Button {
+                    taps += 1
+                    filled ? nutrition.removeBottle() : nutrition.addBottle()
+                } label: {
                     Image(systemName: filled ? "drop.fill" : "drop")
                         .font(.title2)
                         .foregroundStyle(filled ? Color.done : Color.secondary)
@@ -248,6 +290,7 @@ private struct WaterRow: View {
             }
         }
         .card()
+        .sensoryFeedback(.selection, trigger: taps)
         .contentShape(.contextMenuPreview, .rect(cornerRadius: 20))
         .contextMenu {
             Button("Add a bottle", systemImage: "plus") { nutrition.addBottle() }

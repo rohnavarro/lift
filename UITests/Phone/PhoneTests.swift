@@ -94,6 +94,11 @@ final class PhoneTests: XCTestCase {
         if drop.waitForExistence(timeout: 5) { drop.tap() }
         XCTAssertTrue(app.buttons["Tirar uma garrafa"].firstMatch.waitForExistence(timeout: 10))
         capture("meals")
+        tap(app.buttons["macro-protein"])
+        XCTAssertTrue(app.staticTexts["De onde veio"].waitForExistence(timeout: 10))
+        capture("meals-protein")
+        tap(app.buttons["macro-protein"])
+        XCTAssertTrue(app.staticTexts["De onde veio"].waitForNonExistence(timeout: 10))
         tap(app.buttons["meals-day"])
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 10))
         capture("meals-day")

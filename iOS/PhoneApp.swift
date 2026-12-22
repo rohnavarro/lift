@@ -70,23 +70,24 @@ struct PhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView(selection: $tab) {
-                // Icons only; the names are for VoiceOver.
-                Tab(value: AppTab.home) { HomeView(path: $homePath) { tab = $0 } } label: { Image(systemName: "house.fill") }
-                    .accessibilityLabel(Text("Overview"))
-                Tab(value: AppTab.training) { TrainingView() } label: { Image(systemName: "dumbbell") }
-                    .accessibilityLabel(Text("Training"))
-                Tab(value: AppTab.meals) { MealsView() } label: { Image(systemName: "fork.knife") }
-                    .accessibilityLabel(Text("Meals"))
-                Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "bed.double.fill") }
-                    .accessibilityLabel(Text("Sleep"))
-            }
-            .runningWorkout(active.log) { showsWorkout = true }
-            .workoutCover(isPresented: $showsWorkout)
-            .safeAreaInset(edge: .top, spacing: 0) {
+            // Stacked, not a safe area inset: that one covers each tab's navigation bar, and with it the way into Settings.
+            VStack(spacing: 0) {
                 if blocked {
                     LockStrip { justifies = true }
                 }
+                TabView(selection: $tab) {
+                    // Icons only; the names are for VoiceOver.
+                    Tab(value: AppTab.home) { HomeView(path: $homePath) { tab = $0 } } label: { Image(systemName: "house.fill") }
+                        .accessibilityLabel(Text("Overview"))
+                    Tab(value: AppTab.training) { TrainingView() } label: { Image(systemName: "dumbbell") }
+                        .accessibilityLabel(Text("Training"))
+                    Tab(value: AppTab.meals) { MealsView() } label: { Image(systemName: "fork.knife") }
+                        .accessibilityLabel(Text("Meals"))
+                    Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "bed.double.fill") }
+                        .accessibilityLabel(Text("Sleep"))
+                }
+                .runningWorkout(active.log) { showsWorkout = true }
+                .workoutCover(isPresented: $showsWorkout)
             }
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
                 if let day = WakeShared.reviewDue() {
@@ -188,7 +189,7 @@ private struct RunningBar: View {
     }
 }
 
-/// What unlocks the apps today, over every tab.
+/// What unlocks the apps today, above every tab.
 private struct LockStrip: View {
     let onNotGoing: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -210,6 +211,9 @@ private struct LockStrip: View {
             Button("Not going today", action: onNotGoing)
                 .buttonStyle(PillButtonStyle(fills: large))
         }
-        .padding(.horizontal).padding(.vertical, 8).background(Color.card)
+        .padding(.horizontal).padding(.vertical, 8)
+        .surface()
+        .padding(.horizontal, 8).padding(.bottom, 4)
+        .background(Color.screen)
     }
 }

@@ -246,7 +246,7 @@ final class PhoneTests: XCTestCase {
 
     /// Without a network: the chat comes from UITests/Seed/coach.json and nothing is sent to Claude.
     @MainActor func testCoachChatOathAndKey() {
-        let app = launch()
+        let app = launch("-scaleSample")
         XCTAssertTrue(app.buttons["kilo-word"].waitForExistence(timeout: 30))
         capture("home")
         tap(app.buttons["kilo-word"])
@@ -301,6 +301,13 @@ final class PhoneTests: XCTestCase {
         for _ in 0..<15 where !any("Escrevi o relatório da falta.", in: app).exists { app.swipeDown() }
         XCTAssertTrue(any("Escrevi o relatório da falta.", in: app).waitForExistence(timeout: 10))
         capture("15-coach-report-read-back")
+
+        // The chat as it opens on a short line: Kilo large in the middle.
+        app.terminate()
+        let fresh = launch("-emptyChat")
+        tap(fresh.buttons["kilo-word"])
+        XCTAssertTrue(fresh.descendants(matching: .any)["chat-hero"].waitForExistence(timeout: 10))
+        capture("chat-hero")
     }
 
     /// The morning after a miss: the report Claude must accept (empty, refused, accepted), the oath, the lock,
@@ -343,6 +350,13 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Bloqueado até você sair de casa"].waitForExistence(timeout: 90))
         let notGoing = app.buttons["Não vou hoje"]
         capture("wake-2-locked")
+        // The strip takes its own space: the gear on Home stays in reach while locked.
+        tap(app.buttons["Início"].firstMatch)
+        XCTAssertTrue(app.buttons["Ajustes"].firstMatch.isHittable)
+        capture("home-locked")
+        openSettingsSheet(in: app)
+        XCTAssertTrue(app.buttons["settings-places"].waitForExistence(timeout: 10))
+        tap(app.buttons["Pronto"].firstMatch)
 
         tap(notGoing)
         XCTAssertTrue(app.staticTexts["Não vai hoje?"].waitForExistence(timeout: 10))
@@ -495,7 +509,7 @@ final class PhoneTests: XCTestCase {
     }
 
     @MainActor func testShowsTheSleep() {
-        let app = launch("-demoSleep")
+        let app = launch("-demoSleep", "-scaleSample")
         XCTAssertTrue(any("Prontidão do dia", in: app).waitForExistence(timeout: 30))
         capture("home-sleep")
         tap(app.buttons["Sono"].firstMatch)

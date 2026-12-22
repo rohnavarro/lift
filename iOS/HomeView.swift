@@ -3,15 +3,16 @@ import Core
 import SwiftUI
 
 /// What can be pushed over Home.
-enum HomeRoute: Hashable { case chat }
+enum HomeRoute: Hashable { case chat, body }
 
-/// The day at a glance: Kilo's word (the way into the chat), today's readiness, and training, meals and sleep in one line each.
+/// The day at a glance: today's readiness, Kilo's word (the way into the chat), and a tile each for training, meals, sleep and body.
 struct HomeView: View {
     @Binding var path: [HomeRoute]
     let onSelect: (AppTab) -> Void
     @Environment(Library.self) private var library
     @Environment(Nutrition.self) private var nutrition
     @Environment(SleepData.self) private var sleep
+    @Environment(BathroomScale.self) private var scale
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date.now
     @State private var showsSettings = false
@@ -25,14 +26,21 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(spacing: 16) {
-                    KiloWordCard()
+                VStack(spacing: 12) {
                     if let readiness = Readiness.of(day: Days.key(now), nights: sleep.nights, workouts: library.workouts) {
-                        ReadinessCard(readiness: readiness)
+                        ReadinessGauge(readiness: readiness)
                     }
-                    training
-                    meals
-                    lastNight
+                    KiloWordCard()
+                    Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                        GridRow {
+                            training
+                            meals
+                        }
+                        GridRow {
+                            lastNight
+                            bodyWeight
+                        }
+                    }
                 }
                 .padding()
             }
@@ -42,7 +50,12 @@ struct HomeView: View {
             .toolbar {
                 Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
             }
-            .navigationDestination(for: HomeRoute.self) { _ in CoachView() }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .chat: CoachView()
+                case .body: BodyView().scrollContentBackground(.hidden).screen()
+                }
+            }
             .sheet(isPresented: $showsSettings) { SettingsView() }
             .task { await sleep.load() }
         }
@@ -56,103 +69,178 @@ struct HomeView: View {
 
     private var training: some View {
         let store = CommitmentStore.shared
-        let rules = store.rules
-        let today = Days.key(now)
-        let proofs = store.days.mapValues(\.counted)
-        let worked = Set(library.workouts.map { Days.key($0.startedAt) })
-        let status = rules.status(today: today, proofs: proofs)
-        let plan = DayFacts.todaysPlan(plans: library.payload.plans, day: today, rules: rules, after: library.workouts)
-        let title: Text = if rules.state(of: today, today: today, proofs: proofs, worked: worked) == .trained {
-            Text("Done today")
-        } else if rules.isVacation(today) {
-            Text("Vacation")
-        } else if let plan {
-            Text(verbatim: plan.name)
-        } else {
-            rules.isTrainingDay(today) ? Text("Training day") : Text("Rest day")
-        }
-        return row(.training, "dumbbell", title, Text("\(status.done) of \(status.goal) this week"))
+        let status = store.rules.status(today: Days.key(now), proofs: store.days.mapValues(\.counted))
+        // Newest first in the library; the line reads left to right.
+        let sets = library.workouts.prefix(6).reversed().map { Double($0.setCount) }
+        return HomeTile(
+            name: "Training", icon: "dumbbell", color: .done, history: sets,
+            value: Text("\(status.done) of \(status.goal)"), detail: Text("This week")
+        ) { onSelect(.training) }
     }
 
     private var meals: some View {
-        let day = Days.key(now)
-        let total = nutrition.log.total(on: day)
-        let goal = nutrition.log.goal?.daily
-        let title: Text
-        if let goal {
-            let left = (goal.kcal - total.kcal).rounded()
-            let amount = Int(abs(left)).formatted()
-            title = left < 0 ? Text("\(amount) kcal over") : Text("\(amount) kcal left")
+        let total = nutrition.log.total(on: Days.key(now)).kcal
+        // Only days with food logged: an empty day is unknown, not zero.
+        let history = (0..<7).reversed().map { nutrition.log.total(on: Days.adding(-$0, to: Days.key(now))).kcal }.filter { $0 > 0 }
+        let left = nutrition.log.goal.map { ($0.daily.kcal - total).rounded() }
+        let value = Int(abs(left ?? total.rounded())).formatted()
+        let detail: Text = if let left {
+            left < 0 ? Text("kcal over").foregroundStyle(Color.partial) : Text("kcal left")
         } else {
-            title = Text("\(Int(total.kcal.rounded()).formatted()) kcal eaten")
+            Text("kcal eaten")
         }
-        let protein = Int(total.protein.rounded())
-        let water = (Double(nutrition.log.bottles(on: day).count) * WaterBottle.liters).formatted()
-        let waterGoal = (Double(WaterBottle.dailyGoal) * WaterBottle.liters).formatted()
-        let detail = if let goal {
-            Text("Protein \(protein) of \(Int(goal.protein.rounded())) g · Water \(water) of \(waterGoal) L")
-        } else {
-            Text("Protein \(protein) g · Water \(water) of \(waterGoal) L")
+        return HomeTile(name: "Meals", icon: "fork.knife", color: .food, history: history, value: Text(verbatim: value), detail: detail) {
+            onSelect(.meals)
         }
-        return row(.meals, "fork.knife", title, detail)
     }
 
     private var lastNight: some View {
-        let title: Text
+        let night = sleep.nights.first { $0.day == Days.key(now) }
+        let value: Text
         let detail: Text
-        if let night = sleep.nights.first(where: { $0.day == Days.key(now) }) {
-            let score = SleepScore(night, previous: sleep.nights)
-            title = Text("\(sleepDuration(night.asleep)) of sleep")
-            detail = Text("Score \(score.total) · \(label(score.label))")
+        if let night {
+            value = Text(verbatim: sleepDuration(night.asleep))
+            let score = Text("Score \(SleepScore(night, previous: sleep.nights).total)")
+            detail = night.asleep < Sleep.target ? score.foregroundStyle(Color.partial) : score
         } else {
-            title = Text("Sleep")
+            value = Text(verbatim: "—")
             detail = Text("No night recorded today.")
         }
-        return row(.sleep, "bed.double.fill", title, detail)
-    }
-
-    private func label(_ label: SleepScore.Label) -> String {
-        switch label {
-        case .excellent: String(localized: "Excellent")
-        case .good: String(localized: "Good")
-        case .fair: String(localized: "Fair")
-        case .poor: String(localized: "Poor")
+        let hours = sleep.nights.suffix(7).map { $0.asleep / 3600 }
+        return HomeTile(name: "Sleep", icon: "bed.double.fill", color: .sky, history: hours, value: value, detail: detail) {
+            onSelect(.sleep)
         }
     }
 
-    private func row(_ tab: AppTab, _ icon: String, _ title: Text, _ detail: Text) -> some View {
-        Button { onSelect(tab) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: icon).foregroundStyle(Color.done).frame(width: 28)
-                VStack(alignment: .leading, spacing: 4) {
-                    title.font(.headline)
-                    detail.font(.subheadline).foregroundStyle(.secondary)
+    private func signed(_ change: Double) -> String {
+        change.formatted(.number.sign(strategy: .always(includingZero: false)).precision(.fractionLength(1)))
+    }
+
+    private var bodyWeight: some View {
+        let value = scale.weighings.last.map { Text(verbatim: $0.weightKg.kilograms) } ?? Text(verbatim: "—")
+        let detail: Text = if let change = scale.weighings.change() {
+            Text("\(signed(change)) in a month")
+        } else if let last = scale.weighings.last {
+            Text(last.date, format: .dateTime.day().month(.abbreviated))
+        } else {
+            Text("No weighing yet")
+        }
+        return HomeTile(
+            name: "Body", icon: "figure", color: Color.body, history: scale.weighings.suffix(7).map(\.weightKg), value: value, detail: detail
+        ) { path.append(.body) }
+    }
+}
+
+/// One of Home's four equal blocks.
+private struct HomeTile: View {
+    let name: LocalizedStringKey
+    let icon: String
+    let color: Color
+    /// Oldest first; no line with fewer than two.
+    let history: [Double]
+    let value: Text
+    let detail: Text
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    Text(name).font(.subheadline.weight(.medium))
+                    Spacer(minLength: 0)
+                    if history.count > 1 { Sparkline(values: history, color: color).frame(width: 46, height: 26) }
                 }
-                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                HStack(alignment: .bottom, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        value.font(.figure(.title2)).lineLimit(1).minimumScaleFactor(0.7)
+                        detail.font(.caption).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: icon)
+                        .font(.subheadline)
+                        .foregroundStyle(color)
+                        .frame(width: 32, height: 32)
+                        .background(color.opacity(0.22), in: .rect(cornerRadius: 10))
+                        .accessibilityHidden(true)
+                }
             }
-            .card()
+            .multilineTextAlignment(.leading)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 124)
+            .surface()
+            .contentShape(.rect(cornerRadius: 24))
         }
         .buttonStyle(.plain)
     }
 }
 
-/// Today's verdict from sleep, the body at night and the last days of training.
-struct ReadinessCard: View {
-    let readiness: Readiness
+/// The shape of the recent values, with the latest one in the subject's color.
+private struct Sparkline: View {
+    let values: [Double]
+    let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Today's readiness").font(.subheadline).foregroundStyle(.secondary)
-            Text(title).font(.title2.bold()).foregroundStyle(color)
-            if !readiness.reasons.isEmpty {
-                Text(verbatim: readiness.reasons.map(describe).joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+        Canvas { context, size in
+            let low = values.min() ?? 0, range = (values.max() ?? 0) - low
+            let points = values.enumerated().map { index, value in
+                CGPoint(
+                    x: 4 + (size.width - 8) * Double(index) / Double(values.count - 1),
+                    y: range > 0 ? size.height - 4 - (size.height - 8) * (value - low) / range : size.height / 2)
+            }
+            var line = Path()
+            line.addLines(points)
+            context.stroke(line, with: .color(.white.opacity(0.2)), lineWidth: 1.5)
+            for (index, point) in points.enumerated() {
+                let dot = Path(ellipseIn: CGRect(x: point.x - 2.5, y: point.y - 2.5, width: 5, height: 5))
+                context.fill(dot, with: .color(index == points.count - 1 ? color : .white.opacity(0.3)))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Today's verdict from sleep, the body at night and the last days of training, on an arc of the three levels.
+private struct ReadinessGauge: View {
+    let readiness: Readiness
+
+    /// Left to right, in degrees clockwise from the right.
+    private static let arcs: [(level: Readiness.Level, from: Double, to: Double)] = [
+        (.easy, 171, 228), (.normal, 242, 298), (.push, 312, 369),
+    ]
+    private static let center = CGPoint(x: 150, y: 146)
+    private static let radius = 130.0
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            ForEach(Self.arcs, id: \.level) { arc in
+                let on = arc.level == readiness.level
+                Path { path in
+                    path.addArc(
+                        center: Self.center, radius: Self.radius,
+                        startAngle: .degrees(arc.from), endAngle: .degrees(arc.to), clockwise: false)
+                }
+                .stroke(on ? color.opacity(0.5) : .white.opacity(0.14), style: StrokeStyle(lineWidth: 18, lineCap: .round))
+                if on {
+                    let angle = (arc.from + arc.to) / 2 * .pi / 180
+                    Circle().fill(color).frame(width: 22, height: 22)
+                        .position(x: Self.center.x + Self.radius * cos(angle), y: Self.center.y + Self.radius * sin(angle))
+                }
+            }
+            VStack(spacing: 2) {
+                Text("Today's readiness").font(.footnote).foregroundStyle(.secondary)
+                Text(title).font(.title)
+                if let reason = readiness.reasons.first {
+                    Text(verbatim: describe(reason)).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.8)
+            .frame(width: 220)
+            .padding(.bottom, 8)
+        }
+        .frame(width: 300, height: 178)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("readiness")
     }
@@ -160,7 +248,7 @@ struct ReadinessCard: View {
     private var color: Color {
         switch readiness.level {
         case .push: .done
-        case .normal: .primary
+        case .normal: .sky
         case .easy: .partial
         }
     }

@@ -7,7 +7,7 @@ extension Notification.Name {
     static let openKilo = Notification.Name("openKilo")
 }
 
-/// Kilo's word of the day, at the top of Home. Tapping it opens the chat.
+/// Kilo's word of the day, on Home. Tapping it opens the chat.
 struct KiloWordCard: View {
     @Environment(Library.self) private var library
     @Environment(CoachSession.self) private var session
@@ -24,17 +24,17 @@ struct KiloWordCard: View {
             .word(hour: Calendar.current.component(.hour, from: now))
         let source = word.text
         Button { NotificationCenter.default.post(name: .openKilo, object: nil) } label: {
-            HStack(spacing: 14) {
-                Mascot(mood: face(word.mood)).frame(width: 64, height: 36)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: voiced?.source == source ? voiced?.text ?? source : source)
-                        .font(.subheadline.weight(.semibold))
-                    Text("Tap to talk to me").font(.footnote).foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 12) {
+                Mascot(mood: face(word.mood)).frame(width: 44, height: 24)
+                Text(verbatim: voiced?.source == source ? voiced?.text ?? source : source)
+                    .font(.subheadline)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
             }
-            .card()
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .surface(cornerRadius: 30)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("kilo-word")

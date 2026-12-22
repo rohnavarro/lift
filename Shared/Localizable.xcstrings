@@ -24,90 +24,68 @@
         }
       }
     },
-    "Tap to talk to me": {
+    "%@ in a month": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque para falar comigo"
+            "value": "%@ no mês"
           }
         }
       }
     },
-    "%@ kcal left": {
+    "Hey": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faltam %@ kcal"
+            "value": "Fala"
           }
         }
       }
     },
-    "%@ kcal over": {
+    "kcal left": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kcal acima"
+            "value": "kcal faltando"
           }
         }
       }
     },
-    "%@ kcal eaten": {
+    "kcal over": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kcal ingeridas"
+            "value": "kcal a mais"
           }
         }
       }
     },
-    "Protein %lld of %lld g · Water %@ of %@ L": {
+    "No weighing yet": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína %1$lld de %2$lld g · Água %3$@ de %4$@ L"
+            "value": "Nenhuma pesagem"
           }
         }
       }
     },
-    "Protein %lld g · Water %@ of %@ L": {
+    "Score %lld": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína %1$lld g · Água %2$@ de %3$@ L"
-          }
-        }
-      }
-    },
-    "%@ of sleep": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ de sono"
-          }
-        }
-      }
-    },
-    "Score %lld · %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nota %1$lld · %2$@"
+            "value": "Nota %lld"
           }
         }
       }

@@ -331,8 +331,8 @@ extension NightVitals {
     /// The number as shown, or nil when the night doesn't have it.
     fileprivate func reading(_ kind: VitalNote.Kind) -> String? {
         switch kind {
-        case .heartRate: heartRate.map { "\(Int($0.rounded())) bpm" }
-        case .hrv: hrv.map { "\(Int($0.rounded())) ms" }
+        case .heartRate: heartRate.map { String(Int($0.rounded())) + " bpm" }
+        case .hrv: hrv.map { String(Int($0.rounded())) + " ms" }
         case .respiratoryRate: respiratoryRate?.formatted(.number.precision(.fractionLength(1)))
         case .wristTemperature: wristTemperature.map { $0.formatted(.number.precision(.fractionLength(1))) + " °C" }
         case .oxygen: oxygen?.formatted(.percent.precision(.fractionLength(0)))

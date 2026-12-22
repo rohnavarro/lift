@@ -4,6 +4,7 @@ final class PhoneTests: XCTestCase {
     @MainActor func testWholeWorkout() {
         let app = launch("-scaleSample", "-workoutShowsList", "YES")
         XCTAssertTrue(any("Superiores A", in: app).waitForExistence(timeout: 30))
+        tap(app.buttons["Treino"].firstMatch)
         // Left over when a previous attempt failed halfway.
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch
         if running.exists {
@@ -11,6 +12,11 @@ final class PhoneTests: XCTestCase {
             discard(in: app)
         }
         capture("1-training")
+        tap(app.buttons["today"])
+        XCTAssertTrue(any("Passos", in: app).waitForExistence(timeout: 10))
+        capture("1-training-day")
+        tap(app.buttons["today"])
+        XCTAssertTrue(any("Passos", in: app).waitForNonExistence(timeout: 10), "the same day again closes it")
         tap(app.descendants(matching: .any)["consistency"].firstMatch)
         XCTAssertTrue(any("Músculos, últimas 4 semanas", in: app).waitForExistence(timeout: 10))
         capture("1-consistency")
@@ -53,11 +59,7 @@ final class PhoneTests: XCTestCase {
         capture("5-summary")
         tap(app.buttons["Pronto"])
 
-        // History is a row at the bottom of Training.
-        let history = app.buttons["Histórico"].firstMatch
-        XCTAssertTrue(app.buttons["Ajustes"].firstMatch.waitForExistence(timeout: 10))
-        for _ in 0..<3 where !history.isHittable { app.swipeUp(velocity: .slow) }
-        tap(history)
+        tap(app.buttons["Histórico"].firstMatch)
         let saved = any("1 × Supino reto (barra)", in: app)
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         capture("6-history")
@@ -135,6 +137,7 @@ final class PhoneTests: XCTestCase {
 
     @MainActor func testEditsRoutinesAndShowsSettings() {
         let app = launch()
+        tap(app.buttons["Treino"].firstMatch)
         tap(app.buttons["Adicionar"].firstMatch)
         tap(app.buttons["Nova rotina"])
         let name = app.textFields["Nome da rotina"]
@@ -150,7 +153,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Salvar"])
         XCTAssertTrue(any("Braços", in: app).waitForExistence(timeout: 10))
 
-        tap(app.buttons["Ajustes"].firstMatch)
+        openSettingsSheet(in: app)
         XCTAssertTrue(app.buttons["settings-places"].waitForExistence(timeout: 10))
         capture("9-settings")
         openSettings("hevy", in: app)
@@ -282,11 +285,15 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Fechar"])
         XCTAssertTrue(notGoing.waitForNonExistence(timeout: 40))
 
-        tap(app.buttons["Ajustes"].firstMatch)
+        openSettingsSheet(in: app)
         openSettings("wake", in: app)
         XCTAssertTrue(app.buttons["Apps abertos de manhã"].waitForExistence(timeout: 10))
         XCTAssertTrue(any("Próximo alarme", in: app).exists)
         capture("wake-5-settings")
+        let proof = app.switches["Provar que levantei"]
+        for _ in 0..<3 where !proof.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(proof.waitForExistence(timeout: 10))
+        capture("wake-6-toggles")
     }
 
     /// A penalty day after two misses in a row: the oath says why, only the gym unlocks,
@@ -328,6 +335,16 @@ final class PhoneTests: XCTestCase {
         tap(row)
     }
 
+    /// The gear is not on Training: it is on Kilo's tab, or on the first one.
+    @MainActor private func openSettingsSheet(in app: XCUIApplication) {
+        let gear = app.buttons["Ajustes"].firstMatch
+        if !gear.waitForExistence(timeout: 3) {
+            let kilo = app.tabBars.buttons["Kilo"]
+            tap(kilo.exists ? kilo : app.tabBars.buttons.element(boundBy: 0))
+        }
+        tap(gear)
+    }
+
     /// One of the rows of Settings.
     @MainActor private func openSettings(_ page: String, in app: XCUIApplication) {
         tap(app.buttons["settings-\(page)"])
@@ -366,7 +383,7 @@ final class PhoneTests: XCTestCase {
 
     @MainActor func testRecordingShowsTheMovement() {
         let app = launch("-demoMotion")
-        tap(app.buttons["Ajustes"].firstMatch)
+        openSettingsSheet(in: app)
         openSettings("counting", in: app)
         tap(app.buttons["Gravações"].firstMatch)
         tap(app.buttons["Usar iPhone como sensor"].firstMatch)
@@ -377,11 +394,13 @@ final class PhoneTests: XCTestCase {
 
     @MainActor func testShowsTheCommitment() {
         let app = launch("-commitmentSample")
+        tap(app.buttons["Treino"].firstMatch)
         // What today is depends on the day the test runs.
         let line = NSPredicate(format: "label IN %@", ["Hoje é obrigatório", "Hoje é descanso", "Hoje é dia de treino", "Feito hoje", "Férias"])
+        tap(app.buttons["today"])
         XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 20))
         capture("commitment-training")
-        tap(app.buttons["Ajustes"].firstMatch)
+        openSettingsSheet(in: app)
         XCTAssertTrue(app.buttons["settings-places"].waitForExistence(timeout: 10))
         capture("commitment-settings-list")
         openSettings("places", in: app)
@@ -404,14 +423,20 @@ final class PhoneTests: XCTestCase {
         let app = launch("-demoSleep")
         tap(app.buttons["Sono"].firstMatch)
         XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["Seu corpo à noite"].exists)
-        XCTAssertTrue(app.staticTexts["Prontidão do dia"].exists)
         capture("sleep-1")
-        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
-        capture("sleep-2")
-        for _ in 0..<3 { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(app.staticTexts["Sono e treino"].waitForExistence(timeout: 5))
-        capture("sleep-3")
+        for (row, content, name) in [
+            ("Seu corpo à noite", "Batimentos", "sleep-body"),
+            ("Últimas duas semanas", "Sono e treino", "sleep-weeks"),
+            ("Esta noite", "Despertares", "sleep-night"),
+        ] {
+            tap(any(row, in: app))
+            XCTAssertTrue(any(content, in: app).waitForExistence(timeout: 10))
+            capture(name)
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        tap(app.buttons["Despertar"].firstMatch)
+        XCTAssertTrue(app.navigationBars["Despertar"].waitForExistence(timeout: 10))
+        capture("sleep-wake")
     }
 
     @MainActor func testSleepWithoutNightsInvitesToSleepWithTheWatch() {

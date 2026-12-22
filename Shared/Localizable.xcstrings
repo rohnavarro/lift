@@ -79,6 +79,28 @@
         }
       }
     },
+    "As usual": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
+    "average %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "média %@"
+          }
+        }
+      }
+    },
     "Changes Monday": {
       "extractionState": "manual",
       "localizations": {
@@ -1069,6 +1091,17 @@
         }
       }
     },
+    "Next alarm %@ · in bed by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo alarme %@ · deite até %@"
+          }
+        }
+      }
+    },
     "No connection to Hevy.": {
       "extractionState": "manual",
       "localizations": {
@@ -1190,6 +1223,17 @@
         }
       }
     },
+    "Off its usual": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora do normal"
+          }
+        }
+      }
+    },
     "OK": {
       "extractionState": "manual",
       "localizations": {
@@ -1230,6 +1274,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opções"
+          }
+        }
+      }
+    },
+    "Other routines": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outras rotinas"
           }
         }
       }
@@ -1439,6 +1494,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje é dia de descanso."
+          }
+        }
+      }
+    },
+    "Routines": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotinas"
           }
         }
       }
@@ -1806,6 +1872,17 @@
         }
       }
     },
+    "This night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noite"
+          }
+        }
+      }
+    },
     "This vacation is running: only its last day can move, to today or later.": {
       "extractionState": "manual",
       "localizations": {
@@ -1868,6 +1945,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje só a academia conta. Mochila nas costas e vai de manhã."
+          }
+        }
+      }
+    },
+    "Today's workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino de hoje"
           }
         }
       }
@@ -5821,17 +5909,6 @@
         }
       }
     },
-    "Next alarm %@. For five full cycles, go to bed by %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próximo alarme %@. Para cinco ciclos completos, deite até %@."
-          }
-        }
-      }
-    },
     "Next night": {
       "extractionState": "manual",
       "localizations": {
@@ -7049,17 +7126,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você faltou ontem. Hoje não tem desculpa."
-          }
-        }
-      }
-    },
-    "Today: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje: %@"
           }
         }
       }

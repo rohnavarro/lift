@@ -5,56 +5,58 @@ import SwiftUI
 struct TrainingView: View {
     @Environment(Library.self) private var library
     @Environment(ActiveWorkout.self) private var active
-    @Environment(SleepData.self) private var sleep
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date()
     @State private var importsFile = false
     @State private var isImporting = false
     @State private var showsWorkout = false
-    @State private var showsSettings = false
+    @State private var opened: String?
+    @State private var countsHere = false
     @State private var edited: Plan?
     @State private var createsRoutine = false
     @State private var undo: Undo?
     @State private var message: LocalizedStringKey?
 
     var body: some View {
+        let day = Days.key(now)
+        let plans = library.payload.plans
+        let today = DayFacts.todaysPlan(plans: plans, day: day, rules: CommitmentStore.shared.rules, after: library.workouts)
+        // A running workout takes the card's place, and today's routine goes back to the list.
+        let featured = active.log == nil ? today : nil
+        let others = plans.filter { $0.id != featured?.id }
         NavigationStack {
             List {
-                Section {
-                    KiloWordCard()
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
                 WeekSection()
-                if let readiness = Readiness.of(day: Days.key(now), nights: sleep.nights, workouts: library.workouts) {
+                if let log = active.log {
                     Section {
-                        ReadinessCard(readiness: readiness)
+                        Button { showsWorkout = true } label: { RunningCard(log: log) }
+                            .buttonStyle(.plain)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
+                } else if let featured {
+                    Section { card(featured) }.listRowBackground(Color.card)
                 }
-                Section {
-                    Group {
-                        if let log = active.log {
-                            Button { showsWorkout = true } label: { RunningCard(log: log) }.buttonStyle(.plain)
-                        } else {
-                            Button { start(WorkoutLog(title: String(localized: "Workout"))) } label: {
-                                Label("Empty workout", systemImage: "plus")
-                            }
-                            .buttonStyle(PillButtonStyle(fills: true))
+                if plans.isEmpty {
+                    Section {
+                        Text("Create a routine, or import yours from Hevy.").foregroundStyle(.secondary)
+                            .listRowBackground(Color.card)
+                        if active.log == nil {
+                            Button(action: startEmpty) { Label("Empty workout", systemImage: "plus") }
+                                .buttonStyle(PillButtonStyle(fills: true))
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
                         }
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
                 }
-                routines
-                Section {
-                    NavigationLink { HistoryList() } label: { Label("History", systemImage: "calendar") }
-                    NavigationLink { LiveSensorView() } label: {
-                        Label("Count leg exercises with this iPhone", systemImage: "iphone.radiowaves.left.and.right")
+                if !others.isEmpty {
+                    Section {
+                        ForEach(others) { row($0) }
+                    } header: {
+                        if featured == nil { Text("Routines") } else { Text("Other routines") }
                     }
+                    .listRowBackground(Color.card)
                 }
-                .listRowBackground(Color.card)
             }
             .listSectionSpacing(12)
             .contentMargins(.top, 0, for: .scrollContent)
@@ -64,21 +66,28 @@ struct TrainingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink { HistoryList() } label: { Label("History", systemImage: "calendar") }
                     if isImporting {
                         ProgressView()
                     } else {
                         Menu {
+                            Button("Empty workout", systemImage: "figure.strengthtraining.traditional", action: startEmpty)
+                                .disabled(active.log != nil)
                             Button("New routine", systemImage: "plus") { createsRoutine = true }
                             Button("Import from Hevy", systemImage: "arrow.down.circle") { Task { await importFromHevy() } }
                             Button("Import JSON file", systemImage: "doc") { importsFile = true }
+                            Divider()
+                            Button("Count leg exercises with this iPhone", systemImage: "iphone.radiowaves.left.and.right") {
+                                countsHere = true
+                            }
                         } label: {
                             Label("Add", systemImage: "plus")
                         }
                     }
-                    Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 }
             }
-            .sheet(isPresented: $showsSettings) { SettingsView() }
+            .navigationDestination(item: $opened) { id in RoutineDetail(id: id) { start($0) } }
+            .navigationDestination(isPresented: $countsHere) { LiveSensorView() }
             .sheet(isPresented: $createsRoutine) { RoutineEditor(plan: nil) }
             .sheet(item: $edited) { RoutineEditor(plan: $0) }
             .fileImporter(isPresented: $importsFile, allowedContentTypes: [.json]) { importFile($0) }
@@ -93,42 +102,48 @@ struct TrainingView: View {
         .onChange(of: scenePhase) { now = Date() }
     }
 
-    private var routines: some View {
-        let day = Days.key(now)
-        let plans = library.payload.plans
-        let today = DayFacts.todaysPlan(plans: plans, day: day, rules: CommitmentStore.shared.rules, after: library.workouts)
-        // Today's routine goes first.
-        let ordered = today.map { first in [first] + plans.filter { $0.id != first.id } } ?? plans
-        return Section {
-            if plans.isEmpty {
-                Text("Create a routine, or import yours from Hevy.").foregroundStyle(.secondary)
+    /// Today's routine: Start begins it right away, the rest of the card opens its preview.
+    private func card(_ plan: Plan) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            // Each button has a style of its own, or a tap on the row would press both.
+            Button { opened = plan.id } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Today's workout").font(.subheadline).foregroundStyle(.secondary)
+                    Text(plan.name).font(.title2.bold())
+                    Text(plan.exercises.map(\.name).formatted(.list(type: .and, width: .narrow)))
+                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-            ForEach(ordered) { plan in
-                NavigationLink { RoutineDetail(id: plan.id) { start($0) } } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if plan.id == today?.id {
-                            Text("Today: \(plan.name)").font(.headline).foregroundStyle(Color.done)
-                        } else {
-                            Text(plan.name).font(.headline)
-                        }
-                        Text(plan.exercises.map(\.name).formatted(.list(type: .and, width: .narrow)))
-                            .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                        if let last = library.workouts.first(where: { $0.title == plan.name }) {
-                            Text(last.startedAt, format: .relative(presentation: .named)).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .accessibilityIdentifier("routine-\(plan.name)")
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button("Delete routine", systemImage: "trash", role: .destructive) { delete(plan) }
-                }
-                .contextMenu {
-                    Button("Edit routine", systemImage: "pencil") { edited = plan }
-                    Button("Delete routine", systemImage: "trash", role: .destructive) { delete(plan) }
-                }
-            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("routine-\(plan.name)")
+            Button("Start") { start(WorkoutLog(plan: plan, history: library.workouts)) }
+                .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+                .accessibilityLabel(Text("Start \(plan.name)"))
         }
-        .listRowBackground(Color.card)
+        .padding(.vertical, 6)
+        .contextMenu { menu(plan) }
+    }
+
+    private func row(_ plan: Plan) -> some View {
+        NavigationLink { RoutineDetail(id: plan.id) { start($0) } } label: {
+            Text(plan.name).font(.headline)
+        }
+        .accessibilityIdentifier("routine-\(plan.name)")
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button("Delete routine", systemImage: "trash", role: .destructive) { delete(plan) }
+        }
+        .contextMenu { menu(plan) }
+    }
+
+    @ViewBuilder private func menu(_ plan: Plan) -> some View {
+        Button("Edit routine", systemImage: "pencil") { edited = plan }
+        Button("Delete routine", systemImage: "trash", role: .destructive) { delete(plan) }
+    }
+
+    private func startEmpty() {
+        start(WorkoutLog(title: String(localized: "Workout")))
     }
 
     private func delete(_ plan: Plan) {

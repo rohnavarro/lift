@@ -1,13 +1,13 @@
 import Core
 import SwiftUI
 
-/// The top of Training: the week, colored by how each day went, the streak, and the chosen day's numbers and workouts.
+/// The top of Training: the week, colored by how each day went, the streak, and the tapped day's numbers and workouts.
 struct WeekSection: View {
     @Environment(Library.self) private var library
     @Environment(\.scenePhase) private var scenePhase
     @State private var days = CommitmentStore.shared.days
     @State private var now = Date()
-    /// nil is today.
+    /// nil shows no day's summary.
     @State private var selected: String?
 
     var body: some View {
@@ -21,7 +21,9 @@ struct WeekSection: View {
             ($0, rules.state(of: $0, today: today, proofs: proofs, worked: worked))
         })
         let status = rules.status(today: today, proofs: proofs)
-        let day = selected.flatMap { week.contains($0) ? $0 : nil } ?? today
+        let day = selected.flatMap { week.contains($0) ? $0 : nil }
+        let reviewDue = CommitmentStore.shared.reviewDue(at: now) != nil
+        let urgent = urgent(today: today, state: states[today] ?? .planned, status: status, rules: rules)
 
         Section {
             HStack(spacing: 0) {
@@ -53,17 +55,25 @@ struct WeekSection: View {
 
             if status.isWeekComplete { WeekDone(week: week[0]) }
 
-            DaySummary(
-                date: Days.noon(day), now: now,
-                line: line(day, today: today, state: states[day] ?? .planned, status: status, rules: rules),
-                reviewDue: day == today && CommitmentStore.shared.reviewDue(at: now) != nil,
-                workouts: workouts[day] ?? []
-            )
-            // Another day's numbers must not show while these are read.
-            .id(day)
+            if let day {
+                DaySummary(
+                    date: Days.noon(day), now: now,
+                    line: line(day, today: today, state: states[day] ?? .planned, status: status, rules: rules),
+                    reviewDue: day == today && reviewDue,
+                    workouts: workouts[day] ?? []
+                )
+                // Another day's numbers must not show while these are read.
+                .id(day)
 
-            ForEach(workouts[day] ?? []) { workout in
-                NavigationLink(workout.title) { CompletedWorkoutView(workout: workout) }
+                ForEach(workouts[day] ?? []) { workout in
+                    NavigationLink(workout.title) { CompletedWorkoutView(workout: workout) }
+                }
+            } else if urgent != nil || reviewDue {
+                // Nothing tapped: only what can't wait.
+                VStack(alignment: .leading, spacing: 4) {
+                    if let urgent { Text(urgent).font(.headline) }
+                    if reviewDue { ReviewPending() }
+                }
             }
         }
         .listRowBackground(Color.card)
@@ -83,15 +93,21 @@ struct WeekSection: View {
             return "\(weekday.localizedCapitalized): \(routine.name)"
         }
         guard day == today, state != .trained else { return state.title }
-        if status.todayLine(reported: CommitmentStore.shared.reportFiled(on: day)) == .missed { return "Today is a miss. On to tomorrow." }
+        return urgent(today: today, state: state, status: status, rules: rules)
+            ?? (state == .rest ? "Today is rest" : "Training day today")
+    }
+
+    /// What is said about today even with no day tapped. nil on an ordinary day.
+    private func urgent(today: String, state: DayState, status: WeekStatus, rules: CommitmentRules) -> LocalizedStringKey? {
+        guard state != .trained, !rules.isVacation(today) else { return nil }
+        if status.todayLine(reported: CommitmentStore.shared.reportFiled(on: today)) == .missed { return "Today is a miss. On to tomorrow." }
         if !status.penalty.isEmpty { return "Penalty day: gym only" }
-        if status.mustGoToday { return "Today is a must" }
-        return state == .rest ? "Today is rest" : "Training day today"
+        return status.mustGoToday ? "Today is a must" : nil
     }
 
     private func dayButton(_ key: String, state: DayState, isToday: Bool, isSelected: Bool) -> some View {
         let date = Days.noon(key)
-        return Button { selected = key } label: {
+        return Button { selected = isSelected ? nil : key } label: {
             VStack(spacing: 6) {
                 Text(date, format: .dateTime.weekday(.narrow)).font(.caption).foregroundStyle(.secondary)
                 Text(date, format: .dateTime.day())
@@ -118,6 +134,7 @@ struct WeekSection: View {
         .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
         .accessibilityValue(Text(state.title))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(isToday ? "today" : "day-\(key)")
     }
 }
 
@@ -190,6 +207,10 @@ private extension DayState {
     }
 }
 
+private struct ReviewPending: View {
+    var body: some View { Text("Review pending").font(.subheadline).foregroundStyle(.orange) }
+}
+
 private struct DaySummary: View {
     let date: Date
     /// Ticks when the app comes back, to read Health again.
@@ -204,7 +225,7 @@ private struct DaySummary: View {
         let records = workouts.sorted { $0.startedAt < $1.startedAt }.flatMap { library.records(in: $0) }
         VStack(alignment: .leading, spacing: 12) {
             Text(line).font(.headline)
-            if reviewDue { Text("Review pending").font(.subheadline).foregroundStyle(.orange) }
+            if reviewDue { ReviewPending() }
             Stats {
                 Stat(title: "Active calories", value: Text(health.activeKcal.map { "\(Int($0)) kcal" as String } ?? "–"))
                 Stat(title: "Steps", value: Text(health.steps.map { Int($0).formatted() } ?? "–"))

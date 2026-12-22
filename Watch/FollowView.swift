@@ -115,7 +115,7 @@ struct FollowView: View {
 private struct CountedSet: Identifiable {
     let set: RemoteWorkout.NextSet
     let reps: Int
-    var id: UUID { set.id }
+    var id: UUID { self.set.id }
 }
 
 /// The crown turns the wheel, so any load is one turn away.

@@ -106,7 +106,7 @@ struct FoodReviewView: View {
             if let note {
                 Label(note, systemImage: "exclamationmark.bubble.fill")
                     .foregroundStyle(Color.partial)
-                    .listRowBackground(Color.card)
+                    .listRowBackground(Color.slate)
             }
             Section {
                 Picker("Meal", selection: $meal) {
@@ -124,7 +124,7 @@ struct FoodReviewView: View {
             } footer: {
                 if drafts.isEmpty { Text("Nothing left to add.") } else { Text("Swipe to remove an item.") }
             }
-            .listRowBackground(Color.card)
+            .listRowBackground(Color.slate)
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -137,7 +137,7 @@ struct FoodReviewView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Total").font(.headline)
                 Spacer()
-                Text(verbatim: "\(Int(total.kcal.rounded())) kcal").font(.number(.title3))
+                Text(verbatim: "\(Int(total.kcal.rounded())) kcal").font(.figure(.title2))
                 MacroText(nutrients: total).font(.footnote).foregroundStyle(.secondary)
             }
             Button("Add all") {
@@ -154,7 +154,7 @@ struct FoodReviewView: View {
             .disabled(drafts.isEmpty)
         }
         .padding()
-        .background(Color.card)
+        .background(Color.slate)
         .sensoryFeedback(.success, trigger: drafts.count) { old, new in old == 0 && new > 0 }
     }
 

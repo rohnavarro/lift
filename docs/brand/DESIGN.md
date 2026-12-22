@@ -31,7 +31,7 @@ Regras:
 - `.secondary` passa em contraste sobre os três fundos (5,5:1 ou mais). `.tertiary` não (2,4:1): só em enfeite.
 - O `TabView` aplica `.tint(.done)`, então botão sem estilo, menu e aba selecionada saem violeta. Isso é a tinta de interação do sistema; não é licença para pintar coisa nova de violeta à mão.
 
-Hoje há desvios que **não** são para copiar: `.orange`, `.red` e `.green` do sistema em avisos e no relatório; violeta em ações de Refeições; widget e relógio sem a tinta do Kilo.
+Hoje há desvios que **não** são para copiar: `.orange`, `.red` e `.green` do sistema em avisos e no relatório; widget e relógio sem a tinta do Kilo.
 
 ## Tipografia
 

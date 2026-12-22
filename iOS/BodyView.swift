@@ -15,9 +15,10 @@ struct BodyView: View {
 
     var body: some View {
         Form {
+            Group {
             if let last = scale.weighings.last {
                 Section {
-                    LabeledContent("Weight") { Text(last.weightKg.kilograms) }
+                    LabeledContent("Weight") { Text(last.weightKg.kilograms).font(.figure(.largeTitle)).foregroundStyle(Color.primary) }
                     if let change = scale.weighings.change() { LabeledContent("Last 30 days") { Text(signedKilograms(change)) } }
                     if let composition = last.composition {
                         LabeledContent("Body fat") { Text(percent(composition.fatPercent)) }
@@ -26,7 +27,7 @@ struct BodyView: View {
                         LabeledContent("Visceral fat") { Text(composition.visceralFat, format: .number) }
                     } else if height <= 0 {
                         Text("Add your height below to get body fat, muscle and water from the next weighing.")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.partial)
                     }
                 } header: {
                     Text(last.date, format: .dateTime.day().month().hour().minute())
@@ -36,7 +37,7 @@ struct BodyView: View {
                 if scale.isOn {
                     switch scale.status {
                     case .off: EmptyView()
-                    case .noBluetooth: Text("Bluetooth is off or not allowed for Kilo.").foregroundStyle(.orange)
+                    case .noBluetooth: Text("Bluetooth is off or not allowed for Kilo.").foregroundStyle(Color.partial)
                     case .searching: Label("Step on the scale to find it", systemImage: "magnifyingglass")
                     case .waiting: Label("Connected. Step on it to weigh yourself", systemImage: "checkmark")
                     case .measuring(let kg): Label(kg > 0 ? kg.kilograms : String(localized: "Measuring…"), systemImage: "scalemass")
@@ -77,7 +78,11 @@ struct BodyView: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.slate)
         }
+        .scrollContentBackground(.hidden)
+        .screen()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Body")
         .task(id: scale.isOn) { await scale.askHealth() }

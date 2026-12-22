@@ -55,7 +55,7 @@ struct SleepView: View {
                 VitalsCard(night: night, notes: notes)
             }
             Divider()
-            link("Last two weeks", state: Text("average \(sleepDuration(TrendCard.average(sleep.nights, until: night.day)))")) {
+            link("Last two weeks", state: Text("Average \(sleepDuration(TrendCard.average(sleep.nights, until: night.day)))")) {
                 TrendCard(nights: sleep.nights, until: night.day)
                 TrainingCard(result: SleepAndTraining.compare(nights: sleep.nights, workouts: library.workouts))
             }

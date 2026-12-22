@@ -10,7 +10,7 @@ struct LiveSensorView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(.orange) }
+            if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
             switch counter.phase {
             case .off:
                 Picker("iPhone position", selection: $pattern) {
@@ -32,6 +32,8 @@ struct LiveSensorView: View {
             }
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .screen()
         .navigationTitle("iPhone as sensor")
         .onChange(of: counter.phase) {
             switch counter.phase {

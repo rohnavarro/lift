@@ -21,7 +21,7 @@ struct WorkoutActivityWidget: Widget {
                 }
             } compactLeading: {
                 Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(context.state.restEndsAt != nil && !context.isStale ? Color.partial : .white)
+                    .foregroundStyle(context.state.restEndsAt != nil && !context.isStale ? Color.sky : .white)
             } compactTrailing: {
                 value
             } minimal: {
@@ -40,7 +40,7 @@ private struct IslandValue: View {
     var body: some View {
         Group {
             if let end = state.restEndsAt, !isStale {
-                Text(timerInterval: state.startedAt...end, countsDown: true).foregroundStyle(Color.partial)
+                Text(timerInterval: state.startedAt...end, countsDown: true).foregroundStyle(Color.sky)
             } else if let reps = state.liveReps {
                 Text(verbatim: String(reps))
             } else {
@@ -71,8 +71,8 @@ private struct WorkoutPanel: View {
                 VStack(alignment: .leading, spacing: 0) {
                     caption.font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     big.font(.system(size: 34)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                        // The one warm accent: resting.
-                        .foregroundStyle(restEnd == nil ? Color.white : .partial)
+                        // Blue while resting.
+                        .foregroundStyle(restEnd == nil ? Color.white : .sky)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 2) {

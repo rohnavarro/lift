@@ -7372,6 +7372,39 @@
         }
       }
     },
+    "Last 13 weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimas 13 semanas"
+          }
+        }
+      }
+    },
+    "See consistency": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver consistência"
+          }
+        }
+      }
+    },
+    "Trained: %lld, missed: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos: %lld, faltas: %lld"
+          }
+        }
+      }
+    },
     "Today's workout": {
       "extractionState": "manual",
       "localizations": {

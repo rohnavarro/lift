@@ -76,7 +76,7 @@ struct CommitmentView: View {
     }
 
     @ViewBuilder private var review: some View {
-        if snapshot.reviewDue { Text("Review pending").foregroundStyle(.orange) }
+        if snapshot.reviewDue { Text("Review pending").foregroundStyle(Color.partial) }
     }
 
     /// Monday to Sunday: filled when the day counts, a ring on training days, a dash on rest days.
@@ -85,7 +85,7 @@ struct CommitmentView: View {
             ForEach(Days.week(of: snapshot.today), id: \.self) { day in
                 Group {
                     if snapshot.done.contains(day) {
-                        Circle().fill(.tint)
+                        Circle().fill(Color.done)
                     } else if snapshot.rules.isTrainingDay(day) {
                         Circle().strokeBorder(.secondary, lineWidth: 1.5)
                     } else {
@@ -191,7 +191,7 @@ struct CommitmentView: View {
                 Text(verbatim: score).font(.system(size: 44, weight: .bold, design: .rounded))
                 Text(line)
                     .font(.subheadline)
-                    .foregroundStyle(urgent ? Color.orange : Color.secondary)
+                    .foregroundStyle(urgent ? Color.partial : Color.secondary)
                 review.font(.subheadline)
                 Spacer(minLength: 0)
                 week

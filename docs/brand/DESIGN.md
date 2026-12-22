@@ -73,6 +73,12 @@ Antes de criar um, procure aqui.
 
 Padrões: canto 20 em cartão, pílula em botão e barra de busca, 12 a 16 pt entre cartões. Ação destrutiva tem confirmação ou Desfazer. Botão só de ícone usa `Label` ou `accessibilityLabel`. Alvo de toque de pelo menos 44×44 pt.
 
+Aba Treino:
+
+- **Treino de hoje** é um cartão preto com as figuras da rotina em rodízio (uma rep cada, ~3 s, deslize troca à mão; parado com Reduzir Movimento e `-uiTest`). Sem figura nenhuma, o cartão de texto.
+- **Semana:** "x de y nesta semana" e a sequência abrem no próprio cartão a grade de 13 semanas (violeta treinou, laranja fraco faltou) com o link para Consistência.
+- Recorde e chama da sequência são violeta (foi feito); descanso na Live Activity é azul. Laranja só em alerta.
+
 Fora do app: o widget (`Widgets/CommitmentView.swift`) usa só estilos do sistema; o escudo do Screen Time (`Extensions/WakeShield`) usa `screen`, `done` no ícone e botão giz.
 
 ## O Kilo (mascote)
@@ -160,7 +166,7 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 - [ ] **Alvos pequenos** · enviar mensagem, ~36 pt (`CoachView.swift:172`); esconder teclado, 36×44 (`:162`); setas de semana, 28×44 (`MealsView.swift:94`, `:99`); "⋯" do exercício, 32 de altura (`ExerciseCards.swift:132`); limpar busca, só o ícone (`AddFoodView.swift:116`). **Correção:** `.frame(minWidth: 44, minHeight: 44)` + `contentShape`.
 - [ ] **Violeta como texto pequeno não passa** · 4,1:1 sobre `card`, 3,5:1 sobre `raised` (mínimo 4,5). Ex.: "No Hevy" (`HistoryView.swift:53`), "Hoje: rotina" (`TrainingView.swift:102`) e botões de texto em cartões. **Correção:** um `doneText` mais claro na `Palette` (`#A78BFA` dá 6,4:1 no cartão) para texto; o `done` atual fica nos preenchimentos.
 - [ ] **Dias do calendário não crescem** · círculos fixos de 34 e 36 pt (`WeekSection.swift:98`, `MealsView.swift:116`): com texto grande o número passa do círculo. **Correção:** `.dynamicTypeSize(...DynamicTypeSize.xxxLarge)` nas duas faixas.
-- [ ] **Widget em cor errada** · `Widgets/CommitmentView.swift:66`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
+- [x] **Widget em cor errada** · `Widgets/CommitmentView.swift:66`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
 - [ ] **"Desfazer" some em 3 s** · `iOS/AddFoodView.swift:198`. Pouco para quem usa VoiceOver (o `undoBar` dá 6 s). **Correção:** 6 s e anunciar o aviso.
 - [ ] **O Kilo acha que é uma anilha amarela** · `Packages/Core/Sources/Core/Coach.swift:166`. O prompt diz "yellow 20 kg weight plate"; o app mostra um halter branco. Ele pode se descrever errado no chat. **Correção:** trocar a frase.
 

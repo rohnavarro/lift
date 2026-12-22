@@ -21,12 +21,12 @@ struct ConsistencyView: View {
                         Stat(
                             title: "Workouts per week",
                             value: Text((Double(count) / Double(active)).formatted(.number.precision(.fractionLength(0...1)))),
-                            font: .number(.title)
+                            font: .figure(.title)
                         )
                         Stat(
                             title: "Average duration",
                             value: Text(count == 0 ? "–" : (weeks.reduce(0) { $0 + $1.duration } / Double(count)).hoursAndMinutes),
-                            font: .number(.title)
+                            font: .figure(.title)
                         )
                     }
                     .card()
@@ -79,7 +79,7 @@ struct ConsistencyView: View {
                         .accessibilityHidden(!item.isLow)
                         .accessibilityLabel(Text("Under 10 sets a week"))
                     Text(item.sets.formatted(.number.precision(.fractionLength(0...1))))
-                        .font(.number(.subheadline))
+                        .font(.figure(.subheadline))
                         .frame(width: 40, alignment: .trailing)
                 }
                 .accessibilityElement(children: .combine)

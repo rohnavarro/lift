@@ -9,6 +9,7 @@ struct WeekSection: View {
     @State private var now = Date()
     /// nil shows no day's summary.
     @State private var selected: String?
+    @State private var showsGrid = false
 
     var body: some View {
         let rules = CommitmentStore.shared.rules
@@ -37,21 +38,33 @@ struct WeekSection: View {
             .onReceive(NotificationCenter.default.publisher(for: CommitmentStore.didChange).receive(on: RunLoop.main)) { _ in refresh() }
             .onChange(of: scenePhase) { if scenePhase == .active { refresh() } }
 
-            NavigationLink { ConsistencyView() } label: {
-                HStack(spacing: 12) {
+            Button { withAnimation { showsGrid.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Text("\(status.done) of \(status.goal) this week")
+                    Spacer()
                     let streak = rules.streak(today: today, proofs: proofs, worked: worked)
-                    Label {
-                        Text(String(streak)).font(.number(.title3))
-                    } icon: {
-                        Image(systemName: "flame.fill").foregroundStyle(streak > 0 ? Color.partial : .secondary)
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill").foregroundStyle(streak > 0 ? Color.done : .secondary)
+                        Text(String(streak)).monospacedDigit()
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Streak: \(streak)"))
-                    Spacer()
-                    Text("\(status.done) of \(status.goal) this week").font(.subheadline).foregroundStyle(.secondary)
+                    Image(systemName: showsGrid ? "chevron.up" : "chevron.down").font(.caption).foregroundStyle(.tertiary)
                 }
+                .font(.subheadline).foregroundStyle(.secondary)
+                .frame(minHeight: 32)
+                .contentShape(.rect)
             }
-            .accessibilityIdentifier("consistency")
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("week-grid")
+
+            if showsGrid {
+                ConsistencyGrid(today: today, rules: rules, proofs: proofs, worked: worked)
+                    .listRowSeparator(.hidden)
+                NavigationLink("See consistency") { ConsistencyView() }
+                    .font(.subheadline).foregroundStyle(Color.sky)
+                    .accessibilityIdentifier("consistency")
+            }
 
             if status.isWeekComplete { WeekDone(week: week[0]) }
 
@@ -176,6 +189,52 @@ private struct WeekDone: View {
     }
 }
 
+/// The last 13 weeks, a column each, Monday on top.
+private struct ConsistencyGrid: View {
+    let today: String
+    let rules: CommitmentRules
+    let proofs: [String: Proof]
+    let worked: Set<String>
+
+    var body: some View {
+        let weeks = (-12...0).map { offset in
+            Days.week(of: Days.adding(7 * offset, to: today)).map {
+                (day: $0, state: rules.state(of: $0, today: today, proofs: proofs, worked: worked))
+            }
+        }
+        let states = weeks.joined().map(\.state)
+        let trained = states.count { $0 == .trained }
+        let missed = states.count { $0 == .missed || $0 == .penalty }
+        HStack(spacing: 4) {
+            ForEach(weeks, id: \.first?.day) { week in
+                VStack(spacing: 4) {
+                    ForEach(week, id: \.day) { day, state in
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(color(state))
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                if day == today { RoundedRectangle(cornerRadius: 4).strokeBorder(Color.plate, lineWidth: 1.5) }
+                            }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Last 13 weeks"))
+        .accessibilityValue(Text("Trained: \(trained), missed: \(missed)"))
+    }
+
+    /// Planned days from before anything was recorded are as empty as rest days.
+    private func color(_ state: DayState) -> Color {
+        switch state {
+        case .trained: .done
+        case .missed, .penalty: .partial.opacity(0.35)
+        case .rest, .planned: .white.opacity(0.06)
+        }
+    }
+}
+
 private extension DayState {
     var title: LocalizedStringKey {
         switch self {
@@ -191,7 +250,7 @@ private extension DayState {
         switch self {
         case .trained: .done
         case .missed: .partial.opacity(0.25)
-        case .penalty: .red
+        case .penalty: .partial
         case .rest, .planned: .clear
         }
     }
@@ -200,7 +259,7 @@ private extension DayState {
         switch self {
         case .trained: .onDone
         case .missed: .partial
-        case .penalty: .white
+        case .penalty: .onPlate
         case .rest: .secondary
         case .planned: .primary
         }
@@ -208,7 +267,7 @@ private extension DayState {
 }
 
 private struct ReviewPending: View {
-    var body: some View { Text("Review pending").font(.subheadline).foregroundStyle(.orange) }
+    var body: some View { Text("Review pending").font(.subheadline).foregroundStyle(Color.partial) }
 }
 
 private struct DaySummary: View {
@@ -227,11 +286,11 @@ private struct DaySummary: View {
             Text(line).font(.headline)
             if reviewDue { ReviewPending() }
             Stats {
-                Stat(title: "Active calories", value: Text(health.activeKcal.map { "\(Int($0)) kcal" as String } ?? "–"))
-                Stat(title: "Steps", value: Text(health.steps.map { Int($0).formatted() } ?? "–"))
+                Stat(title: "Active calories", value: Text(health.activeKcal.map { "\(Int($0)) kcal" as String } ?? "–"), font: .figure(.title3))
+                Stat(title: "Steps", value: Text(health.steps.map { Int($0).formatted() } ?? "–"), font: .figure(.title3))
                 if !workouts.isEmpty {
-                    Stat(title: "Volume", value: Text(workouts.reduce(0.0) { $0 + $1.volumeKg }.kilograms))
-                    Stat(title: "Sets", value: Text(String(workouts.reduce(0) { $0 + $1.setCount })))
+                    Stat(title: "Volume", value: Text(workouts.reduce(0.0) { $0 + $1.volumeKg }.kilograms), font: .figure(.title3))
+                    Stat(title: "Sets", value: Text(String(workouts.reduce(0) { $0 + $1.setCount })), font: .figure(.title3))
                 }
             }
             ForEach(Array(records.enumerated()), id: \.offset) { _, record in

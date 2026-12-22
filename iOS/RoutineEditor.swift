@@ -31,7 +31,7 @@ struct RoutineEditor: View {
                     TextField("Routine name", text: $draft.title)
                         .font(.title2.bold())
                         .padding(16)
-                        .background(Color.card, in: .rect(cornerRadius: 20))
+                        .surface()
                     WeekdayPicker(days: $weekdays)
                     ExerciseCards(log: $draft)
                     Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
@@ -40,7 +40,7 @@ struct RoutineEditor: View {
                         Text("Changes stay in Kilo. A routine that is already in Hevy does not change there.")
                             .font(.footnote).foregroundStyle(.secondary)
                     } else if Keychain.read() != nil {
-                        Toggle("Also create in Hevy", isOn: $alsoInHevy).tint(.done).padding(.horizontal, 8)
+                        Toggle("Also create in Hevy", isOn: $alsoInHevy).padding(.horizontal, 8)
                     }
                 }
                 .padding(12)
@@ -113,9 +113,9 @@ private struct WeekdayPicker: View {
                     Button { days.formSymmetricDifference([day]) } label: {
                         Text(verbatim: calendar.veryShortStandaloneWeekdaySymbols[index])
                             .font(.headline)
-                            .foregroundStyle(isOn ? Color.onDone : .primary)
+                            .foregroundStyle(isOn ? Color.onPlate : .primary)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(isOn ? Color.done : Color.raised, in: .capsule)
+                            .background(isOn ? Color.plate : Color.raised, in: .capsule)
                     }
                     .buttonStyle(.plain)
                     // Rest days can't be chosen; one chosen before can still be taken out.
@@ -126,7 +126,6 @@ private struct WeekdayPicker: View {
                 }
             }
         }
-        .padding(16)
-        .background(Color.card, in: .rect(cornerRadius: 20))
+        .card()
     }
 }

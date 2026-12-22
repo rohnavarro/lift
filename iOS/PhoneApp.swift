@@ -27,6 +27,7 @@ struct PhoneApp: App {
     /// Reading `wake` makes these re-evaluate whenever it ticks.
     /// Yesterday's review, then the oath, each taking the whole screen until done.
     private var morning: Bool { _ = wake; return WakeShared.reviewDue() != nil || WakeShared.oathDue() }
+    private var dayIsDone: Bool { _ = wake; return CommitmentStore.shared.status.doneToday }
     private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !morning }
 
     init() {
@@ -128,7 +129,8 @@ struct PhoneApp: App {
                     await library.server.sync()
                 }
             }
-            .tint(.done)
+            .tint(.sky)
+            .environment(\.dayIsDone, dayIsDone)
             .preferredColorScheme(.dark)
             .environment(library)
             .environment(active)

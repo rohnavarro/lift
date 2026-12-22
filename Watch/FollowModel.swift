@@ -36,7 +36,7 @@ final class FollowModel {
     func begin() async {
         guard let workout = link.workout else { return }
         counter.onPhase = { [weak self] in self?.counterChanged($0) }
-        sets = workout.sets
+        sets = workout.sets.filter { !finished.contains($0.id) }
         if let end = workout.restEndsAt, end > .now { rest(until: end) } else { await lift() }
     }
 
@@ -93,6 +93,15 @@ final class FollowModel {
         self.counted?.reps = reps
         self.counted?.confirmed = true
         link.send(SetResult(setID: counted.set.id, reps: reps, sizes: [], confirmed: true))
+    }
+
+    /// The load of a set counted here, which the next ones of the exercise take too, as on the iPhone.
+    func setWeight(_ weightKg: Double, of set: RemoteWorkout.NextSet, reps: Int) {
+        for i in sets.indices where sets[i].exercise == set.exercise && sets[i].weightKg == set.weightKg {
+            sets[i].weightKg = weightKg
+        }
+        if counted?.set.id == set.id { counted?.set.weightKg = weightKg }
+        link.send(SetResult(setID: set.id, reps: reps, sizes: [], weightKg: weightKg))
     }
 
     func confirm() {

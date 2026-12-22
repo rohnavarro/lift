@@ -7,6 +7,7 @@ public struct WorkoutRun: Codable, Equatable, Sendable {
     public private(set) var exerciseIndex = 0
     /// Completed sets, parallel to `plan.exercises`.
     public private(set) var completed: [[CompletedSet]]
+    private var lastSetAt: Date?
 
     public init(plan: Plan, startedAt: Date = Date()) {
         self.plan = plan
@@ -31,8 +32,9 @@ public struct WorkoutRun: Codable, Equatable, Sendable {
     }
 
     /// `counted` is what a sensor counted, nil when none did.
-    public mutating func complete(reps: Int, weightKg: Double?, counted: Int? = nil) {
+    public mutating func complete(reps: Int, weightKg: Double?, counted: Int? = nil, at now: Date = Date()) {
         guard let plannedSet else { return }
+        lastSetAt = now
         completed[exerciseIndex].append(CompletedSet(reps: reps, weightKg: weightKg, type: plannedSet.type, counted: counted))
         skipFinishedExercises()
     }
@@ -47,7 +49,7 @@ public struct WorkoutRun: Codable, Equatable, Sendable {
     public func finished(at date: Date = Date()) -> CompletedWorkout? {
         guard hasCompletedSets else { return nil }
         return CompletedWorkout(
-            title: plan.name, startedAt: startedAt, endedAt: date,
+            title: plan.name, startedAt: startedAt, endedAt: workoutEnd(at: date, lastSetAt: lastSetAt),
             exercises: zip(plan.exercises, completed).filter { !$1.isEmpty }.map { exercise, sets in
                 CompletedExercise(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID, sets: sets)
             }

@@ -266,3 +266,45 @@ private func effortLog(_ types: [SetType?]) -> WorkoutLog {
     history.append(time(5, [plain]))
     #expect(asked(history) == [false, false, true])
 }
+
+@Test func aLoadCarriesToTheNextSetsThatHadTheSameOne() {
+    var log = WorkoutLog(title: "Day", exercises: [LoggedExercise(
+        name: "Press", pattern: nil, placement: .wrist, hevyTemplateID: nil,
+        sets: [(SetType?.some(.warmup), 20.0), (nil, 60), (nil, 60), (.normal, 60), (nil, 65), (nil, 60)].map {
+            LoggedSet(type: $0.0, weightKg: $0.1, reps: 8)
+        })])
+    let ids = log.exercises[0].sets.map(\.id)
+    var weights: [Double?] { log.exercises[0].sets.map(\.weightKg) }
+    log.setDone(ids[2], true)
+    log.setWeight(ids[1], to: 62.5)
+    // Not the set already done, nor past the one with a load of its own.
+    #expect(weights == [20, 62.5, 60, 62.5, 65, 60])
+    log.setWeight(ids[0], to: 25)
+    #expect(weights == [25, 62.5, 60, 62.5, 65, 60])
+    #expect(log.exercises[0].followers(of: UUID()).isEmpty)
+}
+
+@Test func theWatchSetsTheLoadOfTheSetItCounted() {
+    var log = WorkoutLog(title: "Day", exercises: [LoggedExercise(
+        name: "Press", pattern: nil, placement: .wrist, hevyTemplateID: nil, sets: [LoggedSet(), LoggedSet(), LoggedSet()])])
+    let id = log.exercises[0].sets[0].id
+    log.apply(SetResult(setID: id, reps: 8, sizes: [1]))
+    log.apply(SetResult(setID: id, reps: 8, sizes: [], confirmed: true, weightKg: 40))
+    #expect(log.exercises[0].sets.map(\.weightKg) == [40, 40, 40])
+    // A later correction of the reps says nothing about the load.
+    log.apply(SetResult(setID: id, reps: 9, sizes: [], confirmed: true))
+    #expect(log.exercises[0].sets[0].weightKg == 40)
+}
+
+@Test func aWorkoutLeftOpenEndsAtItsLastSet() throws {
+    var log = WorkoutLog(plan: plan(), startedAt: day(5))
+    let last = day(5).addingTimeInterval(3000)
+    log.setDone(log.exercises[0].sets[0].id, true, at: last)
+    #expect(log.finished(at: last.addingTimeInterval(600))?.endedAt == last.addingTimeInterval(600))
+    log = try JSONDecoder().decode(WorkoutLog.self, from: JSONEncoder().encode(log))
+    #expect(log.finished(at: day(6))?.endedAt == last)
+
+    var run = WorkoutRun(plan: plan(), startedAt: day(5))
+    run.complete(reps: 8, weightKg: 20, at: last)
+    #expect(run.finished(at: day(6))?.endedAt == last)
+}

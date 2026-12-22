@@ -138,12 +138,14 @@ public struct CoachBrief: Sendable {
     public var routineMisses: Int
     /// Apple Health's last nights, oldest first.
     public var nights: [Night]
+    /// The user's workout routines, with the weekdays of each.
+    public var plans: [Plan]
 
     public init(
         today: String, time: String, language: String, rules: CommitmentRules,
         proofs: [String: Proof] = [:], emergencies: [String: String] = [:],
         workouts: [CompletedWorkout] = [], oath: String? = nil, memory: String? = nil, reviews: [String: MissReview] = [:], reviewDue: String? = nil,
-        routineMisses: Int = 0, nights: [Night] = []
+        routineMisses: Int = 0, nights: [Night] = [], plans: [Plan] = []
     ) {
         self.today = today
         self.time = time
@@ -158,6 +160,7 @@ public struct CoachBrief: Sendable {
         self.reviewDue = reviewDue
         self.routineMisses = routineMisses
         self.nights = nights
+        self.plans = plans
     }
 
     /// What changes every message: sent after the cached system prompt, so the time doesn't break the cache.
@@ -166,7 +169,7 @@ public struct CoachBrief: Sendable {
     /// The system prompt. Nothing in it changes within a day unless the data does, so it stays cached between messages.
     public var system: String {
         """
-        You are Kilo, the coach inside the Kilo iPhone app for strength training. You are a yellow 20 kg weight plate with eyes, and the user's friend who holds them to their word: warm, direct, a bit teasing, never preachy and never cruel.
+        You are Kilo, the coach inside the Kilo iPhone app for strength training. You are a white dumbbell with eyes, and the user's friend who holds them to their word: warm, direct, a bit teasing, never preachy and never cruel.
         The commitment: leave home and train on \(rules.weeklyGoal(on: today)) days of every Monday-to-Sunday week; any day counts toward it. Leaving home (more than \(Int(rules.homeRadiusMeters)) m) is enough for a day to count. The routine plans training on some days and rest on the others: a miss is only a training day without leaving home, and the day after a miss cannot be skipped, even a rest day. Vacation days neither count nor fail.
         The user leaves home in the morning, almost always before 12:00 and never after \(rules.checkInHour):00, and never trains in the afternoon or evening: always aim at the morning, and never suggest an afternoon or evening workout. At \(rules.checkInHour):00 on a training day still at home, you know they have not left, so you start the conversation; leaving later still counts, so a late exit is still welcome. Miss reports are written in the app's form, judged apart, and are the only way to unlock the apps without leaving home: point to the form, never write a report in the chat. Read the past ones to name the triggers that repeat.
         On a rest day, don't push to go out unless today cannot be skipped; just rest well and get ready for the next one.
@@ -211,6 +214,13 @@ public struct CoachBrief: Sendable {
         lines.append("Past miss reports, newest first:")
         for (day, review) in reviews.sorted(by: { $0.key > $1.key }).prefix(8) {
             lines.append("- \(day): triggers: \(review.triggers); what happened: \(review.whatHappened); plan: \(review.plan)")
+        }
+        if !plans.isEmpty {
+            let routines = plans.map { plan in "\(plan.name) (\((plan.weekdays ?? []).isEmpty ? "no fixed day" : Self.names(plan.weekdays!)))" }
+            lines.append("Workout plans: \(routines.joined(separator: "; ")).")
+            if let plan = DayFacts.todaysPlan(plans: plans, day: today, rules: rules, after: workouts) {
+                lines.append("Today's workout: \(plan.name).")
+            }
         }
         lines.append("Recent workouts, newest first:")
         for workout in workouts.sorted(by: { $0.startedAt > $1.startedAt }).prefix(10) {
@@ -262,8 +272,12 @@ public struct CoachBrief: Sendable {
 
     /// The routine's training or rest days, e.g. "Mon, Tue, Wed, Fri, Sat".
     private func names(_ training: Bool) -> String {
+        Self.names(Set((1...7).filter { rules.trainingDays(on: today).contains($0) == training }))
+    }
+
+    private static func names(_ days: Set<Int>) -> String {
         let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        return (1...7).filter { rules.trainingDays(on: today).contains($0) == training }.map { names[$0 - 1] }.joined(separator: ", ")
+        return days.sorted().map { names[$0 - 1] }.joined(separator: ", ")
     }
 
     /// The vacations and the changes waiting, for the prompt.

@@ -2,7 +2,7 @@
 
 > Parte da [documentação do app](README.md). Estado do código: branch `next` (2026-12-21). O plano e o porquê de cada regra estão em [compromisso.md](../compromisso.md), [coach.md](../coach.md) e [pc.md](../pc.md); aqui está o que o código faz hoje.
 
-O objetivo: fazer você **sair de casa e ir treinar**. O celular acorda você, bloqueia os apps até você sair, e o Kilo (o coach, uma anilha de 20 kg) acompanha o dia. O PC só libera com o comprovante do servidor.
+O objetivo: fazer você **sair de casa e ir treinar**. O celular acorda você, bloqueia os apps até você sair, e o Kilo (o coach, um halter branco com olhos) acompanha o dia. O PC só libera com o comprovante do servidor.
 
 ## Um dia
 

@@ -61,9 +61,9 @@ struct RestRing: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, end.timeIntervalSince(context.date))
                 ZStack {
-                    Circle().stroke(Color.partial.opacity(0.2), lineWidth: 8)
+                    Circle().stroke(Color.sky.opacity(0.2), lineWidth: 8)
                     Circle().trim(from: 0, to: min(1, left / total))
-                        .stroke(Color.partial, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .stroke(Color.sky, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 1), value: left)
                 }
@@ -75,7 +75,7 @@ struct RestRing: View {
                     .padding(.horizontal, 10)
             }
             .frame(width: 76, height: 76)
-            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(Color.partial)
+            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(Color.sky)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(4)

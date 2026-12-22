@@ -22,7 +22,7 @@ for folder in ("Shared", "iOS", "Watch", "Wake", "Extensions/WakeMonitor", "Exte
         source = re.sub(r"^\s*//.*$|Text\(verbatim: .*?\)", "", file.read_text(), flags=re.M)
         for literal in re.findall(r'"((?:[^"\\\n]|\\\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)|\\.)+)"', source):
             text = re.sub(r"\\\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "%", literal)
-            if re.match(r"[A-Z]|iPhone |of %|% ", text) and text not in IGNORED:
+            if re.match(r"[A-Z]|iPhone |kcal |of %|% ", text) and text not in IGNORED:
                 used.add(text)
 
 catalog = json.loads((root / "Shared/Localizable.xcstrings").read_text())["strings"]

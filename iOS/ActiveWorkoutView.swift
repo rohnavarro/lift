@@ -92,7 +92,8 @@ struct ActiveWorkoutView: View {
         }
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: binding, bpm: active.bpm) }
+        // Opaque here, where the cards scroll under it.
+        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: binding, bpm: active.bpm).background(Color.screen) }
     }
 
     /// One exercise at a time. Swiping, or the row at the bottom, goes to the others.
@@ -264,6 +265,5 @@ private struct WorkoutStats: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Color.screen)
     }
 }

@@ -1,15 +1,22 @@
 import SwiftUI
 
-/// The Kilo palette ("Violeta", docs/brand/paletas.html). Every color in the app comes from here: change a hex to restyle the app.
+/// The Kilo palette: near-black, one blue light, violet for what got done, orange only for alerts. Every color in the app comes from here: change a hex to restyle the app.
 enum Palette {
-    static let screen = 0x0F0C16
-    static let card = 0x1B1726
-    static let raised = 0x2A2439
+    static let screen = 0x050406
+    static let card = 0x17151A
+    static let raised = 0x29262D
     static let chalk = 0xF6F4F0
     static let accent = 0x8B5CF6
     static let onAccent = 0xFFFFFF
     static let accentRow = 0x221A3D
     static let partial = 0xFF9F43
+    static let light = 0x1F6BFF
+    static let sky = 0x6FB0FF
+    static let food = 0x4ADE80
+    static let body = 0xFF7AB0
+    /// Neutral near-black of the lock screen card and the wide widget, top to bottom.
+    static let slate = 0x1E1C21
+    static let slateDeep = 0x151317
 }
 
 extension Color {
@@ -28,6 +35,15 @@ extension Color {
     static let done = Color(hex: Palette.accent)
     static let onDone = Color(hex: Palette.onAccent)
     static let doneRow = Color(hex: Palette.accentRow)
-    /// A rep cut short, a warning, a rest.
+    /// Only alerts: a rep cut short, a missed day, a short night, a reading off its usual.
     static let partial = Color(hex: Palette.partial)
+    /// The light behind every screen until the day is done.
+    static let light = Color(hex: Palette.light)
+    /// The app's tint, what can be tapped, and sleep.
+    static let sky = Color(hex: Palette.sky)
+    /// One color per subject, on icons and small marks: training is `done`, sleep is `sky`.
+    static let food = Color(hex: Palette.food)
+    static let body = Color(hex: Palette.body)
+    static let slate = Color(hex: Palette.slate)
+    static let slateDeep = Color(hex: Palette.slateDeep)
 }

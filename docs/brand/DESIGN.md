@@ -27,11 +27,11 @@ Só tema escuro (`preferredColorScheme(.dark)`). Toda cor sai da `Palette`; não
 Regras:
 
 - Botão principal é giz, nunca violeta. Um só por tela.
-- Cor nunca é o único sinal: junte ícone, texto ou forma (a seta em "Consistência", o "over" nos anéis).
+- Cor nunca é o único sinal: junte ícone, texto ou forma (a seta em "Consistência", o "a mais" em Refeições).
 - `.secondary` passa em contraste sobre os três fundos (5,5:1 ou mais). `.tertiary` não (2,4:1): só em enfeite.
 - O `TabView` aplica `.tint(.done)`, então botão sem estilo, menu e aba selecionada saem violeta. Isso é a tinta de interação do sistema; não é licença para pintar coisa nova de violeta à mão.
 
-Hoje há desvios que **não** são para copiar: `.orange`, `.red` e `.green` do sistema em avisos e no relatório; violeta em ações de Refeições; widget e relógio sem a tinta do Kilo.
+Hoje há desvios que **não** são para copiar: `.orange`, `.red` e `.green` do sistema em avisos e no relatório; widget e relógio sem a tinta do Kilo.
 
 ## Tipografia
 
@@ -73,7 +73,20 @@ Antes de criar um, procure aqui.
 
 Padrões: canto 20 em cartão, pílula em botão e barra de busca, 12 a 16 pt entre cartões. Ação destrutiva tem confirmação ou Desfazer. Botão só de ícone usa `Label` ou `accessibilityLabel`. Alvo de toque de pelo menos 44×44 pt.
 
+Aba Treino:
+
+- **Treino de hoje** é um cartão preto com as figuras da rotina em rodízio (uma rep cada, ~3 s, deslize troca à mão; parado com Reduzir Movimento e `-uiTest`). Sem figura nenhuma, o cartão de texto.
+- **Semana:** "x de y nesta semana" e a sequência abrem no próprio cartão a grade de 13 semanas (violeta treinou, laranja fraco faltou) com o link para Consistência.
+- Recorde e chama da sequência são violeta (foi feito); descanso na Live Activity é azul. Laranja só em alerta.
+
 Fora do app: o widget (`Widgets/CommitmentView.swift`) usa só estilos do sistema; o escudo do Screen Time (`Extensions/WakeShield`) usa `screen`, `done` no ícone e botão giz.
+
+## Início, chat e telas de fundo
+
+- **Início** cabe num iPhone 16 sem rolar: arco da prontidão em três trechos (leve, normal, puxar; marcador no de hoje, laranja só no leve), a fala do Kilo numa cápsula e uma grade 2×2 (Treino, Refeições, Sono, Corpo) com sparkline na cor do assunto (some com menos de 2 valores). Sem dado de prontidão, sem arco.
+- **Chat:** se a última fala é do Kilo e é curta (até 90 caracteres, sem juramento nem proposta), ele aparece grande no meio com a fala em título e a luz subindo de baixo. Quando o usuário escreve, o Kilo encolhe para o topo. Sem barra de abas; a entrada é uma cápsula de vidro com botão redondo branco.
+- **Juramento, relatório e Ajustes** usam `.screen()`; linhas de Ajustes em `card`, com `.settingsSurface()`.
+- **Faixa de bloqueio** fica empilhada acima das abas, sem cobrir a barra de navegação.
 
 ## O Kilo (mascote)
 
@@ -86,7 +99,7 @@ Um halter de uma cor só (giz). **O humor muda só os olhos**, nunca o corpo. Se
 | `waiting` | traços | Esperando (15h e nada, férias, IA pensando). |
 | `angry` | inclinados | Hoje não pode faltar, falta a academia, punição. |
 
-Não desenhe o Kilo de outro jeito (ícone da aba é o mesmo `Mascot` com `cutsEyes`).
+Não desenhe o Kilo de outro jeito (o ícone dele em Ajustes é o mesmo `Mascot` com `cutsEyes`).
 
 ## Movimento
 
@@ -160,13 +173,13 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 - [ ] **Alvos pequenos** · enviar mensagem, ~36 pt (`CoachView.swift:172`); esconder teclado, 36×44 (`:162`); setas de semana, 28×44 (`MealsView.swift:94`, `:99`); "⋯" do exercício, 32 de altura (`ExerciseCards.swift:132`); limpar busca, só o ícone (`AddFoodView.swift:116`). **Correção:** `.frame(minWidth: 44, minHeight: 44)` + `contentShape`.
 - [ ] **Violeta como texto pequeno não passa** · 4,1:1 sobre `card`, 3,5:1 sobre `raised` (mínimo 4,5). Ex.: "No Hevy" (`HistoryView.swift:53`), "Hoje: rotina" (`TrainingView.swift:102`) e botões de texto em cartões. **Correção:** um `doneText` mais claro na `Palette` (`#A78BFA` dá 6,4:1 no cartão) para texto; o `done` atual fica nos preenchimentos.
 - [ ] **Dias do calendário não crescem** · círculos fixos de 34 e 36 pt (`WeekSection.swift:98`, `MealsView.swift:116`): com texto grande o número passa do círculo. **Correção:** `.dynamicTypeSize(...DynamicTypeSize.xxxLarge)` nas duas faixas.
-- [ ] **Widget em cor errada** · `Widgets/CommitmentView.swift:66`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
+- [x] **Widget em cor errada** · `Widgets/CommitmentView.swift:66`. `.fill(.tint)` sem tinta definida (não há `AccentColor` no `project.yml`): o dia feito sai na cor do sistema, não em violeta. **Correção:** dar `Palette.swift` ao alvo e usar `.tint(.done)`.
 - [ ] **"Desfazer" some em 3 s** · `iOS/AddFoodView.swift:198`. Pouco para quem usa VoiceOver (o `undoBar` dá 6 s). **Correção:** 6 s e anunciar o aviso.
 - [ ] **O Kilo acha que é uma anilha amarela** · `Packages/Core/Sources/Core/Coach.swift:166`. O prompt diz "yellow 20 kg weight plate"; o app mostra um halter branco. Ele pode se descrever errado no chat. **Correção:** trocar a frase.
 
 ### P3
 
-- [ ] Preto puro na barra do chat e no relatório (`CoachView.swift:178`, `:186`; `MissReviewView.swift:85`) faz emenda com o `screen`. Usar `Color.screen`.
+- [x] Preto puro na barra do chat e no relatório (`CoachView.swift:178`, `:186`; `MissReviewView.swift:85`) faz emenda com o `screen`. Usar `Color.screen`.
 - [ ] Contorno de dia planejado em `.tertiary`, 2,5:1 (`WeekSection.swift:104`). Usar `.secondary`.
 - [ ] O ponto de "tem comida registrada" não é falado (`MealsView.swift:126`). Pôr em `accessibilityValue`.
 - [ ] `.orange`, `.red` e `.green` do sistema no lugar dos tokens (ex.: `WeekSection.swift:137`, `MissReviewView.swift:149`).

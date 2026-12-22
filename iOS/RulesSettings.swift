@@ -12,6 +12,7 @@ struct TrainingDaysSettings: View {
     var body: some View {
         let calendar = Calendar.current
         Form {
+            Group {
             Section {
                 ForEach(1...7, id: \.self) { day in
                     // Numbered from Monday, 1, to Sunday, 7; the symbols start on Sunday.
@@ -38,7 +39,7 @@ struct TrainingDaysSettings: View {
                     LabeledContent {
                         Text(Days.noon(pendingFrom), format: .dateTime.day().month(.abbreviated))
                     } label: {
-                        Text("Counts from Monday").foregroundStyle(.orange)
+                        Text("Counts from Monday").foregroundStyle(.secondary)
                     }
                     Button("Cancel change") {
                         CommitmentStore.shared.setTrainingDays(CommitmentStore.shared.rules.trainingDays(on: Days.key(.now)))
@@ -46,7 +47,10 @@ struct TrainingDaysSettings: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.card)
         }
+        .settingsSurface()
         .navigationTitle("Training days")
         .onAppear(perform: refresh)
     }
@@ -75,6 +79,7 @@ struct VacationsSettings: View {
 
     var body: some View {
         Form {
+            Group {
             Section {
                 if list.isEmpty { Text("No vacations").foregroundStyle(.secondary) }
                 ForEach(list, id: \.self) { row($0) }
@@ -92,11 +97,14 @@ struct VacationsSettings: View {
                         }
                         .buttonStyle(.borderless)
                     } label: {
-                        Text("Counts from tomorrow").foregroundStyle(.orange)
+                        Text("Counts from tomorrow").foregroundStyle(.secondary)
                     }
                 }
             }
+            }
+            .listRowBackground(Color.card)
         }
+        .settingsSurface()
         .navigationTitle("Vacations")
         .onAppear(perform: refresh)
         .sheet(item: $editing) { item in
@@ -162,11 +170,12 @@ private struct VacationEditor: View {
         let earliest = Days.noon(isRunning ? today : Days.adding(1, to: today))
         NavigationStack {
             Form {
+                Group {
                 Section {
                     DatePicker("First day", selection: $first, in: min(first, earliest)..., displayedComponents: .date)
                         .disabled(isRunning)
                     DatePicker("Last day", selection: $last, in: max(first, earliest)..., displayedComponents: .date)
-                    if refused { Text("Today and the days gone by can't change.").foregroundStyle(.orange) }
+                    if refused { Text("Today and the days gone by can't change.").foregroundStyle(Color.partial) }
                 } footer: {
                     if isRunning { Text("This vacation is running: only its last day can move, to today or later.") }
                 }
@@ -175,7 +184,10 @@ private struct VacationEditor: View {
                         Button("Remove vacation", role: .destructive) { finish(nil) }
                     }
                 }
+                }
+                .listRowBackground(Color.card)
             }
+            .settingsSurface()
             .navigationTitle("Vacation")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: first) { if last < first { last = first } }

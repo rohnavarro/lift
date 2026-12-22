@@ -15,6 +15,8 @@ struct WakeSection: View {
     @State private var alarmsAllowed = AlarmManager.shared.authorizationState == .authorized
     @State private var windowStart = Calendar.current.startOfDay(for: .now).addingTimeInterval(TimeInterval(WakeShared.wakeWindow.lowerBound * 60))
     @State private var windowLength = WakeShared.wakeWindow.upperBound - WakeShared.wakeWindow.lowerBound
+    @State private var smart = WakeAlarm.smartWindow
+    @State private var checks = WakeAlarm.checksGettingUp
 
     private var ready: Bool { WakeShared.isDemo || (screenTime.authorizationStatus == .approved && alarmsAllowed) }
 
@@ -22,7 +24,7 @@ struct WakeSection: View {
         Section {
             if !ready {
                 Button("Turn on wake-up") { Task { await turnOn() } }
-                if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(.orange) }
+                if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(Color.partial) }
             } else {
                 DatePicker("Wake up from", selection: $windowStart, displayedComponents: .hourAndMinute)
                 Picker("Window", selection: $windowLength) {
@@ -41,7 +43,7 @@ struct WakeSection: View {
                     .familyActivityPicker(isPresented: $picking, selection: $allowed)
                 Text("Apps chosen: \(allowed.applicationTokens.count)").foregroundStyle(.secondary)
                 if allowed.applicationTokens.isEmpty {
-                    Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(.orange)
+                    Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(Color.partial)
                 }
             }
         } footer: {
@@ -50,6 +52,22 @@ struct WakeSection: View {
         .onChange(of: allowed) { WakeShared.allowed = allowed }
         .onChange(of: windowStart) { saveWindow() }
         .onChange(of: windowLength) { saveWindow() }
+
+        // The watch plan needs only the alarm, so these work even if Screen Time was refused.
+        if alarmsAllowed || WakeShared.isDemo {
+            Section {
+                Toggle("Smart alarm on the watch", isOn: $smart)
+            } footer: {
+                Text("In the 30 minutes before the alarm, the watch vibrates when you move in light sleep.")
+            }
+            .onChange(of: smart) { WakeAlarm.smartWindow = smart }
+            Section {
+                Toggle("Prove I got up", isOn: $checks)
+            } footer: {
+                Text("After the alarm, the watch waits for steps, an awake heart and the watch on your wrist. Until then the iPhone alarm still rings, and it buzzes again if you go back to bed.")
+            }
+            .onChange(of: checks) { WakeAlarm.checksGettingUp = checks }
+        }
     }
 
     private func saveWindow() {

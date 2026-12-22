@@ -55,9 +55,9 @@ private struct WorkoutCard: View {
             Text(workout.startedAt, format: .dateTime.weekday(.wide).day().month(.wide)).font(.subheadline).foregroundStyle(.secondary)
             Stats {
                 let duration = Duration.seconds(workout.endedAt.timeIntervalSince(workout.startedAt))
-                Stat(title: "Duration", value: Text(duration.formatted(.units(allowed: [.hours, .minutes], width: .narrow))))
-                Stat(title: "Volume", value: Text(workout.volumeKg.kilograms))
-                Stat(title: "Sets", value: Text(String(workout.setCount)))
+                Stat(title: "Duration", value: Text(duration.formatted(.units(allowed: [.hours, .minutes], width: .narrow))), font: .figure(.title3))
+                Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .figure(.title3))
+                Stat(title: "Sets", value: Text(String(workout.setCount)), font: .figure(.title3))
             }
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(workout.exercises.enumerated()), id: \.offset) { _, exercise in
@@ -93,7 +93,7 @@ struct CompletedWorkoutView: View {
                                     Spacer()
                                     if let weight = set.weightKg { Text(weight.kilograms) }
                                 }
-                                .font(.number(.body))
+                                .font(.figure(.body))
                                 RepQuality(reps: set.reps, ranges: set.ranges, full: full)
                             }
                         }

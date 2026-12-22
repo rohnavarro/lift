@@ -1,6 +1,8 @@
 import Core
 import SwiftUI
 
+enum AppTab: Hashable { case home, training, meals, sleep }
+
 @main
 struct PhoneApp: App {
     @State private var library: Library
@@ -15,7 +17,9 @@ struct PhoneApp: App {
 
     @State private var wake = Date.now
     @State private var justifies = false
-    @State private var tab = 0
+    @State private var tab = AppTab.home
+    /// Here, not in HomeView: the chat must open even before Home has appeared.
+    @State private var homePath: [HomeRoute] = []
     @State private var showsWorkout = false
 
     @Environment(\.scenePhase) private var scenePhase
@@ -23,6 +27,7 @@ struct PhoneApp: App {
     /// Reading `wake` makes these re-evaluate whenever it ticks.
     /// Yesterday's review, then the oath, each taking the whole screen until done.
     private var morning: Bool { _ = wake; return WakeShared.reviewDue() != nil || WakeShared.oathDue() }
+    private var dayIsDone: Bool { _ = wake; return CommitmentStore.shared.status.doneToday }
     private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !morning }
 
     init() {
@@ -50,7 +55,7 @@ struct PhoneApp: App {
         CoachNotifications.start(library: library)
     }
 
-    /// Kilo as a tab icon: a template image, so it tints like the symbols.
+    /// Kilo as an icon: a template image, so it tints like the symbols.
     @MainActor static let kiloIcon: UIImage = {
         let kilo = Mascot(color: .black, eyes: .black, animated: false, cutsEyes: true).frame(width: 32, height: 17)
         let renderer = ImageRenderer(content: kilo)
@@ -58,25 +63,31 @@ struct PhoneApp: App {
         return renderer.uiImage?.withRenderingMode(.alwaysTemplate) ?? UIImage()
     }()
 
+    private func openChat() {
+        tab = .home
+        homePath = [.chat]
+    }
+
     var body: some Scene {
         WindowGroup {
-            TabView(selection: $tab) {
-                // Icons only; the names are for VoiceOver.
-                Tab(value: 0) { TrainingView() } label: { Image(systemName: "dumbbell") }
-                    .accessibilityLabel(Text("Training"))
-                Tab(value: 3) { MealsView() } label: { Image(systemName: "fork.knife") }
-                    .accessibilityLabel(Text("Meals"))
-                Tab(value: 4) { SleepView() } label: { Image(systemName: "bed.double.fill") }
-                    .accessibilityLabel(Text("Sleep"))
-                Tab(value: 2) { CoachView() } label: { Image(uiImage: Self.kiloIcon) }
-                    .accessibilityLabel(Text(verbatim: Coach.name))
-            }
-            .runningWorkout(active.log) { showsWorkout = true }
-            .workoutCover(isPresented: $showsWorkout)
-            .safeAreaInset(edge: .top, spacing: 0) {
+            // Stacked, not a safe area inset: that one covers each tab's navigation bar, and with it the way into Settings.
+            VStack(spacing: 0) {
                 if blocked {
                     LockStrip { justifies = true }
                 }
+                TabView(selection: $tab) {
+                    // Icons only; the names are for VoiceOver.
+                    Tab(value: AppTab.home) { HomeView(path: $homePath) { tab = $0 } } label: { Image(systemName: "house.fill") }
+                        .accessibilityLabel(Text("Overview"))
+                    Tab(value: AppTab.training) { TrainingView() } label: { Image(systemName: "dumbbell") }
+                        .accessibilityLabel(Text("Training"))
+                    Tab(value: AppTab.meals) { MealsView() } label: { Image(systemName: "fork.knife") }
+                        .accessibilityLabel(Text("Meals"))
+                    Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "bed.double.fill") }
+                        .accessibilityLabel(Text("Sleep"))
+                }
+                .runningWorkout(active.log) { showsWorkout = true }
+                .workoutCover(isPresented: $showsWorkout)
             }
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
                 if let day = WakeShared.reviewDue() {
@@ -89,7 +100,7 @@ struct PhoneApp: App {
                 MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
-            .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in tab = 2 }
+            .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in openChat() }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))
@@ -106,7 +117,7 @@ struct PhoneApp: App {
                 guard scenePhase == .active else { return }
                 wake = .now
                 // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk, once for each.
-                if !CommandLine.arguments.contains("-uiTest"), coach.opensForNews() { tab = 2 }
+                if !CommandLine.arguments.contains("-uiTest"), coach.opensForNews() { openChat() }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }
@@ -119,7 +130,8 @@ struct PhoneApp: App {
                     await library.server.sync()
                 }
             }
-            .tint(.done)
+            .tint(.sky)
+            .environment(\.dayIsDone, dayIsDone)
             .preferredColorScheme(.dark)
             .environment(library)
             .environment(active)
@@ -177,7 +189,7 @@ private struct RunningBar: View {
     }
 }
 
-/// What unlocks the apps today, over every tab.
+/// What unlocks the apps today, above every tab.
 private struct LockStrip: View {
     let onNotGoing: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -199,6 +211,9 @@ private struct LockStrip: View {
             Button("Not going today", action: onNotGoing)
                 .buttonStyle(PillButtonStyle(fills: large))
         }
-        .padding(.horizontal).padding(.vertical, 8).background(Color.card)
+        .padding(.horizontal).padding(.vertical, 8)
+        .surface()
+        .padding(.horizontal, 8).padding(.bottom, 4)
+        .background(Color.screen)
     }
 }

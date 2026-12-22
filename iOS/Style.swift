@@ -1,17 +1,45 @@
 import Core
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Today counts already: the light behind the screens turns from blue to violet.
+    @Entry var dayIsDone = false
+}
+
 extension Font {
+    /// Big and quiet, for numbers read at rest. In the middle of a set, use `number`.
+    static func figure(_ style: Font.TextStyle) -> Font { .system(style).monospacedDigit() }
+
     /// Numbers are read from a distance, in the middle of a set.
     static func number(_ style: Font.TextStyle) -> Font { .system(style, design: .rounded).weight(.heavy).monospacedDigit() }
 }
 
 extension View {
     func card() -> some View {
-        padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: .rect(cornerRadius: 20))
+        padding(16).frame(maxWidth: .infinity, alignment: .leading).surface()
     }
 
-    func screen() -> some View { background(Color.screen) }
+    /// The dark block things sit on, with its hairline.
+    func surface(cornerRadius: CGFloat = 24) -> some View {
+        background(LinearGradient(colors: [.slate, .slateDeep], startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: cornerRadius))
+            .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.white.opacity(0.08)).allowsHitTesting(false) }
+    }
+
+    func screen() -> some View { background { Backdrop().ignoresSafeArea() } }
+}
+
+/// Black with one light at the top, the color of the day.
+struct Backdrop: View {
+    @Environment(\.dayIsDone) private var dayIsDone
+
+    var body: some View {
+        let light = dayIsDone ? Color.done : .light
+        Color.screen.overlay(alignment: .top) {
+            EllipticalGradient(colors: [light.opacity(0.42), light.opacity(0.13), .clear], center: .init(x: 0.5, y: 0.35))
+                .frame(height: 400)
+        }
+        .animation(.easeInOut(duration: 0.8), value: dayIsDone)
+    }
 }
 
 struct PillButtonStyle: ButtonStyle {

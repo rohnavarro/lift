@@ -2,6 +2,105 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Overview": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Início"
+          }
+        }
+      }
+    },
+    "Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje"
+          }
+        }
+      }
+    },
+    "%@ in a month": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no mês"
+          }
+        }
+      }
+    },
+    "Hey": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fala"
+          }
+        }
+      }
+    },
+    "kcal left": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal faltando"
+          }
+        }
+      }
+    },
+    "kcal over": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal a mais"
+          }
+        }
+      }
+    },
+    "No weighing yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma pesagem"
+          }
+        }
+      }
+    },
+    "Score %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota %lld"
+          }
+        }
+      }
+    },
+    "No night recorded today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma noite registrada hoje."
+          }
+        }
+      }
+    },
     "%@ is typing…": {
       "extractionState": "manual",
       "localizations": {
@@ -1432,17 +1531,6 @@
         }
       }
     },
-    "Rest day today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje é dia de descanso."
-          }
-        }
-      }
-    },
     "Running": {
       "extractionState": "manual",
       "localizations": {
@@ -1828,17 +1916,6 @@
         }
       }
     },
-    "Today can't be skipped.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje não pode faltar."
-          }
-        }
-      }
-    },
     "Today can't be skipped. The minimum is leaving home.": {
       "extractionState": "manual",
       "localizations": {
@@ -1846,17 +1923,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje não dá para pular. O mínimo é sair de casa."
-          }
-        }
-      }
-    },
-    "Today is done.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje está cumprido."
           }
         }
       }
@@ -1890,17 +1956,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muitos pedidos ao Hevy. Tente de novo em alguns minutos."
-          }
-        }
-      }
-    },
-    "Training day today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje é dia de treino."
           }
         }
       }
@@ -1960,17 +2015,6 @@
         }
       }
     },
-    "Vacation.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Férias."
-          }
-        }
-      }
-    },
     "Vacations": {
       "extractionState": "manual",
       "localizations": {
@@ -2011,17 +2055,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje ficou como falta. Bora pensar em amanhã."
-          }
-        }
-      }
-    },
-    "Water: %lld of %lld bottles": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Água: %lld de %lld garrafas"
           }
         }
       }
@@ -4534,28 +4567,6 @@
         }
       }
     },
-    "%@ left": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "restam %@"
-          }
-        }
-      }
-    },
-    "%@ left of %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "restam %@ de %@"
-          }
-        }
-      }
-    },
     "%@ over": {
       "extractionState": "manual",
       "localizations": {
@@ -4567,24 +4578,145 @@
         }
       }
     },
-    "%@ over the goal": {
+    "Where it came from": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ acima da meta"
+            "value": "De onde veio"
           }
         }
       }
     },
-    "%@ options": {
+    "Meal settings": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opções de %@"
+            "value": "Ajustes das refeições"
+          }
+        }
+      }
+    },
+    "Body and scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo e balança"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não definida"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontem"
+          }
+        }
+      }
+    },
+    "Previous day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia anterior"
+          }
+        }
+      }
+    },
+    "Next day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo dia"
+          }
+        }
+      }
+    },
+    "Day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia"
+          }
+        }
+      }
+    },
+    "kcal eaten": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal consumidas"
+          }
+        }
+      }
+    },
+    "kcal over %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal acima de %@"
+          }
+        }
+      }
+    },
+    "kcal left of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal faltando de %@"
+          }
+        }
+      }
+    },
+    "%@ of %@ L": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de %2$@ L"
+          }
+        }
+      }
+    },
+    "Add food to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar alimento em %@"
           }
         }
       }
@@ -4853,17 +4985,6 @@
         }
       }
     },
-    "Kilo suggests calories and macros from your weight, height and age.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Kilo sugere calorias e macros a partir do seu peso, altura e idade."
-          }
-        }
-      }
-    },
     "Log again today": {
       "extractionState": "manual",
       "localizations": {
@@ -4952,17 +5073,6 @@
         }
       }
     },
-    "Next week": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próxima semana"
-          }
-        }
-      }
-    },
     "No connection. Check the internet and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -5025,17 +5135,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
-          }
-        }
-      }
-    },
-    "Previous week": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semana anterior"
           }
         }
       }
@@ -5135,17 +5234,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Busque ou tire uma foto do prato. O que você registra sempre aparece aqui, a um toque."
-          }
-        }
-      }
-    },
-    "Set a daily goal": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Defina uma meta diária"
           }
         }
       }
@@ -5821,17 +5909,6 @@
         }
       }
     },
-    "Next alarm %@. For five full cycles, go to bed by %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próximo alarme %@. Para cinco ciclos completos, deite até %@."
-          }
-        }
-      }
-    },
     "Next night": {
       "extractionState": "manual",
       "localizations": {
@@ -6147,17 +6224,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustar refeição"
-          }
-        }
-      }
-    },
-    "%@ in 30 days": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ em 30 dias"
           }
         }
       }
@@ -6701,39 +6767,6 @@
         }
       }
     },
-    "Well rested: a good day to add weight.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bem descansado: bom dia para subir a carga."
-          }
-        }
-      }
-    },
-    "Keep the usual weights.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantenha as cargas de sempre."
-          }
-        }
-      }
-    },
-    "Still leave home and train, with lighter weights or fewer sets.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saia de casa e treine mesmo assim, com menos carga ou menos séries."
-          }
-        }
-      }
-    },
     "Slept %@": {
       "extractionState": "manual",
       "localizations": {
@@ -7053,17 +7086,6 @@
         }
       }
     },
-    "Today: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje: %@"
-          }
-        }
-      }
-    },
     "Training days": {
       "extractionState": "manual",
       "localizations": {
@@ -7225,6 +7247,237 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos e descrições são lidas pelo seu servidor. Adicione o endereço dele em Ajustes, no Kilo."
+          }
+        }
+      }
+    },
+    "%@ above target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ acima da meta"
+          }
+        }
+      }
+    },
+    "%@ below target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ abaixo da meta"
+          }
+        }
+      }
+    },
+    "Average %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "média %@"
+          }
+        }
+      }
+    },
+    "Next alarm %@ · in bed by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo alarme %@ · deite até %@"
+          }
+        }
+      }
+    },
+    "Other routines": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outras rotinas"
+          }
+        }
+      }
+    },
+    "Routines": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotinas"
+          }
+        }
+      }
+    },
+    "This night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noite"
+          }
+        }
+      }
+    },
+    "Last 13 weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimas 13 semanas"
+          }
+        }
+      }
+    },
+    "See consistency": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver consistência"
+          }
+        }
+      }
+    },
+    "Trained: %lld, missed: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos: %lld, faltas: %lld"
+          }
+        }
+      }
+    },
+    "Today's workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino de hoje"
+          }
+        }
+      }
+    },
+    "In a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seguidos"
+          }
+        }
+      }
+    },
+    "Last workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último treino"
+          }
+        }
+      }
+    },
+    "Next training": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo treino"
+          }
+        }
+      }
+    },
+    "Set done": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série feita"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pular"
+          }
+        }
+      }
+    },
+    "Heart": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coração"
+          }
+        }
+      }
+    },
+    "Variation": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variação"
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura"
+          }
+        }
+      }
+    },
+    "Oxygen": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxigênio"
+          }
+        }
+      }
+    },
+    "%lld of %lld as usual": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld no normal"
           }
         }
       }

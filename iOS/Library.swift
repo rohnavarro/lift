@@ -54,6 +54,7 @@ final class Library: NSObject {
             .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
             .sorted { $0.startedAt > $1.startedAt }
         label()
+        shareWithWidget()
         Task { await server.sync() }
         // A saved workout changes what is worth a reminder.
         Task { await CoachNotifications.refresh() }
@@ -204,11 +205,14 @@ final class Library: NSObject {
         do {
             try new.save()
             payload = new
+            shareWithWidget()
             sendPayload()
         } catch {
             failedToSave = true
         }
     }
+
+    private func shareWithWidget() { WidgetFacts(plans: payload.plans, workouts: workouts).share() }
 
     private func sendPayload() {
         let session = WCSession.default

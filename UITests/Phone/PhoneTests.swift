@@ -139,7 +139,8 @@ final class PhoneTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         _ = springboard.wait(for: .runningForeground, timeout: 10)
-        sleep(2)
+        // The simulator takes about 10 seconds to draw the first activity.
+        sleep(15)
         capture("island-compact")
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.5)
         sleep(1)
@@ -467,7 +468,11 @@ final class PhoneTests: XCTestCase {
         let button = app.buttons["Descartar treino"]
         for _ in 0..<5 where !button.isHittable { app.swipeUp() }
         tap(button)
-        tap(app.buttons.matching(identifier: "Descartar treino").element(boundBy: app.buttons.matching(identifier: "Descartar treino").count - 1))
+        // The confirmation's button has the same name, and covers or disables the first one.
+        XCTAssertTrue(app.staticTexts["Descartar este treino?"].waitForExistence(timeout: 10))
+        let confirm = app.buttons.matching(identifier: "Descartar treino").allElementsBoundByIndex.last(where: \.isHittable)
+        XCTAssertNotNil(confirm)
+        confirm?.tap()
     }
 
     @MainActor func testRecordingShowsTheMovement() {

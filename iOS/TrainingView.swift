@@ -140,7 +140,7 @@ struct TrainingView: View {
                 FigureCarousel(figures: figures) { opened = plan.id }
                     // The new routine starts from its first figure.
                     .id(plan.id)
-                    .padding(.top, 40)
+                    .padding(.top, 52)
                 Button { opened = plan.id } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Today's workout").font(.subheadline).foregroundStyle(.secondary)

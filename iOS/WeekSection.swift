@@ -56,6 +56,7 @@ struct WeekSection: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .listRowInsets(.vertical, 0)
             .accessibilityIdentifier("week-grid")
 
             if showsGrid {

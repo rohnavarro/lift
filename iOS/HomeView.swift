@@ -100,8 +100,7 @@ struct HomeView: View {
         let detail: Text
         if let night {
             value = Text(verbatim: sleepDuration(night.asleep))
-            let score = Text("Score \(SleepScore(night, previous: sleep.nights).total)")
-            detail = night.asleep < Sleep.target ? score.foregroundStyle(Color.partial) : score
+            detail = Text("Score \(SleepScore(night, previous: sleep.nights).total)")
         } else {
             value = Text(verbatim: "—")
             detail = Text("No night recorded today.")

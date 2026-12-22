@@ -55,12 +55,13 @@ struct CommitmentView: View {
     private var score: String { "\(status.done)/\(status.goal)" }
 
     private var line: LocalizedStringKey {
-        switch snapshot.todayLine {
+        let test = CommitmentRules.isTest(snapshot.today)
+        return switch snapshot.todayLine {
         case .vacation: "Vacation"
         case .missed: "Today is a miss. On to tomorrow."
-        case .gymDue: "Left home — the gym unlocks today"
+        case .gymDue: test ? "Left home (test: it would take the gym)" : "Left home — the gym unlocks today"
         case .done: "Done today"
-        case .penalty: "Penalty day: gym only"
+        case .penalty: test ? "Penalty day (test)" : "Penalty day: gym only"
         case .must: "Today is a must"
         case .training: "Training day today"
         case .rest: "Today is rest"

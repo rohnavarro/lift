@@ -2,6 +2,105 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Test: it would be locked until yesterday's report": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste: estaria bloqueado até o relatório de ontem"
+          }
+        }
+      }
+    },
+    "Test: it would be locked until you leave home": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste: estaria bloqueado até você sair de casa"
+          }
+        }
+      }
+    },
+    "Test: penalty day, it would be locked until the gym": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste: dia de punição, estaria bloqueado até a academia"
+          }
+        }
+      }
+    },
+    "Write report": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrever relatório"
+          }
+        }
+      }
+    },
+    "Test until %@: nothing really locks, this is only the warning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste até %@: nada bloqueia de verdade, é só o aviso."
+          }
+        }
+      }
+    },
+    "Test: today would be a penalty day, and only the gym would unlock.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste: hoje seria dia de punição, e só a academia liberaria."
+          }
+        }
+      }
+    },
+    "Penalty day (test)": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de punição (teste)"
+          }
+        }
+      }
+    },
+    "Left home (test: it would take the gym)": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saiu de casa (teste: faltaria a academia)"
+          }
+        }
+      }
+    },
+    "You left home! For real, today would still take the gym.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você saiu de casa! Valendo, hoje ainda faltaria a academia."
+          }
+        }
+      }
+    },
     "Overview": {
       "extractionState": "manual",
       "localizations": {

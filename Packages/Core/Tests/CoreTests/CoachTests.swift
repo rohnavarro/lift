@@ -185,3 +185,10 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     data.today = "2026-12-17"
     #expect(!data.system.contains("Today's workout"), "a rest day")
 }
+
+@Test func theTestPeriodOnlyWarnsAndEnds() {
+    #expect(CommitmentRules.isTest("2026-12-22") && CommitmentRules.isTest("2027-01-10") && !CommitmentRules.isTest("2027-01-11"))
+    let system = { (day: String) in CoachBrief(today: day, time: "09:00", language: "pt-BR", rules: CommitmentRules()).system }
+    #expect(system("2027-01-10").contains("TEST PERIOD through 2027-01-10"))
+    #expect(!system("2027-01-11").contains("TEST PERIOD"))
+}

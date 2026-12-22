@@ -4,6 +4,8 @@
 
 O objetivo: fazer você **sair de casa e ir treinar**. O celular acorda você, bloqueia os apps até você sair, e o Kilo (o coach, um halter branco com olhos) acompanha o dia. O PC só libera com o comprovante do servidor.
 
+> **Período de teste até 2027-01-10** (`CommitmentRules.testUntil`, `server/commitment.py` `TEST_UNTIL`): nada bloqueia, nem o celular nem o PC, e o relatório de ontem não toma a tela. Faltas e punições são calculadas do mesmo jeito, mas a faixa, o juramento, os widgets e o Kilo só avisam o que aconteceria. Tudo abaixo vale de verdade a partir de 2027-01-11, sem punição nem relatório por falta do teste.
+
 ## Um dia
 
 ```mermaid

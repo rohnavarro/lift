@@ -25,6 +25,16 @@ enum EmergencyExit {
     }
 }
 
+/// Under what the rules say locks: in the test period it doesn't. Nothing outside it.
+struct TestNote: View {
+    var body: some View {
+        if WakeShared.isTest() {
+            let last = Days.noon(CommitmentRules.testUntil).formatted(.dateTime.day().month(.wide))
+            Text("Test until \(last): nothing really locks, this is only the warning.").font(.headline).foregroundStyle(Color.partial)
+        }
+    }
+}
+
 private func judge(_ system: String, _ message: String) async throws -> String {
     guard let client = ClaudeClient.configured() else { throw URLError(.userAuthenticationRequired) }
     return try await client.send(system: system, messages: [.init(.user, message)], maxTokens: 300)
@@ -82,7 +92,7 @@ struct MissReviewView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .screen()
-        .interactiveDismissDisabled(purpose == .yesterdaysMiss || phase == .sending)
+        .interactiveDismissDisabled(purpose == .yesterdaysMiss && !WakeShared.isTest() || phase == .sending)
         .onChange(of: [triggers, whatHappened, plan]) { WakeShared.setDraft(review, for: day) }
         .task(id: waiting) { await waitForRelease() }
     }
@@ -98,6 +108,7 @@ struct MissReviewView: View {
                 Text("The apps unlock if Claude accepts this report. The day still counts as missed.")
                     .foregroundStyle(.secondary)
             }
+            TestNote()
         }
     }
 
@@ -114,7 +125,7 @@ struct MissReviewView: View {
         Button { Task { await send() } } label: { phase == .sending ? Text("Asking…") : Text("Send") }
             .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
             .disabled(!complete || phase == .sending)
-        if purpose == .unlockToday {
+        if purpose == .unlockToday || WakeShared.isTest() {
             Button("Close", action: onDone).buttonStyle(PillButtonStyle(fills: true))
         }
     }

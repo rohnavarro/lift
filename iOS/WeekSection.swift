@@ -115,7 +115,7 @@ struct WeekSection: View {
     private func urgent(today: String, state: DayState, status: WeekStatus, rules: CommitmentRules) -> LocalizedStringKey? {
         guard state != .trained, !rules.isVacation(today) else { return nil }
         if status.todayLine(reported: CommitmentStore.shared.reportFiled(on: today)) == .missed { return "Today is a miss. On to tomorrow." }
-        if !status.penalty.isEmpty { return "Penalty day: gym only" }
+        if !status.penalty.isEmpty { return CommitmentRules.isTest(today) ? "Penalty day (test)" : "Penalty day: gym only" }
         return status.mustGoToday ? "Today is a must" : nil
     }
 

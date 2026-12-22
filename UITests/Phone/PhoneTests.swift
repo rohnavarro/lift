@@ -460,6 +460,28 @@ final class PhoneTests: XCTestCase {
         capture("penalty-3-wait")
     }
 
+    /// The test period on a penalty day: no report takes the screen, the oath and the strip only say what would lock,
+    /// and yesterday's report opens from the strip and can be closed.
+    @MainActor func testTestPeriodOnlyWarns() {
+        let app = launch("-demoWake", "-demoPenalty", "-demoTest")
+        XCTAssertTrue(app.staticTexts["Juramento da manhã"].waitForExistence(timeout: 20))
+        XCTAssertTrue(any("nada bloqueia de verdade", in: app).exists)
+        capture("test-1-oath")
+        XCTAssertTrue(app.staticTexts["Teste: estaria bloqueado até o relatório de ontem"].waitForExistence(timeout: 90))
+        capture("test-2-strip")
+        tap(app.buttons["Escrever relatório"])
+        XCTAssertTrue(app.staticTexts["A falta de ontem"].waitForExistence(timeout: 10))
+        fill(app, [
+            ("review-triggers", "Fiquei no celular até tarde vendo vídeos e perdi a hora de dormir."),
+            ("review-what", "Acordei cansado depois do alarme, adiei a saída várias vezes e o dia passou em casa."),
+            ("review-plan", "Celular fora do quarto às 23h e mochila pronta na porta para sair às 9h amanhã."),
+        ])
+        tap(app.buttons["Enviar"])
+        tap(app.buttons["Continuar"])
+        XCTAssertTrue(app.staticTexts["Teste: dia de punição, estaria bloqueado até a academia"].waitForExistence(timeout: 40))
+        capture("test-3-penalty")
+    }
+
     /// The preview of the seeded routine, which starts it.
     @MainActor private func openRoutine(in app: XCUIApplication) {
         let row = app.descendants(matching: .any)["routine-Superiores A"].firstMatch

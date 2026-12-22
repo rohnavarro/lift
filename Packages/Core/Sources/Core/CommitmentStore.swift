@@ -202,6 +202,8 @@ public final class CommitmentStore: @unchecked Sendable {
     public func reviewDue(at now: Date = Date(), calendar: Calendar = .current) -> String? {
         let today = Days.key(now, in: calendar.timeZone)
         let yesterday = Days.adding(-1, to: today)
+        // A miss on the test's last day is not collected once it is over.
+        guard yesterday != CommitmentRules.testUntil else { return nil }
         return status(today: today).missedYesterday && days[yesterday]?.review == nil ? yesterday : nil
     }
 

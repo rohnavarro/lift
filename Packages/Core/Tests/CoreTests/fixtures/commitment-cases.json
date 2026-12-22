@@ -896,5 +896,41 @@
    "plannedToday": false,
    "penalty": []
   }
+ },
+ {
+  "name": "a week lost in the test brings no penalty after it",
+  "today": "2027-01-11",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": false,
+   "mustGoToday": false,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": []
+  }
+ },
+ {
+  "name": "two misses after the test are a penalty again",
+  "today": "2027-01-13",
+  "proofs": {
+   "2026-12-21": 1
+  },
+  "expect": {
+   "done": 0,
+   "goal": 5,
+   "isVacation": false,
+   "missedYesterday": true,
+   "mustGoToday": true,
+   "doneToday": false,
+   "plannedToday": true,
+   "penalty": [
+    "twoInARow"
+   ]
+  }
  }
 ]

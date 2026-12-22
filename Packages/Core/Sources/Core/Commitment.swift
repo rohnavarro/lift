@@ -53,6 +53,12 @@ public struct CommitmentRules: Codable, Equatable, Sendable {
     /// Days that neither count nor fail, both ends included.
     public static let startingVacations: [ClosedRange<String>] = [("2026-12-29"..."2027-01-09")]
 
+    /// Through this day the commitment is only a test: days and penalties are judged as ever, but nothing locks and the app
+    /// says what would. A miss of the test brings no penalty after it either.
+    public static let testUntil = "2027-01-10"
+
+    public static func isTest(_ day: String) -> Bool { day <= testUntil }
+
     public init() {}
 
     /// The last change of `kind` counting from `day` or before; a later one of the same day wins.
@@ -180,7 +186,7 @@ extension CommitmentRules {
         if started(yesterday) && lost(yesterday) && !(Days.week(of: before) == Days.week(of: yesterday) && lost(before)) {
             penalty.append(.weekLost)
         }
-        let active = vacation ? [] : penalty
+        let active = vacation || Self.isTest(before) && !Self.isTest(today) ? [] : penalty
         return WeekStatus(
             done: done(today), goal: goal(today), isVacation: vacation, missedYesterday: missed,
             mustGoToday: !vacation && !doneToday && (missed || goal(today) - done(today) >= left),

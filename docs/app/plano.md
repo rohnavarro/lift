@@ -122,7 +122,8 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 | 9.2 | Treino e Sono só com o necessário | Sonnet 5.6 | 🔄 | [#59](https://github.com/rohnavarro/lift/pull/59) |
 | 9.3 | Refeições: um cartão de nutrição, água em litros, meta e balança num menu | Sonnet 5.6 | 🔄 | [#60](https://github.com/rohnavarro/lift/pull/60) |
 | 9.4 | Atividade ao Vivo e Dynamic Island do treino (série, descanso, botões), widget médio do próximo treino | Sonnet 5.6 | 🔄 📱 | |
-| 9.5 | Visual premium: vidro sobre luz ambiente, números finos, barras em pílula. Entra depois da 9.1 à 9.3 | Sonnet 5.6 | ⬜ | |
+| 9.5 | Visual premium: fundo preto com uma luz só, blocos escuros, números finos, uma cor por assunto. Início com arco de prontidão e quatro blocos (Treino, Refeições, Sono, Corpo), conversa com o Kilo no centro, grade de constância no Treino. Entra depois da 9.1 à 9.3 | Sonnet 5.6 | ⬜ | |
+| 9.6 | Falar com o Kilo por voz (transcrição e onda na tela) | | ❓ Rodrigo | |
 
 ## Histórico
 
@@ -193,3 +194,4 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 - 2026-12-21: #57 levou a `next` inteira para a `main`; servidor no ar em `506ee29`, com backup antes, ensaio numa cópia do banco e contagens iguais depois. TestFlight disparado da `main`. Falta o Rodrigo: instalar e abrir o app, testar um dia de verdade (dias assinados), enviar `my-foods.json` e gravar as 12 séries (8.4).
 - 2026-12-21: onda 9 criada a pedido do Rodrigo; 9.1, 9.2 e 9.3 começaram em paralelo.
 - 2026-12-21: gráficos do sono e macros passam a responder ao dedo (9.2 e 9.3). O Rodrigo pediu cara mais premium e Dynamic Island: 9.4 começou, 9.5 espera as três telas.
+- 2026-12-21: o Rodrigo mandou seis referências visuais; o protótipo `premium.html` (fora do repositório, em `~/media/kilo`) junta todas e é o desenho da 9.5.

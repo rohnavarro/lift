@@ -4644,17 +4644,6 @@
         }
       }
     },
-    "Today": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje"
-          }
-        }
-      }
-    },
     "Yesterday": {
       "extractionState": "manual",
       "localizations": {
@@ -7390,6 +7379,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Treino de hoje"
+          }
+        }
+      }
+    },
+    "In a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seguidos"
+          }
+        }
+      }
+    },
+    "Last workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último treino"
+          }
+        }
+      }
+    },
+    "Next training": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo treino"
+          }
+        }
+      }
+    },
+    "Set done": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série feita"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pular"
           }
         }
       }

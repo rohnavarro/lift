@@ -73,15 +73,30 @@ extension View {
     func workoutCover(isPresented: Binding<Bool>) -> some View { modifier(WorkoutCover(isPresented: isPresented)) }
 }
 
+private extension EnvironmentValues {
+    /// A `workoutCover` further out already covers this view.
+    @Entry var hasWorkoutCover = false
+}
+
 private struct WorkoutCover: ViewModifier {
     @Binding var isPresented: Bool
     @Environment(ActiveWorkout.self) private var active
     @State private var summary: CompletedWorkout?
+    @Environment(\.hasWorkoutCover) private var isNested
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(isPresented: $isPresented, onDismiss: showSummary) { ActiveWorkoutView() }
+            .environment(\.hasWorkoutCover, true)
+            .fullScreenCover(isPresented: $isPresented, onDismiss: showSummary) {
+                ActiveWorkoutView()
+                    .onAppear { active.isOnScreen = true }
+                    .onDisappear { active.isOnScreen = false }
+            }
             .sheet(item: $summary) { WorkoutSummary(workout: $0) }
+            // A tap on the Live Activity. Only the outermost cover answers: it is there whatever the tab.
+            .onOpenURL { url in
+                if url == WorkoutLink.url, !isNested, active.log != nil, !active.isOnScreen { isPresented = true }
+            }
     }
 
     private func showSummary() {

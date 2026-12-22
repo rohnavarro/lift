@@ -10,6 +10,9 @@ enum Palette {
     static let onAccent = 0xFFFFFF
     static let accentRow = 0x221A3D
     static let partial = 0xFF9F43
+    /// Neutral near-black of the lock screen card and the wide widget, top to bottom.
+    static let slate = 0x1E1C21
+    static let slateDeep = 0x151317
 }
 
 extension Color {
@@ -30,4 +33,6 @@ extension Color {
     static let doneRow = Color(hex: Palette.accentRow)
     /// A rep cut short, a warning, a rest.
     static let partial = Color(hex: Palette.partial)
+    static let slate = Color(hex: Palette.slate)
+    static let slateDeep = Color(hex: Palette.slateDeep)
 }

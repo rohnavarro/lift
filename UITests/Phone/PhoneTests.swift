@@ -480,7 +480,9 @@ final class PhoneTests: XCTestCase {
 
     @MainActor private func discard(in app: XCUIApplication) {
         let button = app.buttons["Descartar treino"]
-        for _ in 0..<5 where !button.isHittable { app.swipeUp() }
+        // XCTest calls a button behind the rest bar hittable, and its tap lands on the bar.
+        let bar = app.buttons["Pular descanso"]
+        for _ in 0..<5 where !button.isHittable || (bar.exists && button.frame.maxY > bar.frame.minY) { app.swipeUp() }
         tap(button)
         // The confirmation's button has the same name, and covers or disables the first one.
         XCTAssertTrue(app.staticTexts["Descartar este treino?"].waitForExistence(timeout: 10))

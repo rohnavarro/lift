@@ -121,8 +121,8 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 | 9.1 | Aba Início, com o Kilo dentro | Sonnet 5.6 | 🔄 | [#58](https://github.com/rohnavarro/lift/pull/58) |
 | 9.2 | Treino e Sono só com o necessário | Sonnet 5.6 | 🔄 | [#59](https://github.com/rohnavarro/lift/pull/59) |
 | 9.3 | Refeições: um cartão de nutrição, água em litros, meta e balança num menu | Sonnet 5.6 | 🔄 | [#60](https://github.com/rohnavarro/lift/pull/60) |
-| 9.4 | Atividade ao Vivo e Dynamic Island do treino (série, descanso, botões), widget médio do próximo treino | Sonnet 5.6 | 🔄 📱 | |
-| 9.5 | Visual premium no app todo (telas, treino em andamento, juramento, Ajustes, ilha e widgets): fundo preto com uma luz só, blocos escuros, números finos, uma cor por assunto. Início com arco de prontidão e quatro blocos (Treino, Refeições, Sono, Corpo), conversa com o Kilo no centro, grade de constância no Treino, treino de hoje como banner com as figuras dos exercícios em carrossel automático, sem nome nem miniaturas. Luz azul no lugar da laranja em teste com o Rodrigo. Entra depois da 9.1 à 9.3 | Sonnet 5.6 | ⬜ | |
+| 9.4 | Atividade ao Vivo e Dynamic Island do treino (série, descanso, botões), widget médio do próximo treino | Sonnet 5.6 | 🔄 📱 | [#61](https://github.com/rohnavarro/lift/pull/61) |
+| 9.5 | Visual premium no app todo (telas, treino em andamento, juramento, Ajustes, ilha e widgets): fundo preto com uma luz só, blocos escuros, números finos, uma cor por assunto. Início com arco de prontidão e quatro blocos (Treino, Refeições, Sono, Corpo), conversa com o Kilo no centro, grade de constância no Treino, treino de hoje como banner com as figuras dos exercícios em carrossel automático, sem nome nem miniaturas. Luz azul, violeta quando o dia está cumprido, laranja só em alerta (decidido pelo Rodrigo). Entra depois da 9.1 à 9.3 | Sonnet 5.6 | 🔄 | [#62](https://github.com/rohnavarro/lift/pull/62) |
 | 9.6 | Falar com o Kilo por voz, com botão próprio e transcrição do iOS 26 (`SpeechAnalyzer`) | | ⬜ depois; por ora, o ditado do teclado do iPhone | |
 
 ## Histórico
@@ -195,3 +195,4 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 - 2026-12-21: onda 9 criada a pedido do Rodrigo; 9.1, 9.2 e 9.3 começaram em paralelo.
 - 2026-12-21: gráficos do sono e macros passam a responder ao dedo (9.2 e 9.3). O Rodrigo pediu cara mais premium e Dynamic Island: 9.4 começou, 9.5 espera as três telas.
 - 2026-12-21: o Rodrigo mandou seis referências visuais; o protótipo `premium.html` (fora do repositório, em `~/media/kilo`) junta todas e é o desenho da 9.5.
+- 2026-12-22: o Rodrigo aprovou o visual (luz azul, laranja só em alerta). O #62 junta #58, #59, #60 e #61 e recebe o visual novo em três partes (Início e conversa; Treino; Refeições e Sono). Os prints saem de uma rodada só, no #62.

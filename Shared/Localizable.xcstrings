@@ -24,13 +24,79 @@
         }
       }
     },
-    "Tap to talk to me": {
+    "%@ in a month": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque para falar comigo"
+            "value": "%@ no mês"
+          }
+        }
+      }
+    },
+    "Hey": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fala"
+          }
+        }
+      }
+    },
+    "kcal left": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal faltando"
+          }
+        }
+      }
+    },
+    "kcal over": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal a mais"
+          }
+        }
+      }
+    },
+    "No weighing yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma pesagem"
+          }
+        }
+      }
+    },
+    "Score %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota %lld"
+          }
+        }
+      }
+    },
+    "this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nesta semana"
           }
         }
       }

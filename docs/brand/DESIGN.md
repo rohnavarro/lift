@@ -75,6 +75,13 @@ Padrões: canto 20 em cartão, pílula em botão e barra de busca, 12 a 16 pt en
 
 Fora do app: o widget (`Widgets/CommitmentView.swift`) usa só estilos do sistema; o escudo do Screen Time (`Extensions/WakeShield`) usa `screen`, `done` no ícone e botão giz.
 
+## Início, chat e telas de fundo
+
+- **Início** cabe num iPhone 16 sem rolar: arco da prontidão em três trechos (leve, normal, puxar; marcador no de hoje, laranja só no leve), a fala do Kilo numa cápsula e uma grade 2×2 (Treino, Refeições, Sono, Corpo) com sparkline na cor do assunto (some com menos de 2 valores). Sem dado de prontidão, sem arco.
+- **Chat:** se a última fala é do Kilo e é curta (até 90 caracteres, sem juramento nem proposta), ele aparece grande no meio com a fala em título e a luz subindo de baixo. Quando o usuário escreve, o Kilo encolhe para o topo. Sem barra de abas; a entrada é uma cápsula de vidro com botão redondo branco.
+- **Juramento, relatório e Ajustes** usam `.screen()`; linhas de Ajustes em `card`, com `.settingsSurface()`.
+- **Faixa de bloqueio** fica empilhada acima das abas, sem cobrir a barra de navegação.
+
 ## O Kilo (mascote)
 
 Um halter de uma cor só (giz). **O humor muda só os olhos**, nunca o corpo. Sempre de frente. É decorativo para o VoiceOver: o que ele "sente" precisa estar no texto ao lado.
@@ -166,7 +173,7 @@ Lida no código, **não testada em aparelho**; os efeitos de texto grande vêm d
 
 ### P3
 
-- [ ] Preto puro na barra do chat e no relatório (`CoachView.swift:178`, `:186`; `MissReviewView.swift:85`) faz emenda com o `screen`. Usar `Color.screen`.
+- [x] Preto puro na barra do chat e no relatório (`CoachView.swift:178`, `:186`; `MissReviewView.swift:85`) faz emenda com o `screen`. Usar `Color.screen`.
 - [ ] Contorno de dia planejado em `.tertiary`, 2,5:1 (`WeekSection.swift:104`). Usar `.secondary`.
 - [ ] O ponto de "tem comida registrada" não é falado (`MealsView.swift:126`). Pôr em `accessibilityValue`.
 - [ ] `.orange`, `.red` e `.green` do sistema no lugar dos tokens (ex.: `WeekSection.swift:137`, `MissReviewView.swift:149`).

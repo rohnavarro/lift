@@ -79,7 +79,7 @@ struct OathView: View {
             let penalty = WakeShared.penalty()
             if !penalty.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Penalty day", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(.orange)
+                    Label("Penalty day", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(Color.partial)
                     ForEach(penalty, id: \.self) { reason in
                         switch reason {
                         case .twoInARow: Text("Two misses in a row.")
@@ -154,7 +154,7 @@ struct OathView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.screen.ignoresSafeArea())
+        .screen()
         .interactiveDismissDisabled()
         .sheet(isPresented: $justifies) {
             MissReviewView(day: WakeShared.today(), purpose: .unlockToday) { justifies = false }

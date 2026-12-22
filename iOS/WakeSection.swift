@@ -24,7 +24,7 @@ struct WakeSection: View {
         Section {
             if !ready {
                 Button("Turn on wake-up") { Task { await turnOn() } }
-                if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(.orange) }
+                if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(Color.partial) }
             } else {
                 DatePicker("Wake up from", selection: $windowStart, displayedComponents: .hourAndMinute)
                 Picker("Window", selection: $windowLength) {
@@ -43,7 +43,7 @@ struct WakeSection: View {
                     .familyActivityPicker(isPresented: $picking, selection: $allowed)
                 Text("Apps chosen: \(allowed.applicationTokens.count)").foregroundStyle(.secondary)
                 if allowed.applicationTokens.isEmpty {
-                    Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(.orange)
+                    Text("Choose Discord, WhatsApp, Spotify and Kilo, or every app stays locked.").foregroundStyle(Color.partial)
                 }
             }
         } footer: {

@@ -81,7 +81,7 @@ struct MissReviewView: View {
             .padding()
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.black.ignoresSafeArea())
+        .screen()
         .interactiveDismissDisabled(purpose == .yesterdaysMiss || phase == .sending)
         .onChange(of: [triggers, whatHappened, plan]) { WakeShared.setDraft(review, for: day) }
         .task(id: waiting) { await waitForRelease() }
@@ -107,7 +107,7 @@ struct MissReviewView: View {
             Text("Couldn't reach Claude. On a penalty day waiting doesn't unlock: your report is saved. Send it again once online, or go to the gym.")
                 .font(.headline)
         }
-        if let verdict { Text(verdict.answer).font(.title3.weight(.semibold)).foregroundStyle(.orange) }
+        if let verdict { Text(verdict.answer).font(.title3.weight(.semibold)) }
         field("Triggers: what pulled you away", text: $triggers, note: verdict?.triggers, id: "review-triggers")
         field("What happened", text: $whatHappened, note: verdict?.whatHappened, id: "review-what")
         field("Plan so tomorrow doesn't repeat it", text: $plan, note: verdict?.plan, id: "review-plan")
@@ -125,7 +125,7 @@ struct MissReviewView: View {
             TextField(title, text: text, axis: .vertical)
                 .lineLimit(2...6)
                 .padding(12)
-                .background(Color.card, in: .rect(cornerRadius: 14))
+                .surface(cornerRadius: 14)
                 .disabled(phase == .sending)
                 .accessibilityIdentifier(id)
             let missing = rules.wordsMissing(text.wrappedValue)
@@ -139,13 +139,13 @@ struct MissReviewView: View {
                 }
             }
             .font(.footnote).foregroundStyle(.secondary)
-            if let note { Text(note).font(.subheadline).foregroundStyle(.orange) }
+            if let note { Text(note).font(.subheadline) }
         }
     }
 
     private func accepted(_ answer: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Accepted", systemImage: "checkmark.seal.fill").font(.title2.bold()).foregroundStyle(.green)
+            Label("Accepted", systemImage: "checkmark.seal.fill").font(.title2.bold()).foregroundStyle(Color.done)
             Text(answer).font(.title3)
             switch purpose {
             case .yesterdaysMiss:
@@ -175,7 +175,7 @@ struct MissReviewView: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(pending.releaseAt.timeIntervalSince(context.date).rounded(.up)))
                 Text(String(format: "%d:%02d", left / 60, left % 60))
-                    .font(.system(size: 56, weight: .bold).width(.condensed).monospacedDigit())
+                    .font(.system(size: 56).monospacedDigit())
                     .frame(maxWidth: .infinity).minimumScaleFactor(0.5).lineLimit(1)
                     .accessibilityLabel(Text(Duration.seconds(left), format: .units(allowed: [.minutes, .seconds], width: .wide)))
             }

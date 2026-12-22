@@ -23,6 +23,7 @@ struct SettingsView: View {
         let talks = ClaudeClient.configured() != nil
         return NavigationStack(path: $path) {
             Form {
+                Group {
                 Section {
                     row(.places, Text("Home and gym"), Image(systemName: "house"),
                         state: !hasHome ? Text("Not marked") : changes ? Text("Changes tomorrow") : Text("Marked"), warns: !hasHome)
@@ -44,7 +45,10 @@ struct SettingsView: View {
                 } footer: {
                     Text("The exercise pictures were made with AI and may be wrong in details. Don't learn an exercise from them.")
                 }
+                }
+                .listRowBackground(Color.card)
             }
+            .settingsSurface()
             .navigationTitle("Settings")
             .toolbar { done }
             .onAppear { visits += 1 }
@@ -89,19 +93,23 @@ struct SettingsView: View {
     @ViewBuilder private func screen(_ page: Page) -> some View {
         switch page {
         case .places:
-            Form { CommitmentSection() }.navigationTitle("Home and gym")
+            Form { CommitmentSection().listRowBackground(Color.card) }.settingsSurface().navigationTitle("Home and gym")
         case .trainingDays:
             TrainingDaysSettings()
         case .vacations:
             VacationsSettings()
         case .wake:
-            Form { WakeSection() }.navigationTitle("Wake up")
+            Form { Group { WakeSection() }.listRowBackground(Color.card) }.settingsSurface().navigationTitle("Wake up")
         case .kilo:
             // The server first: it has the Claude key too.
             Form {
-                ServerSection(server: library.server)
-                ClaudeSection()
+                Group {
+                    ServerSection(server: library.server)
+                    ClaudeSection()
+                }
+                .listRowBackground(Color.card)
             }
+            .settingsSurface()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(Text(verbatim: Coach.name))
         case .hevy:
@@ -110,6 +118,11 @@ struct SettingsView: View {
             CountingSettings()
         }
     }
+}
+
+extension View {
+    /// A settings form on the app's backdrop.
+    func settingsSurface() -> some View { scrollContentBackground(.hidden).screen() }
 }
 
 private struct HevySettings: View {
@@ -121,6 +134,7 @@ private struct HevySettings: View {
 
     var body: some View {
         Form {
+            Group {
             Section {
                 if hasKey {
                     Label("API key saved", systemImage: "checkmark")
@@ -139,11 +153,14 @@ private struct HevySettings: View {
                         .autocorrectionDisabled()
                     Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
                 }
-                if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(.orange) }
+                if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(Color.partial) }
             } footer: {
                 Text("Optional, needs Hevy Pro; the key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
             }
+            }
+            .listRowBackground(Color.card)
         }
+        .settingsSurface()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(Text(verbatim: "Hevy"))
         .messageAlert($message)
@@ -193,7 +210,7 @@ private struct CommitmentSection: View {
                 }
             }
             if isLocating { ProgressView() }
-            if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(.orange) }
+            if notFound { Text("Couldn't find where you are. Try again outside.").foregroundStyle(Color.partial) }
         } footer: {
             Text("Leaving home counts as going out, and a new home or gym counts from tomorrow. Location stays on this iPhone; with a server of yours, home and gym go there too.")
         }
@@ -216,7 +233,7 @@ private struct CommitmentSection: View {
             }
             .buttonStyle(.borderless)
         } label: {
-            Text("Counts from tomorrow").foregroundStyle(.orange)
+            Text("Counts from tomorrow").foregroundStyle(.secondary)
         }
     }
 
@@ -238,6 +255,7 @@ private struct CountingSettings: View {
 
     var body: some View {
         Form {
+            Group {
             Section {
                 NavigationLink("Recordings") { RecordingsView() }
                 Button("Calibrate with my recordings") {
@@ -265,7 +283,10 @@ private struct CountingSettings: View {
             } footer: {
                 Text("Seven sets per exercise, each imitating a case that is hard to count: picking up the weight, a pause, slow last reps.")
             }
+            }
+            .listRowBackground(Color.card)
         }
+        .settingsSurface()
         .navigationTitle("Rep counting")
     }
 }
@@ -288,7 +309,7 @@ private struct ClaudeSection: View {
                 Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
                     .accessibilityIdentifier("claude-key-save")
             }
-            if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(.orange) }
+            if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(Color.partial) }
         } header: {
             Text(verbatim: "Claude")
         } footer: {
@@ -317,9 +338,9 @@ private struct ServerSection: View {
                     Text("Files waiting to be sent: \(server.waiting)")
                 }
                 if server.tiedToAnotherPhone {
-                    Text("This server is tied to another iPhone. Run forget-device on the server to use this one.").foregroundStyle(.orange)
+                    Text("This server is tied to another iPhone. Run forget-device on the server to use this one.").foregroundStyle(Color.partial)
                 } else if server.failed {
-                    Text("The server didn't accept everything. Kilo tries again when it opens.").foregroundStyle(.orange)
+                    Text("The server didn't accept everything. Kilo tries again when it opens.").foregroundStyle(Color.partial)
                 }
                 Button("Remove address", role: .destructive) { refused = !server.setAddress(nil) }
             } else {
@@ -332,7 +353,7 @@ private struct ServerSection: View {
                 }
                 .disabled(address.isEmpty)
             }
-            if refused { Text("This address can't be used. It starts with https:// and ends with the password.").foregroundStyle(.orange) }
+            if refused { Text("This address can't be used. It starts with https:// and ends with the password.").foregroundStyle(Color.partial) }
         } header: {
             Text("Your server")
         } footer: {

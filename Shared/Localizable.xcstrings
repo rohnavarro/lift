@@ -5887,17 +5887,6 @@
         }
       }
     },
-    "Next alarm %@. For five full cycles, go to bed by %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próximo alarme %@. Para cinco ciclos completos, deite até %@."
-          }
-        }
-      }
-    },
     "Next night": {
       "extractionState": "manual",
       "localizations": {
@@ -7086,17 +7075,6 @@
         }
       }
     },
-    "Today: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje: %@"
-          }
-        }
-      }
-    },
     "Training days": {
       "extractionState": "manual",
       "localizations": {
@@ -7258,6 +7236,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos e descrições são lidas pelo seu servidor. Adicione o endereço dele em Ajustes, no Kilo."
+          }
+        }
+      }
+    },
+    "%@ above target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ acima da meta"
+          }
+        }
+      }
+    },
+    "%@ below target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ abaixo da meta"
+          }
+        }
+      }
+    },
+    "As usual": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
+    "Average %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "média %@"
+          }
+        }
+      }
+    },
+    "Next alarm %@ · in bed by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo alarme %@ · deite até %@"
+          }
+        }
+      }
+    },
+    "Off its usual": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora do normal"
+          }
+        }
+      }
+    },
+    "Other routines": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outras rotinas"
+          }
+        }
+      }
+    },
+    "Routines": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotinas"
+          }
+        }
+      }
+    },
+    "This night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noite"
+          }
+        }
+      }
+    },
+    "Today's workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino de hoje"
           }
         }
       }

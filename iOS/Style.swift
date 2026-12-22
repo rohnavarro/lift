@@ -179,6 +179,24 @@ struct RepQuality: View {
     private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 }
 
+/// The exercise, large, fading into the screen on every side.
+struct ExerciseHero: View {
+    let images: [String]
+    /// Where the user is in the rep, while a set is counted. nil moves by itself.
+    var isFar: Bool?
+
+    var body: some View {
+        FigureView(images: images, size: .large, isFar: isFar)
+            .frame(maxWidth: .infinity)
+            .frame(height: 220)
+            .mask(LinearGradient(
+                stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.25),
+                        .init(color: .black, location: 0.75), .init(color: .clear, location: 0.9)],
+                startPoint: .leading, endPoint: .trailing))
+            .background(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+    }
+}
+
 /// Small picture of an exercise for a list. Nothing for those without one.
 struct FigureThumbnail: View {
     let exercise: String

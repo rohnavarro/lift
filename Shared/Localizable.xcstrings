@@ -7536,6 +7536,215 @@
           }
         }
       }
+    },
+    "Not done yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não feito"
+          }
+        }
+      }
+    },
+    "After the first workout with it, how it goes shows up here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois do primeiro treino com ele, a evolução aparece aqui."
+          }
+        }
+      }
+    },
+    "Day by day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia a dia"
+          }
+        }
+      }
+    },
+    "Best set, from Hevy": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melhor série, vinda do Hevy"
+          }
+        }
+      }
+    },
+    "Best set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melhor série"
+          }
+        }
+      }
+    },
+    "Your best set was %@. From the next workout on, the comparison shows here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua melhor série foi de %@. A partir do próximo treino, a comparação aparece aqui."
+          }
+        }
+      }
+    },
+    "Your best set went from %@ to %@ in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua melhor série foi de %@ para %@ em %@."
+          }
+        }
+      }
+    },
+    "Your best set is still %@, on %@. Too few workouts since then to say more.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua melhor série ainda é a de %@, em %@. Faltam treinos para dizer mais."
+          }
+        }
+      }
+    },
+    "Your best set is still %@, on %@. Go for one more rep in the first set.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua melhor série ainda é a de %@, em %@. Tente uma rep a mais na primeira série."
+          }
+        }
+      }
+    },
+    "First time": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeira vez"
+          }
+        }
+      }
+    },
+    "Going up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subindo"
+          }
+        }
+      }
+    },
+    "Too soon to tell": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda é cedo para dizer"
+          }
+        }
+      }
+    },
+    "No gain in %lld workouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem avanço há %lld treinos"
+          }
+        }
+      }
+    },
+    "Load in kg": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga em kg"
+          }
+        }
+      }
+    },
+    "The next sets with the same load change too. Hevy keeps the old number.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As próximas séries com a mesma carga mudam junto. No Hevy fica o número antigo."
+          }
+        }
+      }
+    },
+    "The next sets with the same load change too. With the body alone, use 0.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As próximas séries com a mesma carga mudam junto. Se for só o peso do corpo, use 0."
+          }
+        }
+      }
+    },
+    "See progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver evolução"
+          }
+        }
+      }
+    },
+    "Same as last time": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual à última vez"
+          }
+        }
+      }
+    },
+    "Since last time": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde a última vez"
+          }
+        }
+      }
     }
   }
 }

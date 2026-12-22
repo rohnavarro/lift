@@ -18,6 +18,7 @@ struct FollowView: View {
                 case .resting(let end): resting(until: end)
                 case .allDone:
                     Text("All sets done").font(.headline)
+                    if let change = model.change { ChangeNote(change: change) }
                     correction
                     notASet
                     Text("You can still add more on the iPhone.").font(.footnote)
@@ -102,7 +103,7 @@ struct FollowView: View {
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {
-        RestRing(end: end)
+        RestRing(end: end, change: model.change)
         correction
         Button("Start now") { Task { await model.endRest() } }.tint(.done).frame(maxWidth: .infinity)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)

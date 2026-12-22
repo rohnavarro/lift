@@ -17,6 +17,8 @@ struct ExerciseCards: View {
     var records: Set<UUID> = []
 
     @State private var replaced: UUID?
+    /// Whose progress is open.
+    @State private var evolving: UUID?
     /// The sets that take the load being typed. Chosen when the field opens: halfway through a number it may equal another set's.
     @State private var followers: [UUID] = []
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -32,6 +34,12 @@ struct ExerciseCards: View {
                 if let i = log.exercises.firstIndex(where: { $0.id == exercise.id }) { log.exercises[i] = new }
             })
             .id(exercise.id)
+            .sheet(isPresented: Binding { evolving == exercise.id } set: { if !$0 { evolving = nil } }) {
+                NavigationStack {
+                    ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID)
+                        .toolbar { Button("Done") { evolving = nil } }
+                }
+            }
         }
         .sheet(isPresented: Binding { replaced != nil } set: { if !$0 { replaced = nil } }) {
             ExercisePicker { new in
@@ -50,7 +58,7 @@ struct ExerciseCards: View {
         let images = ExerciseFigures.images(for: value.name)
         let isCurrent = history != nil && !images.isEmpty && value.id == (only ?? log.current(live: liveSet))
         return VStack(alignment: .leading, spacing: 8) {
-            if isCurrent { hero(images, isLive: value.sets.contains { $0.id == liveSet }) }
+            if isCurrent { ExerciseHero(images: images, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil) }
             HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
                 if !isCurrent { FigureThumbnail(exercise: value.name) }
                 Text(value.name).font(.title3.bold())
@@ -109,23 +117,14 @@ struct ExerciseCards: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    /// Large, and moving with the user while a set is counted.
-    private func hero(_ images: [String], isLive: Bool) -> some View {
-        FigureView(images: images, size: .large, isFar: isLive ? movement?.isFar : nil)
-            .frame(maxWidth: .infinity)
-            .frame(height: 220)
-            .mask(LinearGradient(
-                stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.25),
-                        .init(color: .black, location: 0.75), .init(color: .clear, location: 0.9)],
-                startPoint: .leading, endPoint: .trailing))
-            .background(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-    }
-
     private func options(_ exercise: Binding<LoggedExercise>) -> some View {
         let id = exercise.wrappedValue.id
         let index = log.exercises.firstIndex { $0.id == id } ?? 0
         return Menu {
-            if history != nil { Button("Do it now", systemImage: "play") { log.focus = id } }
+            if history != nil {
+                Button("Do it now", systemImage: "play") { log.focus = id }
+                Button("See progress", systemImage: "chart.line.uptrend.xyaxis") { evolving = id }
+            }
             restPicker("Rest", exercise.restSeconds)
             restPicker("Rest after warm-ups", Binding { exercise.wrappedValue.rest(after: .warmup) } set: {
                 exercise.wrappedValue.warmupRestSeconds = $0

@@ -182,6 +182,9 @@ private extension RemoteWorkout {
     static let demo = WorkoutLog(title: "Demo", exercises: [LoggedExercise(
         name: "Supino reto (barra)", pattern: .push, placement: .wrist, hevyTemplateID: nil,
         sets: [LoggedSet(weightKg: 62.5, reps: 10), LoggedSet(weightKg: 62.5, reps: 10)]
-    )]).remote()
+    )]).remote(history: [CompletedWorkout(title: "Demo", startedAt: .distantPast, endedAt: .distantPast, exercises: [CompletedExercise(
+        name: "Supino reto (barra)", hevyTemplateID: nil,
+        sets: [CompletedSet(reps: 3, weightKg: 62.5), CompletedSet(reps: 3, weightKg: 62.5)]
+    )])])
 }
 #endif

@@ -192,6 +192,37 @@ final class PhoneTests: XCTestCase {
     }
 
     /// The workout as it opens: one exercise, and the last set of it moves on to the next.
+    /// The workouts come from UITests/Seed/recordings.
+    @MainActor func testShowsHowAnExerciseIsGoing() {
+        let app = launch()
+        tap(app.buttons["Treino"].firstMatch)
+        tap(app.buttons["Histórico"].firstMatch)
+        tap(app.buttons["Exercícios"].firstMatch)
+        XCTAssertTrue(any("Sem avanço há 3 treinos", in: app).waitForExistence(timeout: 10))
+        capture("progress-1-list")
+        tap(any("Supino reto (barra)", in: app))
+        XCTAssertTrue(any("Sua melhor série foi de", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(any("Subindo", in: app).exists)
+        capture("progress-2-up")
+        app.swipeUp()
+        capture("progress-3-days")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // Saved without a load: it can still be put in.
+        tap(any("Remada baixa", in: app))
+        let load = app.buttons["Pôr a carga"].firstMatch
+        XCTAssertTrue(load.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !load.isHittable { app.swipeUp(velocity: .slow) }
+        load.tap()
+        let field = app.alerts.textFields.firstMatch
+        tap(field)
+        field.typeText("40")
+        capture("progress-4-load")
+        tap(app.alerts.buttons["Salvar"])
+        XCTAssertTrue(any("40 × 12  ·  40 × 11  ·  40 × 10", in: app).waitForExistence(timeout: 10), "the next sets take it too")
+        capture("progress-5-loaded")
+    }
+
     @MainActor func testOneExerciseAtATime() {
         let app = launch()
         let running = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Continuar treino'")).firstMatch

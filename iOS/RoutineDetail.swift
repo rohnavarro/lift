@@ -26,7 +26,8 @@ struct RoutineDetail: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Stat(
                         title: "Estimated duration",
-                        value: Text(Duration.seconds(plan.estimatedDuration).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))
+                        value: Text(Duration.seconds(plan.estimatedDuration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))),
+                        font: .figure(.title3)
                     )
                     if !muscles.isEmpty {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
@@ -96,8 +97,8 @@ struct RoutineDetail: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 8).padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .foregroundStyle(isPrimary ? Color.onDone : .secondary)
-            .background(isPrimary ? Color.done : .raised, in: .capsule)
+            .foregroundStyle(isPrimary ? Color.primary : .secondary)
+            .background(isPrimary ? Color.sky.opacity(0.28) : .raised, in: .capsule)
             .accessibilityValue(isPrimary ? Text("Main muscle") : Text("Secondary muscle"))
     }
 

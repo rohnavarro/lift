@@ -28,9 +28,12 @@ struct RecordingsView: View {
                     }
                 }
                 .tint(.primary)
+                .listRowBackground(Color.card)
             }
             .onDelete { library.deleteRecordings(at: $0) }
         }
+        .scrollContentBackground(.hidden)
+        .screen()
         .overlay {
             if library.recordings.isEmpty {
                 ContentUnavailableView(
@@ -76,6 +79,8 @@ struct PhoneRecordSetup: View {
                 Text("Secure the iPhone firmly on the sled or weight stack, away from moving parts.")
             }
         }
+        .scrollContentBackground(.hidden)
+        .screen()
         .navigationTitle("iPhone as sensor")
         .onChange(of: exercise) { placement = exercise == .squat ? .phonePocket : .phoneMachine }
     }

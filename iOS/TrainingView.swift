@@ -35,7 +35,16 @@ struct TrainingView: View {
                             .listRowBackground(Color.clear)
                     }
                 } else if let featured {
-                    Section { card(featured) }.listRowBackground(Color.card)
+                    let figures = featured.exercises.map { ExerciseFigures.images(for: $0.name) }.filter { !$0.isEmpty }
+                    Section {
+                        if figures.isEmpty {
+                            card(featured).listRowBackground(Color.card)
+                        } else {
+                            banner(featured, figures: figures)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        }
+                    }
                 }
                 if plans.isEmpty {
                     Section {
@@ -118,17 +127,55 @@ struct TrainingView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("routine-\(plan.name)")
-            Button("Start") { start(WorkoutLog(plan: plan, history: library.workouts)) }
-                .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
-                .accessibilityLabel(Text("Start \(plan.name)"))
+            startButton(plan)
         }
         .padding(.vertical, 6)
         .contextMenu { menu(plan) }
     }
 
+    /// Today's routine as a picture: its exercises take turns, under its name. Black, so the figures melt into it.
+    private func banner(_ plan: Plan, figures: [[String]]) -> some View {
+        VStack(spacing: 14) {
+            ZStack(alignment: .topLeading) {
+                FigureCarousel(figures: figures) { opened = plan.id }
+                    // The new routine starts from its first figure.
+                    .id(plan.id)
+                    .padding(.top, 40)
+                Button { opened = plan.id } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Today's workout").font(.subheadline).foregroundStyle(.secondary)
+                        Text(plan.name).font(.title2.bold())
+                    }
+                    .padding([.horizontal, .top], 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("routine-\(plan.name)")
+            }
+            startButton(plan).padding([.horizontal, .bottom], 16)
+        }
+        .background(Color.black)
+        .clipShape(.rect(cornerRadius: 24))
+        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.08)).allowsHitTesting(false) }
+        .contextMenu { menu(plan) }
+    }
+
+    private func startButton(_ plan: Plan) -> some View {
+        Button("Start") { start(WorkoutLog(plan: plan, history: library.workouts)) }
+            .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+            .accessibilityLabel(Text("Start \(plan.name)"))
+    }
+
     private func row(_ plan: Plan) -> some View {
         NavigationLink { RoutineDetail(id: plan.id) { start($0) } } label: {
-            Text(plan.name).font(.headline)
+            HStack(spacing: 6) {
+                Text(plan.name).font(.headline)
+                Spacer()
+                ForEach(Array(plan.exercises.map(\.name).filter { !ExerciseFigures.images(for: $0).isEmpty }.prefix(2).enumerated()), id: \.offset) {
+                    FigureThumbnail(exercise: $0.element)
+                }
+            }
         }
         .accessibilityIdentifier("routine-\(plan.name)")
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -189,6 +236,83 @@ struct TrainingView: View {
             return
         }
         library.save(plan)
+    }
+}
+
+/// One rep of each exercise, then on to the next, around and around. A swipe changes it by hand.
+private struct FigureCarousel: View {
+    /// Never empty.
+    let figures: [[String]]
+    let onTap: () -> Void
+
+    /// `figures.count` is a copy of the first, so the loop keeps sliding the same way.
+    @State private var page: Int? = 0
+    @State private var isFar = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Turn: Equatable {
+        let page: Int
+        let moves: Bool
+    }
+
+    var body: some View {
+        let count = figures.count
+        let shown = (page ?? 0) % count
+        // Still in UI tests, like Mascot.
+        let moves = scenePhase == .active && !reduceMotion && !CommandLine.arguments.contains("-uiTest")
+        VStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(0..<(count > 1 ? count + 1 : 1), id: \.self) { index in
+                        // Only the pictures on screen and beside it are loaded.
+                        let gap = abs(index % count - shown)
+                        Group {
+                            if min(gap, count - gap) <= 1 {
+                                FigureView(images: figures[index % count], size: .large, isFar: index == page && isFar)
+                            } else {
+                                Color.black.aspectRatio(4 / 3, contentMode: .fit)
+                            }
+                        }
+                        .containerRelativeFrame(.horizontal)
+                        .id(index)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $page)
+            .scrollIndicators(.hidden)
+            .aspectRatio(4 / 3, contentMode: .fit)
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2)], startPoint: .top, endPoint: .bottom))
+            .contentShape(.rect)
+            .onTapGesture(perform: onTap)
+            if count > 1 {
+                HStack(spacing: 5) {
+                    ForEach(0..<count, id: \.self) { Circle().fill(.white.opacity($0 == shown ? 0.8 : 0.2)).frame(width: 5, height: 5) }
+                }
+                .accessibilityHidden(true)
+            }
+        }
+        // Cancelled off screen, and started over by every change of page, a swipe's too.
+        .task(id: Turn(page: page ?? 0, moves: moves)) {
+            isFar = false
+            if page == count {
+                // Once the slide has stopped, back to the real first one, which looks the same.
+                guard (try? await Task.sleep(for: .seconds(0.5))) != nil else { return }
+                page = 0
+                return
+            }
+            guard moves else { return }
+            do {
+                try await Task.sleep(for: .seconds(1))
+                isFar = true
+                try await Task.sleep(for: .seconds(1.2))
+                isFar = false
+                try await Task.sleep(for: .seconds(0.8))
+            } catch { return }
+            if count > 1 { withAnimation { page = shown + 1 } }
+        }
     }
 }
 

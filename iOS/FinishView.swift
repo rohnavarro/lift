@@ -28,7 +28,7 @@ struct FinishView: View {
                         Text("\(pending) sets not done will be left out.").font(.footnote).foregroundStyle(.secondary)
                     }
                     if Keychain.read() != nil {
-                        Toggle("Also save to Hevy", isOn: $toHevy).tint(.done).font(.headline)
+                        Toggle("Also save to Hevy", isOn: $toHevy).font(.headline)
                     }
                     Button(isSaving ? "Saving…" : "Save workout") { Task { await save(workout) } }
                         .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
@@ -115,15 +115,15 @@ struct WorkoutNumbers: View {
             GridRow {
                 Stat(
                     title: "Duration",
-                    value: Text(minutes.formatted(.units(allowed: [.hours, .minutes], width: .narrow))), font: .number(.title)
+                    value: Text(minutes.formatted(.units(allowed: [.hours, .minutes], width: .narrow))), font: .figure(.title)
                 )
-                Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .number(.title))
+                Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .figure(.title))
             }
             GridRow {
-                Stat(title: "Sets", value: Text(String(workout.setCount)), font: .number(.title))
+                Stat(title: "Sets", value: Text(String(workout.setCount)), font: .figure(.title))
                 Stat(
                     title: "Reps", value: Text(String(workout.exercises.flatMap(\.sets).reduce(0) { $0 + $1.reps })),
-                    font: .number(.title)
+                    font: .figure(.title)
                 )
             }
         }
@@ -161,15 +161,15 @@ struct WorkoutSummary: View {
                     GridRow {
                         Stat(
                             title: "Duration",
-                            value: Text(workout.endedAt.timeIntervalSince(workout.startedAt).hoursAndMinutes), font: .number(.title)
+                            value: Text(workout.endedAt.timeIntervalSince(workout.startedAt).hoursAndMinutes), font: .figure(.title)
                         )
-                        Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .number(.title))
+                        Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .figure(.title))
                     }
                     GridRow {
-                        Stat(title: "Sets", value: Text(String(workout.setCount)), font: .number(.title))
+                        Stat(title: "Sets", value: Text(String(workout.setCount)), font: .figure(.title))
                         Stat(
-                            title: "Records", value: Text(String(records.count)), font: .number(.title),
-                            color: records.isEmpty ? .primary : .partial
+                            title: "Records", value: Text(String(records.count)), font: .figure(.title),
+                            color: records.isEmpty ? .primary : .done
                         )
                     }
                 }
@@ -273,14 +273,14 @@ struct RecordRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "trophy.fill").foregroundStyle(Color.partial)
+            Image(systemName: "trophy.fill").foregroundStyle(Color.done)
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.exercise).font(.subheadline.weight(.semibold))
                 Text(record.kind.title).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(value).font(.number(.body))
+                Text(value).font(.figure(.body))
                 Text("Before: \(describe(record.previous))").font(.footnote).foregroundStyle(.secondary)
             }
         }

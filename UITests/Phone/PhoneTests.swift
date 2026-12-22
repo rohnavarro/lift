@@ -146,7 +146,8 @@ final class PhoneTests: XCTestCase {
         sleep(1)
         capture("island-expanded")
         // Not asserted: whether springboard shows the island's buttons to a test depends on the simulator.
-        let done = springboard.buttons["Série feita"]
+        // In the simulator's language, not the app's.
+        let done = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Série feita", "Set done"])).firstMatch
         if done.waitForExistence(timeout: 3) {
             done.tap()
             sleep(2)

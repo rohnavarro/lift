@@ -107,6 +107,7 @@ Widget "Esta semana": tela inicial e tela de bloqueio
 | [compromisso-e-kilo.md](compromisso-e-kilo.md) | O dia do alarme ao PC, regras, bloqueio, Kilo, servidor |
 | [refeicoes.md](refeicoes.md) | Refeições, estimativa por foto, meta, lista de alimentos |
 | [corpo-e-sono.md](corpo-e-sono.md) | Balança Bluetooth, sono, janela do alarme e prontidão |
+| [atividade-ao-vivo.md](atividade-ao-vivo.md) | Treino na Dynamic Island e na tela bloqueada, widget médio |
 | [melhorias.md](melhorias.md) | O que melhorar, em ordem de prioridade |
 | [plano.md](plano.md) | O plano vivo: ondas, tarefas, quem faz, estado |
 | [mapa.html](mapa.html) | Tudo isso em uma página visual |

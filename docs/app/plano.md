@@ -112,6 +112,16 @@ Plano completo em [esforco.md](esforco.md). Regra do Rodrigo: tudo que é pessoa
 | 8.5 | Modelo por exercício, estimativa e sugestão de carga (T4 e T5) | Sonnet | ⬜ só se 8.4 passar | |
 | 8.6 | Refeições, água, conversa com o Kilo e recordes do Hevy no banco | Sonnet | ✅ 📱 | [#55](https://github.com/rohnavarro/lift/pull/55) |
 
+## Onda 9: telas mais limpas (2026-12-21)
+
+Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refeições e sono, mostra a prontidão e é onde o Kilo fala (a conversa abre dali, sem aba própria). Cada outra aba mostra só o necessário; o que é configuração fica atrás de um ícone. Ordem do merge: 9.1, 9.2, 9.3.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 9.1 | Aba Início, com o Kilo dentro | Sonnet 5.6 | 🔄 | |
+| 9.2 | Treino e Sono só com o necessário | Sonnet 5.6 | 🔄 | |
+| 9.3 | Refeições: um cartão de nutrição, água em litros, meta e balança num menu | Sonnet 5.6 | 🔄 | |
+
 ## Histórico
 
 - 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.
@@ -179,3 +189,4 @@ Plano completo em [esforco.md](esforco.md). Regra do Rodrigo: tudo que é pessoa
 - 2026-12-21: #53 (8.2, script do vai ou não vai) mergeado na `next`. 8.3 (#54) e 8.6 (#55) revisados, esperando o CI, nessa ordem. No #55 o servidor passa a manter as mensagens e noites que o iPhone já descartou. Os três pedem deploy do servidor.
 - 2026-12-21: #54 (8.3, "Dava mais quantas?") e #55 (8.6, dados pessoais no banco) mergeados na `next`. Falta o Rodrigo: levar `next` → `main`, deploy do servidor, app novo no iPhone e no relógio, e as 12 séries (8.4), que decidem a 8.5.
 - 2026-12-21: #57 levou a `next` inteira para a `main`; servidor no ar em `506ee29`, com backup antes, ensaio numa cópia do banco e contagens iguais depois. TestFlight disparado da `main`. Falta o Rodrigo: instalar e abrir o app, testar um dia de verdade (dias assinados), enviar `my-foods.json` e gravar as 12 séries (8.4).
+- 2026-12-21: onda 9 criada a pedido do Rodrigo; 9.1, 9.2 e 9.3 começaram em paralelo.

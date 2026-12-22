@@ -54,6 +54,8 @@ final class WatchTests: XCTestCase {
         capture("follow-1-counting")
         scrollAndTap(app.buttons["finish-set"], in: app)
         XCTAssertTrue(app.buttons["Não foi uma série"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'última vez'")).firstMatch
+            .waitForExistence(timeout: 10))
         capture("follow-2-rest")
         scrollAndTap(app.buttons["load"], in: app)
         XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))

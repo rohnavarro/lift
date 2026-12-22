@@ -84,6 +84,14 @@ flowchart LR
 
 ### Histórico
 - Aba Treino → ícone de calendário (Histórico): cartões dos treinos → detalhe com Enviar ao Hevy, Exportar gravações e Apagar (`iOS/HistoryView.swift`). Arrastar até o fim apaga, com Desfazer.
+- No detalhe, cada exercício mostra a diferença da melhor série em relação à vez anterior, e tocar na carga de uma série corrige (ou põe) o número; as próximas do mesmo tipo com a mesma carga mudam junto. Só o arquivo do treino muda: Apple Saúde, comprovante do dia e Hevy ficam como estavam.
+
+### Evolução de um exercício
+- Abre pelo Histórico → **Exercícios**, pelo detalhe de um treino, pela prévia da rotina e pelo menu do exercício durante o treino (`iOS/ExerciseProgressView.swift`, regras em `Core/ExerciseProgress.swift`).
+- A melhor série de cada dia é a de maior 1RM estimado (que não aparece na tela); se o exercício nunca teve carga, a de mais reps. Aquecimento fica de fora. Os recordes importados do Hevy entram como dias anteriores.
+- **Subindo**: um dos 3 últimos treinos bateu todos os anteriores; a comparação é com o primeiro dia dos 90 anteriores. **Sem avanço há N treinos**: 3 ou mais desde a melhor série. **Ainda é cedo**: nada bateu a primeira vez e ainda não há 3 treinos depois dela.
+- Dia sem carga num exercício que tem carga aparece na lista e fica fora do gráfico, com "Pôr a carga". Carga 0 quer dizer peso do corpo, e aí o app para de pedir. Exercício assistido (com "assist" no nome) não tem veredito: nele, mais carga é mais fácil.
+- **No relógio**, seguindo o iPhone, o descanso mostra a série que acabou contra a mesma série da última vez ("+2 reps", "+2,5 kg"), e acompanha a correção das reps e da carga. O treino só no relógio ainda não mostra.
 
 ## Como a contagem funciona
 

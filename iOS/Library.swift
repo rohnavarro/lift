@@ -102,6 +102,12 @@ final class Library: NSObject {
         return true
     }
 
+    /// A load corrected afterwards. Apple Health and the proof of the day don't have it, so they stay.
+    func correct(_ workout: CompletedWorkout) {
+        do { try LocalFiles.write(workout) } catch { failedToSave = true }
+        reload()
+    }
+
     /// The news that the watch records a workout can arrive after this iPhone saved it: then the iPhone's copy in Health goes.
     func watchRecorded(_ startedAt: Date) {
         for var workout in workouts where workout.startedAt == startedAt && workout.writesHealth == true {
@@ -134,6 +140,11 @@ final class Library: NSObject {
     /// Personal records set by a workout, compared with what Hevy and this iPhone had before it.
     func records(in workout: CompletedWorkout) -> [PersonalRecord] {
         recordBook.records(in: workout)
+    }
+
+    /// How an exercise has gone, here and in what was imported from Hevy. nil when it was never done.
+    func progress(name: String, hevyTemplateID: String?) -> ExerciseProgress? {
+        ExerciseProgress(name: name, hevyTemplateID: hevyTemplateID, workouts: workouts, records: importedRecords)
     }
 
     var recordBook: RecordBook {

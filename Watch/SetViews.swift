@@ -83,6 +83,20 @@ struct RestRing: View {
     }
 }
 
+/// "+2 reps since last time".
+struct ChangeNote: View {
+    let change: SetChange
+
+    var body: some View {
+        Group {
+            if change == .same { Text(verbatim: change.text) } else { Text("\(change.text) since last time") }
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(change.isBetter ? Color.done : .primary)
+        .lineLimit(1).minimumScaleFactor(0.7)
+    }
+}
+
 /// The exercise after the rest. Nothing for those without a picture.
 struct NextFigure: View {
     let exercise: String?

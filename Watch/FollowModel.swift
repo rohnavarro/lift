@@ -20,6 +20,11 @@ final class FollowModel {
         set: RemoteWorkout.NextSet, reps: Int, lift: Int, confirmed: Bool, slowdown: RepRange.Slowdown?, reserve: Int?
     )?
     private(set) var sets: [RemoteWorkout.NextSet] = []
+    /// The set just counted, beside the same one of the last time.
+    var change: SetChange? {
+        guard let counted, let reps = counted.set.lastReps else { return nil }
+        return SetChange(weightKg: counted.set.weightKg, reps: counted.reps, lastWeightKg: counted.set.lastWeightKg, lastReps: reps)
+    }
 
     @ObservationIgnored private let counter: LiveCounter
     @ObservationIgnored private let link: WatchLink

@@ -135,6 +135,15 @@ enum WakeShared {
         return store.reviewDue(at: now)
     }
 
+    /// The commitment is only being tested: nothing locks, the app just says what would. The demo locks unless it has -demoTest.
+    static func isTest(_ now: Date = .now) -> Bool {
+        isDemo ? CommandLine.arguments.contains("-demoTest") : CommitmentRules.isTest(today(now))
+    }
+
+    /// The review that takes the whole screen. In the test it is only asked for.
+    static func forcedReview(_ now: Date = .now) -> String? { isTest(now) ? nil : reviewDue(now) }
+
+    /// What the rules ask for; in the test it is only shown (`refresh`).
     static func shouldBlock(_ now: Date = .now) -> Bool {
         if reviewDue(now) != nil { return true }
         return Wake.shouldBlock(
@@ -143,7 +152,7 @@ enum WakeShared {
 
     /// Puts the shield up or takes it down to match the day. Safe to call from the app and the extensions at any time.
     static func refresh(_ now: Date = .now) {
-        if shouldBlock(now) {
+        if shouldBlock(now) && !isTest(now) {
             let allowed = allowed
             shield.shield.applicationCategories = .all(except: allowed.applicationTokens)
             shield.shield.webDomainCategories = .all(except: allowed.webDomainTokens)

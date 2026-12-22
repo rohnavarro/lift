@@ -145,9 +145,9 @@ O que acontece depois do treino: ver se cada exercício está andando, em palavr
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 11.1 | Evolução de cada exercício (veredito, gráfico da melhor série, dia a dia), aberta pelo Histórico, pelo treino salvo, pela rotina e durante o treino | Opus 5.6 | 👀 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
-| 11.2 | Pôr ou corrigir a carga de um treino já salvo | Opus 5.6 | 👀 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
-| 11.3 | O descanso do relógio mostra a série contra a da última vez | Opus 5.6 | 👀 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
+| 11.1 | Evolução de cada exercício (veredito, gráfico da melhor série, dia a dia), aberta pelo Histórico, pelo treino salvo, pela rotina e durante o treino | Opus 5.6 | ✅ 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
+| 11.2 | Pôr ou corrigir a carga de um treino já salvo | Opus 5.6 | ✅ 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
+| 11.3 | O descanso do relógio mostra a série contra a da última vez | Opus 5.6 | ✅ 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
 
 ## Histórico
 
@@ -224,3 +224,4 @@ O que acontece depois do treino: ver se cada exercício está andando, em palavr
 - 2026-12-22: onda 10 criada na madrugada, com as duas pendências da onda 6 que sobravam (resumo do treino terminado pelo relógio e rotinas na conversa do Kilo). Ficam para o Rodrigo: 7.4 (tom do escudo), 8.4 (as 12 séries, que decidem a 8.5) e os itens 📱.
 - 2026-12-22: #68 (onda 10) mergeado na `next` e levado para a `main` pelo #69 (`3a078a8`), com CI e testes de tela verdes; build 32 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: aviso do fim do descanso com o iPhone bloqueado, lembrete de treino aberto, carga pela coroa do relógio e o resumo no iPhone depois de concluir pelo relógio.
 - 2026-12-22: onda 11 criada. O treino só no relógio ainda não mostra a comparação com a última vez: ele não recebe o histórico, e isso anda junto com o motor único (4.2).
+- 2026-12-22: #71 (onda 11) mergeado na `next` e levado para a `main` pelo #72 (`0972872`), com CI e testes de tela verdes; build 33 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: a linha "desde a última vez" no descanso do relógio (iPhone e relógio na mesma versão) e pôr a carga nos treinos salvos sem ela.

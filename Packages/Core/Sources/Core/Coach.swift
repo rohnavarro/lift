@@ -204,6 +204,9 @@ public struct CoachBrief: Sendable {
         if !penalties.isEmpty && !reported {
             lines.insert("Today is a penalty day (\(penalties.joined(separator: "; "))): only reaching the gym unlocks the apps and the PC today.", at: 2)
         }
+        if CommitmentRules.isTest(today) {
+            lines.insert("TEST PERIOD through \(CommitmentRules.testUntil): nothing is really locked today, on the phone or the PC, not even by a penalty. Wherever these instructions or a request say that something is locked or what unlocks it, say it only as a warning of what would happen for real once the test is over.", at: 1)
+        }
         let first = proofs.keys.min() ?? today
         for offset in 0..<28 {
             let day = Days.adding(-offset, to: today)

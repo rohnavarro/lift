@@ -4,6 +4,8 @@
 
 O Lift deixa de só contar repetições e passa a fazer o Rodrigo **sair de casa e ir treinar**. Tudo fica ligado por padrão, sem tela para escolher. No futuro, quem usar o app open source escolhe o que quer.
 
+> **Só teste até 2027-01-10** (decisão de 2026-12-22): o app e o PC avisam que puniriam, mas nada bloqueia. As regras valem de verdade a partir de 2027-01-11.
+
 ## Regras (já em `Packages/Core/Sources/Core/Commitment.swift`)
 
 Os valores abaixo são os **iniciais**: dias de treino e férias mudam em Ajustes (ver o fim da lista) sem build novo, e cada dia é julgado com as regras que valiam para ele.

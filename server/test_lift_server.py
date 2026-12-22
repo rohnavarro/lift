@@ -7,12 +7,14 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import commitment
 import p256
 from ed25519 import public_key, verify
 from food_estimate import DEFAULT_MODEL, make_estimator
@@ -53,6 +55,12 @@ RECORDING = '# {"schema":1,"id":"B","name":"Press","reps":8,"placement":"wrist",
             "t,ax\n0.0,0.1\n35.16,0.2\n"
 
 
+def set_test_until(case, day):
+    patch = unittest.mock.patch.object(commitment, "TEST_UNTIL", day)
+    patch.start()
+    case.addCleanup(patch.stop)
+
+
 class ServerTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -60,6 +68,7 @@ class ServerTest(unittest.TestCase):
         self.path = str(Path(folder.name) / "lift.db")
         connect(self.path).close()  # As the server does before it listens: requests racing to create it find it locked.
         self.now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
+        set_test_until(self, "2026-01-01")  # these days test the real rules
         self.sent, self.answer = [], {"items": []}
         self.food = make_estimator(FOODS, "key", call=self.call)
         handler = make_handler(self.path, SECRET, SEED, ZoneInfo("America/Sao_Paulo"), lambda: self.now,
@@ -324,7 +333,7 @@ class ServerTest(unittest.TestCase):
         self.put_day("2026-12-16", 0, triggers="phone")
         body, receipt = self.receipt()
         self.assertEqual(receipt, {"day": "2026-12-17", "proof": "leftHome", "done": True, "mustGoToday": False, "vacation": False,
-                                   "emergency": False, "rest": True, "reviewDue": False, "penalty": [], "unlock": True,
+                                   "emergency": False, "rest": True, "reviewDue": False, "penalty": [], "test": False, "unlock": True,
                                    "validUntil": "2026-12-18T00:00:00-03:00"})
         self.assertEqual(self.receipt()[0], body)
         self.put_day("2026-12-17", 1, [{"reason": "x", "approved": True, "at": 788000000}])
@@ -341,6 +350,20 @@ class ServerTest(unittest.TestCase):
         self.put_day("2026-12-17", 2)
         self.assertTrue(self.receipt()[1]["unlock"])
         self.assertIn("penalty day: only the gym unlocks", self.get(f"/{SECRET}/")[2])
+
+    def test_the_test_period_only_warns(self):
+        set_test_until(self, "2026-12-17")
+        for day, proof in [("2026-12-14", 1), ("2026-12-15", 0), ("2026-12-16", 0)]:
+            self.put_day(day, proof)
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["test"], receipt["penalty"], receipt["reviewDue"], receipt["unlock"]), (True, ["twoInARow"], True, True))
+        self.assertIn("nothing really locks, through 2026-12-17", self.get(f"/{SECRET}/")[2])
+        # The day after, the rules are back, but what was missed in the test brings neither a penalty nor a report.
+        self.now = datetime(2026, 12, 18, 15, 0, tzinfo=timezone.utc)
+        receipt = self.receipt()[1]
+        self.assertEqual((receipt["test"], receipt["penalty"], receipt["reviewDue"], receipt["unlock"]), (False, [], False, False))
+        self.put_day("2026-12-18", 1)
+        self.assertTrue(self.receipt()[1]["unlock"])
 
     def test_receipt_on_a_rest_day(self):
         self.now = datetime(2026, 12, 24, 15, 0, tzinfo=timezone.utc)  # Thursday

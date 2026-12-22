@@ -88,6 +88,7 @@ struct OathView: View {
                     }
                     Text("Only the gym unlocks the apps today. An accepted report unlocks them 60 minutes later.")
                         .foregroundStyle(.secondary)
+                    TestNote()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .card()

@@ -50,7 +50,7 @@ MAX_AHEAD_MS = 300_000  # a signing time further ahead than this would lock the 
 TEXT = {
     "en": dict(lang="en", title="Commitment", today="Today", done="Done", pending="Not done yet", must="You must go today",
                vacation="Vacation", week="This week", data="Charts of your data", streak="Streak (weeks)", emergencies="Emergencies, last 30 days",
-               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", penalty="penalty day: only the gym unlocks",
+               none="None", approved="approved", refused="not approved", pc="For the PC", ok="done", missed="missed", rest="rest day", due="Write yesterday's review first", test="Only a test, nothing really locks, through", penalty="penalty day: only the gym unlocks",
                reviews="Reviews this week", repeated="Triggers that repeat",
                later="later", now="today",
                places="Home and gym changes, last 30 days", home="home", gym="gym", counts="counts from", cancelled="change cancelled",
@@ -58,7 +58,7 @@ TEXT = {
                weekdays=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], nothing="none"),
     "pt": dict(lang="pt", title="Compromisso", today="Hoje", done="Feito", pending="Ainda não", must="Você precisa ir hoje",
                vacation="Férias", week="Esta semana", data="Gráficos dos seus dados", streak="Sequência (semanas)", emergencies="Emergências, últimos 30 dias",
-               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", penalty="dia de punição: só a academia libera",
+               none="Nenhuma", approved="aprovada", refused="não aprovada", pc="Para o PC", ok="feito", missed="faltou", rest="descanso", due="Escreva antes o relatório de ontem", test="Só teste, nada bloqueia de verdade, até", penalty="dia de punição: só a academia libera",
                reviews="Relatórios da semana", repeated="Gatilhos que se repetem",
                later="depois", now="hoje",
                places="Mudanças de casa e academia, últimos 30 dias", home="casa", gym="academia", counts="vale a partir de",
@@ -520,6 +520,8 @@ def page(t, today, counted, rows, state, token, reviews, due, places, rules, rul
             mark += f" · {t['penalty']}"
         marks.append(f"<li>{d[5:]} · {mark}</li>")
     lines = [f"<p>{t['done'] if state['doneToday'] else t['pending']}</p>"]
+    if today <= commitment.TEST_UNTIL:
+        lines.append(f"<p>{t['test']} {commitment.TEST_UNTIL}</p>")
     if due:
         lines.append(f"<p><b>{t['due']}</b></p>")
     if state["mustGoToday"]:
@@ -629,7 +631,9 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             state = commitment.status(today, counted, rule)
             rest = not state["plannedToday"] and not state["isVacation"]
             # Same as CommitmentStore.reviewDue: nothing unlocks until the miss is reviewed.
-            due = state["missedYesterday"] and not reviewed
+            # A miss on the test's last day is not collected once it is over.
+            due = state["missedYesterday"] and not reviewed and commitment.add_days(-1, today) != commitment.TEST_UNTIL
+            test = today <= commitment.TEST_UNTIL
             until = datetime.combine(now.date() + timedelta(days=1), time(), zone).isoformat()
             return json.dumps({
                 "day": today, "proof": PROOFS[counted.get(today, 0)], "done": state["doneToday"],
@@ -637,7 +641,7 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
                 "emergency": bool(emergency), "rest": rest, "reviewDue": due, "penalty": state["penalty"],
                 # A rest day that isn't a must is free: reward, not punishment.
                 # On a penalty day only reaching the gym unlocks; leaving home is not enough.
-                "unlock": not due and (counted.get(today, 0) >= 2 if state["penalty"] else
+                "test": test, "unlock": test or not due and (counted.get(today, 0) >= 2 if state["penalty"] else
                                        state["doneToday"] or state["isVacation"] or (rest and not state["mustGoToday"])),
                 "validUntil": until}, sort_keys=True, separators=(",", ":"))
 
@@ -671,7 +675,7 @@ def make_handler(path, secret, seed, zone, clock=lambda: datetime.now(timezone.u
             rule_rows = [(when(at), *rest) for at, *rest in self.read(
                 "SELECT at, kind, day, cancel, training_days, vacations FROM rule_changes WHERE at >= ? ORDER BY at DESC", since)[0]]
             t = TEXT[self.language()]
-            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed, places, rule, rule_rows),
+            self.send("text/html; charset=utf-8", page(t, today, counted, local, state, token, reviews, state["missedYesterday"] and not reviewed and commitment.add_days(-1, today) != commitment.TEST_UNTIL, places, rule, rule_rows),
                       ("Referrer-Policy", "no-referrer"))
 
         def do_GET(self):

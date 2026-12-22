@@ -168,7 +168,7 @@ import SwiftUI
         topics.first { $0.due && UserDefaults.standard.string(forKey: $0.key) != $0.stamp }
     }
 
-    /// True once per piece of news (the penalty day, the 15h check-in, the routine): the app opens Kilo's tab for it once, then lets the user be.
+    /// True once per piece of news (the penalty day, the 15h check-in, the routine): the app opens Kilo's chat for it once, then lets the user be.
     func opensForNews() -> Bool {
         guard let topic = nextTopic, UserDefaults.standard.string(forKey: Self.openedForKey) != topic.key + topic.stamp else { return false }
         UserDefaults.standard.set(topic.key + topic.stamp, forKey: Self.openedForKey)

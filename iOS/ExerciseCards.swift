@@ -94,8 +94,9 @@ struct ExerciseCards: View {
         }
         .padding(.top, isCurrent ? 0 : 16)
         .padding(.bottom, 16)
-        .background(Color.card)
-        .clipShape(.rect(cornerRadius: 20))
+        // Clipped first, so the picture at the top follows the corners, and the hairline stays on top.
+        .clipShape(.rect(cornerRadius: 24))
+        .surface()
         // A bar with a button over the keyboard would cover the checks, and the number pad has no key for it.
         .onTapGesture { closeKeyboard() }
     }
@@ -113,7 +114,7 @@ struct ExerciseCards: View {
                 stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.25),
                         .init(color: .black, location: 0.75), .init(color: .clear, location: 0.9)],
                 startPoint: .leading, endPoint: .trailing))
-            .background(Color.screen)
+            .background(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
     }
 
     private func options(_ exercise: Binding<LoggedExercise>) -> some View {
@@ -214,7 +215,7 @@ struct ExerciseCards: View {
                     if set.confirmed == true {
                         Label("Checked", systemImage: "checkmark").foregroundStyle(Color.done)
                     } else {
-                        Button("That's right") { log.confirm(set.id) }.buttonStyle(.bordered).tint(Color.done)
+                        Button("That's right") { log.confirm(set.id) }.buttonStyle(.bordered).tint(Color.sky)
                     }
                 }
                 .font(.footnote)

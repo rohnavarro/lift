@@ -60,7 +60,7 @@ struct AddFoodView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .overlay(alignment: .bottom) { toast }
-            .overlay { if looksUp { ProgressView().controlSize(.large).padding(24).background(Color.card, in: .rect(cornerRadius: 20)) } }
+            .overlay { if looksUp { ProgressView().controlSize(.large).padding(24).surface() } }
             .animation(.snappy, value: added)
             .sensoryFeedback(.success, trigger: added) { _, new in new != nil }
             .task { searching = true }
@@ -148,7 +148,7 @@ struct AddFoodView: View {
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 4)
-            .background(Color.card, in: .rect(cornerRadius: 20))
+            .surface()
         }
     }
 
@@ -173,7 +173,7 @@ struct AddFoodView: View {
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 4)
-            .background(Color.card, in: .rect(cornerRadius: 20))
+            .surface()
         }
     }
 
@@ -231,11 +231,11 @@ private struct Shortcut: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                Image(systemName: systemImage).font(.title2).foregroundStyle(Color.done)
+                Image(systemName: systemImage).font(.title2).foregroundStyle(Color.food)
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 84)
-            .background(Color.card, in: .rect(cornerRadius: 20))
+            .surface()
         }
         .buttonStyle(.plain)
     }
@@ -263,8 +263,8 @@ private struct FoodRow: View {
             }
             .buttonStyle(.plain)
             Button(action: quickAdd) {
-                Image(systemName: "plus").font(.headline).foregroundStyle(Color.onDone)
-                    .frame(width: 34, height: 34).background(Color.done, in: .circle)
+                Image(systemName: "plus").font(.headline).foregroundStyle(Color.sky)
+                    .frame(width: 34, height: 34).background(Color.raised, in: .circle)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -326,7 +326,7 @@ struct AmountEditor: View {
                     }
                 } else {
                     HStack {
-                        AmountField(title: "Grams", value: $grams).font(.number(.title))
+                        AmountField(title: "Grams", value: $grams).font(.figure(.title))
                         Text(verbatim: "g").font(.title3).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 56)
@@ -377,8 +377,8 @@ private struct Chip: View {
         Button(action: action) {
             Text(verbatim: text).font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 40)
-                .foregroundStyle(selected ? Color.onDone : Color.primary)
-                .background(selected ? Color.done : Color.raised, in: .capsule)
+                .foregroundStyle(selected ? Color.onPlate : Color.primary)
+                .background(selected ? Color.plate : Color.raised, in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -391,10 +391,10 @@ struct NutrientSummary: View {
 
     var body: some View {
         Stats {
-            Stat(title: "Calories", value: Text(verbatim: "\(Int(nutrients.kcal.rounded()))"), font: .number(.title))
-            Stat(title: "Protein", value: Text(verbatim: "\(Int(nutrients.protein.rounded())) g"))
-            Stat(title: "Carbs", value: Text(verbatim: "\(Int(nutrients.carbs.rounded())) g"))
-            Stat(title: "Fat", value: Text(verbatim: "\(Int(nutrients.fat.rounded())) g"))
+            Stat(title: "Calories", value: Text(verbatim: "\(Int(nutrients.kcal.rounded()))"), font: .figure(.largeTitle))
+            Stat(title: "Protein", value: Text(verbatim: "\(Int(nutrients.protein.rounded())) g"), font: .figure(.title3))
+            Stat(title: "Carbs", value: Text(verbatim: "\(Int(nutrients.carbs.rounded())) g"), font: .figure(.title3))
+            Stat(title: "Fat", value: Text(verbatim: "\(Int(nutrients.fat.rounded())) g"), font: .figure(.title3))
         }
         .animation(.snappy, value: nutrients)
         .card()
@@ -416,7 +416,7 @@ private struct DescribeSheet: View {
                     .lineLimit(3...8)
                     .focused($focused)
                     .padding(14)
-                    .background(Color.card, in: .rect(cornerRadius: 16))
+                    .surface(cornerRadius: 16)
                 Text("Say what and how much, as you would tell a friend.").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
             }

@@ -74,7 +74,7 @@ struct HomeView: View {
         let sets = library.workouts.prefix(6).reversed().map { Double($0.setCount) }
         return HomeTile(
             name: "Training", icon: "dumbbell", color: .done, history: sets,
-            value: Text("\(status.done) of \(status.goal)"), detail: Text("this week")
+            value: Text("\(status.done) of \(status.goal)"), detail: Text("This week")
         ) { onSelect(.training) }
     }
 
@@ -112,10 +112,14 @@ struct HomeView: View {
         }
     }
 
+    private func signed(_ change: Double) -> String {
+        change.formatted(.number.sign(strategy: .always(includingZero: false)).precision(.fractionLength(1)))
+    }
+
     private var bodyWeight: some View {
         let value = scale.weighings.last.map { Text(verbatim: $0.weightKg.kilograms) } ?? Text(verbatim: "—")
         let detail: Text = if let change = scale.weighings.change() {
-            Text("\(change.formatted(.number.sign(strategy: .always(includingZero: false)).precision(.fractionLength(1)))) in a month")
+            Text("\(signed(change)) in a month")
         } else if let last = scale.weighings.last {
             Text(last.date, format: .dateTime.day().month(.abbreviated))
         } else {

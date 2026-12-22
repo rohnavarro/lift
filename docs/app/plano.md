@@ -122,7 +122,7 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 | 9.2 | Treino e Sono só com o necessário | Sonnet 5.6 | 🔄 | [#59](https://github.com/rohnavarro/lift/pull/59) |
 | 9.3 | Refeições: um cartão de nutrição, água em litros, meta e balança num menu | Sonnet 5.6 | 🔄 | [#60](https://github.com/rohnavarro/lift/pull/60) |
 | 9.4 | Atividade ao Vivo e Dynamic Island do treino (série, descanso, botões), widget médio do próximo treino | Sonnet 5.6 | 🔄 📱 | |
-| 9.5 | Visual premium: fundo preto com uma luz só, blocos escuros, números finos, uma cor por assunto. Início com arco de prontidão e quatro blocos (Treino, Refeições, Sono, Corpo), conversa com o Kilo no centro, grade de constância no Treino. Entra depois da 9.1 à 9.3 | Sonnet 5.6 | ⬜ | |
+| 9.5 | Visual premium no app todo (telas, treino em andamento, juramento, Ajustes, ilha e widgets): fundo preto com uma luz só, blocos escuros, números finos, uma cor por assunto. Início com arco de prontidão e quatro blocos (Treino, Refeições, Sono, Corpo), conversa com o Kilo no centro, grade de constância no Treino. Entra depois da 9.1 à 9.3 | Sonnet 5.6 | ⬜ | |
 | 9.6 | Falar com o Kilo por voz (transcrição e onda na tela) | | ❓ Rodrigo | |
 
 ## Histórico

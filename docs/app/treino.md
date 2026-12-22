@@ -36,8 +36,12 @@ flowchart LR
 ### Treino pelo iPhone
 - **Iniciar** abre o treino em tela cheia (`iOS/ActiveWorkoutView.swift`): um cartão por exercício, linhas com Série, Anterior, kg, Reps e o check. Tipos de série: aquecimento (W), até a falha (F) e drop (D).
 - Dá para adicionar e apagar séries, mudar o descanso, reordenar, trocar ou tirar exercícios.
-- A barra de cima mostra duração (ou o descanso com Pular e +30 s), volume, séries e batimentos.
+- A barra de cima mostra duração, volume, séries e batimentos.
+- **Descanso:** uma barra embaixo com o tempo grande, **+30 s** e **Pular**; some enquanto você digita. Com o iPhone bloqueado ou em outro app, o fim do descanso chega como notificação com a próxima série (exercício, número e carga). Com o relógio na sessão de treino, quem avisa é ele, no pulso, e o iPhone fica quieto. Usa a permissão de notificação que a conversa com o Kilo pede.
 - **Carga sugerida:** a da última vez em que você fez o exercício, a menos que a rotina tenha mudado depois disso (`Core/WorkoutLog.swift`).
+- **Carga digitada uma vez:** mudar a carga de uma série muda também as seguintes do mesmo tipo que ainda não foram feitas e tinham a mesma carga, até a primeira com carga diferente (uma pirâmide fica como está). Vale no treino, na rotina e no relógio.
+- **Recorde na hora:** a série que bate o que veio antes ganha um troféu na linha, pelas mesmas regras do resumo.
+- **Treino esquecido aberto:** 30 min depois da última série o iPhone lembra de concluir. Se você só concluir depois disso, a duração vai até a última série.
 - Marcar uma série inicia o descanso. Aquecimento descansa no máximo 60 s (`Core/Plan.swift`).
 - O treino é salvo a cada mudança em `active-log.json`, então sobrevive ao app fechar.
 - **Prova do compromisso:** um treino salvo (no iPhone ou só no relógio) com pelo menos 3 séries contadas pelo sensor, de 3 reps ou mais, grava a prova `treino` no dia em que começou, se nesse dia você já saiu de casa (em dia de punição, já foi à academia): o treino reforça o dia, não substitui sair. Série marcada à mão, ou fechada no relógio sem nada detectado, não conta ([compromisso](compromisso-e-kilo.md)).
@@ -55,7 +59,8 @@ flowchart LR
 ### O relógio conta durante o treino do iPhone
 - O iPhone abre o app do relógio sozinho (`HKHealthStore.startWatchApp`).
 - No relógio (`Watch/FollowView.swift`): cabeçalho da série → "Vai!" → contagem ao vivo com a curva do movimento → fim automático → anel de descanso.
-- No descanso dá para corrigir com ±, tocar "Está certo" ou "Não foi uma série".
+- No descanso dá para corrigir com ±, pôr a carga da série girando a coroa, tocar "Está certo" ou "Não foi uma série".
+- Treino concluído pelo relógio mostra o resumo no iPhone quando você abre o app.
 - O relógio recebe todas as séries que faltam, então continua funcionando longe do iPhone. Cada série volta como `SetResult` e marca a linha na tabela.
 
 ### Treino só no relógio

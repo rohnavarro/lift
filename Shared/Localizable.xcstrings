@@ -7481,6 +7481,61 @@
           }
         }
       }
+    },
+    "Rest is over": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso acabou"
+          }
+        }
+      }
+    },
+    "Your workout is still open": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu treino ainda está aberto"
+          }
+        }
+      }
+    },
+    "If you are done, tap Finish to save it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se já terminou, toque em Concluir para salvar."
+          }
+        }
+      }
+    },
+    "New record": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorde"
+          }
+        }
+      }
+    },
+    "Set the load": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pôr a carga"
+          }
+        }
+      }
     }
   }
 }

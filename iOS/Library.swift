@@ -133,9 +133,13 @@ final class Library: NSObject {
 
     /// Personal records set by a workout, compared with what Hevy and this iPhone had before it.
     func records(in workout: CompletedWorkout) -> [PersonalRecord] {
+        recordBook.records(in: workout)
+    }
+
+    var recordBook: RecordBook {
         var book = importedRecords ?? RecordBook()
         book.add(workouts)
-        return book.records(in: workout)
+        return book
     }
 
     /// Reads every workout in Hevy, keeping only the best sets. Returns how many were read.

@@ -1,6 +1,6 @@
 # Plano do Kilo
 
-> Documento vivo. Atualizado a cada tarefa iniciada, mergeada ou repensada. Última atualização: 2026-12-21.
+> Documento vivo. Atualizado a cada tarefa iniciada, mergeada ou repensada. Última atualização: 2026-12-22.
 > Base: [melhorias.md](melhorias.md) e o estado em [README.md](README.md).
 
 ## Como o plano anda
@@ -126,6 +126,19 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 | 9.5 | Visual premium no app todo (telas, treino em andamento, juramento, Ajustes, ilha e widgets): fundo preto com uma luz só, blocos escuros, números finos, uma cor por assunto. Início com arco de prontidão e quatro blocos (Treino, Refeições, Sono, Corpo), conversa com o Kilo no centro, grade de constância no Treino, treino de hoje como banner com as figuras dos exercícios em carrossel automático, sem nome nem miniaturas. Luz azul, violeta quando o dia está cumprido, laranja só em alerta (decidido pelo Rodrigo). Entra depois da 9.1 à 9.3 | Sonnet 5.6 | ✅; 📱 ritmo do carrossel | [#62](https://github.com/rohnavarro/lift/pull/62) |
 | 9.6 | Falar com o Kilo por voz, com botão próprio e transcrição do iOS 26 (`SpeechAnalyzer`) | | ⬜ depois; por ora, o ditado do teclado do iPhone | |
 
+## Onda 10: o próximo treino (madrugada de 2026-12-22)
+
+O que se sente no treino e na manhã seguinte. O Rodrigo autorizou a noite inteira, até o TestFlight; nada aqui mexe nas regras do compromisso.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 10.1 | Carga digitada uma vez vale para as séries seguintes, e dá para pôr a carga no relógio, durante o descanso | Opus 5.6 | 👀 📱 | PR_LINK |
+| 10.2 | Barra de descanso com +30 s e Pular, e aviso do fim do descanso com o iPhone bloqueado | Opus 5.6 | 👀 📱 | PR_LINK |
+| 10.3 | Recorde marcado na série, na hora | Opus 5.6 | 👀 | PR_LINK |
+| 10.4 | Treino esquecido aberto: lembrete em 30 min e duração até a última série | Opus 5.6 | 👀 📱 | PR_LINK |
+| 10.5 | Treino concluído no relógio mostra o resumo no iPhone | Opus 5.6 | 👀 📱 | PR_LINK |
+| 10.6 | O Kilo sabe as rotinas, os dias delas e o treino de hoje; o aviso da manhã diz qual é | Opus 5.6 | 👀 📱 | PR_LINK |
+
 ## Histórico
 
 - 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.
@@ -198,3 +211,4 @@ Pedido do Rodrigo: as telas estão poluídas. A aba Início resume treino, refei
 - 2026-12-21: o Rodrigo mandou seis referências visuais; o protótipo `premium.html` (fora do repositório, em `~/media/kilo`) junta todas e é o desenho da 9.5.
 - 2026-12-22: o Rodrigo aprovou o visual (luz azul, laranja só em alerta). O #62 junta #58, #59, #60 e #61 e recebe o visual novo em três partes (Início e conversa; Treino; Refeições e Sono). Os prints saem de uma rodada só, no #62.
 - 2026-12-22: #66 levou a onda 9 para a `main` (`6fb13cb`), a pedido do Rodrigo, e o build 31 foi para o TestFlight. #67: o teste de tela mostra que "Série feita" na ilha marca a série e começa o descanso. Falta o Rodrigo conferir no iPhone os itens 📱 de 9.4 e 9.5.
+- 2026-12-22: onda 10 criada na madrugada, com as duas pendências da onda 6 que sobravam (resumo do treino terminado pelo relógio e rotinas na conversa do Kilo). Ficam para o Rodrigo: 7.4 (tom do escudo), 8.4 (as 12 séries, que decidem a 8.5) e os itens 📱.

@@ -99,6 +99,23 @@ public struct RecordBook: Codable, Equatable, Sendable {
         }
     }
 
+    /// The sets of a workout in progress that beat everything before it and the sets done before them today.
+    public func recordSets(in log: WorkoutLog) -> Set<UUID> {
+        var found: Set<UUID> = []
+        for exercise in log.exercises.map(\.completed) {
+            var best: [PersonalRecord] = []
+            for (index, set) in exercise.sets.enumerated() {
+                var soFar = exercise
+                soFar.sets = Array(exercise.sets[...index])
+                let records = self.records(in: CompletedWorkout(
+                    title: log.title, startedAt: log.startedAt, endedAt: log.startedAt, exercises: [soFar]))
+                if records != best, let id = set.id { found.insert(id) }
+                best = records
+            }
+        }
+        return found
+    }
+
     private func index(of exercise: CompletedExercise) -> Int? {
         entries.firstIndex { exercise.isSame(name: $0.name, hevyTemplateID: $0.hevyTemplateID) }
     }

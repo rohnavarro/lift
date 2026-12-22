@@ -41,11 +41,22 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["625 kg"].waitForExistence(timeout: 10), "the new weight counts right away")
         XCTAssertTrue(app.staticTexts["1 de 2"].exists)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "checking a set closes the keyboard")
+        // 62.5 kg was done 8 times before, never 10.
+        XCTAssertTrue(any("Recorde", in: app).waitForExistence(timeout: 10), "the record shows on its set")
+        XCTAssertTrue(app.buttons["Mais 30 segundos"].waitForExistence(timeout: 10))
         capture("3-resting")
+        app.buttons["Pular descanso"].tap()
+        XCTAssertTrue(app.buttons["Pular descanso"].waitForNonExistence(timeout: 10))
 
         tap(app.buttons["Adicionar série"].firstMatch)
         let added = app.textFields["Peso em kg, série 2"].firstMatch
         XCTAssertTrue(added.waitForExistence(timeout: 10))
+        // A load typed once reaches the next set.
+        tap(weight)
+        weight.typeText("65")
+        XCTAssertEqual(added.value as? String, "65")
+        app.staticTexts["Supino reto (barra)"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
         added.swipeLeft()
         capture("4-swiped")
         tap(app.buttons["Remover série 2"].firstMatch)
@@ -59,7 +70,6 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 séries não feitas vão ficar de fora."].waitForExistence(timeout: 10))
         capture("5-finish")
         tap(app.buttons["Salvar treino"])
-        // 62.5 kg was done 8 times before, never 10.
         XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
         XCTAssertTrue(any("1RM estimado", in: app).exists)
         capture("5-summary")

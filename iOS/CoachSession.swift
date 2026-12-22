@@ -277,7 +277,8 @@ import SwiftUI
             reviews: store.days.compactMapValues(\.review),
             reviewDue: store.reviewDue(),
             routineMisses: store.routineMisses(),
-            nights: SleepData.saved().map(\.night))
+            nights: SleepData.saved().map(\.night),
+            plans: library.payload.plans)
     }
 
     /// What Kilo's tools read, as it is now.

@@ -16,11 +16,15 @@ struct ActiveWorkoutView: View {
     /// The exercise on screen, when there is only one.
     @State private var page: UUID?
     @State private var isTyping = false
+    @State private var isResting = false
+    /// The records before this workout, read once: nothing older changes while it runs.
+    @State private var book = RecordBook()
 
     var body: some View {
         NavigationStack {
             if let log = active.log { content(log) }
         }
+        .onAppear { book = library.recordBook }
         .onChange(of: active.log == nil) { if active.log == nil { dismiss() } }
         .onDisappear { stopCounting() }
     }
@@ -67,9 +71,14 @@ struct ActiveWorkoutView: View {
         }
         // Restarted whenever the end of the rest changes.
         .task(id: log.restEndsAt) {
-            guard let end = log.restEndsAt, end > .now else { return }
+            let end = log.restEndsAt ?? .distantPast
+            withAnimation { isResting = end > .now }
+            guard end > .now else { return }
             try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
-            if !Task.isCancelled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            guard !Task.isCancelled else { return }
+            withAnimation { isResting = false }
+            // Back in the app long after the end, it is no news.
+            if end.timeIntervalSinceNow > -2 { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         }
     }
 
@@ -93,7 +102,8 @@ struct ActiveWorkoutView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         // Opaque here, where the cards scroll under it.
-        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: binding, bpm: active.bpm).background(Color.screen) }
+        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: log, bpm: active.bpm).background(Color.screen) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { rest(binding) }
     }
 
     /// One exercise at a time. Swiping, or the row at the bottom, goes to the others.
@@ -103,7 +113,7 @@ struct ActiveWorkoutView: View {
         let index = exercises.firstIndex { $0.id == page } ?? exercises.firstIndex { $0.id == current } ?? exercises.count - 1
         let shown = exercises[index].id
         return VStack(spacing: 8) {
-            WorkoutStats(log: binding, bpm: active.bpm)
+            WorkoutStats(log: log, bpm: active.bpm)
             TabView(selection: Binding { shown } set: { page = $0 }) {
                 ForEach(exercises) { exercise in
                     ScrollView {
@@ -120,6 +130,7 @@ struct ActiveWorkoutView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            rest(binding)
             // It would take the room of the sets while a number is typed.
             if !isTyping { pager(exercises, at: index) }
         }
@@ -135,6 +146,14 @@ struct ActiveWorkoutView: View {
         .onChange(of: exercises.filter(\.isSettled).map(\.id)) { old, new in
             guard !isTyping, let page, new.contains(page), !old.contains(page), let next = active.log?.current() else { return }
             withAnimation { self.page = next }
+        }
+    }
+
+    /// It would take the room of the sets while a number is typed.
+    @ViewBuilder private func rest(_ log: Binding<WorkoutLog>) -> some View {
+        if isResting, !isTyping, let end = log.wrappedValue.restEndsAt {
+            RestBar(log: log, end: end).padding(.horizontal, 12).padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -174,7 +193,8 @@ struct ActiveWorkoutView: View {
         ExerciseCards(
             log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
             movement: countedSet == nil ? active.movement : counter.movement,
-            onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting, only: only
+            onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting, only: only,
+            records: book.recordSets(in: log)
         )
     }
 
@@ -226,7 +246,6 @@ struct ActiveWorkoutView: View {
     }
 }
 
-/// Always on screen. The rest takes the place of the duration while it runs.
 /// Each page has its own, so one button asks. On the button: iOS 26 draws the dialog as a balloon pointing at the view that carries it.
 private struct DiscardButton: View {
     let discard: () -> Void
@@ -240,24 +259,48 @@ private struct DiscardButton: View {
     }
 }
 
-private struct WorkoutStats: View {
+/// The rest while it runs, to be read from arm's length, and what can be done about it.
+private struct RestBar: View {
     @Binding var log: WorkoutLog
+    let end: Date
+
+    var body: some View {
+        TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
+            let left = max(0, end.timeIntervalSince(context.date))
+            let total = end.timeIntervalSince(log.lastSetAt ?? context.date)
+            VStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Rest").font(.footnote).foregroundStyle(.secondary)
+                        Text(clock(left)).font(.figure(.largeTitle)).monospacedDigit().foregroundStyle(Color.sky)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Spacer()
+                    Button { log.restEndsAt = end.addingTimeInterval(30) } label: { Text(verbatim: "+30 s") }
+                        .accessibilityLabel(Text("Add 30 seconds"))
+                    Button("Skip") { log.restEndsAt = nil }.accessibilityLabel(Text("Skip rest"))
+                }
+                .buttonStyle(PillButtonStyle())
+                Capsule().fill(.white.opacity(0.17)).frame(height: 4)
+                    .overlay {
+                        Capsule().fill(Color.sky).scaleEffect(x: total > 0 ? min(1, left / total) : 0, anchor: .leading)
+                    }
+                    .clipShape(.capsule)
+            }
+        }
+        .card()
+    }
+}
+
+/// Always on screen.
+private struct WorkoutStats: View {
+    let log: WorkoutLog
     let bpm: Int?
 
     var body: some View {
         TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
             Stats(alignment: .top) {
-                if let end = log.restEndsAt, end > context.date {
-                    Menu {
-                        Button("Skip rest", systemImage: "forward.end") { log.restEndsAt = nil }
-                        Button("Add 30 seconds", systemImage: "goforward.30") { log.restEndsAt = end.addingTimeInterval(30) }
-                    } label: {
-                        Stat(title: "Rest", value: Text(clock(end.timeIntervalSince(context.date))), color: .plate)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Stat(title: "Duration", value: Text(clock(context.date.timeIntervalSince(log.startedAt))))
-                }
+                Stat(title: "Duration", value: Text(clock(context.date.timeIntervalSince(log.startedAt))))
                 Stat(title: "Volume", value: Text(log.volumeKg.kilograms))
                 Stat(title: "Sets", value: Text("\(log.doneSets) of \(log.totalSets)"))
                 if let bpm { Stat(title: "Heart rate", value: Text(String(bpm))) }

@@ -90,6 +90,8 @@ import UserNotifications
                     detail = data(nudge.kind, facts: facts)
                 } else if nudge.kind == .morning && facts.status.missedYesterday {
                     detail = KiloWord(mood: .angry, lines: [.missedYesterday], plan: facts.plan).text
+                } else if nudge.kind == .morning, facts.status.plannedToday, facts.status.penalty.isEmpty, let plan = facts.plan {
+                    detail = String(localized: "Today is \(plan).") + " " + line(.morning, day: day, gymOnly: false)
                 }
                 let content = UNMutableNotificationContent()
                 content.title = Coach.name
@@ -165,7 +167,8 @@ import UserNotifications
             oath: UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: "oath"),
             reviews: store.days.compactMapValues(\.review),
             routineMisses: store.routineMisses(),
-            nights: SleepData.saved().map(\.night))
+            nights: SleepData.saved().map(\.night),
+            plans: library.payload.plans)
         guard let reply = try? await client.send(
             system: brief.system, context: brief.now, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail, gymOnly: gymOnly))], maxTokens: 300)
         else { return fallback }

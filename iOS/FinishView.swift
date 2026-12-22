@@ -93,6 +93,10 @@ private struct WorkoutCover: ViewModifier {
                     .onDisappear { active.isOnScreen = false }
             }
             .sheet(item: $summary) { WorkoutSummary(workout: $0) }
+            // Finished on the watch, with no workout screen here to close.
+            .onChange(of: active.summary?.id, initial: true) { _, id in
+                if id != nil, !isNested, !active.isOnScreen { showSummary() }
+            }
             // A tap on the Live Activity. Only the outermost cover answers: it is there whatever the tab.
             .onOpenURL { url in
                 if url == WorkoutLink.url, !isNested, active.log != nil, !active.isOnScreen { isPresented = true }

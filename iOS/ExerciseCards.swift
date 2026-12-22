@@ -13,8 +13,12 @@ struct ExerciseCards: View {
     var onStopCounting: () -> Void = {}
     /// Just this exercise, shown large. nil shows all of them.
     var only: UUID?
+    /// The sets that beat everything before them.
+    var records: Set<UUID> = []
 
     @State private var replaced: UUID?
+    /// The sets that take the load being typed. Chosen when the field opens: halfway through a number it may equal another set's.
+    @State private var followers: [UUID] = []
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Only for the two-line row: the header and the rows share it.
     @ScaledMetric private var setWidth = 40.0
@@ -188,12 +192,21 @@ struct ExerciseCards: View {
                 }
             }
         }
+        let weight = Binding { field(\.weightKg).wrappedValue } set: { new in
+            var changed = exercise.wrappedValue
+            for i in changed.sets.indices where changed.sets[i].id == set.id || followers.contains(changed.sets[i].id) {
+                changed.sets[i].weightKg = new
+            }
+            exercise.wrappedValue = changed
+        }
         return VStack(alignment: .leading, spacing: 4) {
             columns(
                 typeMenu(index, set, exercise),
                 Text(previous.map { "\(($0.weightKg ?? 0).formatted()) × \($0.reps)" } ?? "–")
                     .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7),
-                NumberField(title: "Weight in kg, set \(index + 1)", value: field(\.weightKg), allowsDecimals: true),
+                NumberField(title: "Weight in kg, set \(index + 1)", value: weight, allowsDecimals: true, onFocus: {
+                    followers = exercise.wrappedValue.followers(of: set.id)
+                }),
                 NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
                 Button { closeKeyboard(); log.setDone(set.id, !set.isDone) } label: {
                     Image(systemName: "checkmark").font(.headline)
@@ -205,6 +218,10 @@ struct ExerciseCards: View {
                 .accessibilityLabel(Text("Set \(index + 1) done"))
                 .accessibilityAddTraits(set.isDone ? .isSelected : [])
             )
+            if records.contains(set.id) {
+                Label("New record", systemImage: "trophy.fill").font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.done).padding(.leading, 48)
+            }
             if set.isDone, let reps = set.reps {
                 RepQuality(reps: reps, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
             }
@@ -302,6 +319,7 @@ private struct NumberField: View {
     let title: LocalizedStringKey
     @Binding var value: Double?
     let allowsDecimals: Bool
+    var onFocus: () -> Void = {}
     @State private var text = ""
     @FocusState private var isFocused: Bool
 
@@ -318,7 +336,10 @@ private struct NumberField: View {
             .frame(minHeight: 40)
             .background(Color.raised, in: .rect(cornerRadius: 10))
             .onAppear { text = shown }
-            .onChange(of: isFocused) { text = isFocused ? "" : shown }
+            .onChange(of: isFocused) {
+                text = isFocused ? "" : shown
+                if isFocused { onFocus() }
+            }
             .onChange(of: value) { if !isFocused { text = shown } }
             .onChange(of: text) {
                 guard isFocused, let number = Double(text.replacing(",", with: ".")), number.isFinite, number >= 0 else { return }

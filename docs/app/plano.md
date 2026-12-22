@@ -132,12 +132,12 @@ O que se sente no treino e na manhã seguinte. O Rodrigo autorizou a noite intei
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 10.1 | Carga digitada uma vez vale para as séries seguintes, e dá para pôr a carga no relógio, durante o descanso | Opus 5.6 | 👀 📱 | PR_LINK |
-| 10.2 | Barra de descanso com +30 s e Pular, e aviso do fim do descanso com o iPhone bloqueado | Opus 5.6 | 👀 📱 | PR_LINK |
-| 10.3 | Recorde marcado na série, na hora | Opus 5.6 | 👀 | PR_LINK |
-| 10.4 | Treino esquecido aberto: lembrete em 30 min e duração até a última série | Opus 5.6 | 👀 📱 | PR_LINK |
-| 10.5 | Treino concluído no relógio mostra o resumo no iPhone | Opus 5.6 | 👀 📱 | PR_LINK |
-| 10.6 | O Kilo sabe as rotinas, os dias delas e o treino de hoje; o aviso da manhã diz qual é | Opus 5.6 | 👀 📱 | PR_LINK |
+| 10.1 | Carga digitada uma vez vale para as séries seguintes, e dá para pôr a carga no relógio, durante o descanso | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.2 | Barra de descanso com +30 s e Pular, e aviso do fim do descanso com o iPhone bloqueado | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.3 | Recorde marcado na série, na hora | Opus 5.6 | 👀 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.4 | Treino esquecido aberto: lembrete em 30 min e duração até a última série | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.5 | Treino concluído no relógio mostra o resumo no iPhone | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
+| 10.6 | O Kilo sabe as rotinas, os dias delas e o treino de hoje; o aviso da manhã diz qual é | Opus 5.6 | 👀 📱 | [#68](https://github.com/rohnavarro/lift/pull/68) |
 
 ## Histórico
 

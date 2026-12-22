@@ -44,7 +44,7 @@ struct CoachView: View {
     }
 
     var body: some View {
-        let headline = headline
+        let headline = self.headline
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 12) {

@@ -168,13 +168,11 @@ extension Meal {
         case .dinner: "Dinner"
         }
     }
+}
 
-    /// Before 10:30 breakfast, before 15:00 lunch, before 18:30 snack, then dinner.
-    static func byTime(_ date: Date = .now) -> Meal {
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        return minutes < 630 ? .breakfast : minutes < 900 ? .lunch : minutes < 1110 ? .snack : .dinner
-    }
+// For the sheet that adds to a meal.
+extension Meal: @retroactive Identifiable {
+    public var id: Self { self }
 }
 
 extension FoodEntry {

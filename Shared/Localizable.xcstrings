@@ -2081,17 +2081,6 @@
         }
       }
     },
-    "Water: %lld of %lld bottles": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Água: %lld de %lld garrafas"
-          }
-        }
-      }
-    },
     "Water: only %lld of %lld bottles. Drink.": {
       "extractionState": "manual",
       "localizations": {
@@ -4600,28 +4589,6 @@
         }
       }
     },
-    "%@ left": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "restam %@"
-          }
-        }
-      }
-    },
-    "%@ left of %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "restam %@ de %@"
-          }
-        }
-      }
-    },
     "%@ over": {
       "extractionState": "manual",
       "localizations": {
@@ -4633,24 +4600,156 @@
         }
       }
     },
-    "%@ over the goal": {
+    "Where it came from": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ acima da meta"
+            "value": "De onde veio"
           }
         }
       }
     },
-    "%@ options": {
+    "Meal settings": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opções de %@"
+            "value": "Ajustes das refeições"
+          }
+        }
+      }
+    },
+    "Body and scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo e balança"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não definida"
+          }
+        }
+      }
+    },
+    "Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontem"
+          }
+        }
+      }
+    },
+    "Previous day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia anterior"
+          }
+        }
+      }
+    },
+    "Next day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo dia"
+          }
+        }
+      }
+    },
+    "Day": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia"
+          }
+        }
+      }
+    },
+    "kcal eaten": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal consumidas"
+          }
+        }
+      }
+    },
+    "kcal over %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal acima de %@"
+          }
+        }
+      }
+    },
+    "kcal left of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kcal faltando de %@"
+          }
+        }
+      }
+    },
+    "%@ of %@ L": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de %2$@ L"
+          }
+        }
+      }
+    },
+    "Add food to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar alimento em %@"
           }
         }
       }
@@ -4919,17 +5018,6 @@
         }
       }
     },
-    "Kilo suggests calories and macros from your weight, height and age.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Kilo sugere calorias e macros a partir do seu peso, altura e idade."
-          }
-        }
-      }
-    },
     "Log again today": {
       "extractionState": "manual",
       "localizations": {
@@ -5018,17 +5106,6 @@
         }
       }
     },
-    "Next week": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próxima semana"
-          }
-        }
-      }
-    },
     "No connection. Check the internet and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -5091,17 +5168,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
-          }
-        }
-      }
-    },
-    "Previous week": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semana anterior"
           }
         }
       }
@@ -5201,17 +5267,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Busque ou tire uma foto do prato. O que você registra sempre aparece aqui, a um toque."
-          }
-        }
-      }
-    },
-    "Set a daily goal": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Defina uma meta diária"
           }
         }
       }
@@ -6202,17 +6257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustar refeição"
-          }
-        }
-      }
-    },
-    "%@ in 30 days": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ em 30 dias"
           }
         }
       }

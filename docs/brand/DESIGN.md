@@ -27,7 +27,7 @@ Só tema escuro (`preferredColorScheme(.dark)`). Toda cor sai da `Palette`; não
 Regras:
 
 - Botão principal é giz, nunca violeta. Um só por tela.
-- Cor nunca é o único sinal: junte ícone, texto ou forma (a seta em "Consistência", o "over" nos anéis).
+- Cor nunca é o único sinal: junte ícone, texto ou forma (a seta em "Consistência", o "a mais" em Refeições).
 - `.secondary` passa em contraste sobre os três fundos (5,5:1 ou mais). `.tertiary` não (2,4:1): só em enfeite.
 - O `TabView` aplica `.tint(.done)`, então botão sem estilo, menu e aba selecionada saem violeta. Isso é a tinta de interação do sistema; não é licença para pintar coisa nova de violeta à mão.
 

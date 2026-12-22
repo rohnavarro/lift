@@ -1,55 +1,6 @@
 import Core
 import SwiftUI
 
-/// One row: the last weight and how it moved in 30 days. Opens `BodyView`, connecting the scale first if there is none.
-struct BodyCard: View {
-    @Environment(BathroomScale.self) private var scale
-    @State private var opens = false
-    private var connects: Bool { scale.weighings.isEmpty && !scale.isOn }
-
-    var body: some View {
-        // A container that stays put: connecting swaps the button for the link while the screen is open.
-        VStack {
-            if connects {
-                Button {
-                    scale.setEnabled(true)
-                    opens = true
-                } label: { row }
-            } else {
-                NavigationLink { BodyView() } label: { row }
-            }
-        }
-        .buttonStyle(.plain)
-        .navigationDestination(isPresented: $opens) { BodyView() }
-    }
-
-    private var row: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("Body").font(.headline)
-            Spacer(minLength: 0)
-            if let last = scale.weighings.last {
-                if let change = scale.weighings.change() { WeightChange(kg: change) }
-                Text(last.weightKg.kilograms).font(.number(.title3))
-            } else if connects {
-                Text("Connect scale").font(.subheadline.weight(.semibold)).foregroundStyle(Color.done)
-            }
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .card()
-    }
-}
-
-/// "−1.2 kg in 30 days".
-private struct WeightChange: View {
-    let kg: Double
-
-    var body: some View {
-        Text("\(signedKilograms(kg)) in 30 days").font(.subheadline).foregroundStyle(.secondary)
-    }
-}
-
 /// "+0.4 kg", "-1.2 kg".
 private func signedKilograms(_ kg: Double) -> String {
     kg == 0 ? 0.0.kilograms : kg.formatted(.number.sign(strategy: .always()).precision(.fractionLength(1))) + " kg"

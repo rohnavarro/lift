@@ -120,6 +120,7 @@ final class Library: NSObject {
 
     func deleteRecordings(at offsets: IndexSet) {
         for index in offsets { try? FileManager.default.removeItem(at: recordings[index].url) }
+        recordings = recordings.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
         reload()
     }
 

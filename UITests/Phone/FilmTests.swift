@@ -30,8 +30,26 @@ final class FilmTests: XCTestCase {
         app.buttons["Treino"].firstMatch.tap()
         tap(app.buttons["Iniciar Superiores A"].firstMatch)
         sleep(2)
+        tap(app.buttons["Adicionar série"].firstMatch)
+        // The shortest rest, to see its end.
+        tap(app.buttons["Opções"].firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Descanso'")).firstMatch)
+        tap(app.buttons["0:15"].firstMatch)
+        sleep(1)
         tap(app.buttons["Série 1 feita"].firstMatch)
-        sleep(6)
+        sleep(17)
+        // More than ever: a record.
+        let weight = app.textFields["Peso em kg, série 2"].firstMatch
+        tap(weight)
+        weight.typeText("62,5")
+        tap(app.buttons["Série 2 feita"].firstMatch)
+        sleep(3)
+        tap(app.buttons["Pular descanso"])
+        sleep(1)
+        app.swipeRight()
+        sleep(1)
+        app.swipeLeft()
+        sleep(1)
     }
 
     @MainActor func testFilmMeals() {

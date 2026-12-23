@@ -54,7 +54,9 @@ struct PhoneApp: App {
             Task { @MainActor in await WakeAlarm.reschedule() }
         }
         CommitmentLocation.shared.start()
-        _coach = State(initialValue: CoachSession(library: library))
+        let coach = CoachSession(library: library)
+        _coach = State(initialValue: coach)
+        KiloMessages.shared.start(session: coach)
         let scale = BathroomScale()
         scale.onWeighing = {
             Task { await library.server.sync() }
@@ -74,6 +76,7 @@ struct PhoneApp: App {
     }()
 
     private func openChat() {
+        KiloMessages.shared.opensChat = false
         tab = .home
         homePath = [.chat]
     }
@@ -133,7 +136,8 @@ struct PhoneApp: App {
                 guard scenePhase == .active else { return }
                 wake = .now
                 // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk, once for each.
-                if !CommandLine.arguments.contains("-uiTest"), coach.opensForNews() { openChat() }
+                coach.hear()
+                if KiloMessages.shared.opensChat || !CommandLine.arguments.contains("-uiTest") && coach.opensForNews() { openChat() }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }

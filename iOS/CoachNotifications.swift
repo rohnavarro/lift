@@ -62,8 +62,11 @@ import UserNotifications
     private static func plan(library: Library) async {
         let center = UNUserNotificationCenter.current()
         let store = CommitmentStore.shared
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("coach.") }
+        // A burst that began goes on, unless what it asks for has just happened.
+        let kept = store.status.doneToday ? [] : KiloMessages.midBurst()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("coach.") && !$0.hasPrefix("coach.now.") && !kept.contains($0) }
         center.removePendingNotificationRequests(withIdentifiers: old)
+        KiloMessages.forget(Set(old))
 
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
@@ -89,19 +92,21 @@ import UserNotifications
                 } else if nudge.kind.isData {
                     detail = data(nudge.kind, facts: facts)
                 } else if nudge.kind == .morning && facts.status.missedYesterday {
-                    detail = KiloWord(mood: .angry, lines: [.missedYesterday], plan: facts.plan).text
+                    detail = String(localized: "Yesterday you didn't show up.\nI waited.") + "\n" + (facts.plan.map { String(localized: "Today is \($0).") } ?? String(localized: "Today is not optional."))
                 } else if nudge.kind == .morning, facts.status.plannedToday, facts.status.penalty.isEmpty, let plan = facts.plan {
-                    detail = String(localized: "Today is \(plan).") + " " + line(.morning, day: day, gymOnly: false)
+                    detail = String(localized: "Today is \(plan).") + "\n" + line(.morning, facts: facts, gymOnly: false)
                 }
-                let content = UNMutableNotificationContent()
-                content.title = Coach.name
-                content.body = await text(nudge.kind, day: day, detail: detail, library: library)
-                content.sound = .default
-                let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-                let request = UNNotificationRequest(
-                    identifier: "coach.\(day).\(nudge.kind.rawValue)", content: content,
-                    trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
-                do { try await center.add(request) } catch { continue }
+                let messages = Coach.bubbles(await text(nudge.kind, facts: facts, detail: detail, library: library))
+                for (index, message) in messages.enumerated() {
+                    let at = fire.addingTimeInterval(KiloMessages.burst[index])
+                    let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: at)
+                    let request = UNNotificationRequest(
+                        identifier: "coach.\(day).\(nudge.kind.rawValue).\(index)",
+                        content: KiloMessages.content(message, heat: heat(nudge.kind), urgent: [.lastCall, .checkIn, .penalty].contains(nudge.kind)),
+                        trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+                    do { try await center.add(request) } catch { continue }
+                    KiloMessages.add(.init(id: request.identifier, kind: nudge.kind, text: message, at: at))
+                }
                 log.add(nudge.kind, on: day, minute: nudge.hour * 60 + nudge.minute)
             }
         }
@@ -129,19 +134,35 @@ import UserNotifications
 
     private static func post(_ kind: NudgeKind, library: Library) async {
         log.add(kind, on: Days.key(Date()), minute: minute(of: Date()))
-        let content = UNMutableNotificationContent()
-        content.title = Coach.name
-        content.body = await text(kind, day: Days.key(Date()), detail: nil, library: library)
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: "coach.now.\(kind.rawValue)", content: content, trigger: nil)
-        try? await UNUserNotificationCenter.current().add(request)
+        let messages = Coach.bubbles(await text(kind, facts: .current(library: library), detail: nil, library: library))
+        let now = Date.now
+        for (index, message) in messages.enumerated() {
+            let wait = KiloMessages.burst[index]
+            let request = UNNotificationRequest(
+                identifier: "coach.now.\(kind.rawValue).\(index)", content: KiloMessages.content(message, heat: heat(kind)),
+                trigger: wait == 0 ? nil : UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false))
+            do { try await UNUserNotificationCenter.current().add(request) } catch { continue }
+            KiloMessages.add(.init(id: request.identifier, kind: kind, text: message, at: now.addingTimeInterval(wait)))
+        }
     }
 
-    private static func text(_ kind: NudgeKind, day: String, detail: String?, library: Library) async -> String {
+    /// The face each message comes with.
+    private static func heat(_ kind: NudgeKind) -> Heat {
+        switch kind {
+        case .penalty, .lastCall, .checkIn: .hot
+        case .mustGo, .protein, .waterLate: .warm
+        case .leftHome, .workoutDone: .done
+        default: .calm
+        }
+    }
+
+    /// Up to three messages, a line each.
+    private static func text(_ kind: NudgeKind, facts: DayFacts, detail: String?, library: Library) async -> String {
+        let day = facts.day
         // A penalty day before the gym: no text may say that leaving home is enough.
         let status = CommitmentStore.shared.status(today: day)
         let gymOnly = !status.penalty.isEmpty && !status.unlockedToday && [.morning, .mustGo, .lastCall, .leftHome].contains(kind)
-        let fallback = detail ?? line(kind, day: day, gymOnly: gymOnly)
+        let fallback = detail ?? line(kind, facts: facts, gymOnly: gymOnly)
         let today = Days.key(Date())
         // Short timeout: the app may be woken in the background for only a few seconds.
         guard !kind.isData, day == today, let client = ClaudeClient.configured(transport: {
@@ -173,7 +194,7 @@ import UserNotifications
             system: brief.system, context: brief.now, messages: [.init(.user, Coach.nudgeRequest(kind.rawValue, detail: detail, gymOnly: gymOnly))], maxTokens: 300)
         else { return fallback }
         let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.count <= 160 else { return fallback }
+        guard !trimmed.isEmpty, trimmed.count <= 280 else { return fallback }
 
         let tomorrow = Days.adding(1, to: today)
         cache = cache.filter { $0.key.hasPrefix(today) || $0.key.hasPrefix(tomorrow) }
@@ -198,18 +219,20 @@ import UserNotifications
         }
     }
 
-    /// Ready lines for when there is no key or no network. The day of the month picks one, so it changes daily but not on every launch.
-    private static func line(_ kind: NudgeKind, day: String, gymOnly: Bool) -> String {
-        if CommitmentRules.isTest(day), gymOnly || kind == .penalty {
-            return kind == .leftHome
-                ? String(localized: "You left home! For real, today would still take the gym.")
-                : KiloWord.Line.penalty.text
+    /// Ready messages for when there is no key or no network. The day of the month picks one, so it changes daily but not on every launch.
+    private static func line(_ kind: NudgeKind, facts: DayFacts, gymOnly: Bool) -> String {
+        let isTest = CommitmentRules.isTest(facts.day)
+        if gymOnly && kind == .leftHome {
+            return isTest
+                ? String(localized: "You left.\nFor real, today would still take the gym.")
+                : String(localized: "You left.\nToday only the gym unlocks. Go.")
         }
-        if gymOnly {
-            return kind == .leftHome
-                ? String(localized: "You left home. Today only the gym unlocks: go!")
-                : String(localized: "Only the gym unlocks today. Bag on, go.")
+        if gymOnly || kind == .penalty {
+            return isTest
+                ? String(localized: "Today is a penalty day.\nFor real, only the gym would count. The test locks nothing, but I'm writing it down.\nThe test ends on Jan 10. Want to find out what it's like? I didn't.")
+                : String(localized: "Today is a penalty day.\nYour apps only open at the gym.\nI have nothing else to say. Go.")
         }
+        let streak = facts.streak
         let lines: [String]
         switch kind {
         // Always come with their text, from `data`.
@@ -217,40 +240,41 @@ import UserNotifications
             return ""
         case .morning, .eve:
             lines = [
-                String(localized: "Morning. Shoes on and out the door before noon?"),
-                String(localized: "Ten minutes out of the house already count. Go now?"),
+                streak > 1 ? String(localized: "Shoes on before noon, deal?\nStay in today and your \(streak)-day streak goes to zero.") : String(localized: "Shoes on before noon, deal?"),
+                String(localized: "Ten minutes out of the house already count.\nThere is no smaller excuse than that."),
             ]
         case .mustGo:
             lines = [
-                String(localized: "Today can't be skipped. The minimum is leaving home."),
-                String(localized: "No two misses in a row: put your shoes on and step out."),
+                String(localized: "It's 11 a.m.\nYou're still there, aren't you.\nToday can't be skipped. You know why."),
+                String(localized: "I'm looking at the clock.\nLeave now, or I write \"stayed home\" with date and everything."),
             ]
         case .lastCall:
-            lines = [
-                String(localized: "Last call: a walk around the block saves the day."),
-                String(localized: "Still time. Leave home for ten minutes and today counts."),
-            ]
+            lines = streak > 1
+                ? [
+                    String(localized: "It's 2 p.m.\nIf you don't leave today, your \(streak)-day streak goes to zero.\nAnd tomorrow there's no day off."),
+                    String(localized: "\(streak) days.\nYou're going to throw that away for a couch?"),
+                ]
+                : [
+                    String(localized: "It's 2 p.m.\nNobody is coming to get you.\nTen minutes outside. Now."),
+                    String(localized: "One hour left before I start asking questions.\nLeave."),
+                ]
         case .leftHome:
             lines = [
-                String(localized: "You left home. Today already counts!"),
-                String(localized: "Out the door. That's the hardest part done."),
+                String(localized: "HEY\nYou left!! The day is safe.\nNow don't go back for \"just one thing\"."),
+                String(localized: "Finally.\nSince you're out… the gym is right there."),
             ]
-        case .penalty:
-            lines = [
-                String(localized: "Penalty day: only the gym unlocks today. Go this morning."),
-                String(localized: "Today only the gym counts. Bag on, go this morning."),
-            ]
+        case .penalty: return ""
         case .checkIn:
             lines = [
-                String(localized: "Not out yet? What's going on?"),
-                String(localized: "It's 3 p.m. and you're still home. Tell me what's happening."),
+                String(localized: "It's 3 p.m. So, what happened?\nIf you don't leave, today goes down as a miss."),
+                String(localized: "I waited until 3.\nAre you leaving, or are you going to explain it to me in the report?"),
             ]
         case .workoutDone:
             lines = [
-                String(localized: "Workout recorded. That's what consistency looks like."),
-                String(localized: "Done and logged. See you tomorrow."),
+                String(localized: "I SAW THAT\nWorkout done. Beast.\nGo eat."),
+                streak > 1 ? String(localized: "Done and logged.\nStreak: \(streak). Don't touch it, it looks good.") : String(localized: "Done and logged.\nSame time tomorrow?"),
             ]
         }
-        return lines[(Int(day.suffix(2)) ?? 0) % lines.count]
+        return lines[(Int(facts.day.suffix(2)) ?? 0) % lines.count]
     }
 }

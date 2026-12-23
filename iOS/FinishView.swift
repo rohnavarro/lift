@@ -38,7 +38,7 @@ struct FinishView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .screen()
+        .screen(.training)
         .navigationBarBackButtonHidden(isSaving)
         .alert(message.map { Text($0) } ?? Text(verbatim: ""), isPresented: Binding { message != nil } set: { _ in }) {
             // The workout is already on the iPhone, and can be sent again from the history.
@@ -89,10 +89,11 @@ private struct WorkoutCover: ViewModifier {
             .environment(\.hasWorkoutCover, true)
             .fullScreenCover(isPresented: $isPresented, onDismiss: showSummary) {
                 ActiveWorkoutView()
+                    .tint(Subject.training.color)
                     .onAppear { active.isOnScreen = true }
                     .onDisappear { active.isOnScreen = false }
             }
-            .sheet(item: $summary) { WorkoutSummary(workout: $0) }
+            .sheet(item: $summary) { WorkoutSummary(workout: $0).tint(Subject.training.color) }
             // Finished on the watch, with no workout screen here to close.
             .onChange(of: active.summary?.id, initial: true) { _, id in
                 if id != nil, !isNested, !active.isOnScreen { showSummary() }
@@ -185,7 +186,7 @@ struct WorkoutSummary: View {
             }
             .padding()
         }
-        .screen()
+        .screen(.training)
         .safeAreaInset(edge: .bottom) {
             Button("Done") { dismiss() }
                 .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))

@@ -32,7 +32,7 @@ struct ExerciseProgressView: View {
             }
             .padding()
         }
-        .screen()
+        .screen(.training)
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .loadAlert($load)
@@ -176,9 +176,7 @@ struct ChangeText: View {
 
 /// Every exercise done, the latest first, each with where it is going.
 struct ExerciseList: View {
-    @Environment(Library.self) private var library
-    /// Each goes over the whole history, so they are made once.
-    @State private var rows: [(exercise: CompletedExercise, progress: ExerciseProgress)] = []
+    let rows: [(exercise: CompletedExercise, progress: ExerciseProgress)]
 
     var body: some View {
         ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
@@ -187,11 +185,6 @@ struct ExerciseList: View {
             }
         }
         .listRowBackground(Color.clear)
-        .onChange(of: library.workouts, initial: true) {
-            rows = library.workouts.exercisesDone.compactMap { exercise in
-                library.progress(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID).map { (exercise, $0) }
-            }
-        }
     }
 
     @ViewBuilder private func row(_ exercise: CompletedExercise, _ progress: ExerciseProgress) -> some View {

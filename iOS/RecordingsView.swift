@@ -33,7 +33,7 @@ struct RecordingsView: View {
             .onDelete { library.deleteRecordings(at: $0) }
         }
         .scrollContentBackground(.hidden)
-        .screen()
+        .screen(.training)
         .overlay {
             if library.recordings.isEmpty {
                 ContentUnavailableView(
@@ -80,7 +80,7 @@ struct PhoneRecordSetup: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .screen()
+        .screen(.training)
         .navigationTitle("iPhone as sensor")
         .onChange(of: exercise) { placement = exercise == .squat ? .phonePocket : .phoneMachine }
     }

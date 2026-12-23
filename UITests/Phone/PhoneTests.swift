@@ -544,7 +544,10 @@ final class PhoneTests: XCTestCase {
     }
 
     @MainActor private func discard(in app: XCUIApplication) {
-        let button = app.buttons["Descartar treino"]
+        // The pages of the exercises beside this one have theirs, off to the sides.
+        let width = app.frame.width
+        let all = app.buttons.matching(identifier: "Descartar treino").allElementsBoundByIndex
+        let button = all.first { (0..<width).contains($0.frame.midX) } ?? app.buttons["Descartar treino"].firstMatch
         // XCTest calls a button behind the rest bar hittable, and its tap lands on the bar.
         let bar = app.buttons["Pular descanso"]
         for _ in 0..<5 where !button.isHittable || (bar.exists && button.frame.maxY > bar.frame.minY) { app.swipeUp() }
@@ -596,7 +599,7 @@ final class PhoneTests: XCTestCase {
 
     @MainActor func testShowsTheSleep() {
         let app = launch("-demoSleep", "-scaleSample")
-        XCTAssertTrue(any("Prontidão do dia", in: app).waitForExistence(timeout: 30))
+        XCTAssertTrue(app.descendants(matching: .any)["kilo-word"].firstMatch.waitForExistence(timeout: 30))
         capture("home-sleep")
         tap(app.buttons["Sono"].firstMatch)
         let stages = app.descendants(matching: .any)["stages"].firstMatch

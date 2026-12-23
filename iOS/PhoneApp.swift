@@ -54,6 +54,7 @@ struct PhoneApp: App {
             Task { @MainActor in await WakeAlarm.reschedule() }
         }
         CommitmentLocation.shared.start()
+        WhereAreYou.start(library: library)
         let coach = CoachSession(library: library)
         _coach = State(initialValue: coach)
         KiloMessages.shared.start(session: coach)
@@ -94,9 +95,9 @@ struct PhoneApp: App {
                     }
                 } label: { Image(systemName: "house.fill") }
                     .accessibilityLabel(Text("Overview"))
-                Tab(value: AppTab.training) { TrainingView() } label: { Image(systemName: "dumbbell.fill") }
+                Tab(value: AppTab.training) { TrainingView().tint(Subject.training.color) } label: { Image(systemName: "dumbbell.fill") }
                     .accessibilityLabel(Text("Training"))
-                Tab(value: AppTab.meals) { MealsView() } label: { Image(systemName: "fork.knife") }
+                Tab(value: AppTab.meals) { MealsView().tint(Subject.food.color) } label: { Image(systemName: "fork.knife") }
                     .accessibilityLabel(Text("Meals"))
                 Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "moon.fill") }
                     .accessibilityLabel(Text("Sleep"))

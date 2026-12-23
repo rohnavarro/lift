@@ -37,7 +37,7 @@ struct ConsistencyView: View {
                 .padding()
             }
         }
-        .screen()
+        .screen(.training)
         .navigationTitle("Consistency")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: library.workouts, initial: true) {

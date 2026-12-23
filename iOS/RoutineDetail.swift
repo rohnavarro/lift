@@ -64,7 +64,7 @@ struct RoutineDetail: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .screen()
+        .screen(.training)
         .navigationTitle(plan.name)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {

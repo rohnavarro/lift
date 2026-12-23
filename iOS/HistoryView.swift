@@ -6,6 +6,8 @@ struct HistoryList: View {
     @Environment(Library.self) private var library
     @State private var undo: Undo?
     @State private var showsExercises = false
+    /// Each goes over the whole history, so they are made once.
+    @State private var exercises: [(exercise: CompletedExercise, progress: ExerciseProgress)] = []
 
     var body: some View {
         List {
@@ -15,7 +17,7 @@ struct HistoryList: View {
                 )
                 .listRowBackground(Color.clear)
             }
-            if showsExercises { ExerciseList() }
+            if showsExercises { ExerciseList(rows: exercises) }
             ForEach(showsExercises ? [] : library.workouts) { workout in
                 NavigationLink { CompletedWorkoutView(workout: workout) } label: {
                     WorkoutRow(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
@@ -28,7 +30,7 @@ struct HistoryList: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .screen()
+        .screen(.training)
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -39,6 +41,12 @@ struct HistoryList: View {
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
+            }
+        }
+        // On the list, not on its rows: with no rows yet, nothing there would run it.
+        .onChange(of: library.workouts, initial: true) {
+            exercises = library.workouts.exercisesDone.compactMap { exercise in
+                library.progress(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID).map { (exercise, $0) }
             }
         }
         .undoBar($undo)
@@ -145,7 +153,7 @@ struct CompletedWorkoutView: View {
             }
             .padding()
         }
-        .screen()
+        .screen(.training)
         .navigationTitle(workout.title)
         .confirmationDialog("Delete this workout from the iPhone?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete workout", role: .destructive) {

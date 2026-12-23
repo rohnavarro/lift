@@ -81,7 +81,7 @@ struct HomeView: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .chat: CoachView()
-                case .body: BodyView()
+                case .body: BodyView().tint(Subject.body.color)
                 }
             }
             .sheet(isPresented: $showsSettings) { SettingsView() }
@@ -150,6 +150,7 @@ struct HomeView: View {
                     onTrain(active.log == nil ? plan.map { WorkoutLog(plan: $0, history: library.workouts) } : nil)
                 }
                 .buttonStyle(PillButtonStyle(isPrimary: true))
+                .accessibilityLabel(active.log == nil ? Text("Start \(plan?.name ?? "")") : Text("Continue workout"))
                 .padding(.top, 14)
             }
         }

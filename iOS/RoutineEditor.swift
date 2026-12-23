@@ -46,7 +46,7 @@ struct RoutineEditor: View {
                 .padding(.vertical, 12)
             }
             .scrollDismissesKeyboard(.interactively)
-            .screen()
+            .screen(.training)
             .navigationTitle(plan == nil ? "New routine" : "Edit routine")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled()

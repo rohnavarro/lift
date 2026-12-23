@@ -8021,6 +8021,39 @@
         }
       }
     },
+    "Share with friends": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mandar pros amigos"
+          }
+        }
+      }
+    },
+    "Records: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes: %lld"
+          }
+        }
+      }
+    },
+    "Workout poster": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pôster do treino"
+          }
+        }
+      }
+    },
     "Bed by %@": {
       "extractionState": "manual",
       "localizations": {

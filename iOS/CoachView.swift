@@ -41,9 +41,11 @@ struct CoachView: View {
         guard !Self.isEmptyDemo else { return [] }
         var items: [Item] = []
         for line in session.lines {
-            let shown = line.shown ?? Coach.shown(line.text)
-            guard !shown.isEmpty || !session.proposals(in: line).isEmpty else { continue }
-            var item = Item(line: line, bubbles: shown.components(separatedBy: "\n\n").filter { !$0.isEmpty })
+            // The oath has a card of its own.
+            let oath = Coach.oath(in: line.text) ?? ""
+            let shown = line.shown ?? (oath.isEmpty || line.role == .user ? Coach.shown(line.text) : Coach.shown(line.text).replacingOccurrences(of: oath, with: "\n\n"))
+            guard !shown.isEmpty || !oath.isEmpty && line.role == .assistant || !session.proposals(in: line).isEmpty else { continue }
+            var item = Item(line: line, bubbles: shown.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
             if let last = items.last {
                 item.opensTime = line.at.timeIntervalSince(last.line.at) > 3600
                 items[items.count - 1].closesGroup = item.opensTime || last.line.role != line.role
@@ -61,13 +63,13 @@ struct CoachView: View {
                     if items.isEmpty {
                         Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false, heat: heat, isLast: true)
                     }
-                    ForEach(items) { row($0) }
+                    // One view per line: with loose ones, the lazy stack left them blank while scrolling.
+                    ForEach(items) { item in VStack(spacing: 3) { row(item) } }
                     if showsCheckIn { reportShortcut.padding(.top, 12) }
                     if session.isSending { TypingBubble(heat: heat).padding(.top, 10) }
                     Color.clear.frame(height: 1).id("end")
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .animation(.spring(duration: 0.3), value: items.count)
             }
             // The keyboard hides the tab bar: dragging the chat or tapping it puts the keyboard away.
             .scrollDismissesKeyboard(.interactively)
@@ -366,7 +368,6 @@ private struct Bubble: View {
                 .textSelection(.enabled)
             if !isUser { Spacer(minLength: 44) }
         }
-        .transition(.scale(scale: 0.85, anchor: isUser ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
     }
 }
 

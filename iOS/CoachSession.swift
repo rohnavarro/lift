@@ -95,8 +95,15 @@ import SwiftUI
 
     /// Kilo's proposals in `line`, in order.
     func proposals(in line: Line) -> [CoachProposal] {
-        line.role == .assistant && line.blocks != nil ? CoachTools.proposals(in: line.message, records: records) : []
+        guard line.role == .assistant, line.blocks != nil else { return [] }
+        if let known = proposed[line.id] { return known }
+        let new = CoachTools.proposals(in: line.message, records: records)
+        proposed[line.id] = new
+        return new
     }
+
+    /// As each was first shown: the chat asks on every key typed, and `records` reads a file.
+    @ObservationIgnored private var proposed: [UUID: [CoachProposal]] = [:]
 
     /// True while the card's buttons work: its line is the last one and the card has no answer yet.
     func isOpen(_ id: String, in line: Line) -> Bool { line.id == waiting?.id && line.decisions?[id] == nil && !isSending }

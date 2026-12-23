@@ -167,17 +167,6 @@
         }
       }
     },
-    "No night recorded today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma noite registrada hoje."
-          }
-        }
-      }
-    },
     "%@ is typing…": {
       "extractionState": "manual",
       "localizations": {
@@ -7933,24 +7922,13 @@
         }
       }
     },
-    "Eaten": {
+    "No night yet": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consumido"
-          }
-        }
-      }
-    },
-    "of %@ L of water": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de %@ L de água"
+            "value": "sem noite ainda"
           }
         }
       }
@@ -7966,6 +7944,28 @@
         }
       }
     },
+    "Over the goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passou da meta"
+          }
+        }
+      }
+    },
+    "of %@ L of water": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@ L de água"
+          }
+        }
+      }
+    },
     "of %@ kcal": {
       "extractionState": "manual",
       "localizations": {
@@ -7977,13 +7977,13 @@
         }
       }
     },
-    "Over the goal": {
+    "Eaten": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passou da meta"
+            "value": "Consumido"
           }
         }
       }

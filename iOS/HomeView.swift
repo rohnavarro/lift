@@ -212,7 +212,7 @@ struct HomeView: View {
         return Button { onSelect(.sleep) } label: {
             SmallTile(
                 subject: .sleep, value: Text(verbatim: night.map { sleepDuration($0.asleep) } ?? "—"),
-                detail: night.map { Text("Score \(SleepScore($0, previous: sleep.nights).total)") } ?? Text("No night recorded today.")
+                detail: night.map { Text("Score \(SleepScore($0, previous: sleep.nights).total)") } ?? Text("No night yet")
             ) {
                 HStack(alignment: .bottom, spacing: 4) {
                     ForEach(Array(hours.enumerated()), id: \.offset) { index, value in

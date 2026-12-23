@@ -81,7 +81,7 @@ struct HomeView: View {
                     lock
                     VStack(spacing: 0) {
                         Button { taps += 1 } label: {
-                            Mascot(mood: heat.face).frame(width: 150)
+                            Mascot(mood: heat.face).frame(width: 132)
                                 .kiloMove(.lift, on: taps + hops)
                                 .kiloMove(.nag, on: nags)
                                 .kiloMove(.flip, on: flips)
@@ -98,7 +98,7 @@ struct HomeView: View {
                             .zIndex(1)
                         training
                     }
-                    .padding(.top, 20)
+                    .padding(.top, 4)
                     HStack(spacing: 10) {
                         meals
                         VStack(spacing: 10) {
@@ -106,7 +106,7 @@ struct HomeView: View {
                             bodyWeight
                         }
                     }
-                    .frame(height: 236)
+                    .frame(height: 212)
                 }
                 .padding(.horizontal, 12).padding(.bottom, 12)
             }

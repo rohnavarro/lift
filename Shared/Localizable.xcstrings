@@ -7999,13 +7999,35 @@
         }
       }
     },
-    "Chat with %@": {
+    "Share with friends": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conversar com o %@"
+            "value": "Mandar pros amigos"
+          }
+        }
+      }
+    },
+    "Records: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes: %lld"
+          }
+        }
+      }
+    },
+    "Workout poster": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pôster do treino"
           }
         }
       }
@@ -8021,13 +8043,35 @@
         }
       }
     },
-    "Had breakfast?": {
+    "Goal hit.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Já tomou café?"
+            "value": "Meta batida."
+          }
+        }
+      }
+    },
+    "Rest today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje descansa."
+          }
+        }
+      }
+    },
+    "Past 2 p.m. Move.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passou das 14h. Anda."
           }
         }
       }
@@ -8043,24 +8087,13 @@
         }
       }
     },
-    "Had dinner?": {
+    "Water: %lld of %lld": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Já jantou?"
-          }
-        }
-      }
-    },
-    "Sleep with your watch": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durma com o relógio"
+            "value": "água: %lld de %lld"
           }
         }
       }
@@ -8076,28 +8109,6 @@
         }
       }
     },
-    "Vacation. Enjoy.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Férias. Aproveita."
-          }
-        }
-      }
-    },
-    "Penalty, if it counted.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje seria castigo."
-          }
-        }
-      }
-    },
     "Penalty day.": {
       "extractionState": "manual",
       "localizations": {
@@ -8105,28 +8116,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dia de castigo."
-          }
-        }
-      }
-    },
-    "Skipped yesterday. Not today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faltou ontem. Hoje não."
-          }
-        }
-      }
-    },
-    "Today's gone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje já era."
           }
         }
       }
@@ -8142,6 +8131,116 @@
         }
       }
     },
+    "To go this week: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam na semana: %lld"
+          }
+        }
+      }
+    },
+    "Noted. Tomorrow we go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotado. Amanhã vai."
+          }
+        }
+      }
+    },
+    "Rest well, I'll be here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descansa, eu fico aqui."
+          }
+        }
+      }
+    },
+    "Penalty, if it counted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje seria castigo."
+          }
+        }
+      }
+    },
+    "Test: only the gym would unlock.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É teste: só a academia abriria."
+          }
+        }
+      }
+    },
+    "Slept %@ h": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dormiu %@ h"
+          }
+        }
+      }
+    },
+    "Streak: %lld days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sequência: %lld dias"
+          }
+        }
+      }
+    },
+    "Had breakfast?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já tomou café?"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera."
+          }
+        }
+      }
+    },
+    "Sleep with your watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durma com o relógio"
+          }
+        }
+      }
+    },
     "No slack left.": {
       "extractionState": "manual",
       "localizations": {
@@ -8149,6 +8248,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem folga agora."
+          }
+        }
+      }
+    },
+    "Still home?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda em casa?"
+          }
+        }
+      }
+    },
+    "Chat with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversar com o %@"
+          }
+        }
+      }
+    },
+    "Vacation. Enjoy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias. Aproveita."
+          }
+        }
+      }
+    },
+    "Skipped yesterday. Not today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltou ontem. Hoje não."
           }
         }
       }
@@ -8175,72 +8318,6 @@
         }
       }
     },
-    "Still home?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ainda em casa?"
-          }
-        }
-      }
-    },
-    "Past 2 p.m. Move.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passou das 14h. Anda."
-          }
-        }
-      }
-    },
-    "Not two in a row.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duas seguidas, não."
-          }
-        }
-      }
-    },
-    "Rest today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje descansa."
-          }
-        }
-      }
-    },
-    "Goal hit.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meta batida."
-          }
-        }
-      }
-    },
-    "To go this week: %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faltam na semana: %lld"
-          }
-        }
-      }
-    },
     "This week: %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -8248,61 +8325,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Na semana: %lld"
-          }
-        }
-      }
-    },
-    "Rest well, I'll be here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descansa, eu fico aqui."
-          }
-        }
-      }
-    },
-    "Test: only the gym would unlock.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "É teste: só a academia abriria."
-          }
-        }
-      }
-    },
-    "Only the gym unlocks today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoje só a academia libera."
-          }
-        }
-      }
-    },
-    "Noted. Tomorrow we go.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anotado. Amanhã vai."
-          }
-        }
-      }
-    },
-    "Stay in and %lld days in a row go to zero.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ficar em casa zera %lld dias seguidos."
           }
         }
       }
@@ -8318,35 +8340,46 @@
         }
       }
     },
-    "Slept %@ h": {
+    "Stay in and %lld days in a row go to zero.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "dormiu %@ h"
+            "value": "Ficar em casa zera %lld dias seguidos."
           }
         }
       }
     },
-    "Water: %lld of %lld": {
+    "Had dinner?": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "água: %lld de %lld"
+            "value": "Já jantou?"
           }
         }
       }
     },
-    "Streak: %lld days": {
+    "Not two in a row.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "sequência: %lld dias"
+            "value": "Duas seguidas, não."
+          }
+        }
+      }
+    },
+    "Today's gone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje já era."
           }
         }
       }

@@ -117,6 +117,7 @@ struct ActiveWorkoutView: View {
             if let liveExercise { withAnimation { scroll.scrollTo(liveExercise, anchor: .top) } }
         }
         }
+        .modifier(ShowsTypedSet())
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isResting, !isTyping, let end = log.restEndsAt {
@@ -157,6 +158,7 @@ struct ActiveWorkoutView: View {
                         // Not the paging of the outer one.
                         .scrollTargetBehavior(FreeScroll())
                         .scrollDismissesKeyboard(.interactively)
+                        .modifier(ShowsTypedSet())
                         .containerRelativeFrame(.horizontal)
                         .id(exercise.id)
                     }

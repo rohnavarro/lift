@@ -222,7 +222,7 @@ struct HomeView: View {
                 if !figure.isEmpty {
                     FigureView(images: figure, size: .large, moves: false)
                         // Narrow enough to stay clear of the week's dots.
-                        .frame(width: 230)
+                        .frame(width: 212)
                         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)], startPoint: .leading, endPoint: .trailing))
                         .offset(x: figureIn ? 14 : 60)
                         .opacity(figureIn ? 1 : 0)
@@ -322,7 +322,7 @@ struct HomeView: View {
                         }
                         .padding(.horizontal, 14)
                     }
-                } else if sleep.isRead, !sleep.isLoading {
+                } else if sleep.hasLoaded {
                     EmptyTile(subject: .sleep, title: Text("Sleep with your watch"), symbol: "moon.zzz.fill")
                 } else {
                     Color.clear.tile(.sleep)

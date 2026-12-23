@@ -36,6 +36,7 @@ final class PhoneTests: XCTestCase {
         let weight = app.textFields["Peso em kg, série 1"].firstMatch
         tap(weight)
         weight.typeText("62,5")
+        XCTAssertLessThanOrEqual(weight.frame.maxY, app.keyboards.firstMatch.frame.minY, "the keyboard does not cover the set")
         capture("2-typing")
         tap(app.buttons["Série 1 feita"].firstMatch)
         XCTAssertTrue(app.staticTexts["625 kg"].waitForExistence(timeout: 10), "the new weight counts right away")

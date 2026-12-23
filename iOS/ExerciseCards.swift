@@ -28,6 +28,7 @@ struct ExerciseCards: View {
     @State private var evolving: UUID?
     /// The sets that take the load being typed. Chosen when the field opens: halfway through a number it may equal another set's.
     @State private var followers: [UUID] = []
+    @Environment(\.showSet) private var showSet
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Only for the two-line row: the header and the rows share it.
     @ScaledMetric private var setWidth = 40.0
@@ -106,6 +107,7 @@ struct ExerciseCards: View {
                                     if set.id == next { Color.sky.frame(width: 4) }
                                 }
                         }
+                        .id(set.id)
                     }
                 }
             }
@@ -220,8 +222,9 @@ struct ExerciseCards: View {
                     .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7),
                 NumberField(title: "Weight in kg, set \(index + 1)", value: weight, allowsDecimals: true, onFocus: {
                     followers = exercise.wrappedValue.followers(of: set.id)
+                    showSet(set.id)
                 }),
-                NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
+                NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false, onFocus: { showSet(set.id) }),
                 CheckButton(isDone: set.isDone) { spot in
                     closeKeyboard()
                     if !set.isDone { onCheck(spot) }
@@ -451,6 +454,27 @@ private extension LoggedSet {
             reps = newValue.map { Int(min($0, 999)) }
             // Typing over what a sensor counted is a correction.
             if counted != nil { confirmed = true }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Scrolls a set above the keyboard.
+    @Entry var showSet: (UUID) -> Void = { _ in }
+}
+
+/// For the scroll view around `ExerciseCards`. Each row is itself a scroll view, for its delete button, so the system
+/// does not bring the field being typed out from under the keyboard.
+struct ShowsTypedSet: ViewModifier {
+    func body(content: Content) -> some View {
+        ScrollViewReader { scroll in
+            content.environment(\.showSet) { id in
+                Task {
+                    // There is no room to scroll until the keyboard is up.
+                    try? await Task.sleep(for: .seconds(0.35))
+                    withAnimation { scroll.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.3)) }
+                }
+            }
         }
     }
 }

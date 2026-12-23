@@ -168,15 +168,16 @@ O Rodrigo curtiu a cara nova e pediu o toque que falta: vida nas telas principai
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 13.1 | Base: movimentos do Kilo, líquido, entrada dos gráficos, vídeo das telas no GitHub | Opus 5.6 | 🔄 | |
-| 13.2 | Treino em andamento: marcar a série, descanso, Kilo reagindo | Sonnet 5.6 | 🔄 | |
-| 13.3 | Início: card que vira a tela, frase curta em letra grande, sem bloco vazio | Sonnet 5.6 | 🔄 | |
-| 13.4 | Aba Treino viva e resumo do treino como pôster para mandar | Sonnet 5.6 | 🔄 | |
-| 13.5 | Refeições vivas e telas vazias | Sonnet 5.6 | 🔄 | |
-| 13.6 | Sono e Corpo vivos e telas vazias | Sonnet 5.6 | 🔄 | |
+| 13.1 | Base: movimentos do Kilo, líquido, entrada dos gráficos, vídeo das telas no GitHub | Opus 5.6 | ✅ 📱 | [#80](https://github.com/rohnavarro/lift/pull/80) |
+| 13.2 | Treino em andamento: marcar a série, descanso, Kilo reagindo | Sonnet 5.6 | ✅ 📱 | [#81](https://github.com/rohnavarro/lift/pull/81) |
+| 13.3 | Início: card que vira a tela, frase curta em letra grande, sem bloco vazio | Sonnet 5.6 | ✅ 📱 | [#82](https://github.com/rohnavarro/lift/pull/82) |
+| 13.4 | Aba Treino viva e resumo do treino como pôster para mandar | Sonnet 5.6 | ✅ 📱 | [#83](https://github.com/rohnavarro/lift/pull/83) |
+| 13.5 | Refeições vivas e telas vazias | Sonnet 5.6 | ✅ 📱 | [#85](https://github.com/rohnavarro/lift/pull/85) |
+| 13.6 | Sono e Corpo vivos e telas vazias | Sonnet 5.6 | ✅ 📱 | [#84](https://github.com/rohnavarro/lift/pull/84) |
 
 ## Histórico
 
+- 2026-12-23: onda 13 (dar vida) pronta no #80. Junto, dois consertos antigos: o teclado cobria a série em que se digita, e o bloco do sono dizia "Durma com o relógio" antes de a noite carregar.
 - 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.
 - 2026-12-21: #41 (7.2, semana feita) mergeado na `next`. 7.1–7.3 prontos; 7.4 espera o Rodrigo.
 - 2026-12-21: #42 (7.3, `docs/brand/DESIGN.md` + auditoria) mergeado na `next`. Os itens da auditoria ficam como lista de tarefas no próprio DESIGN.md.

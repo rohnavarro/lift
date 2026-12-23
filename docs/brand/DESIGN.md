@@ -78,7 +78,8 @@ O que dá vida está em [`iOS/Life.swift`](../../iOS/Life.swift):
 
 - `.kiloMove(_:on:)`: o Kilo reage **uma vez** quando algo acontece. `lift` (série feita, comida anotada, toque nele), `flip` (só recorde e meta), `nag` (enrolou), `nod` (anotado). O corpo se mexe; a cara continua sendo o humor.
 - `Liquid`: bloco que enche de líquido (comida, água) e balança quando muda.
-- `.entering($isIn)`: o gráfico se desenha quando a tela aparece.
+- `.entering($isIn)`: o gráfico se desenha quando a tela aparece. `Counting` faz o número contar até o valor.
+- `PosterShare`: o resumo do treino vira imagem para mandar.
 - Nada disso faz esperar: o toque vale na hora e a animação corre por cima, em menos de 1 s.
 - Para ver em movimento: a etiqueta `film` no PR grava um vídeo por teste de `UITests/Phone/FilmTests.swift`.
 

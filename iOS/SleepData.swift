@@ -23,8 +23,8 @@ final class SleepData {
     /// Of `nights`, by day, worked out once when they change.
     private(set) var scores: [String: SleepScore] = [:]
     private(set) var mornings: [WakeRecord] = []
-    /// The files were read: before that nothing is shown as missing, and nothing is saved over them.
-    private(set) var isRead = false
+    /// The files and Health were read once: before that nothing is shown as missing.
+    private(set) var hasLoaded = false
     private(set) var isLoading = false
     /// Health has nothing yet: no permission, or no night slept with the watch.
     private(set) var isEmpty = false
@@ -37,7 +37,6 @@ final class SleepData {
             let (saved, records) = await Task.detached { (Self.saved(), Self.wakeRecords()) }.value
             nights = saved.map(\.night)
             mornings = records
-            isRead = true
         }
     }
 
@@ -71,11 +70,13 @@ final class SleepData {
     func load() async {
         await reading?.value
         mornings = await Task.detached { Self.wakeRecords() }.value
+        guard !isLoading else { return }
+        defer { hasLoaded = true }
         #if targetEnvironment(simulator)
         if CommandLine.arguments.contains("-demoSleep") { return showDemo() }
         #endif
         // UI tests ask for no permissions.
-        guard HKHealthStore.isHealthDataAvailable(), !isLoading, !CommandLine.arguments.contains("-uiTest") else { return }
+        guard HKHealthStore.isHealthDataAvailable(), !CommandLine.arguments.contains("-uiTest") else { return }
         isLoading = true
         defer { isLoading = false }
         await Self.authorize()

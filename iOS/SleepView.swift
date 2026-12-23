@@ -44,7 +44,7 @@ struct SleepView: View {
                             Divider()
                         }
                         .padding(.horizontal, 20)
-                    } else if sleep.isRead {
+                    } else if sleep.hasLoaded {
                         empty
                     }
                     nextAlarm

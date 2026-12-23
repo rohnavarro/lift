@@ -405,7 +405,8 @@ private struct WorkoutHeader: View {
                     .contentTransition(.numericText(value: log.volumeKg))
                     .animation(still ? nil : .snappy, value: log.volumeKg)
                     .pulse(on: gains, to: 1.2)
-                    .overlay(alignment: .trailing) { if !still { rising } }
+                // Beside the total, never over it.
+                if !still { rising }
                 Spacer()
                 if let bpm {
                     Label { Text(String(bpm)) } icon: { Image(systemName: "heart.fill") }
@@ -474,8 +475,6 @@ private struct WorkoutHeader: View {
                     LinearKeyframe(0, duration: 0.2)
                 }
             }
-            // Just past the total, never over it.
-            .alignmentGuide(.trailing) { $0[.leading] - 10 }
             .accessibilityHidden(true)
             .allowsHitTesting(false)
     }

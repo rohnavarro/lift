@@ -6,6 +6,7 @@ struct HistoryList: View {
     @Environment(Library.self) private var library
     @State private var undo: Undo?
     @State private var showsExercises = false
+    @Namespace private var zoom
     /// Each goes over the whole history, so they are made once.
     @State private var exercises: [(exercise: CompletedExercise, progress: ExerciseProgress)] = []
 
@@ -19,8 +20,11 @@ struct HistoryList: View {
             }
             if showsExercises { ExerciseList(rows: exercises) }
             ForEach(showsExercises ? [] : library.workouts) { workout in
-                NavigationLink { CompletedWorkoutView(workout: workout) } label: {
+                NavigationLink {
+                    CompletedWorkoutView(workout: workout).navigationTransition(.zoom(sourceID: workout.id, in: zoom))
+                } label: {
                     WorkoutRow(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
+                        .matchedTransitionSource(id: workout.id, in: zoom)
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button("Delete workout", systemImage: "trash", role: .destructive) { delete(workout) }
@@ -149,6 +153,7 @@ struct CompletedWorkoutView: View {
                 if !recordings.isEmpty {
                     ShareLink("Export recordings", items: recordings).buttonStyle(PillButtonStyle(fills: true))
                 }
+                PosterShare(workout: workout)
                 Button("Delete workout", role: .destructive) { confirmsDelete = true }.frame(maxWidth: .infinity)
             }
             .padding()

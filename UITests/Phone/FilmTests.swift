@@ -17,10 +17,26 @@ final class FilmTests: XCTestCase {
         }
     }
 
+    /// The tab opening, a day, a routine there and back, then a workout to its end with a record.
     @MainActor func testFilmTraining() {
         let app = film()
         app.buttons["Treino"].firstMatch.tap()
         sleep(3)
+        tap(app.buttons["today"])
+        sleep(1)
+        tap(app.buttons["today"])
+        tap(app.buttons["routine-Superiores A"].firstMatch)
+        sleep(1)
+        app.navigationBars.buttons.firstMatch.tap()
+        sleep(1)
+        tap(app.buttons["Iniciar Superiores A"].firstMatch)
+        let weight = app.textFields["Peso em kg, série 1"].firstMatch
+        tap(weight)
+        weight.typeText("65")
+        tap(app.buttons["Série 1 feita"].firstMatch)
+        tap(app.buttons["Concluir"])
+        tap(app.buttons["Salvar treino"])
+        sleep(4)
         app.swipeUp()
         sleep(2)
     }

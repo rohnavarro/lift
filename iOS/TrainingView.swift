@@ -18,6 +18,10 @@ struct TrainingView: View {
     /// Today's routine, and "2 days ago" per routine title: both go over the history, so they are kept.
     @State private var todayID: String?
     @State private var ago: [String: String] = [:]
+    /// Turns on when the tab opens: the name, the light over the figure and the week come in.
+    @State private var isOpen = false
+    @State private var scroll = ScrollDepth()
+    @Namespace private var zoom
 
     var body: some View {
         let plans = library.payload.plans
@@ -28,7 +32,7 @@ struct TrainingView: View {
             List {
                 Group {
                     poster(featured)
-                    WeekSection()
+                    WeekSection(isOpen: isOpen)
                     if plans.isEmpty {
                         Text("Create a routine, or import yours from Hevy.").foregroundStyle(.secondary)
                         if active.log == nil {
@@ -45,6 +49,7 @@ struct TrainingView: View {
             .listStyle(.plain)
             .environment(\.defaultMinListRowHeight, 0)
             .scrollContentBackground(.hidden)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { scroll.offset = $1 }
             // Black, as the figures' own background.
             .background(Color.black)
             .undoBar($undo)
@@ -72,13 +77,17 @@ struct TrainingView: View {
                     }
                 }
             }
-            .navigationDestination(item: $opened) { id in RoutineDetail(id: id) { start($0) } }
+            .navigationDestination(item: $opened) { id in
+                RoutineDetail(id: id) { start($0) }.navigationTransition(.zoom(sourceID: id, in: zoom))
+            }
             .navigationDestination(isPresented: $countsHere) { LiveSensorView() }
             .sheet(isPresented: $createsRoutine) { RoutineEditor(plan: nil) }
             .sheet(item: $edited) { RoutineEditor(plan: $0) }
             .fileImporter(isPresented: $importsFile, allowedContentTypes: [.json]) { importFile($0) }
             .messageAlert($message)
         }
+        // On the stack, which a push doesn't take off screen: back from a routine nothing enters again.
+        .entering($isOpen)
         // On the stack, so that it also opens from a routine's preview.
         .workoutCover(isPresented: $showsWorkout)
         .onAppear {
@@ -110,7 +119,10 @@ struct TrainingView: View {
         if let log = active.log {
             let next = log.upcoming.first?.exercise
             let images = next.map { ExerciseFigures.images(for: $0) } ?? []
-            Poster(figures: images.isEmpty ? [] : [images], caption: Text(log.startedAt, style: .timer), name: log.title) {
+            Poster(
+                figures: images.isEmpty ? [] : [images], caption: Text(log.startedAt, style: .timer), name: log.title,
+                isOpen: isOpen, scroll: scroll
+            ) {
                 showsWorkout = true
             } action: {
                 Button("Continue workout") { showsWorkout = true }
@@ -121,7 +133,8 @@ struct TrainingView: View {
             let duration = Duration.seconds(plan.estimatedDuration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
             Poster(
                 figures: figures, caption: Text("Today's workout"), name: plan.name,
-                detail: Text("\(plan.exercises.count) exercises · \(duration)"), identifier: "routine-\(plan.name)"
+                detail: Text("\(plan.exercises.count) exercises · \(duration)"), identifier: "routine-\(plan.name)",
+                isOpen: isOpen, scroll: scroll
             ) {
                 opened = plan.id
             } action: {
@@ -131,6 +144,7 @@ struct TrainingView: View {
             }
             // The new routine starts from its first figure.
             .id(plan.id)
+            .matchedTransitionSource(id: plan.id, in: zoom)
             .contextMenu { menu(plan) }
         } else if !library.payload.plans.isEmpty {
             Text("Rest day").font(.poster(64)).padding(.top, 24)
@@ -147,6 +161,7 @@ struct TrainingView: View {
             }
             .frame(minHeight: 56)
             .contentShape(.rect)
+            .matchedTransitionSource(id: plan.id, in: zoom)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("routine-\(plan.name)")
@@ -215,6 +230,8 @@ struct TrainingView: View {
 private struct FigureCarousel: View {
     /// Never empty.
     let figures: [[String]]
+    let isOpen: Bool
+    let scroll: ScrollDepth
     let onTap: () -> Void
 
     /// `figures.count` is a copy of the first, so the loop keeps sliding the same way.
@@ -233,6 +250,7 @@ private struct FigureCarousel: View {
         let shown = (page ?? 0) % count
         // Still in UI tests, like Mascot.
         let moves = scenePhase == .active && !reduceMotion && !Moving.isFrozen
+        let still = reduceMotion || Moving.isFrozen
         VStack(spacing: 8) {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
@@ -247,6 +265,12 @@ private struct FigureCarousel: View {
                             }
                         }
                         .containerRelativeFrame(.horizontal)
+                        // The one leaving falls back, and the next comes from behind.
+                        .scrollTransition(.interactive, axis: .horizontal) { figure, phase in
+                            let away = still ? 0 : abs(phase.value)
+                            return figure.scaleEffect(1 - 0.22 * away).opacity(1 - 0.7 * away)
+                                .offset(x: still ? 0 : -60 * phase.value)
+                        }
                         .id(index)
                     }
                 }
@@ -259,6 +283,19 @@ private struct FigureCarousel: View {
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2)], startPoint: .top, endPoint: .bottom))
             .contentShape(.rect)
             .onTapGesture(perform: onTap)
+            // A light that crosses the marble once. Overlay leaves the black around it black.
+            .overlay {
+                GeometryReader { area in
+                    LinearGradient(colors: [.clear, .white.opacity(0.8), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: area.size.width * 0.5, height: area.size.height * 1.6)
+                        .rotationEffect(.degrees(18))
+                        .offset(x: area.size.width * (isOpen ? 1.3 : -0.8), y: -area.size.height * 0.3)
+                        .animation(still ? nil : .easeInOut(duration: 1.6).delay(0.2), value: isOpen)
+                }
+                .blendMode(.overlay)
+                .allowsHitTesting(false)
+            }
+            .modifier(Depth(scroll: scroll))
             if count > 1 {
                 HStack(spacing: 5) {
                     ForEach(0..<count, id: \.self) { Circle().fill(.white.opacity($0 == shown ? 0.8 : 0.2)).frame(width: 5, height: 5) }
@@ -296,13 +333,17 @@ private struct Poster<Action: View>: View {
     let name: String
     var detail: Text?
     var identifier: String?
+    let isOpen: Bool
+    let scroll: ScrollDepth
     let open: () -> Void
     @ViewBuilder let action: Action
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let still = reduceMotion || Moving.isFrozen
         VStack(alignment: .leading, spacing: 12) {
             if !figures.isEmpty {
-                FigureCarousel(figures: figures, onTap: open).padding(.horizontal, -16)
+                FigureCarousel(figures: figures, isOpen: isOpen, scroll: scroll, onTap: open).padding(.horizontal, -16)
             }
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -312,11 +353,58 @@ private struct Poster<Action: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
+                .opacity(isOpen ? 1 : 0)
+                .offset(y: isOpen ? 0 : 14)
+                .animation(still ? nil : .spring(duration: 0.3), value: isOpen)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(identifier ?? "")
+            // Kilo stands on the pill's edge.
             action
+                .overlay(alignment: .topTrailing) {
+                    PillKilo().alignmentGuide(.top) { $0[.bottom] - 1.5 }.padding(.trailing, 28)
+                }
+                .padding(.top, detail == nil ? 20 : 8)
         }
         .padding(.top, figures.isEmpty ? 24 : 0)
+    }
+}
+
+/// How far the list has scrolled. Apart, so that only the figure is redrawn on the way.
+@Observable @MainActor private final class ScrollDepth {
+    var offset: CGFloat = 0
+}
+
+/// The figure stays behind as the list goes up, and comes closer when pulled down.
+private struct Depth: ViewModifier {
+    let scroll: ScrollDepth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let y = reduceMotion || Moving.isFrozen ? 0 : scroll.offset
+        content
+            .scaleEffect(1 + min(max(-y, 0) / 500, 0.15))
+            .offset(y: max(y, 0) * 0.35)
+            .clipped()
+    }
+}
+
+/// Small, with the face of the day. A tap gets a rep out of him.
+private struct PillKilo: View {
+    @Environment(\.heat) private var heat
+    @State private var taps = 0
+    @State private var nags = 0
+
+    var body: some View {
+        Button { taps += 1 } label: {
+            Mascot(mood: heat.face).frame(width: 56).kiloMove(.lift, on: taps).kiloMove(.nag, on: nags)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        .accessibilityHidden(true)
+        .task {
+            guard heat == .hot, (try? await Task.sleep(for: .seconds(0.5))) != nil else { return }
+            nags += 1
+        }
     }
 }

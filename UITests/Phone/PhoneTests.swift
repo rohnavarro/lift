@@ -73,6 +73,15 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(app.buttons["Pronto"].waitForExistence(timeout: 10))
         XCTAssertTrue(any("1RM estimado", in: app).exists)
         capture("5-summary")
+        // The poster is drawn after the summary; the whole of it, then the picture alone.
+        let share = app.buttons["Mandar pros amigos"]
+        XCTAssertTrue(share.waitForExistence(timeout: 20))
+        for _ in 0..<3 where !share.isHittable { app.swipeUp(velocity: .slow) }
+        capture("poster")
+        let poster = XCTAttachment(screenshot: app.images["poster"].screenshot())
+        poster.name = "poster-picture"
+        poster.lifetime = .keepAlways
+        add(poster)
         tap(app.buttons["Pronto"])
 
         // Waits for Training to be back.

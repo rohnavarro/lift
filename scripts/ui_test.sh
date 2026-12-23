@@ -28,7 +28,10 @@ mkdir -p "$data/Documents" && cp -R UITests/Seed/ "$data/Documents/"
 status=0
 if [ "$out" = screenshots/film ]; then
   mkdir -p "$out"
-  for test in $(sed -n 's/.*func \(test[A-Za-z]*\).*/\1/p' UITests/Phone/FilmTests.swift); do
+  # The question would cover the first video.
+  xcrun simctl privacy "$id" grant location "$bundle"
+  # Sorted, the workout comes last: the Live Activity it leaves wakes the app without the test's arguments.
+  for test in $(sed -n 's/.*func \(test[A-Za-z]*\).*/\1/p' UITests/Phone/FilmTests.swift | sort); do
     xcrun simctl io "$id" recordVideo --codec h264 --force "$out/$test.mp4" & camera=$!
     xcodebuild test-without-building "${args[@]}" -destination "platform=$platform,id=$id" "-only-testing:PhoneUITests/FilmTests/$test" || status=$?
     # An interrupt, not a kill: the file is only finished then.

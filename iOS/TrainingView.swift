@@ -19,7 +19,7 @@ struct TrainingView: View {
     @State private var todayID: String?
     @State private var ago: [String: String] = [:]
     /// Turns on when the tab opens: the name, the light over the figure and the week come in.
-    @State private var isOpen = false
+    @State private var isOpen = Moving.isFrozen
     @State private var scroll = ScrollDepth()
     @Namespace private var zoom
 
@@ -87,7 +87,12 @@ struct TrainingView: View {
             .messageAlert($message)
         }
         // On the stack, which a push doesn't take off screen: back from a routine nothing enters again.
-        .entering($isOpen)
+        // A moment later than onAppear, where the list has no rows yet and they would be born already in.
+        .task {
+            try? await Task.sleep(for: .milliseconds(120))
+            isOpen = true
+        }
+        .onDisappear { isOpen = Moving.isFrozen }
         // On the stack, so that it also opens from a routine's preview.
         .workoutCover(isPresented: $showsWorkout)
         .onAppear {

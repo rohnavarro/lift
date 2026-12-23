@@ -63,6 +63,21 @@ private struct WorkoutPoster: View {
             .lazy.compactMap { ExerciseFigures.images(for: $0.name).first }.first
     }
 
+    /// One line per exercise, or three records of the same one would repeat its name.
+    private var best: [PersonalRecord] {
+        records.reduce(into: []) { best, record in
+            if !best.contains(where: { $0.exercise == record.exercise }) { best.append(record) }
+        }
+    }
+
+    /// Clear at both ends, so that no edge of the picture shows.
+    private func fade(_ axis: Axis) -> LinearGradient {
+        LinearGradient(
+            stops: [.init(color: .clear, location: 0.04), .init(color: .black, location: 0.2),
+                    .init(color: .black, location: 0.8), .init(color: .clear, location: 0.96)],
+            startPoint: axis == .horizontal ? .leading : .top, endPoint: axis == .horizontal ? .trailing : .bottom)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
@@ -71,25 +86,23 @@ private struct WorkoutPoster: View {
                 Spacer()
                 Mascot(mood: .happy, animated: false).frame(width: 56)
             }
+            // One line, shrunk to fit: a letter alone on a second one reads as a mistake.
             Text(workout.title.uppercased())
-                .font(.poster(92)).lineLimit(2).minimumScaleFactor(0.4)
-                .padding(.top, 4)
-                .layoutPriority(1)
+                .font(.poster(104)).lineLimit(1).minimumScaleFactor(0.3)
+            // The picture is larger than the room left: its black margins spill over the text and don't show.
             Color.clear
                 .overlay {
                     if let figure {
                         // Screen: the picture's black lets the violet through, and only the marble stays.
-                        Image(uiImage: figure).resizable().scaledToFit()
-                            .mask(LinearGradient(
-                                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
-                                        .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
-                                startPoint: .leading, endPoint: .trailing))
-                            .scaleEffect(1.3)
+                        Image(uiImage: figure).resizable()
+                            .frame(width: 430, height: 430 * 3 / 4)
+                            .mask(fade(.horizontal))
+                            .mask(fade(.vertical))
                             .blendMode(.screen)
                     }
                 }
             Text("Volume").textCase(.uppercase).font(.system(size: 13, weight: .heavy)).kerning(3).opacity(0.7)
-            Text(workout.volumeKg.kilograms).font(.poster(132)).lineLimit(1).minimumScaleFactor(0.5)
+            Text(workout.volumeKg.kilograms).font(.poster(116)).lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.top, -10)
             HStack(spacing: 32) {
                 number(workout.endedAt.timeIntervalSince(workout.startedAt).hoursAndMinutes, "Duration")
@@ -100,7 +113,7 @@ private struct WorkoutPoster: View {
                     Rectangle().fill(Color.record).frame(height: 3).padding(.bottom, 4)
                     Text("Records: \(records.count)").textCase(.uppercase)
                         .font(.system(size: 13, weight: .heavy)).kerning(3)
-                    ForEach(Array(records.prefix(3).enumerated()), id: \.offset) { _, record in
+                    ForEach(Array(best.prefix(3).enumerated()), id: \.offset) { _, record in
                         HStack(alignment: .firstTextBaseline) {
                             Text(record.exercise).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                             Spacer(minLength: 8)
@@ -129,7 +142,7 @@ private struct WorkoutPoster: View {
 
     private func number(_ value: String, _ title: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.poster(44))
+            Text(value).font(.poster(40))
             Text(title).textCase(.uppercase).font(.system(size: 11, weight: .heavy)).kerning(2).opacity(0.7)
         }
     }

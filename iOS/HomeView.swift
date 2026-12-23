@@ -268,7 +268,7 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .accessibilityHidden(true)
                 } else {
-                    counting(abs(left ?? total.kcal.rounded()), isIn: mealsIn) { Int($0.rounded()).formatted() }.font(.poster(60))
+                    CountUp(value: abs(left ?? total.kcal.rounded())) { Int($0.rounded()).formatted() }.font(.poster(60))
                     Group {
                         if let left { left < 0 ? Text("kcal over") : Text("kcal left") } else { Text("kcal eaten") }
                     }
@@ -299,12 +299,6 @@ struct HomeView: View {
         }
     }
 
-    /// Counts up from zero as the block comes in, and rolls to a new value.
-    private func counting(_ value: Double, isIn: Bool, text: @escaping (Double) -> String) -> some View {
-        let shown = isIn ? value : 0
-        return Counting(value: shown, text: text).animation(still ? nil : .easeOut(duration: 0.7), value: shown)
-    }
-
     private var lastNight: some View {
         let night = sleep.nights.first { $0.day == Days.key(now) }
         let hours = sleep.nights.suffix(7).map { $0.asleep / 3600 }
@@ -312,7 +306,7 @@ struct HomeView: View {
             Group {
                 if let night {
                     SmallTile(subject: .sleep) {
-                        counting(night.asleep, isIn: sleepIn) { sleepDuration($0) }
+                        CountUp(value: night.asleep) { sleepDuration($0) }
                     } detail: {
                         Text("Score \(SleepScore(night, previous: sleep.nights).total)")
                     } chart: {
@@ -351,7 +345,7 @@ struct HomeView: View {
             Group {
                 if let last = scale.weighings.last {
                     SmallTile(subject: .body) {
-                        counting(last.weightKg, isIn: bodyIn) { $0.kilograms }
+                        CountUp(value: last.weightKg) { $0.kilograms }
                     } detail: {
                         if let change { Text("\(signed(change)) in a month") } else { Text(last.date, format: .dateTime.day().month(.abbreviated)) }
                     } chart: {
@@ -400,6 +394,21 @@ private struct Squashed: ViewModifier {
 private struct SkyButton: ViewModifier {
     func body(content: Content) -> some View {
         content.labelStyle(.iconOnly).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.16), in: .circle)
+    }
+}
+
+/// Counts up from zero the first time it shows, not on each return to Home, and rolls to a new value.
+private struct CountUp: View {
+    let value: Double
+    let text: (Double) -> String
+    @State private var shown = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Counting(value: shown, text: text)
+            .animation(reduceMotion || Moving.isFrozen ? nil : .easeOut(duration: 0.7), value: shown)
+            .onAppear { shown = value }
+            .onChange(of: value) { shown = value }
     }
 }
 

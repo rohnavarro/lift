@@ -402,7 +402,8 @@ private struct PillKilo: View {
 
     var body: some View {
         Button { taps += 1 } label: {
-            Mascot(mood: heat.face).frame(width: 56).kiloMove(.lift, on: taps).kiloMove(.nag, on: nags)
+            // Violet: chalk on the chalk pill would be a bump.
+            Mascot(mood: heat.face, color: .done).frame(width: 56).kiloMove(.lift, on: taps).kiloMove(.nag, on: nags)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.impact(weight: .light), trigger: taps)

@@ -46,6 +46,27 @@ Refeições enche de verde conforme se come; o sono são as barras das noites en
 - Balões do mesmo lado ficam juntos (3 pt); a foto e o bico só no último. Hora só depois de uma hora de silêncio.
 - Voz: minúscula, seca, com o número de verdade (a sequência que zera, a falta que entra). Caixa alta só na vitória. Nunca corpo, peso ou caráter. No período de teste, nenhuma frase diz que algo está travado.
 
+## O Kilo (mascote)
+
+Um halter de uma cor só (giz). **O humor muda só os olhos**, nunca o corpo. Sempre de frente. É decorativo para o VoiceOver: o que ele "sente" precisa estar no texto ao lado.
+
+| Humor | Olhos | Quando |
+|---|---|---|
+| `normal` | pílulas | Dia comum. |
+| `happy` | arcos | Saiu de casa, treinou. |
+| `waiting` | traços | Esperando (15h e nada, férias, IA pensando). |
+| `angry` | inclinados | Hoje não pode faltar, falta a academia, punição. |
+
+Não desenhe o Kilo de outro jeito (o ícone dele em Ajustes é o mesmo `Mascot` com `cutsEyes`).
+
+Como escrever:
+
+- **Cobrança** é do Kilo (imperativo curto, "você"). **Erro e ajuste** são do app: neutros, dizem o que houve e o que fazer ("Não deu para achar onde você está. Tente de novo ao ar livre.").
+- Sem "parabéns!!!" fora da vitória.
+- Quando não dá mais (relatório enviado), fala de amanhã: "Hoje ficou como falta. Bora pensar em amanhã."
+- A chave em `Shared/Localizable.xcstrings` é o inglês; toda string nova entra com o pt-BR.
+- Texto que a Claude escreve segue o mesmo tom (`Packages/Core/Sources/Core/Coach.swift`).
+
 ## Movimento
 
 - Número troca com `.contentTransition(.numericText())`; preenchimento usa mola; toque que conta tem vibração.

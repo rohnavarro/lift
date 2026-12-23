@@ -125,8 +125,13 @@ struct WeekDots: View {
     let states: [(day: String, state: DayState)]
     let today: String
     var size = 22.0
+    /// Something is over the screen: today's pop waits for it to go.
+    var isCovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let won = !isCovered && states.contains { $0.day == today && $0.state == .trained }
+        let still = reduceMotion || Moving.isFrozen
         HStack(spacing: size * 0.28) {
             ForEach(states, id: \.day) { day, state in
                 Text(Days.noon(day), format: .dateTime.weekday(.narrow))
@@ -138,6 +143,13 @@ struct WeekDots: View {
                         if state != .trained, state != .rest, day != today {
                             Circle().strokeBorder(state == .planned ? Color.white.opacity(0.3) : .partial.opacity(0.7), lineWidth: 1.5)
                         }
+                    }
+                    .keyframeAnimator(initialValue: 1.0, trigger: day == today && won && !still) { dot, scale in
+                        dot.scaleEffect(scale)
+                    } keyframes: { _ in
+                        CubicKeyframe(day == today && won && !still ? 0.5 : 1, duration: 0.1)
+                        SpringKeyframe(day == today && won && !still ? 1.45 : 1, duration: 0.2)
+                        SpringKeyframe(1, duration: 0.4)
                     }
             }
         }

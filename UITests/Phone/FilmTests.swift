@@ -11,10 +11,20 @@ final class FilmTests: XCTestCase {
 
     @MainActor func testFilmHome() {
         let app = film()
-        for tab in ["Refeições", "Início", "Sono", "Início"] {
-            app.buttons[tab].firstMatch.tap()
+        app.buttons["kilo-body"].firstMatch.tap()
+        sleep(1)
+        app.swipeDown(velocity: .slow)
+        sleep(1)
+        for tile in ["tile-meals", "tile-sleep"] {
+            app.buttons[tile].firstMatch.tap()
+            sleep(2)
+            app.buttons["Início"].firstMatch.tap()
             sleep(2)
         }
+        app.buttons["tile-body"].firstMatch.tap()
+        sleep(2)
+        app.navigationBars.buttons.firstMatch.tap()
+        sleep(1)
     }
 
     @MainActor func testFilmTraining() {

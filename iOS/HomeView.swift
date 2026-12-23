@@ -11,7 +11,10 @@ struct HomeView: View {
     @Binding var path: [HomeRoute]
     /// What unlocks the apps, while it is due.
     let lock: LockStrip?
-    let onSelect: (AppTab) -> Void
+    /// Opens a tab out of the block that was tapped, with its frame on screen and its color.
+    let onSelect: (AppTab, CGRect, Color) -> Void
+    /// The workout screen is over Home, so reactions wait.
+    let isCovered: Bool
     /// Starts this workout, or opens the one in progress.
     let onTrain: (WorkoutLog?) -> Void
     @Environment(Library.self) private var library
@@ -23,11 +26,35 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date.now
     @State private var showsSettings = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var zoom
+    @State private var pull = Pull()
+    @State private var frames = Frames()
+    @State private var opens = 0
+    @State private var taps = 0
+    @State private var hops = 0
+    @State private var nags = 0
+    @State private var flips = 0
+    @State private var nagged = false
+    /// The day he already jumped for being done.
+    @AppStorage("homeFlipDay") private var flipDay = ""
+    // Each turns true as its piece comes on screen.
+    @State private var mealsIn = false
+    @State private var sleepIn = false
+    @State private var bodyIn = false
+    @State private var figureIn = false
+    @State private var shineDone = false
+
+    private var still: Bool { reduceMotion || Moving.isFrozen }
 
     // The memberwise initializer would be private, like the properties above.
-    init(path: Binding<[HomeRoute]>, lock: LockStrip?, onSelect: @escaping (AppTab) -> Void, onTrain: @escaping (WorkoutLog?) -> Void) {
+    init(
+        path: Binding<[HomeRoute]>, lock: LockStrip?, isCovered: Bool, onSelect: @escaping (AppTab, CGRect, Color) -> Void,
+        onTrain: @escaping (WorkoutLog?) -> Void
+    ) {
         _path = path
         self.lock = lock
+        self.isCovered = isCovered
         self.onSelect = onSelect
         self.onTrain = onTrain
     }
@@ -45,16 +72,25 @@ struct HomeView: View {
                                     .accessibilityIdentifier("readiness")
                             }
                         }
-                        Button { showsSettings = true } label: {
-                            Label("Settings", systemImage: "gearshape.fill").labelStyle(.iconOnly)
-                                .foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.16), in: .circle)
+                        VStack(spacing: 8) {
+                            Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape.fill").modifier(SkyButton()) }
+                            Button { path = [.chat] } label: { Label("Chat with \(Coach.name)", systemImage: "bubble.fill").modifier(SkyButton()) }
                         }
                     }
                     .padding(.horizontal, 8).padding(.top, 8)
                     lock
                     VStack(spacing: 0) {
-                        Button { path = [.chat] } label: { Mascot(mood: heat.face).frame(width: 150) }
-                            .buttonStyle(.plain).accessibilityHidden(true)
+                        Button { taps += 1 } label: {
+                            Mascot(mood: heat.face).frame(width: 150)
+                                .kiloMove(.lift, on: taps + hops)
+                                .kiloMove(.nag, on: nags)
+                                .kiloMove(.flip, on: flips)
+                                .modifier(Squashed(pull: pull))
+                        }
+                            .buttonStyle(.plain)
+                            .sensoryFeedback(.impact, trigger: taps)
+                            .accessibilityLabel(Text(verbatim: Coach.name))
+                            .accessibilityIdentifier("kilo-body")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.leading, 18)
                             // His feet touch the block, whatever the drawing leaves under them.
@@ -75,17 +111,36 @@ struct HomeView: View {
                 .padding(.horizontal, 12).padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
-            .background(alignment: .top) { Sky(heat: heat).frame(height: 540).ignoresSafeArea() }
+            .onScrollGeometryChange(for: Double.self) { max(0, -($0.contentOffset.y + $0.contentInsets.top)) } action: { _, points in
+                if !still { pull.points = points }
+            }
+            .onScrollPhaseChange { old, new in
+                if old == .interacting, new != .interacting, pull.points > 40 { hops += 1 }
+            }
+            .background(alignment: .top) { PulledSky(heat: heat, pull: pull).ignoresSafeArea() }
             .background(Color.screen)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .chat: CoachView()
-                case .body: BodyView().tint(Subject.body.color)
+                case .body: BodyView().tint(Subject.body.color).navigationTransition(.zoom(sourceID: HomeRoute.body, in: zoom))
                 }
             }
             .sheet(isPresented: $showsSettings) { SettingsView() }
             .task { await sleep.load() }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: opens)
+        .task {
+            guard !nagged, heat == .hot else { return }
+            nagged = true
+            // After the opening settles, so it is seen.
+            try? await Task.sleep(for: .seconds(0.7))
+            nags += 1
+        }
+        .onChange(of: heat == .done && !isCovered, initial: true) { _, won in
+            guard won, flipDay != Days.key(.now) else { return }
+            flipDay = Days.key(.now)
+            flips += 1
         }
         .onAppear {
             now = .now
@@ -105,6 +160,11 @@ struct HomeView: View {
         case .vitals: String(localized: "Your body is off its usual at night")
         case .trainedInARow(let days): String(localized: "Trained \(days) days in a row")
         }
+    }
+
+    private func open(_ tab: AppTab, color: Color) {
+        opens += 1
+        onSelect(tab, frames.of[tab] ?? .zero, color)
     }
 
     // MARK: Training
@@ -144,7 +204,7 @@ struct HomeView: View {
                 .font(.poster(40)).lineLimit(2).minimumScaleFactor(0.6)
                 .frame(maxWidth: 210, alignment: .leading)
             }
-            WeekDots(states: states, today: today)
+            WeekDots(states: states, today: today, isCovered: isCovered)
             if active.log != nil || plan != nil {
                 Button(active.log == nil ? "Start" : "Continue workout") {
                     onTrain(active.log == nil ? plan.map { WorkoutLog(plan: $0, history: library.workouts) } : nil)
@@ -164,70 +224,119 @@ struct HomeView: View {
                         // Narrow enough to stay clear of the week's dots.
                         .frame(width: 230)
                         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)], startPoint: .leading, endPoint: .trailing))
-                        .offset(x: 14)
+                        .offset(x: figureIn ? 14 : 60)
+                        .opacity(figureIn ? 1 : 0)
+                        // Light crosses the marble once; over the black it does not show.
+                        .overlay {
+                            GeometryReader { box in
+                                LinearGradient(colors: [.clear, .white, .clear], startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: box.size.width * 0.5)
+                                    .offset(x: box.size.width * (shineDone ? 1.5 : -0.8))
+                                    .blendMode(.overlay)
+                            }
+                            .allowsHitTesting(false)
+                        }
+                        .entering($figureIn)
+                        .entering($shineDone, delay: 0.5)
                 }
             }
         }
         .clipShape(.rect(cornerRadius: 28))
         .contentShape(.rect(cornerRadius: 28))
-        .onTapGesture { onSelect(.training) }
-        .accessibilityAction(named: Text("Training")) { onSelect(.training) }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.of[.training] = $0 }
+        .onTapGesture { open(.training, color: .black) }
+        .accessibilityAction(named: Text("Training")) { open(.training, color: .black) }
     }
 
     // MARK: Meals, sleep and body
 
     private var meals: some View {
-        let total = nutrition.log.total(on: Days.key(now))
+        let day = Days.key(now)
+        let total = nutrition.log.total(on: day)
         let goal = nutrition.log.goal?.daily
         let left = goal.map { ($0.kcal - total.kcal).rounded() }
         let eaten = goal.map { $0.kcal > 0 ? min(1, total.kcal / $0.kcal) : 0 } ?? 0
-        return Button { onSelect(.meals) } label: {
+        let empty = nutrition.log.entries(on: day).isEmpty
+        return Button { open(.meals, color: Subject.food.deep) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: Int(abs(left ?? total.kcal.rounded())).formatted()).font(.poster(60)).contentTransition(.numericText())
-                Group {
-                    if let left { left < 0 ? Text("kcal over") : Text("kcal left") } else { Text("kcal eaten") }
-                }
-                .font(.subheadline.weight(.semibold))
-                if let goal, goal.protein - total.protein >= 1 {
-                    Text("\(Int((goal.protein - total.protein).rounded())) g of protein to go").font(.footnote).foregroundStyle(.white.opacity(0.75))
+                if empty {
+                    Text("Nothing yet.").font(.poster(34))
+                    mealQuestion.font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Image(systemName: "plus").font(.title2.weight(.bold)).foregroundStyle(Subject.food.deep)
+                        .frame(width: 52, height: 52).background(Color.plate, in: .circle)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityHidden(true)
+                } else {
+                    counting(abs(left ?? total.kcal.rounded()), isIn: mealsIn) { Int($0.rounded()).formatted() }.font(.poster(60))
+                    Group {
+                        if let left { left < 0 ? Text("kcal over") : Text("kcal left") } else { Text("kcal eaten") }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    if let goal, goal.protein - total.protein >= 1 {
+                        Text("\(Int((goal.protein - total.protein).rounded())) g of protein to go").font(.footnote).foregroundStyle(.white.opacity(0.75))
+                    }
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(alignment: .bottom) {
-                // The block fills up with the day's food.
-                GeometryReader { box in
-                    UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14)
-                        .fill(Subject.food.fill).frame(height: box.size.height * eaten).frame(maxHeight: .infinity, alignment: .bottom)
-                }
-                .animation(.spring(duration: 0.9), value: eaten)
-            }
+            // The block fills up with the day's food.
+            .background { Liquid(level: mealsIn ? eaten : 0, color: Subject.food.fill) }
             .tile(.food)
         }
         .buttonStyle(TileButtonStyle())
+        .accessibilityIdentifier("tile-meals")
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.of[.meals] = $0 }
+        .entering($mealsIn)
+    }
+
+    private var mealQuestion: Text {
+        switch Calendar.current.component(.hour, from: now) {
+        case ..<11: Text("Had breakfast?")
+        case ..<16: Text("Had lunch?")
+        default: Text("Had dinner?")
+        }
+    }
+
+    /// Counts up from zero as the block comes in, and rolls to a new value.
+    private func counting(_ value: Double, isIn: Bool, text: @escaping (Double) -> String) -> some View {
+        let shown = isIn ? value : 0
+        return Counting(value: shown, text: text).animation(still ? nil : .easeOut(duration: 0.7), value: shown)
     }
 
     private var lastNight: some View {
         let night = sleep.nights.first { $0.day == Days.key(now) }
         let hours = sleep.nights.suffix(7).map { $0.asleep / 3600 }
-        return Button { onSelect(.sleep) } label: {
-            SmallTile(
-                subject: .sleep, value: Text(verbatim: night.map { sleepDuration($0.asleep) } ?? "—"),
-                detail: night.map { Text("Score \(SleepScore($0, previous: sleep.nights).total)") } ?? Text("No night yet")
-            ) {
-                HStack(alignment: .bottom, spacing: 4) {
-                    ForEach(Array(hours.enumerated()), id: \.offset) { index, value in
-                        UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
-                            .fill(index == hours.count - 1 && night != nil ? Subject.sleep.color : Subject.sleep.fill)
-                            // Nine hours fill the chart.
-                            .frame(maxWidth: .infinity).frame(height: 40 * min(1, value / 9))
+        return Button { open(.sleep, color: Subject.sleep.deep) } label: {
+            Group {
+                if let night {
+                    SmallTile(subject: .sleep) {
+                        counting(night.asleep, isIn: sleepIn) { sleepDuration($0) }
+                    } detail: {
+                        Text("Score \(SleepScore(night, previous: sleep.nights).total)")
+                    } chart: {
+                        HStack(alignment: .bottom, spacing: 4) {
+                            ForEach(Array(hours.enumerated()), id: \.offset) { index, value in
+                                UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
+                                    .fill(index == hours.count - 1 ? Subject.sleep.color : Subject.sleep.fill)
+                                    // Nine hours fill the chart.
+                                    .frame(maxWidth: .infinity).frame(height: 40 * min(1, value / 9))
+                                    .scaleEffect(y: sleepIn ? 1 : 0, anchor: .bottom)
+                                    .animation(still ? nil : .spring(duration: 0.45).delay(Double(index) * 0.06), value: sleepIn)
+                            }
+                        }
+                        .padding(.horizontal, 14)
                     }
+                } else {
+                    EmptyTile(subject: .sleep, title: Text("Sleep with your watch"), symbol: "moon.zzz.fill")
                 }
-                .padding(.horizontal, 14)
             }
         }
         .buttonStyle(TileButtonStyle())
+        .accessibilityIdentifier("tile-sleep")
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.of[.sleep] = $0 }
+        .entering($sleepIn)
     }
 
     private func signed(_ change: Double) -> String {
@@ -235,33 +344,102 @@ struct HomeView: View {
     }
 
     private var bodyWeight: some View {
-        let last = scale.weighings.last
-        let detail: Text = if let change = scale.weighings.change() {
-            Text("\(signed(change)) in a month")
-        } else if let last {
-            Text(last.date, format: .dateTime.day().month(.abbreviated))
-        } else {
-            Text("No weighing yet")
-        }
-        return Button { path.append(.body) } label: {
-            SmallTile(subject: .body, value: Text(verbatim: last?.weightKg.kilograms ?? "—"), detail: detail) {
-                Trend(values: scale.weighings.suffix(12).map(\.weightKg))
+        let change = scale.weighings.change()
+        return Button { opens += 1; path.append(.body) } label: {
+            Group {
+                if let last = scale.weighings.last {
+                    SmallTile(subject: .body) {
+                        counting(last.weightKg, isIn: bodyIn) { $0.kilograms }
+                    } detail: {
+                        if let change { Text("\(signed(change)) in a month") } else { Text(last.date, format: .dateTime.day().month(.abbreviated)) }
+                    } chart: {
+                        // Uncovered from the left, so the line draws itself.
+                        Trend(values: scale.weighings.suffix(12).map(\.weightKg))
+                            .mask { Rectangle().scaleEffect(x: bodyIn ? 1 : 0, anchor: .leading) }
+                    }
+                } else {
+                    EmptyTile(subject: .body, title: Text("Step on the scale"), symbol: "scalemass.fill")
+                }
             }
         }
         .buttonStyle(TileButtonStyle())
+        .accessibilityIdentifier("tile-body")
+        .matchedTransitionSource(id: HomeRoute.body, in: zoom) { $0.clipShape(.rect(cornerRadius: 28)) }
+        .entering($bodyIn)
+    }
+}
+
+/// How far the scroll is pulled down. Apart, so only what moves with it is drawn again.
+@Observable private final class Pull {
+    var points = 0.0
+}
+
+/// Where each tappable block is on screen. Not observed: only read on a tap.
+private final class Frames {
+    var of: [AppTab: CGRect] = [:]
+}
+
+private struct PulledSky: View {
+    let heat: Heat
+    let pull: Pull
+
+    var body: some View { Sky(heat: heat).frame(height: 540 + pull.points * 1.5) }
+}
+
+private struct Squashed: ViewModifier {
+    let pull: Pull
+
+    func body(content: Content) -> some View {
+        let squash = min(1, pull.points / 120)
+        content.scaleEffect(x: 1 + 0.14 * squash, y: 1 - 0.22 * squash, anchor: .bottom)
+    }
+}
+
+private struct SkyButton: ViewModifier {
+    func body(content: Content) -> some View {
+        content.labelStyle(.iconOnly).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.16), in: .circle)
+    }
+}
+
+private struct Counting: View, Animatable {
+    var value: Double
+    let text: (Double) -> String
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View { Text(verbatim: text(value)) }
+}
+
+/// A block with nothing yet: what to do about it, and its subject's sign.
+private struct EmptyTile: View {
+    let subject: Subject
+    let title: Text
+    let symbol: String
+
+    var body: some View {
+        title.font(.poster(26)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+            .padding(.horizontal, 14).padding(.top, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(alignment: .bottomTrailing) {
+                Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(subject.color).padding(12).accessibilityHidden(true)
+            }
+            .tile(subject)
     }
 }
 
 /// A number, a word about it, and its chart standing on the bottom edge.
-private struct SmallTile<Chart: View>: View {
+private struct SmallTile<Value: View, Detail: View, Chart: View>: View {
     let subject: Subject
-    let value: Text
-    let detail: Text
+    @ViewBuilder let value: Value
+    @ViewBuilder let detail: Detail
     @ViewBuilder let chart: Chart
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            value.font(.poster(32)).contentTransition(.numericText())
+            value.font(.poster(32))
             detail.font(.footnote).foregroundStyle(.white.opacity(0.75))
         }
         .lineLimit(1).minimumScaleFactor(0.6)

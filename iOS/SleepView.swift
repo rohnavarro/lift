@@ -27,7 +27,7 @@ struct SleepView: View {
                     if let night {
                         let score = sleep.scores[night.day] ?? SleepScore(night, previous: sleep.nights)
                         Headline(night: night, score: score, isIn: isIn, bed: bedTonight)
-                            .entering($isIn)
+                            .arriving($isIn)
                         ZStack {
                             Stages(night: night, isIn: isIn)
                                 .id(night.day)
@@ -205,17 +205,39 @@ private struct NightSky: ViewModifier {
     }
 }
 
+extension View {
+    /// Like `entering`, but set once the screen is up: a first chart render or a lazy row would swallow the animation.
+    func arriving(_ isIn: Binding<Bool>) -> some View {
+        task {
+            if !Moving.isFrozen { try? await Task.sleep(for: .milliseconds(250)) }
+            if !Task.isCancelled { isIn.wrappedValue = true }
+        }
+        .onDisappear { isIn.wrappedValue = false }
+    }
+}
+
 /// A number that counts to its new value.
 struct Counting: View {
     let value: Double
+    /// False before the screen is up: the number waits at `start`.
+    var from = true
+    var start = 0.0
     var duration = 0.7
     var delay = 0.0
     let text: (Double) -> String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Digits(value: value, text: text)
-            .animation(reduceMotion || Moving.isFrozen ? nil : .easeOut(duration: duration).delay(delay), value: value)
+        let shown = from ? value : start
+        // The final number holds the room; the one counting never wraps or cuts inside it.
+        Text(verbatim: text(value))
+            .hidden()
+            .overlay(alignment: .leading) {
+                Digits(value: shown, text: text)
+                    .fixedSize()
+                    .contentTransition(.identity)
+                    .animation(reduceMotion || Moving.isFrozen ? nil : .easeOut(duration: duration).delay(delay), value: shown)
+            }
     }
 
     private struct Digits: View, Animatable {
@@ -320,7 +342,7 @@ private struct Headline: View {
         case .poor: String(localized: "Poor")
         }
         VStack(alignment: .leading, spacing: 0) {
-            Counting(value: isIn ? night.asleep : 0, text: compact)
+            Counting(value: night.asleep, from: isIn, text: compact)
                 .font(.poster(130))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -481,7 +503,7 @@ private struct Stages: View {
     private func total(_ stage: SleepStage, _ time: TimeInterval) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Capsule().fill(stage.color).frame(width: 28, height: 6)
-            Counting(value: isIn ? time : 0, duration: 0.5, delay: 0.3, text: compact).font(.poster(34))
+            Counting(value: time, from: isIn, duration: 0.5, delay: 0.3, text: compact).font(.poster(34))
             Text(verbatim: stage.name).font(.footnote).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

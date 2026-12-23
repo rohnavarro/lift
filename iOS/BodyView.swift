@@ -20,7 +20,7 @@ struct BodyView: View {
 
     var body: some View {
         list
-            .entering($isIn)
+            .arriving($isIn)
             .sensoryFeedback(trigger: picked) { (_: Date?, new: Date?) -> SensoryFeedback? in new == nil ? nil : .selection }
             // A weighing arriving with the screen open.
             .sensoryFeedback(trigger: scale.weighings.count) { (old: Int, new: Int) -> SensoryFeedback? in
@@ -153,7 +153,7 @@ struct BodyView: View {
             Text(weighing.date, format: .dateTime.day().month().hour().minute())
                 .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Counting(value: isIn ? weighing.weightKg : before.weightKg, duration: picked == nil ? 0.7 : 0.15) {
+                Counting(value: weighing.weightKg, from: isIn, start: before.weightKg, duration: picked == nil ? 0.7 : 0.15) {
                     $0.formatted(.number.precision(.fractionLength(1)))
                 }
                 .font(.poster(110))

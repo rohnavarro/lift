@@ -167,17 +167,6 @@
         }
       }
     },
-    "No night recorded today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma noite registrada hoje."
-          }
-        }
-      }
-    },
     "%@ is typing…": {
       "extractionState": "manual",
       "localizations": {
@@ -7962,6 +7951,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "orgulhoso de você hoje"
+          }
+        }
+      }
+    },
+    "No night yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sem noite ainda"
           }
         }
       }

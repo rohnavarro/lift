@@ -161,7 +161,8 @@ struct HomeView: View {
             Color.black.overlay(alignment: .bottomTrailing) {
                 if !figure.isEmpty {
                     FigureView(images: figure, size: .large, moves: false)
-                        .frame(width: 280)
+                        // Narrow enough to stay clear of the week's dots.
+                        .frame(width: 230)
                         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)], startPoint: .leading, endPoint: .trailing))
                         .offset(x: 14)
                 }

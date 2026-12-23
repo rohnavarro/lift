@@ -155,12 +155,12 @@ O Rodrigo: o app funciona muito bem, mas é feio, lento em algumas telas, a conv
 
 | # | Tarefa | Modelo | Estado | PR |
 |---|---|---|---|---|
-| 12.1 | Base visual (cor por assunto, céu com o humor do Kilo, letra condensada) e Início novo, sem cabeçalho | Opus 5.6 | 🔄 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
-| 12.2 | Conversa como app de mensagem; avisos viram mensagens do Kilo nela, com o rosto dele, em rajada e com resposta; textos mais duros | Opus 5.6 | 🔄 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
-| 12.3 | Treino, descanso, resumo, Dynamic Island e "Cadê você?" | Sonnet 5.6 | 🔄 📱 | [#79](https://github.com/rohnavarro/lift/pull/79) |
-| 12.4 | Refeições sem cabeçalho e adicionar comida | Sonnet 5.6 | 🔄 📱 | [#77](https://github.com/rohnavarro/lift/pull/77) |
-| 12.5 | Sono sem cabeçalho, Corpo, Ajustes e juramento | Sonnet 5.6 | 🔄 📱 | [#78](https://github.com/rohnavarro/lift/pull/78) |
-| 12.6 | Velocidade: datas sem `DateFormatter`, arquivos lidos fora da tela, nada pesado no desenho | todos | 🔄 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
+| 12.1 | Base visual (cor por assunto, céu com o humor do Kilo, letra condensada) e Início novo, sem cabeçalho | Opus 5.6 | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
+| 12.2 | Conversa como app de mensagem; avisos viram mensagens do Kilo nela, com o rosto dele, em rajada e com resposta; textos mais duros | Opus 5.6 | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
+| 12.3 | Treino, descanso, resumo, Dynamic Island e "Cadê você?" | Sonnet 5.6 | ✅ 📱 | [#79](https://github.com/rohnavarro/lift/pull/79) |
+| 12.4 | Refeições sem cabeçalho e adicionar comida | Sonnet 5.6 | ✅ 📱 | [#77](https://github.com/rohnavarro/lift/pull/77) |
+| 12.5 | Sono sem cabeçalho, Corpo, Ajustes e juramento | Sonnet 5.6 | ✅ 📱 | [#78](https://github.com/rohnavarro/lift/pull/78) |
+| 12.6 | Velocidade: datas sem `DateFormatter`, arquivos lidos fora da tela, nada pesado no desenho | todos | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
 
 ## Histórico
 
@@ -239,4 +239,4 @@ O Rodrigo: o app funciona muito bem, mas é feio, lento em algumas telas, a conv
 - 2026-12-22: onda 11 criada. O treino só no relógio ainda não mostra a comparação com a última vez: ele não recebe o histórico, e isso anda junto com o motor único (4.2).
 - 2026-12-22: #71 (onda 11) mergeado na `next` e levado para a `main` pelo #72 (`0972872`), com CI e testes de tela verdes; build 33 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: a linha "desde a última vez" no descanso do relógio (iPhone e relógio na mesma versão) e pôr a carga nos treinos salvos sem ela.
 - 2026-12-23: onda 12 criada. Também corrigido: rotina sem dia marcado não aparece mais como o treino de hoje quando as outras têm dia (era o "Hoje é Teste Lift"). O próximo TestFlight liga no App ID as duas permissões de aviso (mensagem e urgente), pela própria lane `beta`. Testar no iPhone se o aviso agendado mostra o rosto do Kilo: a Apple só documenta isso para mensagem recebida.
-- 2026-12-23: #77, #78 e #79 juntados no #76. Na revisão: a lista de exercícios do Histórico abria vazia (corrigido); telas de treino na cor do treino, e os botões na cor de cada aba.
+- 2026-12-23: #77, #78 e #79 juntados no #76. Na revisão: a lista de exercícios do Histórico abria vazia (corrigido); telas de treino na cor do treino, e os botões na cor de cada aba. Testes de tela verdes; #76 mergeado na `next`. Falta o Rodrigo testar no iPhone.

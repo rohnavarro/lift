@@ -10,7 +10,7 @@ struct WorkoutActivityWidget: Widget {
                 .padding(16)
                 .foregroundStyle(.white)
                 .overlay(ContainerRelativeShape().strokeBorder(Color.white.opacity(0.08)))
-                .activityBackgroundTint(.slate)
+                .activityBackgroundTint(.card)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(WorkoutLink.url)
         } dynamicIsland: { context in

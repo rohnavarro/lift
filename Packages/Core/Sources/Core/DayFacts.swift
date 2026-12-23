@@ -93,7 +93,9 @@ public struct DayFacts: Equatable, Sendable {
     ) -> Plan? {
         guard rules.isTrainingDay(day) else { return nil }
         if let marked = plans.scheduled(on: day) { return marked }
-        let name = nextPlan(plans, after: workouts, day: day)
+        // A routine left without a day, beside others that have one, is not part of the week.
+        let marked = plans.filter { !($0.weekdays ?? []).isEmpty }
+        let name = nextPlan(marked.isEmpty ? plans : marked, after: workouts, day: day)
         return plans.first { $0.name == name }
     }
 
@@ -108,6 +110,9 @@ public struct DayFacts: Equatable, Sendable {
     }
 }
 
+/// How hard Kilo pushes: calm in the morning, warm from `stillHomeHour`, hot from `lastCallHour`, until the day is done.
+public enum Heat: String, Codable, Sendable { case calm, warm, hot, done }
+
 /// Kilo's word of the day: one or two things to say, and the face to say them with.
 public struct KiloWord: Equatable, Sendable {
     public enum Mood: Sendable { case normal, happy, waiting, angry }
@@ -118,6 +123,12 @@ public struct KiloWord: Equatable, Sendable {
         case weekAtRisk(toGo: Int, spare: Bool)
         case done(done: Int, toGo: Int)
         case training(done: Int, toGo: Int)
+        /// A training day, still at home at `stillHomeHour`.
+        case stillHome
+        /// Still at home at `lastCallHour`: the streak that ends today, 0 when there is none to lose.
+        case lastCall(streak: Int)
+        /// Missed yesterday and still at home at `lastCallHour`.
+        case twoInARow
         case rest(done: Int, toGo: Int)
         case weekComplete(done: Int)
         case proteinShort(grams: Int)
@@ -139,6 +150,18 @@ public struct KiloWord: Equatable, Sendable {
 }
 
 extension DayFacts {
+    public static let stillHomeHour = 11
+    public static let lastCallHour = 14
+
+    public func heat(hour: Int) -> Heat {
+        if status.isVacation { return .calm }
+        if status.doneToday && !status.gymDue { return .done }
+        if reported && !status.unlockedToday { return .calm }
+        if !status.penalty.isEmpty { return .hot }
+        guard status.plannedToday || status.mustGoToday else { return .calm }
+        return hour >= Self.lastCallHour ? .hot : hour >= Self.stillHomeHour || status.missedYesterday ? .warm : .calm
+    }
+
     public func word(hour: Int) -> KiloWord {
         if status.isVacation { return KiloWord(mood: .waiting, lines: [.vacation]) }
         let main: KiloWord.Line
@@ -154,12 +177,16 @@ extension DayFacts {
         } else if !status.penalty.isEmpty {
             (main, mood) = (.penalty, .angry)
         } else if status.missedYesterday {
-            (main, mood) = (.missedYesterday, .angry)
+            (main, mood) = (hour >= Self.lastCallHour && status.plannedToday ? .twoInARow : .missedYesterday, .angry)
         } else if status.mustGoToday || weekAtRisk {
             (main, mood) = (.weekAtRisk(toGo: toGo, spare: daysLeft > toGo), .angry)
         } else if toGo == 0 {
             (main, mood) = (.weekComplete(done: status.done), .happy)
             names = false
+        } else if status.plannedToday, hour >= Self.lastCallHour {
+            (main, mood) = (.lastCall(streak: streak), .angry)
+        } else if status.plannedToday, hour >= Self.stillHomeHour {
+            (main, mood) = (.stillHome, .waiting)
         } else if status.plannedToday {
             (main, mood) = (.training(done: status.done, toGo: toGo), .normal)
         } else {

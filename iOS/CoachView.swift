@@ -19,7 +19,7 @@ struct CoachView: View {
     /// The user wrote or answered during this visit: from then on it is a normal chat.
     @State private var talked = false
     @FocusState private var typing: Bool
-    @Environment(\.dayIsDone) private var dayIsDone
+    @Environment(\.heat) private var heat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The longest line that still reads as a headline.
@@ -123,7 +123,7 @@ struct CoachView: View {
         }
     }
 
-    private var light: Color { dayIsDone ? .done : .light }
+    private var light: Color { heat.color }
     private var glow: Color { light.mix(with: .white, by: 0.3).opacity(0.7) }
 
     /// Kilo large in the middle, with what he has to say.

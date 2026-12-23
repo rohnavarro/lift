@@ -79,7 +79,7 @@ struct BodyView: View {
                 }
             }
             }
-            .listRowBackground(Color.slate)
+            .listRowBackground(Color.card)
         }
         .scrollContentBackground(.hidden)
         .screen()

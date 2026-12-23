@@ -6822,50 +6822,6 @@
         }
       }
     },
-    "Today's readiness": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prontidão do dia"
-          }
-        }
-      }
-    },
-    "Go heavy": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pode puxar"
-          }
-        }
-      }
-    },
-    "Train as planned": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Treino normal"
-          }
-        }
-      }
-    },
-    "Go light": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pega leve"
-          }
-        }
-      }
-    },
     "Slept %@": {
       "extractionState": "manual",
       "localizations": {
@@ -7841,6 +7797,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ desde a última vez"
+          }
+        }
+      }
+    },
+    "Go light: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega leve: %@"
+          }
+        }
+      }
+    },
+    "%lld g of protein to go": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "faltam %lld g de proteína"
+          }
+        }
+      }
+    },
+    "Still home? The day won't train itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda em casa? O treino não vai sozinho."
+          }
+        }
+      }
+    },
+    "Yesterday you didn't go. Today again? Not happening.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontem você não foi. Hoje de novo? Nem pensar."
+          }
+        }
+      }
+    },
+    "Past 2 p.m. and nothing. Stay in and your streak goes back to zero.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passou das 14h e nada. Se ficar aí, sua sequência volta pro zero."
+          }
+        }
+      }
+    },
+    "Past 2 p.m. and nothing. Out the door, now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passou das 14h e nada. Sai de casa agora."
           }
         }
       }

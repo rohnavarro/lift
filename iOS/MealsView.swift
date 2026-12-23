@@ -82,7 +82,7 @@ private struct MealSettings: View {
                     opensBody = true
                 }
                 }
-                .listRowBackground(Color.slate)
+                .listRowBackground(Color.card)
             }
             .scrollContentBackground(.hidden)
             .screen()
@@ -431,7 +431,7 @@ struct GoalSheet: View {
                     Text("Suggested from the numbers above. Change any of them.")
                 }
                 }
-                .listRowBackground(Color.slate)
+                .listRowBackground(Color.card)
             }
             .scrollContentBackground(.hidden)
             .screen()

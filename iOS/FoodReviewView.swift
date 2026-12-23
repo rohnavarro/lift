@@ -106,7 +106,7 @@ struct FoodReviewView: View {
             if let note {
                 Label(note, systemImage: "exclamationmark.bubble.fill")
                     .foregroundStyle(Color.partial)
-                    .listRowBackground(Color.slate)
+                    .listRowBackground(Color.card)
             }
             Section {
                 Picker("Meal", selection: $meal) {
@@ -124,7 +124,7 @@ struct FoodReviewView: View {
             } footer: {
                 if drafts.isEmpty { Text("Nothing left to add.") } else { Text("Swipe to remove an item.") }
             }
-            .listRowBackground(Color.slate)
+            .listRowBackground(Color.card)
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -154,7 +154,7 @@ struct FoodReviewView: View {
             .disabled(drafts.isEmpty)
         }
         .padding()
-        .background(Color.slate)
+        .background(Color.card)
         .sensoryFeedback(.success, trigger: drafts.count) { old, new in old == 0 && new > 0 }
     }
 

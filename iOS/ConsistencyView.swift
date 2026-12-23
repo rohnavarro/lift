@@ -9,6 +9,7 @@ struct ConsistencyView: View {
     /// Both go over the whole history, so they are made once.
     @State private var weeks: [TrainingWeek] = []
     @State private var volume: [MuscleVolume] = []
+    @State private var isDrawn = false
 
     var body: some View {
         let count = weeks.reduce(0) { $0 + $1.workouts }
@@ -35,6 +36,7 @@ struct ConsistencyView: View {
                     muscles(volume)
                 }
                 .padding()
+                .entering($isDrawn)
             }
         }
         .screen(.training)
@@ -51,11 +53,13 @@ struct ConsistencyView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
             Chart(weeks) { week in
-                BarMark(x: .value("Week", Days.noon(week.day), unit: .weekOfYear), y: .value("Total", value(week)), width: .ratio(0.6))
+                BarMark(x: .value("Week", Days.noon(week.day), unit: .weekOfYear), y: .value("Total", isDrawn ? value(week) : 0), width: .ratio(0.6))
                     // The week going on stands out.
                     .foregroundStyle(week.day == weeks.last?.day ? Subject.training.color : Subject.training.fill)
                     .cornerRadius(4)
             }
+            // Fixed, or the scale would grow with the bars and they would not seem to.
+            .chartYScale(domain: 0...max(1, weeks.map(value).max() ?? 1))
             .chartXAxis {
                 AxisMarks(values: .stride(by: .weekOfYear, count: 3)) { AxisValueLabel(format: .dateTime.day().month(.abbreviated)) }
             }
@@ -77,7 +81,7 @@ struct ConsistencyView: View {
                     GeometryReader { area in
                         RoundedRectangle(cornerRadius: 4)
                             .fill(item.isLow ? Color.partial : .done)
-                            .frame(width: area.size.width * item.sets / top)
+                            .frame(width: isDrawn ? area.size.width * item.sets / top : 0)
                     }
                     .frame(height: 10)
                     // Not only the color says a muscle is low.

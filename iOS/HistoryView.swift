@@ -15,20 +15,18 @@ struct HistoryList: View {
                 )
                 .listRowBackground(Color.clear)
             }
-            if showsExercises { Section { ExerciseList() } }
+            if showsExercises { ExerciseList() }
             ForEach(showsExercises ? [] : library.workouts) { workout in
-                Section {
-                    NavigationLink { CompletedWorkoutView(workout: workout) } label: {
-                        WorkoutCard(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
-                    }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button("Delete workout", systemImage: "trash", role: .destructive) { delete(workout) }
-                    }
+                NavigationLink { CompletedWorkoutView(workout: workout) } label: {
+                    WorkoutRow(workout: workout, isInHevy: library.sentToHevy.contains(workout.id.uuidString))
                 }
-                .listRowBackground(Color.card)
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    Button("Delete workout", systemImage: "trash", role: .destructive) { delete(workout) }
+                }
+                .listRowBackground(Color.clear)
             }
         }
-        .listSectionSpacing(12)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .screen()
         .navigationTitle("History")
@@ -53,14 +51,14 @@ struct HistoryList: View {
     }
 }
 
-private struct WorkoutCard: View {
+private struct WorkoutRow: View {
     let workout: CompletedWorkout
     let isInHevy: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(workout.title).font(.headline)
+                Text(workout.title).font(.poster(30))
                 Spacer()
                 if isInHevy { Label("In Hevy", systemImage: "checkmark").font(.footnote.bold()).foregroundStyle(Color.done) }
             }
@@ -77,7 +75,7 @@ private struct WorkoutCard: View {
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
     }
 }
 
@@ -97,9 +95,9 @@ struct CompletedWorkoutView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: 20) {
                 Text(workout.startedAt, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute()).foregroundStyle(.secondary)
-                WorkoutNumbers(workout: workout).card()
+                WorkoutNumbers(workout: workout)
                 ForEach(Array(workout.exercises.enumerated()), id: \.offset) { e, exercise in
                     let full = RepRange.full(library.workouts.ranges(of: exercise.name, hevyTemplateID: exercise.hevyTemplateID))
                     VStack(alignment: .leading, spacing: 10) {
@@ -132,7 +130,6 @@ struct CompletedWorkoutView: View {
                             }
                         }
                     }
-                    .card()
                 }
                 if library.sentToHevy.contains(workout.id.uuidString) {
                     Label("Sent to Hevy", systemImage: "checkmark").foregroundStyle(Color.done)

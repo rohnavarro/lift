@@ -28,6 +28,7 @@ targets:
       - Wake
       - Widgets/CommitmentView.swift
       - Widgets/WorkoutActivity.swift
+      - Widgets/WhereAreYouActivity.swift
       - {path: Figures/figures.json, buildPhase: resources}
       - {path: Figures/small, type: folder, buildPhase: resources}
       - {path: Figures/large, type: folder, buildPhase: resources}
@@ -79,6 +80,7 @@ targets:
       - Widgets
       - Shared/Palette.swift
       - Shared/Formatting.swift
+      - Shared/Mascot.swift
       - {path: Shared/Localizable.xcstrings}
     dependencies:
       - package: Core

@@ -61,5 +61,6 @@ struct LiftWidgets: WidgetBundle {
     var body: some Widget {
         CommitmentWidget()
         WorkoutActivityWidget()
+        WhereAreYouActivityWidget()
     }
 }

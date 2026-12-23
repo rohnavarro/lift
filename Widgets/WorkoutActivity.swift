@@ -5,8 +5,17 @@ import Foundation
 
 // The workout's Live Activity, as the app and the widget extension both know it.
 
+/// The workout, plus what only the activity draws.
+struct WorkoutContent: Codable, Hashable {
+    var workout: WorkoutActivityState
+    /// When the rest began, for the ring that empties.
+    var restStartedAt: Date?
+    /// The last set done beat a record.
+    var record = false
+}
+
 struct WorkoutAttributes: ActivityAttributes {
-    typealias ContentState = WorkoutActivityState
+    typealias ContentState = WorkoutContent
     /// Which workout this activity follows.
     var startedAt: Date
 }

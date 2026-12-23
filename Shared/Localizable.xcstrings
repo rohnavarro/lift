@@ -1399,17 +1399,6 @@
         }
       }
     },
-    "Records": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recordes"
-          }
-        }
-      }
-    },
     "Remove a bottle": {
       "extractionState": "manual",
       "localizations": {
@@ -7108,28 +7097,6 @@
         }
       }
     },
-    "Other routines": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outras rotinas"
-          }
-        }
-      }
-    },
-    "Routines": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rotinas"
-          }
-        }
-      }
-    },
     "This night": {
       "extractionState": "manual",
       "localizations": {
@@ -7962,6 +7929,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "orgulhoso de você hoje"
+          }
+        }
+      }
+    },
+    "%lld exercises · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld exercícios · %@"
+          }
+        }
+      }
+    },
+    "Where are you?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadê você?"
+          }
+        }
+      }
+    },
+    "Time to head out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bora sair."
           }
         }
       }

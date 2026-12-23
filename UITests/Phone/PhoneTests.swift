@@ -347,16 +347,18 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Cancelar"])
 
         // At the top of the seeded chat: the 15h check-in and Kilo reading back a miss report.
-        for _ in 0..<15 where !any("Escrevi o relatório da falta.", in: app).exists { app.swipeDown() }
-        XCTAssertTrue(any("Escrevi o relatório da falta.", in: app).waitForExistence(timeout: 10))
+        for _ in 0..<15 where !any("Reunião que atrasa de novo", in: app).exists { app.swipeDown() }
+        XCTAssertTrue(any("Reunião que atrasa de novo", in: app).waitForExistence(timeout: 10))
         capture("15-coach-report-read-back")
 
-        // The chat as it opens on a short line: Kilo large in the middle.
+        // The first time, on an afternoon still at home.
         app.terminate()
-        let fresh = launch("-emptyChat")
+        let fresh = launch("-emptyChat", "-heat", "hot")
+        XCTAssertTrue(fresh.buttons["kilo-word"].waitForExistence(timeout: 30))
+        capture("home-hot")
         tap(fresh.buttons["kilo-word"])
-        XCTAssertTrue(fresh.descendants(matching: .any)["chat-hero"].waitForExistence(timeout: 10))
-        capture("chat-hero")
+        XCTAssertTrue(any("Oi! Eu sou o Kilo", in: fresh).waitForExistence(timeout: 10))
+        capture("chat-empty")
     }
 
     /// The morning after a miss: the report Claude must accept (empty, refused, accepted), the oath, the lock,

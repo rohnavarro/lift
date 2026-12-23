@@ -19,6 +19,17 @@ struct BodyView: View {
     @State private var isIn = false
 
     var body: some View {
+        list
+            .entering($isIn)
+            .sensoryFeedback(trigger: picked) { (_: Date?, new: Date?) -> SensoryFeedback? in new == nil ? nil : .selection }
+            // A weighing arriving with the screen open.
+            .sensoryFeedback(trigger: scale.weighings.count) { (old: Int, new: Int) -> SensoryFeedback? in
+                new == old + 1 ? SensoryFeedback.impact : nil
+            }
+            .task(id: scale.isOn) { await scale.askHealth() }
+    }
+
+    private var list: some View {
         List {
             weighed
             scaleSection
@@ -30,11 +41,6 @@ struct BodyView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Body")
         .navigationBarTitleDisplayMode(.inline)
-        .entering($isIn)
-        .sensoryFeedback(trigger: picked) { _, new in new == nil ? nil : .selection }
-        // A weighing arriving with the screen open.
-        .sensoryFeedback(trigger: scale.weighings.count) { old, new in new == old + 1 ? .impact : nil }
-        .task(id: scale.isOn) { await scale.askHealth() }
     }
 
     @ViewBuilder private var weighed: some View {

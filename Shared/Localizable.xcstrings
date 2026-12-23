@@ -4776,39 +4776,6 @@
         }
       }
     },
-    "kcal over %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kcal acima de %@"
-          }
-        }
-      }
-    },
-    "kcal left of %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kcal faltando de %@"
-          }
-        }
-      }
-    },
-    "%@ of %@ L": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ de %2$@ L"
-          }
-        }
-      }
-    },
     "Add food to %@": {
       "extractionState": "manual",
       "localizations": {
@@ -7863,6 +7830,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passou das 14h e nada. Sai de casa agora."
+          }
+        }
+      }
+    },
+    "Eaten": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consumido"
+          }
+        }
+      }
+    },
+    "Over the goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passou da meta"
+          }
+        }
+      }
+    },
+    "Left to eat": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam"
+          }
+        }
+      }
+    },
+    "of %@ kcal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@ kcal"
+          }
+        }
+      }
+    },
+    "of %@ L of water": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@ L de água"
           }
         }
       }

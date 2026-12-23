@@ -8,11 +8,22 @@ import UIKit
 @MainActor
 @Observable
 final class Nutrition {
-    private(set) var log = FoodLogStore.shared.log
+    private(set) var log = FoodLogStore.shared.log {
+        didSet {
+            usuals = [:]
+            refresh()
+        }
+    }
     /// nil until the bundled list is read, once, off the main thread.
     private(set) var catalog: FoodCatalog?
     /// The day on screen, "yyyy-MM-dd".
-    var day = Days.key(.now)
+    var day = Days.key(.now) {
+        didSet { refresh() }
+    }
+    /// The day on screen's entries (oldest first) and bottles: worked out when the log or the day changes, not in every body.
+    private(set) var dayEntries: [FoodEntry] = []
+    private(set) var bottles = 0
+    @ObservationIgnored private var usuals: [Meal: [UsualFood]] = [:]
 
     /// An estimated item before it is logged.
     struct Draft: Identifiable {
@@ -24,6 +35,7 @@ final class Nutrition {
     }
 
     init() {
+        refresh()
         NotificationCenter.default.addObserver(forName: FoodLogStore.didChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.log = FoodLogStore.shared.log }
         }
@@ -39,17 +51,31 @@ final class Nutrition {
 
     var today: String { Days.key(.now) }
     var isToday: Bool { day == today }
-    var total: Nutrients { log.total(on: day) }
+    var total: Nutrients { dayEntries.reduce(.zero) { $0 + $1.nutrients } }
 
-    func entries(_ meal: Meal, on day: String? = nil) -> [FoodEntry] {
-        log.entries(on: day ?? self.day).filter { $0.meal == meal }.sorted { $0.at < $1.at }
+    private func refresh() {
+        dayEntries = log.entries(on: day)
+        bottles = log.bottles(on: day).count
     }
 
-    func usual(for meal: Meal) -> [UsualFood] { log.usual(meal: meal) }
+    func entries(_ meal: Meal, on day: String? = nil) -> [FoodEntry] {
+        (day.map(log.entries(on:)) ?? dayEntries).filter { $0.meal == meal }
+    }
 
-    func search(_ query: String, meal: Meal) -> [Food] {
-        guard let catalog else { return log.myFoods.filter { $0.name.localizedStandardContains(query) } }
-        return catalog.search(query, mine: log.myFoods, usual: log.usual(meal: meal))
+    func usual(for meal: Meal) -> [UsualFood] {
+        // Read before the cache, so the view still follows the log.
+        let log = self.log
+        if let known = usuals[meal] { return known }
+        let usual = log.usual(meal: meal)
+        usuals[meal] = usual
+        return usual
+    }
+
+    /// Off the main thread, so typing never waits for the food table.
+    func search(_ query: String, meal: Meal) async -> [Food] {
+        let mine = log.myFoods, usual = usual(for: meal)
+        guard let catalog else { return mine.filter { $0.name.localizedStandardContains(query) } }
+        return await Task.detached(priority: .userInitiated) { catalog.search(query, mine: mine, usual: usual) }.value
     }
 
     /// When a new entry for `meal` on the day on screen happened: now for today, the meal's usual hour for another day.

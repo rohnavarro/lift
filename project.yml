@@ -57,6 +57,7 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [dev.rodrigonava.lift.wake, dev.rodrigonava.lift.coach]
         UIBackgroundModes: [fetch, bluetooth-central]
         NSSupportsLiveActivities: true
+        NSUserActivityTypes: [INSendMessageIntent]
         NSBluetoothAlwaysUsageDescription: Kilo reads your bathroom scale over Bluetooth when you step on it, even with the app closed.
         NSLocationWhenInUseUsageDescription: Your location tells whether you left home and reached the gym.
         NSLocationAlwaysAndWhenInUseUsageDescription: With Always, leaving home counts even when the app is closed. Only your home, your gym and the time you left are kept, on this iPhone and on a server of yours, if you set one.
@@ -69,6 +70,8 @@ targets:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.dev.rodrigonava.lift]
         com.apple.developer.weatherkit: true
+        com.apple.developer.usernotifications.communication: true
+        com.apple.developer.usernotifications.time-sensitive: true
   Widgets:
     type: app-extension
     platform: iOS

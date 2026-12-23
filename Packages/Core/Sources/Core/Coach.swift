@@ -17,12 +17,18 @@ public enum Coach {
             "checkIn": "it is 15:00 and the user is still home on a training day: ask what is going on",
         ]
         var lines = [
-            "Write the \"\(kind)\" notification now: one sentence of at most 110 characters, in the coach's voice, no quotes, no emoji at the start.",
+            "Write the \"\(kind)\" notification now, as you would text me: one to three separate messages, one per line, each at most 80 characters. Casual like a chat, lowercase is fine, no quotes, no labels, no emoji unless I won.",
+            "Before I leave home, make me feel it: name what I lose today with the real numbers of the data (the streak that goes to zero, the week, the report, the excuse that repeats). Never insult me, my body or my character, and never invent a consequence.",
         ]
         if let meaning = meanings[kind] { lines.append("Meaning: \(meaning).") }
         if let detail { lines.append(detail) }
         if gymOnly { lines.append("Today is a penalty day: leaving home does not unlock anything, only the gym does. Push toward the gym.") }
         return lines.joined(separator: "\n")
+    }
+
+    /// The messages of a reply to `nudgeRequest`: a line each, three at most.
+    public static func bubbles(_ reply: String) -> [String] {
+        Array(reply.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.prefix(3))
     }
 
     /// The card at the top of the app, said again in Kilo's voice.

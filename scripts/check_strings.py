@@ -21,7 +21,7 @@ for folder in ("Shared", "iOS", "Watch", "Wake", "Extensions/WakeMonitor", "Exte
     for file in (root / folder).glob("*.swift"):
         source = re.sub(r"^\s*//.*$|Text\(verbatim: .*?\)", "", file.read_text(), flags=re.M)
         for literal in re.findall(r'"((?:[^"\\\n]|\\\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)|\\.)+)"', source):
-            text = re.sub(r"\\\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "%", literal)
+            text = re.sub(r"\\\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "%", literal).replace("\\n", "\n").replace('\\"', '"')
             if re.match(r"[A-Z]|iPhone |kcal |of %|% ", text) and text not in IGNORED:
                 used.add(text)
 

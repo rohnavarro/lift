@@ -13,6 +13,7 @@ struct Mascot: View {
     var cutsEyes = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The drawing's box in the coordinates of docs/brand/index.html.
     private static let box = CGRect(x: 80, y: 280, width: 864, height: 464)
@@ -26,7 +27,7 @@ struct Mascot: View {
         Group {
             // Still in UI tests: XCTest waits for the app to go idle.
             if animated, !reduceMotion, !CommandLine.arguments.contains("-uiTest") {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: scenePhase != .active)) { timeline in
                     // docs/brand: a 3.2 s breath anchored at the feet, with a blink near its end.
                     let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
                     let breath = (1 - cos(2 * .pi * t)) / 2

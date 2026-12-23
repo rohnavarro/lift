@@ -20,81 +20,9 @@ struct BodyView: View {
 
     var body: some View {
         List {
-            if let last = scale.weighings.last {
-                let recent = Array(scale.weighings.suffix(60))
-                let shown = picked.flatMap { date in recent.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } } ?? last
-                Section {
-                    hero(shown, before: recent.dropLast().last ?? last)
-                    if recent.count > 1 {
-                        WeightTrend(weighings: recent, shown: shown.date, isIn: isIn, picked: $picked)
-                            .listRowInsets(EdgeInsets())
-                    }
-                    if let composition = shown.composition {
-                        HStack(alignment: .top) {
-                            part("Body fat", percent(composition.fatPercent))
-                            part("Muscle", percent(composition.musclePercent))
-                            part("Water", percent(composition.waterPercent))
-                            part("Visceral fat", composition.visceralFat.formatted())
-                        }
-                    } else if height <= 0 {
-                        Text("Add your height below to get body fat, muscle and water from the next weighing.")
-                            .foregroundStyle(Color.partial)
-                    }
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                Section("Weighings") {
-                    ForEach(recent.reversed(), id: \.date) { weighing in
-                        LabeledContent {
-                            Text(weighing.weightKg.kilograms).font(.figure(.title3)).foregroundStyle(Color.primary)
-                        } label: {
-                            Text(weighing.date, format: .dateTime.day().month().hour().minute())
-                        }
-                        .swipeActions {
-                            Button("Delete", systemImage: "trash", role: .destructive) { scale.delete(weighing) }
-                        }
-                    }
-                }
-                .listRowBackground(Color.clear)
-            } else {
-                invitation
-            }
-            // Off and never weighed, the invitation holds the only button.
-            if scale.isOn || !scale.weighings.isEmpty {
-                Section {
-                    if scale.isOn {
-                        switch scale.status {
-                        case .off: EmptyView()
-                        case .noBluetooth: Text("Bluetooth is off or not allowed for Kilo.").foregroundStyle(Color.partial)
-                        case .searching: Label("Step on the scale to find it", systemImage: "magnifyingglass")
-                        case .waiting: Label("Connected. Step on it to weigh yourself", systemImage: "checkmark")
-                        case .measuring(let kg): Label(kg > 0 ? kg.kilograms : String(localized: "Measuring…"), systemImage: "scalemass")
-                        }
-                        Button("Find another scale") { scale.forget() }
-                        Button("Disconnect scale", role: .destructive) { scale.setEnabled(false) }
-                    } else {
-                        Button("Connect scale") { scale.setEnabled(true) }
-                    }
-                } header: {
-                    Text("Scale")
-                } footer: {
-                    Text("Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Kilo reads it in the background, but not after being closed from the app switcher.")
-                }
-                .listRowBackground(Color.clear)
-            }
-            Section {
-                TextField("Height (cm)", value: $height, format: .number.grouping(.never)).keyboardType(.numberPad)
-                TextField("Year of birth", value: $birthYear, format: .number.grouping(.never)).keyboardType(.numberPad)
-                Picker("Sex", selection: $male) {
-                    Text("Male").tag(true)
-                    Text("Female").tag(false)
-                }
-            } header: {
-                Text("You")
-            } footer: {
-                Text("Body fat, muscle and water are calculated from these.")
-            }
-            .listRowBackground(Color.clear)
+            weighed
+            scaleSection
+            you
         }
         .listStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -107,6 +35,90 @@ struct BodyView: View {
         // A weighing arriving with the screen open.
         .sensoryFeedback(trigger: scale.weighings.count) { old, new in new == old + 1 ? .impact : nil }
         .task(id: scale.isOn) { await scale.askHealth() }
+    }
+
+    @ViewBuilder private var weighed: some View {
+        if let last = scale.weighings.last {
+            let recent = Array(scale.weighings.suffix(60))
+            let shown = picked.flatMap { date in recent.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } } ?? last
+            Section {
+                hero(shown, before: recent.dropLast().last ?? last)
+                if recent.count > 1 {
+                    WeightTrend(weighings: recent, shown: shown.date, isIn: isIn, picked: $picked)
+                        .listRowInsets(EdgeInsets())
+                }
+                if let composition = shown.composition {
+                    HStack(alignment: .top) {
+                        part("Body fat", percent(composition.fatPercent))
+                        part("Muscle", percent(composition.musclePercent))
+                        part("Water", percent(composition.waterPercent))
+                        part("Visceral fat", composition.visceralFat.formatted())
+                    }
+                } else if height <= 0 {
+                    Text("Add your height below to get body fat, muscle and water from the next weighing.")
+                        .foregroundStyle(Color.partial)
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            Section("Weighings") {
+                ForEach(recent.reversed(), id: \.date) { weighing in
+                    LabeledContent {
+                        Text(weighing.weightKg.kilograms).font(.figure(.title3)).foregroundStyle(Color.primary)
+                    } label: {
+                        Text(weighing.date, format: .dateTime.day().month().hour().minute())
+                    }
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) { scale.delete(weighing) }
+                    }
+                }
+            }
+            .listRowBackground(Color.clear)
+        } else {
+            invitation
+        }
+    }
+
+    @ViewBuilder private var scaleSection: some View {
+        // Off and never weighed, the invitation holds the only button.
+        if scale.isOn || !scale.weighings.isEmpty {
+            Section {
+                if scale.isOn {
+                    switch scale.status {
+                    case .off: EmptyView()
+                    case .noBluetooth: Text("Bluetooth is off or not allowed for Kilo.").foregroundStyle(Color.partial)
+                    case .searching: Label("Step on the scale to find it", systemImage: "magnifyingglass")
+                    case .waiting: Label("Connected. Step on it to weigh yourself", systemImage: "checkmark")
+                    case .measuring(let kg): Label(kg > 0 ? kg.kilograms : String(localized: "Measuring…"), systemImage: "scalemass")
+                    }
+                    Button("Find another scale") { scale.forget() }
+                    Button("Disconnect scale", role: .destructive) { scale.setEnabled(false) }
+                } else {
+                    Button("Connect scale") { scale.setEnabled(true) }
+                }
+            } header: {
+                Text("Scale")
+            } footer: {
+                Text("Relaxmedic scales (Fitdays app). Close Fitdays: the scale talks to one app at a time. Kilo reads it in the background, but not after being closed from the app switcher.")
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    @ViewBuilder private var you: some View {
+        Section {
+            TextField("Height (cm)", value: $height, format: .number.grouping(.never)).keyboardType(.numberPad)
+            TextField("Year of birth", value: $birthYear, format: .number.grouping(.never)).keyboardType(.numberPad)
+            Picker("Sex", selection: $male) {
+                Text("Male").tag(true)
+                Text("Female").tag(false)
+            }
+        } header: {
+            Text("You")
+        } footer: {
+            Text("Body fat, muscle and water are calculated from these.")
+        }
+        .listRowBackground(Color.clear)
     }
 
     private var invitation: some View {

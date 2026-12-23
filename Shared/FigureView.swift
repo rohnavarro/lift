@@ -35,7 +35,7 @@ struct FigureView: View {
     }
 
     /// Decoded figures, kept: the same ones come back on every page, row and turn of the carousel.
-    private nonisolated static let cache: NSCache<NSString, UIImage> = {
+    private nonisolated(unsafe) static let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.totalCostLimit = 48 << 20
         return cache
@@ -48,7 +48,11 @@ struct FigureView: View {
             if let hit = cache.object(forKey: key) { return hit }
             guard let path = Bundle.main.path(forResource: name, ofType: "webp", inDirectory: size.rawValue),
                   let file = UIImage(contentsOfFile: path) else { return nil }
+            #if os(watchOS)
+            let image = file
+            #else
             let image = file.preparingForDisplay() ?? file
+            #endif
             cache.setObject(image, forKey: key, cost: Int(image.size.width * image.scale * image.size.height * image.scale) * 4)
             return image
         }

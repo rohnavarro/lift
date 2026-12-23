@@ -109,6 +109,7 @@ private struct TrendCard: View {
 private struct BestSetsCard: View {
     let sessions: [ExerciseProgress.Session]
     @State private var scrubbed: Date?
+    @State private var isDrawn = false
 
     var body: some View {
         let picked = scrubbed.flatMap { date in
@@ -131,6 +132,9 @@ private struct BestSetsCard: View {
                 .chartXSelection(value: $scrubbed)
                 .sensoryFeedback(trigger: picked?.date) { _, new in new == nil ? nil : .selection }
                 .frame(height: 150)
+                // The line is drawn from the first day to the last.
+                .mask { Rectangle().padding(-8).scaleEffect(x: isDrawn ? 1 : 0, anchor: .leading) }
+                .entering($isDrawn, delay: 0.15)
                 .accessibilityHidden(true)
         }
         .card()

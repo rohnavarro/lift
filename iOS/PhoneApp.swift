@@ -23,6 +23,9 @@ struct PhoneApp: App {
     /// Here, not in HomeView: the chat must open even before Home has appeared.
     @State private var homePath: [HomeRoute] = []
     @State private var showsWorkout = false
+    /// The block of Home on its way to becoming a tab.
+    @State private var grow: Grow?
+    @State private var growing: Task<Void, Never>?
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -82,14 +85,31 @@ struct PhoneApp: App {
         homePath = [.chat]
     }
 
+    /// The block grows until it is the screen, the tab changes under it, and it fades. Touches go through it all along.
+    private func open(_ target: AppTab, from frame: CGRect, color: Color) {
+        growing?.cancel()
+        guard !UIAccessibility.isReduceMotionEnabled, !Moving.isFrozen else {
+            tab = target
+            return
+        }
+        grow = Grow(from: frame, color: color)
+        growing = Task {
+            try? await Task.sleep(for: .seconds(0.32))
+            guard !Task.isCancelled else { return }
+            tab = target
+            withAnimation(.easeOut(duration: 0.25)) { grow = nil }
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
                 // Icons only; the names are for VoiceOver.
                 Tab(value: AppTab.home) {
                     HomeView(
-                        path: $homePath, lock: blocked ? LockStrip { justifies = true } onReview: { reviews = true } : nil
-                    ) { tab = $0 } onTrain: { log in
+                        path: $homePath, lock: blocked ? LockStrip { justifies = true } onReview: { reviews = true } : nil,
+                        isCovered: showsWorkout, onSelect: open
+                    ) { log in
                         if let log { active.start(log) }
                         showsWorkout = true
                     }
@@ -101,6 +121,20 @@ struct PhoneApp: App {
                     .accessibilityLabel(Text("Meals"))
                 Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "moon.fill") }
                     .accessibilityLabel(Text("Sleep"))
+            }
+            .overlay {
+                ZStack {
+                    if let grow {
+                        GrowingBlock(grow: grow).id(grow.id).transition(.asymmetric(insertion: .identity, removal: .opacity))
+                    }
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
+            // A tap on the tab bar wins over a block still growing.
+            .onChange(of: tab) {
+                growing?.cancel()
+                grow = nil
             }
             .runningWorkout(active.log) { showsWorkout = true }
             .workoutCover(isPresented: $showsWorkout)
@@ -170,6 +204,30 @@ struct PhoneApp: App {
             await WakeAlarm.scheduleRefresh()
         }
         .backgroundTask(.appRefresh(CoachNotifications.refreshTask)) { await CoachNotifications.refresh() }
+    }
+}
+
+private struct Grow {
+    let id = UUID()
+    let from: CGRect
+    let color: Color
+}
+
+private struct GrowingBlock: View {
+    let grow: Grow
+    @State private var isFull = false
+
+    var body: some View {
+        GeometryReader { screen in
+            let area = isFull ? CGRect(origin: .zero, size: screen.size) : grow.from
+            // 55: the corners of the iPhone 16's screen.
+            RoundedRectangle(cornerRadius: isFull ? 55 : 28, style: .continuous)
+                .fill(grow.color)
+                .frame(width: area.width, height: area.height)
+                .position(x: area.midX, y: area.midY)
+        }
+        .ignoresSafeArea()
+        .onAppear { withAnimation(.spring(duration: 0.35, bounce: 0)) { isFull = true } }
     }
 }
 

@@ -88,10 +88,13 @@ struct FoodReviewView: View {
     }
 
     private func failure(_ error: Error) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't estimate", systemImage: "exclamationmark.triangle")
+        let offline = (error as? FoodAPI.Failure).map { if case .offline = $0 { true } else { false } } ?? false
+        return ContentUnavailableView {
+            Label(offline ? "No signal" : "Couldn't estimate", systemImage: offline ? "wifi.slash" : "exclamationmark.triangle")
         } description: {
             Text(foodMessage(error))
+            // What was typed is still here for the next try.
+            if let text = input.text { Text(verbatim: "“\(text)”") }
         } actions: {
             // Without a server, trying again can't help: the message says where to add it.
             let needsServer = (error as? FoodAPI.Failure).map { if case .noServer = $0 { true } else { false } } ?? false

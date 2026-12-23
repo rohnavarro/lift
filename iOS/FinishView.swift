@@ -120,8 +120,9 @@ struct WorkoutNumbers: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Volume").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                Text((isIn ? workout.volumeKg : 0).kilograms).font(.poster(88)).lineLimit(1).minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
+                CountingKg(kg: isIn ? workout.volumeKg : 0, total: workout.volumeKg)
+                    .font(.poster(88)).lineLimit(1).minimumScaleFactor(0.5)
+                    .animation(Moving.isFrozen ? nil : .easeOut(duration: 0.8), value: isIn)
             }
             .accessibilityElement(children: .combine)
             Stats {
@@ -139,6 +140,20 @@ struct WorkoutNumbers: View {
     }
 }
 
+/// A load that runs up to its value instead of jumping to it.
+private struct CountingKg: View, Animatable {
+    var kg: Double
+    let total: Double
+
+    var animatableData: Double {
+        get { kg }
+        set { kg = newValue }
+    }
+
+    // Whole kilos on the way, so the decimals don't flicker.
+    var body: some View { Text((kg == total ? total : kg.rounded()).kilograms) }
+}
+
 /// Shown after saving: the numbers, what was beaten and what was trained.
 struct WorkoutSummary: View {
     let workout: CompletedWorkout
@@ -146,8 +161,8 @@ struct WorkoutSummary: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var records: [PersonalRecord] = []
-    @State private var hops = false
-    /// How far the sequence under Kilo has got: one card per step.
+    @State private var hops = 0
+    /// How far the sequence under Kilo has got: one card, or one record, per step.
     @State private var step = 0
     @State private var isSending = false
     @State private var message: LocalizedStringKey?
@@ -157,10 +172,9 @@ struct WorkoutSummary: View {
             VStack(spacing: 16) {
                 Mascot(mood: .happy)
                     .frame(height: 80)
-                    .phaseAnimator([0.0, -18, 0, -8, 0], trigger: hops) { kilo, height in
-                        kilo.offset(y: height)
-                    } animation: { _ in .spring(duration: 0.25, bounce: 0.5) }
-                    .padding(.top, 32)
+                    .kiloMove(records.isEmpty ? .lift : .flip, on: hops)
+                    // Room for the jump.
+                    .padding(.top, 56)
                 VStack(spacing: 4) {
                     Text(comment).font(.headline).multilineTextAlignment(.center)
                     Text(workout.title).font(.subheadline).foregroundStyle(.secondary)
@@ -171,17 +185,19 @@ struct WorkoutSummary: View {
                     .lands(reached(2), .impact(weight: .light))
                 if !records.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        ForEach(Array(records.enumerated()), id: \.offset) { _, record in
-                            RecordRow(record: record)
+                        ForEach(Array(records.enumerated()), id: \.offset) { index, record in
+                            RecordRow(record: record).stamps(reached(3 + index))
                         }
                     }
-                    .lands(reached(3), .success)
                 }
-                musclesCard.lands(reached(records.isEmpty ? 3 : 4), .impact(weight: .light))
+                musclesCard(isIn: reached(3 + records.count))
+                    .lands(reached(3 + records.count), .impact(weight: .light))
+                PosterShare(workout: workout, delay: atOnce ? 0 : 1.5)
+                    .lands(reached(4 + records.count))
                 if Keychain.read() != nil, !library.sentToHevy.contains(workout.id.uuidString) {
                     Button("Send to Hevy") { Task { await send() } }
                         .buttonStyle(PillButtonStyle(fills: true)).disabled(isSending)
-                        .lands(reached(records.isEmpty ? 4 : 5))
+                        .lands(reached(4 + records.count))
                 }
             }
             .padding()
@@ -196,18 +212,18 @@ struct WorkoutSummary: View {
         .task {
             records = library.records(in: workout)
             guard !atOnce else { return }
-            hops = true
             // The sheet is still sliding up.
             try? await Task.sleep(for: .seconds(0.3))
-            for next in 1...5 {
-                withAnimation(.easeOut(duration: 0.3)) { step = next }
+            hops += 1
+            for next in 1...(4 + records.count) {
+                withAnimation(.spring(duration: 0.3, bounce: 0.2)) { step = next }
                 try? await Task.sleep(for: .seconds(0.15))
             }
         }
     }
 
     /// No sequence with Reduce Motion, nor in UI tests, where XCTest waits for the app to go idle.
-    private var atOnce: Bool { reduceMotion || CommandLine.arguments.contains("-uiTest") }
+    private var atOnce: Bool { reduceMotion || Moving.isFrozen }
 
     private func reached(_ card: Int) -> Bool { atOnce || step >= card }
 
@@ -220,7 +236,7 @@ struct WorkoutSummary: View {
     }
 
     /// The more sets a muscle got, the stronger its color.
-    @ViewBuilder private var musclesCard: some View {
+    @ViewBuilder private func musclesCard(isIn: Bool) -> some View {
         let sets = [workout].setsPerMuscle(catalog: library.catalog)
         let muscles = Muscle.allCases.filter { sets[$0] != nil }.sorted { sets[$0]! > sets[$1]! }
         if let top = muscles.first.flatMap({ sets[$0] }) {
@@ -235,7 +251,15 @@ struct WorkoutSummary: View {
                         }
                         .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Color.done.opacity(0.2 + 0.8 * sets[muscle]! / top), in: .capsule)
+                        // A bar: as long as its share of the muscle trained most.
+                        .background(alignment: .leading) {
+                            GeometryReader { area in
+                                Color.done.frame(width: isIn ? area.size.width * sets[muscle]! / top : 0)
+                                    .animation(atOnce ? nil : .spring(duration: 0.6).delay(0.1), value: isIn)
+                            }
+                        }
+                        .background(Color.done.opacity(0.2))
+                        .clipShape(.capsule)
                         .accessibilityElement(children: .combine)
                     }
                 }
@@ -256,6 +280,14 @@ private extension View {
     func lands(_ isIn: Bool, _ haptic: SensoryFeedback? = nil) -> some View {
         opacity(isIn ? 1 : 0).offset(y: isIn ? 0 : 16)
             .sensoryFeedback(trigger: isIn) { _, isIn in isIn ? haptic : nil }
+    }
+}
+
+private extension View {
+    /// A record comes down on the page: from larger than life, with a heavy tap.
+    func stamps(_ isIn: Bool) -> some View {
+        scaleEffect(isIn ? 1 : 1.25).opacity(isIn ? 1 : 0)
+            .sensoryFeedback(trigger: isIn) { _, isIn in isIn ? .impact(weight: .heavy) : nil }
     }
 }
 

@@ -159,9 +159,9 @@ struct AddFoodView: View {
         if results.isEmpty, searched != query {
             EmptyView()
         } else if results.isEmpty {
-            Text("Nothing found. Try another word, or describe it.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Never heard of it. Describe it and I'll count it.").font(.kilo(.title3))
             Button { describes = true } label: { Label("Describe it", systemImage: "text.bubble") }
-                .buttonStyle(PillButtonStyle())
+                .buttonStyle(PillButtonStyle(isPrimary: true))
         } else {
             let usual = nutrition.usual(for: meal)
             LazyVStack(spacing: 0) {

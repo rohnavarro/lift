@@ -3,6 +3,10 @@ import SwiftUI
 
 /// The top of Training: the week, colored by how each day went, the streak, and the tapped day's numbers and workouts.
 struct WeekSection: View {
+    /// Turns on when the tab opens: the dots pop in.
+    let isOpen: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var ring
     @Environment(Library.self) private var library
     @Environment(\.scenePhase) private var scenePhase
     @State private var days = CommitmentStore.shared.days
@@ -28,8 +32,13 @@ struct WeekSection: View {
         let urgent = urgent(today: today, state: states[today] ?? .planned, status: status, rules: rules)
 
         HStack(spacing: 0) {
-            ForEach(week, id: \.self) { key in
+            ForEach(Array(week.enumerated()), id: \.element) { index, key in
                 dayButton(key, state: states[key] ?? .planned, isToday: key == today, isSelected: key == day)
+                    .scaleEffect(isOpen ? 1 : 0.3)
+                    .opacity(isOpen ? 1 : 0)
+                    .animation(
+                        reduceMotion || Moving.isFrozen ? nil : .spring(duration: 0.35, bounce: 0.3).delay(Double(index) * 0.05),
+                        value: isOpen)
             }
         }
         .sensoryFeedback(.selection, trigger: selected)
@@ -119,7 +128,9 @@ struct WeekSection: View {
     private func dayButton(_ key: String, state: DayState, isToday: Bool, isSelected: Bool) -> some View {
         let date = Days.noon(key)
         let isFilled = state == .trained || isToday
-        return Button { selected = isSelected ? nil : key } label: {
+        return Button {
+            withAnimation(reduceMotion || Moving.isFrozen ? nil : .spring(duration: 0.35)) { selected = isSelected ? nil : key }
+        } label: {
             Text(date, format: .dateTime.weekday(.narrow))
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(isToday && state != .trained ? Color.onPlate : state.textColor)
@@ -129,7 +140,10 @@ struct WeekSection: View {
                     if !isFilled, state == .planned || state == .missed {
                         Circle().strokeBorder(state == .missed ? Color.partial : .white.opacity(0.3), lineWidth: 1.5)
                     }
-                    if isSelected { Circle().strokeBorder(Color.plate, lineWidth: 2).padding(-4) }
+                    if isSelected {
+                        // The ring slides from day to day.
+                        Circle().strokeBorder(Color.plate, lineWidth: 2).matchedGeometryEffect(id: "ring", in: ring).padding(-4)
+                    }
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .contentShape(.rect)
@@ -155,7 +169,7 @@ private struct WeekDone: View {
 
     var body: some View {
         // Still in UI tests, like Mascot.
-        let still = reduceMotion || CommandLine.arguments.contains("-uiTest")
+        let still = reduceMotion || Moving.isFrozen
         HStack(spacing: 12) {
             Mascot(mood: .happy, animated: false)
                 .frame(width: 52, height: 28)

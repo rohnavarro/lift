@@ -145,17 +145,6 @@
         }
       }
     },
-    "No weighing yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma pesagem"
-          }
-        }
-      }
-    },
     "Score %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -4930,17 +4919,6 @@
         }
       }
     },
-    "Nothing found. Try another word, or describe it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada encontrado. Tente outra palavra ou descreva."
-          }
-        }
-      }
-    },
     "Nothing left to add.": {
       "extractionState": "manual",
       "localizations": {
@@ -7889,17 +7867,6 @@
         }
       }
     },
-    "No night yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sem noite ainda"
-          }
-        }
-      }
-    },
     "Left to eat": {
       "extractionState": "manual",
       "localizations": {
@@ -8017,6 +7984,600 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bora sair."
+          }
+        }
+      }
+    },
+    "Share with friends": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mandar pros amigos"
+          }
+        }
+      }
+    },
+    "Records: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordes: %lld"
+          }
+        }
+      }
+    },
+    "Workout poster": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pôster do treino"
+          }
+        }
+      }
+    },
+    "Bed by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cama até %@"
+          }
+        }
+      }
+    },
+    "Step on the scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suba na balança"
+          }
+        }
+      }
+    },
+    "Kilo keeps each weighing and draws the line. Close Fitdays: the scale talks to one app at a time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o Kilo guarda cada pesagem e desenha a linha. Feche o Fitdays: a balança só fala com um app por vez."
+          }
+        }
+      }
+    },
+    "Nothing yet. Not even a snack?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. Nem um lanche?"
+          }
+        }
+      }
+    },
+    "Goal %@ L": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meta de %@ L"
+          }
+        }
+      }
+    },
+    "Nothing logged on this day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada anotado nesse dia."
+          }
+        }
+      }
+    },
+    "Daily intake": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consumo do dia"
+          }
+        }
+      }
+    },
+    "%@ g to go": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "faltam %@ g"
+          }
+        }
+      }
+    },
+    "On target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na meta"
+          }
+        }
+      }
+    },
+    "Nothing yet. Had breakfast?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. Já tomou café?"
+          }
+        }
+      }
+    },
+    "Never heard of it. Describe it and I'll count it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não achei. Descreve que eu calculo."
+          }
+        }
+      }
+    },
+    "Nothing yet. And dinner?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. E o jantar?"
+          }
+        }
+      }
+    },
+    "No goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem meta"
+          }
+        }
+      }
+    },
+    "No signal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem sinal"
+          }
+        }
+      }
+    },
+    "Log dinner": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar jantar"
+          }
+        }
+      }
+    },
+    "Log a snack": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar lanche"
+          }
+        }
+      }
+    },
+    "Log breakfast": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar café"
+          }
+        }
+      }
+    },
+    "Log lunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar almoço"
+          }
+        }
+      }
+    },
+    "Nothing yet. Had lunch?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. Já almoçou?"
+          }
+        }
+      }
+    },
+    "Set a goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definir meta"
+          }
+        }
+      }
+    },
+    "Nothing yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda."
+          }
+        }
+      }
+    },
+    "Goal hit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta batida."
+          }
+        }
+      }
+    },
+    "Rest today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje descansa."
+          }
+        }
+      }
+    },
+    "Past 2 p.m. Move.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passou das 14h. Anda."
+          }
+        }
+      }
+    },
+    "Had lunch?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já almoçou?"
+          }
+        }
+      }
+    },
+    "Water: %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "água: %lld de %lld"
+          }
+        }
+      }
+    },
+    "Penalty day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de castigo."
+          }
+        }
+      }
+    },
+    "Pick up the pace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aperta o passo."
+          }
+        }
+      }
+    },
+    "To go this week: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam na semana: %lld"
+          }
+        }
+      }
+    },
+    "Noted. Tomorrow we go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotado. Amanhã vai."
+          }
+        }
+      }
+    },
+    "Rest well, I'll be here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descansa, eu fico aqui."
+          }
+        }
+      }
+    },
+    "Penalty, if it counted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje seria castigo."
+          }
+        }
+      }
+    },
+    "Test: only the gym would unlock.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É teste: só a academia abriria."
+          }
+        }
+      }
+    },
+    "Slept %@ h": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dormiu %@ h"
+          }
+        }
+      }
+    },
+    "Streak: %lld days": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sequência: %lld dias"
+          }
+        }
+      }
+    },
+    "Had breakfast?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já tomou café?"
+          }
+        }
+      }
+    },
+    "Only the gym unlocks today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje só a academia libera."
+          }
+        }
+      }
+    },
+    "Sleep with your watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durma com o relógio"
+          }
+        }
+      }
+    },
+    "No slack left.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem folga agora."
+          }
+        }
+      }
+    },
+    "Still home?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda em casa?"
+          }
+        }
+      }
+    },
+    "Chat with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversar com o %@"
+          }
+        }
+      }
+    },
+    "Vacation. Enjoy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias. Aproveita."
+          }
+        }
+      }
+    },
+    "Skipped yesterday. Not today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltou ontem. Hoje não."
+          }
+        }
+      }
+    },
+    "Done. More tomorrow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feito. Amanhã tem mais."
+          }
+        }
+      }
+    },
+    "Training day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia de treino."
+          }
+        }
+      }
+    },
+    "This week: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na semana: %lld"
+          }
+        }
+      }
+    },
+    "Protein to go: %lld g": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "proteína: faltam %lld g"
+          }
+        }
+      }
+    },
+    "Stay in and %lld days in a row go to zero.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ficar em casa zera %lld dias seguidos."
+          }
+        }
+      }
+    },
+    "Had dinner?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já jantou?"
+          }
+        }
+      }
+    },
+    "Not two in a row.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duas seguidas, não."
+          }
+        }
+      }
+    },
+    "Today's gone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje já era."
           }
         }
       }

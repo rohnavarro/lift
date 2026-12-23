@@ -17,6 +17,10 @@ struct ExerciseCards: View {
     var records: Set<UUID> = []
     /// Off while the rest takes the top of the screen.
     var showsHero = true
+    /// Grows when a rest runs out by itself: the set to do now lights up.
+    var restsEnded = 0
+    /// Where the check that was just pressed is, on the screen.
+    var onCheck: (CGPoint) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var replaced: UUID?
@@ -24,6 +28,7 @@ struct ExerciseCards: View {
     @State private var evolving: UUID?
     /// The sets that take the load being typed. Chosen when the field opens: halfway through a number it may equal another set's.
     @State private var followers: [UUID] = []
+    @Environment(\.showSet) private var showSet
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Only for the two-line row: the header and the rows share it.
     @ScaledMetric private var setWidth = 40.0
@@ -62,7 +67,10 @@ struct ExerciseCards: View {
         let isCurrent = showsHero && history != nil && !images.isEmpty && value.id == (only ?? log.current(live: liveSet))
         let next = history == nil ? nil : log.upcoming.first?.id
         return VStack(alignment: .leading, spacing: 8) {
-            if isCurrent { ExerciseHero(images: images, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil) }
+            if isCurrent {
+                ExerciseHero(images: images, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil)
+                    .modifier(PageDepth(moves: only != nil && !still))
+            }
             HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
                 if !isCurrent { FigureThumbnail(exercise: value.name) }
                 Text(value.name).font(.poster(34)).lineLimit(2).minimumScaleFactor(0.7)
@@ -93,11 +101,13 @@ struct ExerciseCards: View {
                             withAnimation { exercise.wrappedValue.sets.removeAll { $0.id == set.id } }
                         } row: {
                             row(index, set, exercise, previous: value.previous(index, in: last))
+                                .modifier(RowFlash(trigger: restsEnded, isOn: set.id == next))
                                 // The set to do now.
                                 .overlay(alignment: .leading) {
                                     if set.id == next { Color.sky.frame(width: 4) }
                                 }
                         }
+                        .id(set.id)
                     }
                 }
             }
@@ -117,6 +127,8 @@ struct ExerciseCards: View {
         // A bar with a button over the keyboard would cover the checks, and the number pad has no key for it.
         .onTapGesture { closeKeyboard() }
     }
+
+    private var still: Bool { reduceMotion || Moving.isFrozen }
 
     private func closeKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -210,15 +222,13 @@ struct ExerciseCards: View {
                     .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7),
                 NumberField(title: "Weight in kg, set \(index + 1)", value: weight, allowsDecimals: true, onFocus: {
                     followers = exercise.wrappedValue.followers(of: set.id)
+                    showSet(set.id)
                 }),
-                NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false),
-                Button { closeKeyboard(); log.setDone(set.id, !set.isDone) } label: {
-                    Image(systemName: "checkmark").font(.headline)
-                        .foregroundStyle(set.isDone ? Color.onDone : .secondary)
-                        .symbolEffect(.bounce, value: set.isDone)
-                        .frame(width: 52, height: 52)
-                        .background(set.isDone ? Color.done : .raised, in: .circle)
-                        .contentShape(.circle)
+                NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false, onFocus: { showSet(set.id) }),
+                CheckButton(isDone: set.isDone) { spot in
+                    closeKeyboard()
+                    if !set.isDone { onCheck(spot) }
+                    log.setDone(set.id, !set.isDone)
                 }
                 .disabled((set.reps ?? 0) == 0)
                 .accessibilityLabel(Text("Set \(index + 1) done"))
@@ -256,14 +266,17 @@ struct ExerciseCards: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        // A done set fills its row from the left.
+        // A done set fills its row from the check.
         .background {
-            Color.doneRow.scaleEffect(x: set.isDone ? 1 : 0, anchor: .leading)
+            Color.doneRow.scaleEffect(x: set.isDone ? 1 : 0, anchor: .trailing)
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.3), value: set.isDone)
-        .animation(reduceMotion ? nil : .spring(duration: 0.3), value: records.contains(set.id))
-        .sensoryFeedback(.success, trigger: set.isDone) { _, isDone in isDone }
-        .sensoryFeedback(.impact(weight: .heavy), trigger: records.contains(set.id)) { _, isRecord in isRecord }
+        .modifier(Gleam(isOn: records.contains(set.id)))
+        // Undoing is quiet.
+        .animation(still ? nil : set.isDone ? .spring(duration: 0.4) : .easeOut(duration: 0.15), value: set.isDone)
+        .animation(still ? nil : .spring(duration: 0.4, bounce: 0.3), value: records.contains(set.id))
+        // One thud for a set; a record has its own, heavier.
+        .sensoryFeedback(.impact(weight: .heavy, intensity: 1), trigger: set.isDone) { _, isDone in isDone && !records.contains(set.id) }
+        .sensoryFeedback(.success, trigger: records.contains(set.id)) { _, isRecord in isRecord }
     }
 
     /// From this workout and the last ones, so a day that is shorter than usual shows too.
@@ -317,6 +330,123 @@ struct ExerciseCards: View {
     }
 }
 
+/// Sinks under the finger; once done, violet fills it from the middle and the check draws itself.
+private struct CheckButton: View {
+    let isDone: Bool
+    let action: (CGPoint) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A box, so that scrolling does not redraw anything.
+    @State private var spot = Spot()
+
+    private final class Spot { var center = CGPoint.zero }
+
+    var body: some View {
+        let still = reduceMotion || Moving.isFrozen
+        Button { action(spot.center) } label: {
+            ZStack {
+                Circle().fill(Color.raised)
+                Image(systemName: "checkmark").font(.headline).foregroundStyle(.secondary)
+                Circle().fill(Color.done).scaleEffect(isDone ? 1 : 0.01).opacity(isDone ? 1 : 0)
+                Tick().trim(from: 0, to: isDone ? 1 : 0)
+                    .stroke(Color.onDone, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                    .frame(width: 20, height: 15)
+                    .animation(still ? nil : isDone ? .easeOut(duration: 0.25).delay(0.12) : .easeOut(duration: 0.1), value: isDone)
+            }
+            .frame(width: 52, height: 52)
+            .contentShape(.circle)
+            .animation(still ? nil : isDone ? .spring(duration: 0.3, bounce: 0.2) : .easeOut(duration: 0.15), value: isDone)
+        }
+        .buttonStyle(Sink(still: still))
+        .onGeometryChange(for: CGPoint.self) {
+            let frame = $0.frame(in: .global)
+            return CGPoint(x: frame.midX, y: frame.midY)
+        } action: { spot.center = $0 }
+    }
+
+    private struct Sink: ButtonStyle {
+        let still: Bool
+        @Environment(\.isEnabled) private var isEnabled
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? 0.82 : 1)
+                .opacity(isEnabled ? 1 : 0.4)
+                .animation(still ? nil : .spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
+        }
+    }
+
+    private struct Tick: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path {
+                $0.move(to: CGPoint(x: rect.minX, y: rect.midY))
+                $0.addLine(to: CGPoint(x: rect.width * 0.36, y: rect.maxY))
+                $0.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            }
+        }
+    }
+}
+
+/// A band of gold crosses the row once, when its set becomes a record.
+private struct Gleam: ViewModifier {
+    let isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var times = 0
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                GeometryReader { area in
+                    LinearGradient(colors: [.clear, .record.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 160)
+                        // 0 and 1 are both out of the row.
+                        .keyframeAnimator(initialValue: 0.0, trigger: times) { band, share in
+                            band.offset(x: share * (area.size.width + 160) - 160)
+                        } keyframes: { _ in
+                            MoveKeyframe(0)
+                            CubicKeyframe(1, duration: 0.8)
+                        }
+                }
+                .clipped()
+                .allowsHitTesting(false)
+            }
+            .onChange(of: isOn) { if isOn, !reduceMotion, !Moving.isFrozen { times += 1 } }
+    }
+}
+
+/// Two blinks of the resting blue over the set to do now.
+private struct RowFlash: ViewModifier {
+    let trigger: Int
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            Color.sky
+                .keyframeAnimator(initialValue: 0.0, trigger: trigger) { color, opacity in
+                    color.opacity(isOn ? opacity : 0)
+                } keyframes: { _ in
+                    CubicKeyframe(0.45, duration: 0.15)
+                    CubicKeyframe(0.05, duration: 0.2)
+                    CubicKeyframe(0.35, duration: 0.15)
+                    CubicKeyframe(0, duration: 0.4)
+                }
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+/// The figure trails its page in a swipe, and steps back, as something behind it.
+private struct PageDepth: ViewModifier {
+    let moves: Bool
+
+    func body(content: Content) -> some View {
+        content.visualEffect { [moves] figure, area in
+            let x = moves ? area.frame(in: .scrollView(axis: .horizontal)).minX : 0
+            let away = min(1, abs(x) / max(1, area.size.width))
+            return figure.scaleEffect(1 - 0.25 * away).offset(x: -0.35 * x)
+        }
+    }
+}
+
 private extension LoggedSet {
     var repsValue: Double? {
         get { reps.map(Double.init) }
@@ -324,6 +454,27 @@ private extension LoggedSet {
             reps = newValue.map { Int(min($0, 999)) }
             // Typing over what a sensor counted is a correction.
             if counted != nil { confirmed = true }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Scrolls a set above the keyboard.
+    @Entry var showSet: (UUID) -> Void = { _ in }
+}
+
+/// For the scroll view around `ExerciseCards`. Each row is itself a scroll view, for its delete button, so the system
+/// does not bring the field being typed out from under the keyboard.
+struct ShowsTypedSet: ViewModifier {
+    func body(content: Content) -> some View {
+        ScrollViewReader { scroll in
+            content.environment(\.showSet) { id in
+                Task {
+                    // There is no room to scroll until the keyboard is up.
+                    try? await Task.sleep(for: .seconds(0.35))
+                    withAnimation { scroll.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.3)) }
+                }
+            }
         }
     }
 }

@@ -386,7 +386,7 @@ private struct TypingBubble: View {
             Image(systemName: "ellipsis")
                 .font(.title2.weight(.bold)).foregroundStyle(.secondary)
                 // Still in UI tests, like Mascot.
-                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion && !CommandLine.arguments.contains("-uiTest"))
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion && !Motion.isFrozen)
                 .padding(.horizontal, 14).frame(height: 40)
                 .background(Color.raised, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 5, bottomTrailingRadius: 20, topTrailingRadius: 20))
             Spacer(minLength: 0)

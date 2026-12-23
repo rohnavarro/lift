@@ -232,7 +232,7 @@ private struct FigureCarousel: View {
         let count = figures.count
         let shown = (page ?? 0) % count
         // Still in UI tests, like Mascot.
-        let moves = scenePhase == .active && !reduceMotion && !CommandLine.arguments.contains("-uiTest")
+        let moves = scenePhase == .active && !reduceMotion && !Motion.isFrozen
         VStack(spacing: 8) {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {

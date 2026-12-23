@@ -62,7 +62,7 @@ struct MealsView: View {
 
 /// Still under Reduce Motion and in UI tests, like the mascot.
 enum Motion {
-    static func still(_ reduceMotion: Bool) -> Bool { reduceMotion || CommandLine.arguments.contains("-uiTest") }
+    static func still(_ reduceMotion: Bool) -> Bool { reduceMotion || Motion.isFrozen }
 }
 
 /// The daily goal and the body, which are set up rather than looked at every day.

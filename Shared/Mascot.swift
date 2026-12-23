@@ -1,8 +1,13 @@
 import SwiftUI
 
+enum Motion {
+    /// Still in UI tests: XCTest waits for the app to go idle. "-moves" is for the test that films the app.
+    static let isFrozen = CommandLine.arguments.contains("-uiTest") && !CommandLine.arguments.contains("-moves")
+}
+
 /// Kilo, the dumbbell (docs/brand): one flat color, and only the eyes change with the mood.
 struct Mascot: View {
-    enum Mood { case normal, happy, waiting, angry }
+    enum Mood { case normal, happy, waiting, angry, sleepy }
 
     var mood = Mood.normal
     var color = Color.plate
@@ -25,8 +30,7 @@ struct Mascot: View {
 
     var body: some View {
         Group {
-            // Still in UI tests: XCTest waits for the app to go idle.
-            if animated, !reduceMotion, !CommandLine.arguments.contains("-uiTest") {
+            if animated, !reduceMotion, !Motion.isFrozen {
                 TimelineView(.animation(minimumInterval: 1.0 / 20, paused: scenePhase != .active)) { timeline in
                     // docs/brand: a 3.2 s breath anchored at the feet, with a blink near its end.
                     let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
@@ -69,6 +73,14 @@ struct Mascot: View {
                     arcs.addQuadCurve(to: CGPoint(x: x + 68, y: 520), control: CGPoint(x: x + 34, y: 468))
                 }
                 face.stroke(arcs, with: .color(eyes), style: StrokeStyle(lineWidth: 30, lineCap: .round))
+            case .sleepy:
+                // Shut: the happy arcs, hanging.
+                var lids = Path()
+                for x in [425.0, 531.0] {
+                    lids.move(to: CGPoint(x: x, y: 500))
+                    lids.addQuadCurve(to: CGPoint(x: x + 68, y: 500), control: CGPoint(x: x + 34, y: 544))
+                }
+                face.stroke(lids, with: .color(eyes), style: StrokeStyle(lineWidth: 24, lineCap: .round))
             case .angry:
                 // Each eye slants down toward the middle.
                 for flip in [false, true] {
@@ -101,6 +113,7 @@ struct Mascot: View {
         Mascot(mood: .happy)
         Mascot(mood: .waiting)
         Mascot(mood: .angry)
+        Mascot(mood: .sleepy)
     }
     .padding(40)
     .background(Color.screen)

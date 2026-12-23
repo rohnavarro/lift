@@ -87,7 +87,7 @@ struct Sky: View {
 
     var body: some View {
         // Still in UI tests, like Mascot.
-        let still = scenePhase != .active || reduceMotion || CommandLine.arguments.contains("-uiTest")
+        let still = scenePhase != .active || reduceMotion || Motion.isFrozen
         TimelineView(.animation(minimumInterval: 1.0 / 15, paused: still)) { timeline in
             let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24 * .pi)
             let x = Float(0.5 + 0.22 * sin(t / 4)), y = Float(0.42 + 0.12 * cos(t / 3))

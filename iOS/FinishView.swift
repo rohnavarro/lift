@@ -207,7 +207,7 @@ struct WorkoutSummary: View {
     }
 
     /// No sequence with Reduce Motion, nor in UI tests, where XCTest waits for the app to go idle.
-    private var atOnce: Bool { reduceMotion || CommandLine.arguments.contains("-uiTest") }
+    private var atOnce: Bool { reduceMotion || Motion.isFrozen }
 
     private func reached(_ card: Int) -> Bool { atOnce || step >= card }
 

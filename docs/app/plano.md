@@ -162,6 +162,19 @@ O Rodrigo: o app funciona muito bem, mas é feio, lento em algumas telas, a conv
 | 12.5 | Sono sem cabeçalho, Corpo, Ajustes e juramento | Sonnet 5.6 | ✅ 📱 | [#78](https://github.com/rohnavarro/lift/pull/78) |
 | 12.6 | Velocidade: datas sem `DateFormatter`, arquivos lidos fora da tela, nada pesado no desenho | todos | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
 
+## Onda 13: dar vida (2026-12-23)
+
+O Rodrigo curtiu a cara nova e pediu o toque que falta: vida nas telas principais. Base em `iOS/Life.swift`.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 13.1 | Base: movimentos do Kilo, líquido, entrada dos gráficos, vídeo das telas no GitHub | Opus 5.6 | 🔄 | |
+| 13.2 | Treino em andamento: marcar a série, descanso, Kilo reagindo | Sonnet 5.6 | 🔄 | |
+| 13.3 | Início: card que vira a tela, frase curta em letra grande, sem bloco vazio | Sonnet 5.6 | 🔄 | |
+| 13.4 | Aba Treino viva e resumo do treino como pôster para mandar | Sonnet 5.6 | 🔄 | |
+| 13.5 | Refeições vivas e telas vazias | Sonnet 5.6 | 🔄 | |
+| 13.6 | Sono e Corpo vivos e telas vazias | Sonnet 5.6 | 🔄 | |
+
 ## Histórico
 
 - 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.

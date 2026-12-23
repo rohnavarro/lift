@@ -155,7 +155,7 @@ private struct WeekDone: View {
 
     var body: some View {
         // Still in UI tests, like Mascot.
-        let still = reduceMotion || CommandLine.arguments.contains("-uiTest")
+        let still = reduceMotion || Motion.isFrozen
         HStack(spacing: 12) {
             Mascot(mood: .happy, animated: false)
                 .frame(width: 52, height: 28)

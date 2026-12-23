@@ -55,6 +55,7 @@ Um halter de uma cor só (giz). **O humor muda só os olhos**, nunca o corpo. Se
 | `normal` | pílulas | Dia comum. |
 | `happy` | arcos | Saiu de casa, treinou. |
 | `waiting` | traços | Esperando (15h e nada, férias, IA pensando). |
+| `sleepy` | fechados | Na tela de Sono, noite ruim ou curta. |
 | `angry` | inclinados | Hoje não pode faltar, falta a academia, punição. |
 
 Não desenhe o Kilo de outro jeito (o ícone dele em Ajustes é o mesmo `Mascot` com `cutsEyes`).
@@ -72,6 +73,14 @@ Como escrever:
 - Número troca com `.contentTransition(.numericText())`; preenchimento usa mola; toque que conta tem vibração.
 - Nada se repete sozinho, fora a respiração do Kilo, a figura do exercício e o céu, e os três param fora da tela.
 - Parado com Reduzir Movimento e em `-uiTest`. Festa grande só em marco.
+
+O que dá vida está em [`iOS/Life.swift`](../../iOS/Life.swift):
+
+- `.kiloMove(_:on:)`: o Kilo reage **uma vez** quando algo acontece. `lift` (série feita, comida anotada, toque nele), `flip` (só recorde e meta), `nag` (enrolou), `nod` (anotado). O corpo se mexe; a cara continua sendo o humor.
+- `Liquid`: bloco que enche de líquido (comida, água) e balança quando muda.
+- `.entering($isIn)`: o gráfico se desenha quando a tela aparece.
+- Nada disso faz esperar: o toque vale na hora e a animação corre por cima, em menos de 1 s.
+- Para ver em movimento: a etiqueta `film` no PR grava um vídeo por teste de `UITests/Phone/FilmTests.swift`.
 
 ## Velocidade é parte do desenho
 

@@ -331,7 +331,7 @@ private struct NutritionSummary: View {
                     if goal == nil, entries.isEmpty {
                         Text("No goal").font(.poster(48))
                     } else {
-                        Counting(value: number)
+                        Counting(value: number) { Int($0.rounded()).formatted() }
                             .font(.poster(96))
                             .foregroundStyle(closed ? Color.food : .white)
                             .lineLimit(1).minimumScaleFactor(0.6)
@@ -444,17 +444,6 @@ private struct Bar: View {
             .frame(height: height)
             .entering($isIn, delay: delay)
     }
-}
-
-/// A whole number that counts through the values in between while it changes.
-private struct Counting: View, Animatable {
-    var value: Double
-    nonisolated var animatableData: Double {
-        get { value }
-        set { value = newValue }
-    }
-
-    var body: some View { Text(verbatim: Int(value.rounded()).formatted()) }
 }
 
 /// A short light on its way from one share of the arc to another; `run` goes 0 to 1, and at 1 it is gone.

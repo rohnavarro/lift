@@ -328,8 +328,10 @@ struct HomeView: View {
                         }
                         .padding(.horizontal, 14)
                     }
-                } else {
+                } else if sleep.isRead, !sleep.isLoading {
                     EmptyTile(subject: .sleep, title: Text("Sleep with your watch"), symbol: "moon.zzz.fill")
+                } else {
+                    Color.clear.tile(.sleep)
                 }
             }
         }

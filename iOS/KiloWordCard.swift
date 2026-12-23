@@ -124,7 +124,6 @@ extension KiloWord {
             WakeShared.isTest()
                 ? String(localized: "Test: only the gym would unlock.") : String(localized: "Only the gym unlocks today.")
         case .missedToday: String(localized: "Noted. Tomorrow we go.")
-        case .weekAtRisk: lines[0].text
         case .lastCall(streak: let days) where days >= 2: String(localized: "Stay in and \(days) days in a row go to zero.")
         default: week
         }

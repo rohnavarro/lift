@@ -17,14 +17,11 @@ struct ActiveWorkoutView: View {
     @State private var page: UUID?
     @State private var isTyping = false
     @State private var isResting = false
-    /// The records before this workout, read once: nothing older changes while it runs.
-    @State private var book = RecordBook()
 
     var body: some View {
         NavigationStack {
             if let log = active.log { content(log) }
         }
-        .onAppear { book = library.recordBook }
         .onChange(of: active.log == nil) { if active.log == nil { dismiss() } }
         .onDisappear { stopCounting() }
     }
@@ -32,14 +29,16 @@ struct ActiveWorkoutView: View {
     private func content(_ log: WorkoutLog) -> some View {
         let binding = Binding { active.log ?? log } set: { active.change(to: $0) }
         let liveExercise = live(log).flatMap { log.current(live: $0.set) }
-        return Group {
+        return VStack(spacing: 0) {
+            WorkoutHeader(log: log, bpm: active.bpm)
             if showsList || log.exercises.isEmpty {
                 list(log, binding, liveExercise: liveExercise)
             } else {
                 pages(log, binding, liveExercise: liveExercise)
             }
         }
-        .screen()
+        // Blue while resting.
+        .screen(isResting ? .sleep : .training)
         .navigationTitle(log.title)
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isTyping = true }
@@ -47,6 +46,11 @@ struct ActiveWorkoutView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { dismiss() } label: { Label("Minimize", systemImage: "chevron.down") }
+            }
+            ToolbarItem(placement: .principal) {
+                Text(timerInterval: log.startedAt...Date.distantFuture, countsDown: false)
+                    .font(.poster(28)).multilineTextAlignment(.center).frame(width: 110)
+                    .accessibilityLabel(Text("Duration"))
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsList.toggle(); page = nil } label: {
@@ -92,7 +96,6 @@ struct ActiveWorkoutView: View {
                 cards(log, binding)
                 actions
             }
-            .padding(.horizontal, 12)
             .padding(.bottom, 32)
         }
         // So the figure, the count and the curve are all on screen.
@@ -101,9 +104,14 @@ struct ActiveWorkoutView: View {
         }
         }
         .scrollDismissesKeyboard(.interactively)
-        // Opaque here, where the cards scroll under it.
-        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: log, bpm: active.bpm).background(Color.screen) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { rest(binding) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isResting, !isTyping, let end = log.restEndsAt {
+                RestDial(log: binding, end: end, isCompact: true)
+                    // Or slivers of the sets would show under it.
+                    .background(Color.screen)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
     }
 
     /// One exercise at a time. Swiping, or the row at the bottom, goes to the others.
@@ -113,24 +121,35 @@ struct ActiveWorkoutView: View {
         let index = exercises.firstIndex { $0.id == page } ?? exercises.firstIndex { $0.id == current } ?? exercises.count - 1
         let shown = exercises[index].id
         return VStack(spacing: 8) {
-            WorkoutStats(log: log, bpm: active.bpm)
-            TabView(selection: Binding { shown } set: { page = $0 }) {
-                ForEach(exercises) { exercise in
-                    ScrollView {
-                        VStack(spacing: 12) {
-                            warning
-                            cards(log, binding, only: exercise.id)
-                            actions
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 16)
-                    }
-                    .scrollDismissesKeyboard(.interactively)
-                    .tag(exercise.id)
-                }
+            // The rest takes the top, where the figure was; it would take the room of the sets while a number is typed.
+            if isResting, !isTyping, let end = log.restEndsAt {
+                RestDial(log: binding, end: end)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            rest(binding)
+            // Lazy: only the pages on screen are built.
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(exercises) { exercise in
+                        ScrollView {
+                            VStack(spacing: 12) {
+                                warning
+                                cards(log, binding, only: exercise.id, showsHero: !isResting)
+                                actions
+                            }
+                            .padding(.bottom, 16)
+                        }
+                        // Not the paging of the outer one.
+                        .scrollTargetBehavior(FreeScroll())
+                        .scrollDismissesKeyboard(.interactively)
+                        .containerRelativeFrame(.horizontal)
+                        .id(exercise.id)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: Binding<UUID?> { shown } set: { if let new = $0 { page = new } })
+            .scrollIndicators(.hidden)
             // It would take the room of the sets while a number is typed.
             if !isTyping { pager(exercises, at: index) }
         }
@@ -146,16 +165,6 @@ struct ActiveWorkoutView: View {
         .onChange(of: exercises.filter(\.isSettled).map(\.id)) { old, new in
             guard !isTyping, let page, new.contains(page), !old.contains(page), let next = active.log?.current() else { return }
             withAnimation { self.page = next }
-        }
-    }
-
-    /// It would take the room of the sets while a number is typed.
-    @ViewBuilder private func rest(_ log: Binding<WorkoutLog>) -> some View {
-        if isResting, !isTyping, let end = log.wrappedValue.restEndsAt {
-            RestBar(log: log, end: end).padding(.horizontal, 12).padding(.bottom, 8)
-                // In the list, slivers of the cards would show under the bar.
-                .background(Color.screen)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -188,21 +197,22 @@ struct ActiveWorkoutView: View {
     }
 
     @ViewBuilder private var warning: some View {
-        if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
+        if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial).padding(.horizontal, 16) }
     }
 
-    private func cards(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, only: UUID? = nil) -> some View {
+    private func cards(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, only: UUID? = nil, showsHero: Bool = true) -> some View {
         ExerciseCards(
             log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
             movement: countedSet == nil ? active.movement : counter.movement,
             onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting, only: only,
-            records: book.recordSets(in: log)
+            records: active.records, showsHero: showsHero
         )
     }
 
     @ViewBuilder private var actions: some View {
         Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
             .buttonStyle(PillButtonStyle(fills: true))
+            .padding(.horizontal, 16)
         DiscardButton { active.discard() }.padding(.top, 12)
     }
 
@@ -261,54 +271,106 @@ private struct DiscardButton: View {
     }
 }
 
-/// The rest while it runs, to be read from arm's length, and what can be done about it.
-private struct RestBar: View {
+private struct FreeScroll: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {}
+}
+
+/// The rest while it runs, to be read from arm's length, and what can be done about it. Compact over a list.
+private struct RestDial: View {
     @Binding var log: WorkoutLog
     let end: Date
+    var isCompact = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
             let left = max(0, end.timeIntervalSince(context.date))
             let total = end.timeIntervalSince(log.lastSetAt ?? context.date)
-            VStack(spacing: 12) {
+            let share = total > 0 ? min(1, left / total) : 0
+            if isCompact {
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Rest").font(.footnote).foregroundStyle(.secondary)
-                        Text(clock(left)).font(.figure(.largeTitle)).monospacedDigit().foregroundStyle(Color.sky)
-                    }
-                    .accessibilityElement(children: .combine)
+                    time(left, size: 56)
                     Spacer()
-                    Button { log.restEndsAt = end.addingTimeInterval(30) } label: { Text(verbatim: "+30 s") }
-                        .accessibilityLabel(Text("Add 30 seconds"))
-                    Button("Skip") { log.restEndsAt = nil }.accessibilityLabel(Text("Skip rest"))
+                    buttons
                 }
-                .buttonStyle(PillButtonStyle())
-                Capsule().fill(.white.opacity(0.17)).frame(height: 4)
-                    .overlay {
-                        Capsule().fill(Color.sky).scaleEffect(x: total > 0 ? min(1, left / total) : 0, anchor: .leading)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+            } else {
+                VStack(spacing: 0) {
+                    ZStack {
+                        arc(1).foregroundStyle(.white.opacity(0.12))
+                        arc(share).foregroundStyle(Color.sky)
+                        time(left, size: 92)
                     }
-                    .clipShape(.capsule)
+                    .frame(width: 236, height: 236)
+                    // The arc is open at the bottom, where the buttons sit.
+                    .padding(.top, 12).padding(.bottom, -40)
+                    buttons
+                }
+                .frame(maxWidth: .infinity)
             }
         }
-        .card()
+    }
+
+    private func time(_ left: TimeInterval, size: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Text("Rest").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text(clock(left)).font(.poster(size))
+                .contentTransition(.numericText(countsDown: true))
+                .animation(reduceMotion ? nil : .snappy, value: left)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func arc(_ share: Double) -> some View {
+        Circle().inset(by: 14).trim(from: 0, to: 0.75 * share)
+            .stroke(style: StrokeStyle(lineWidth: 24, dash: [5, 8.5]))
+            .rotationEffect(.degrees(135))
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
+            Button { log.restEndsAt = end.addingTimeInterval(30) } label: { Text(verbatim: "+30 s") }
+                .accessibilityLabel(Text("Add 30 seconds"))
+            Button("Skip") { log.restEndsAt = nil }.accessibilityLabel(Text("Skip rest"))
+        }
+        .buttonStyle(PillButtonStyle())
+        .sensoryFeedback(.impact, trigger: end)
     }
 }
 
-/// Always on screen.
-private struct WorkoutStats: View {
+/// Always on screen: a segment per exercise, filled by its sets, and the totals.
+private struct WorkoutHeader: View {
     let log: WorkoutLog
     let bpm: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
-            Stats(alignment: .top) {
-                Stat(title: "Duration", value: Text(clock(context.date.timeIntervalSince(log.startedAt))))
-                Stat(title: "Volume", value: Text(log.volumeKg.kilograms))
-                Stat(title: "Sets", value: Text("\(log.doneSets) of \(log.totalSets)"))
-                if let bpm { Stat(title: "Heart rate", value: Text(String(bpm))) }
+        VStack(spacing: 8) {
+            HStack(spacing: 5) {
+                ForEach(log.exercises) { exercise in
+                    let done = Double(exercise.sets.count(where: \.isDone)) / Double(max(exercise.sets.count, 1))
+                    Capsule().fill(.white.opacity(0.16))
+                        .overlay { Capsule().fill(Color.done).scaleEffect(x: done, anchor: .leading) }
+                        .clipShape(.capsule)
+                        .frame(height: 5)
+                        .animation(reduceMotion ? nil : .spring, value: done)
+                }
             }
+            .accessibilityHidden(true)
+            HStack {
+                Text(log.volumeKg.kilograms)
+                Spacer()
+                if let bpm {
+                    Label { Text(String(bpm)) } icon: { Image(systemName: "heart.fill") }
+                        .accessibilityLabel(Text("Heart rate")).accessibilityValue(Text(String(bpm)))
+                    Spacer()
+                }
+                Text("\(log.doneSets) of \(log.totalSets)")
+            }
+            .font(.figure(.title3))
+            .contentTransition(.numericText())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 }

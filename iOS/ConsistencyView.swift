@@ -6,33 +6,33 @@ import SwiftUI
 struct ConsistencyView: View {
     @Environment(Library.self) private var library
 
+    /// Both go over the whole history, so they are made once.
+    @State private var weeks: [TrainingWeek] = []
+    @State private var volume: [MuscleVolume] = []
+
     var body: some View {
-        let today = Days.key(Date())
-        let weeks = library.workouts.weeks(today: today)
         let count = weeks.reduce(0) { $0 + $1.workouts }
         ScrollView {
             if library.workouts.isEmpty {
                 ContentUnavailableView("No workouts yet", systemImage: "calendar", description: Text("What you finish shows up here."))
             } else {
-                VStack(spacing: 12) {
-                    HStack {
-                        // Weeks from before the first workout would drag the average down.
-                        let active = max(weeks.drop { $0.workouts == 0 }.count, 1)
-                        Stat(
-                            title: "Workouts per week",
-                            value: Text((Double(count) / Double(active)).formatted(.number.precision(.fractionLength(0...1)))),
-                            font: .figure(.title)
-                        )
-                        Stat(
-                            title: "Average duration",
-                            value: Text(count == 0 ? "–" : (weeks.reduce(0) { $0 + $1.duration } / Double(count)).hoursAndMinutes),
-                            font: .figure(.title)
-                        )
+                VStack(alignment: .leading, spacing: 24) {
+                    // Weeks from before the first workout would drag the average down.
+                    let active = max(weeks.drop { $0.workouts == 0 }.count, 1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Workouts per week").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        Text((Double(count) / Double(active)).formatted(.number.precision(.fractionLength(0...1))))
+                            .font(.poster(96))
                     }
-                    .card()
+                    .accessibilityElement(children: .combine)
+                    Stat(
+                        title: "Average duration",
+                        value: Text(count == 0 ? "–" : (weeks.reduce(0) { $0 + $1.duration } / Double(count)).hoursAndMinutes),
+                        font: .figure(.title)
+                    )
                     chart("Workouts, last 12 weeks", weeks) { $0.workouts }
                     chart("Sets per week", weeks) { $0.sets }
-                    muscles(library.workouts.weeklyMuscleVolume(today: today, catalog: library.catalog))
+                    muscles(volume)
                 }
                 .padding()
             }
@@ -40,6 +40,11 @@ struct ConsistencyView: View {
         .screen()
         .navigationTitle("Consistency")
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: library.workouts, initial: true) {
+            let today = Days.key(Date())
+            weeks = library.workouts.weeks(today: today)
+            volume = library.workouts.weeklyMuscleVolume(today: today, catalog: library.catalog)
+        }
     }
 
     private func chart(_ title: LocalizedStringKey, _ weeks: [TrainingWeek], _ value: @escaping (TrainingWeek) -> Int) -> some View {
@@ -47,7 +52,8 @@ struct ConsistencyView: View {
             Text(title).font(.headline)
             Chart(weeks) { week in
                 BarMark(x: .value("Week", Days.noon(week.day), unit: .weekOfYear), y: .value("Total", value(week)), width: .ratio(0.6))
-                    .foregroundStyle(Color.done)
+                    // The week going on stands out.
+                    .foregroundStyle(week.day == weeks.last?.day ? Subject.training.color : Subject.training.fill)
                     .cornerRadius(4)
             }
             .chartXAxis {
@@ -55,7 +61,8 @@ struct ConsistencyView: View {
             }
             .frame(height: 140)
         }
-        .card()
+        .padding(16)
+        .surface(Subject.training.deep)
     }
 
     private func muscles(_ volume: [MuscleVolume]) -> some View {
@@ -87,6 +94,5 @@ struct ConsistencyView: View {
             Text("Average sets per week, without warm-ups. A set counts half for a muscle it only helps. The arrow marks under 10.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
-        .card()
     }
 }

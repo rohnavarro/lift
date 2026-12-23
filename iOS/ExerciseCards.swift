@@ -15,7 +15,10 @@ struct ExerciseCards: View {
     var only: UUID?
     /// The sets that beat everything before them.
     var records: Set<UUID> = []
+    /// Off while the rest takes the top of the screen.
+    var showsHero = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var replaced: UUID?
     /// Whose progress is open.
     @State private var evolving: UUID?
@@ -56,12 +59,13 @@ struct ExerciseCards: View {
         let value = exercise.wrappedValue
         let last = history?.lastTime(value)?.sets ?? []
         let images = ExerciseFigures.images(for: value.name)
-        let isCurrent = history != nil && !images.isEmpty && value.id == (only ?? log.current(live: liveSet))
+        let isCurrent = showsHero && history != nil && !images.isEmpty && value.id == (only ?? log.current(live: liveSet))
+        let next = history == nil ? nil : log.upcoming.first?.id
         return VStack(alignment: .leading, spacing: 8) {
             if isCurrent { ExerciseHero(images: images, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil) }
             HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
                 if !isCurrent { FigureThumbnail(exercise: value.name) }
-                Text(value.name).font(.title3.bold())
+                Text(value.name).font(.poster(34)).lineLimit(2).minimumScaleFactor(0.7)
                 Spacer()
                 options(exercise)
             }
@@ -78,7 +82,7 @@ struct ExerciseCards: View {
             columns(
                 Text("Set"), Text("Previous"), Text(verbatim: "kg"), Text("Reps"), Text(verbatim: "")
             )
-            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 12)
+            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
             VStack(spacing: 0) {
                 ForEach(Array(value.sets.enumerated()), id: \.element.id) { index, set in
                     if set.id == liveSet, let liveReps {
@@ -89,6 +93,10 @@ struct ExerciseCards: View {
                             withAnimation { exercise.wrappedValue.sets.removeAll { $0.id == set.id } }
                         } row: {
                             row(index, set, exercise, previous: value.previous(index, in: last))
+                                // The set to do now.
+                                .overlay(alignment: .leading) {
+                                    if set.id == next { Color.sky.frame(width: 4) }
+                                }
                         }
                     }
                 }
@@ -104,11 +112,8 @@ struct ExerciseCards: View {
             }
             .padding(.horizontal, 16)
         }
-        .padding(.top, isCurrent ? 0 : 16)
+        .padding(.top, isCurrent ? 0 : 12)
         .padding(.bottom, 16)
-        // Clipped first, so the picture at the top follows the corners, and the hairline stays on top.
-        .clipShape(.rect(cornerRadius: 24))
-        .surface()
         // A bar with a button over the keyboard would cover the checks, and the number pad has no key for it.
         .onTapGesture { closeKeyboard() }
     }
@@ -174,9 +179,9 @@ struct ExerciseCards: View {
             HStack(spacing: 8) {
                 set.frame(width: 40)
                 if history != nil { previous.frame(maxWidth: .infinity) }
-                kg.frame(maxWidth: history == nil ? .infinity : 76)
-                reps.frame(maxWidth: history == nil ? .infinity : 60)
-                if history != nil { check.frame(width: 44) }
+                kg.frame(maxWidth: history == nil ? .infinity : 92)
+                reps.frame(maxWidth: history == nil ? .infinity : 64)
+                if history != nil { check.frame(width: 52) }
             }
         }
     }
@@ -210,16 +215,22 @@ struct ExerciseCards: View {
                 Button { closeKeyboard(); log.setDone(set.id, !set.isDone) } label: {
                     Image(systemName: "checkmark").font(.headline)
                         .foregroundStyle(set.isDone ? Color.onDone : .secondary)
-                        .frame(minWidth: 44, minHeight: 40)
-                        .background(set.isDone ? Color.done : .raised, in: .rect(cornerRadius: 10))
+                        .symbolEffect(.bounce, value: set.isDone)
+                        .frame(width: 52, height: 52)
+                        .background(set.isDone ? Color.done : .raised, in: .circle)
+                        .contentShape(.circle)
                 }
                 .disabled((set.reps ?? 0) == 0)
                 .accessibilityLabel(Text("Set \(index + 1) done"))
                 .accessibilityAddTraits(set.isDone ? .isSelected : [])
             )
             if records.contains(set.id) {
-                Label("New record", systemImage: "trophy.fill").font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.done).padding(.leading, 48)
+                Label("New record", systemImage: "trophy.fill").font(.footnote.weight(.heavy))
+                    .foregroundStyle(Color.onPlate)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Color.record, in: .capsule)
+                    .padding(.leading, 48)
+                    .transition(.scale.combined(with: .opacity))
             }
             if set.isDone, let reps = set.reps {
                 RepQuality(reps: reps, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
@@ -243,10 +254,16 @@ struct ExerciseCards: View {
                 }
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(set.isDone ? Color.doneRow : .clear)
+        // A done set fills its row from the left.
+        .background {
+            Color.doneRow.scaleEffect(x: set.isDone ? 1 : 0, anchor: .leading)
+        }
+        .animation(reduceMotion ? nil : .spring(duration: 0.3), value: set.isDone)
+        .animation(reduceMotion ? nil : .spring(duration: 0.3), value: records.contains(set.id))
         .sensoryFeedback(.success, trigger: set.isDone) { _, isDone in isDone }
+        .sensoryFeedback(.impact(weight: .heavy), trigger: records.contains(set.id)) { _, isRecord in isRecord }
     }
 
     /// From this workout and the last ones, so a day that is shorter than usual shows too.
@@ -276,7 +293,7 @@ struct ExerciseCards: View {
                 case .dropset: Text("D").foregroundStyle(Color.plate)
                 }
             }
-            .font(.number(.title3)).frame(minWidth: 40, minHeight: 40)
+            .font(.poster(24)).frame(minWidth: 40, minHeight: 48)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Options for set \(index + 1)"))
@@ -284,7 +301,7 @@ struct ExerciseCards: View {
 
     private func liveRow(number: Int, reps: Int, isPhone: Bool) -> some View {
         HStack(spacing: 16) {
-            Text(String(reps)).font(.system(size: 56, weight: .bold).width(.condensed)).contentTransition(.numericText())
+            Text(String(reps)).font(.poster(72)).contentTransition(.numericText())
             VStack(alignment: .leading) {
                 Text("Set \(number)").font(.headline)
                 if isPhone { Text("This iPhone is counting") } else { Text("The watch is counting") }
@@ -295,8 +312,7 @@ struct ExerciseCards: View {
         .foregroundStyle(Color.onPlate)
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(Color.plate, in: .rect(cornerRadius: 14))
-        .padding(.horizontal, 8)
+        .background(Color.plate)
         .padding(.vertical, 4)
     }
 }
@@ -330,10 +346,10 @@ private struct NumberField: View {
             .accessibilityLabel(Text(title))
             .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
             .multilineTextAlignment(.center)
-            .font(.number(.title3))
+            .font(.poster(32))
             .focused($isFocused)
-            .frame(minHeight: 40)
-            .background(Color.raised, in: .rect(cornerRadius: 10))
+            .frame(minHeight: 52)
+            .background(.white.opacity(isFocused ? 0.18 : 0.07), in: .rect(cornerRadius: 12))
             .onAppear { text = shown }
             .onChange(of: isFocused) {
                 text = isFocused ? "" : shown

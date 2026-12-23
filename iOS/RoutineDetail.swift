@@ -27,7 +27,7 @@ struct RoutineDetail: View {
                     Stat(
                         title: "Estimated duration",
                         value: Text(Duration.seconds(plan.estimatedDuration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))),
-                        font: .figure(.title3)
+                        font: .poster(64)
                     )
                     if !muscles.isEmpty {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
@@ -37,8 +37,9 @@ struct RoutineDetail: View {
                     }
                 }
                 .padding(.vertical, 4)
+                .listRowSeparator(.hidden)
             }
-            .listRowBackground(Color.card)
+            .listRowBackground(Color.clear)
             Section {
                 ForEach(Array(exercises.enumerated()), id: \.offset) { _, exercise in
                     NavigationLink { ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID) } label: {
@@ -59,8 +60,9 @@ struct RoutineDetail: View {
                     Text("Left out, no reps to count: \(unsupported.joined(separator: ", "))")
                 }
             }
-            .listRowBackground(Color.card)
+            .listRowBackground(Color.clear)
         }
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .screen()
         .navigationTitle(plan.name)

@@ -46,10 +46,11 @@ struct SettingsView: View {
                     Text("The exercise pictures were made with AI and may be wrong in details. Don't learn an exercise from them.")
                 }
                 }
-                .listRowBackground(Color.card)
+                .settingsRows()
             }
             .settingsSurface()
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { done }
             .onAppear { visits += 1 }
             .navigationDestination(for: Page.self) { screen($0).toolbar { done } }
@@ -93,13 +94,13 @@ struct SettingsView: View {
     @ViewBuilder private func screen(_ page: Page) -> some View {
         switch page {
         case .places:
-            Form { CommitmentSection().listRowBackground(Color.card) }.settingsSurface().navigationTitle("Home and gym")
+            Form { CommitmentSection().settingsRows() }.settingsSurface().navigationTitle("Home and gym").navigationBarTitleDisplayMode(.inline)
         case .trainingDays:
             TrainingDaysSettings()
         case .vacations:
             VacationsSettings()
         case .wake:
-            Form { Group { WakeSection() }.listRowBackground(Color.card) }.settingsSurface().navigationTitle("Wake up")
+            Form { Group { WakeSection() }.settingsRows() }.settingsSurface().navigationTitle("Wake up").navigationBarTitleDisplayMode(.inline)
         case .kilo:
             // The server first: it has the Claude key too.
             Form {
@@ -107,11 +108,12 @@ struct SettingsView: View {
                     ServerSection(server: library.server)
                     ClaudeSection()
                 }
-                .listRowBackground(Color.card)
+                .settingsRows()
             }
             .settingsSurface()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(Text(verbatim: Coach.name))
+            .navigationBarTitleDisplayMode(.inline)
         case .hevy:
             HevySettings()
         case .counting:
@@ -123,6 +125,27 @@ struct SettingsView: View {
 extension View {
     /// A settings form on the app's backdrop.
     func settingsSurface() -> some View { scrollContentBackground(.hidden).screen() }
+
+    /// Flat blocks, no lines between their rows.
+    func settingsRows() -> some View { listRowBackground(Color.card).listRowSeparator(.hidden) }
+}
+
+/// The one main action of a settings screen.
+struct MainButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(title, action: action)
+            .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+    }
 }
 
 private struct HevySettings: View {
@@ -151,18 +174,19 @@ private struct HevySettings: View {
                     SecureField("API key", text: $key)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Button("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
+                    MainButton("Save") { store(key.trimmingCharacters(in: .whitespacesAndNewlines)) }.disabled(key.isEmpty)
                 }
                 if keyFailed { Text("The keychain refused the change. Try again.").foregroundStyle(Color.partial) }
             } footer: {
                 Text("Optional, needs Hevy Pro; the key stays in this iPhone's keychain. You choose whether each workout also goes to Hevy.")
             }
             }
-            .listRowBackground(Color.card)
+            .settingsRows()
         }
         .settingsSurface()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(Text(verbatim: "Hevy"))
+        .navigationBarTitleDisplayMode(.inline)
         .messageAlert($message)
     }
 
@@ -284,10 +308,11 @@ private struct CountingSettings: View {
                 Text("Seven sets per exercise, each imitating a case that is hard to count: picking up the weight, a pause, slow last reps.")
             }
             }
-            .listRowBackground(Color.card)
+            .settingsRows()
         }
         .settingsSurface()
         .navigationTitle("Rep counting")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

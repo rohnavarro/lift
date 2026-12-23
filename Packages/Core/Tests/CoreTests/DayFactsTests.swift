@@ -187,3 +187,24 @@ private let weekly = [plan("Upper 1", on: [1]), plan("Lower 1", on: [2]), plan("
     #expect(facts.word(hour: 9) == KiloWord(mood: .waiting, lines: [.missedToday]))
     #expect(facts.openings(hour: 9) == [.reviewDue])
 }
+
+@Test func kiloHeatsUpAsATrainingDayGoesBy() {
+    let day = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: goodWeek, plans: plans)
+    #expect([9, 11, 14].map(day.heat) == [.calm, .warm, .hot])
+    #expect([9, 11, 14].map { day.word(hour: $0).lines[0] } == [.training(done: 2, toGo: 3), .stillHome, .lastCall(streak: 2)])
+    let missed = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .workout, "2026-12-15": .none])
+    #expect(missed.heat(hour: 9) == .warm)
+    #expect(missed.word(hour: 14).lines[0] == .twoInARow)
+    let done = DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-16": .leftHome])
+    #expect(done.heat(hour: 20) == .done)
+    // Rest, vacation and a filed report never heat up; a penalty day starts hot.
+    #expect(DayFacts(day: "2026-12-17", rules: CommitmentRules(), proofs: goodWeek.merging(["2026-12-16": .workout]) { $1 }).heat(hour: 15) == .calm)
+    #expect(DayFacts(day: "2026-12-30", rules: CommitmentRules()).heat(hour: 15) == .calm)
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: goodWeek, reported: true).heat(hour: 15) == .calm)
+    #expect(DayFacts(day: "2026-12-16", rules: CommitmentRules(), proofs: ["2026-12-14": .none, "2026-12-15": .none]).heat(hour: 8) == .hot)
+}
+
+@Test func aRoutineWithoutADayStaysOutOfAWeekThatHasThem() {
+    let day = DayFacts.todaysPlan(plans: [plan("Old test")] + weekly, day: "2026-12-16", rules: CommitmentRules())
+    #expect(day?.name == "Upper 1")
+}

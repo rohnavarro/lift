@@ -29,24 +29,24 @@ struct RoutineEditor: View {
             ScrollView {
                 VStack(spacing: 12) {
                     TextField("Routine name", text: $draft.title)
-                        .font(.title2.bold())
-                        .padding(16)
-                        .surface()
-                    WeekdayPicker(days: $weekdays)
+                        .font(.poster(40))
+                        .padding(.horizontal, 16)
+                    WeekdayPicker(days: $weekdays).padding(.horizontal, 16)
                     ExerciseCards(log: $draft)
                     Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
                         .buttonStyle(PillButtonStyle(fills: true))
+                        .padding(.horizontal, 16)
                     if plan != nil {
                         Text("Changes stay in Kilo. A routine that is already in Hevy does not change there.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
                     } else if Keychain.read() != nil {
-                        Toggle("Also create in Hevy", isOn: $alsoInHevy).padding(.horizontal, 8)
+                        Toggle("Also create in Hevy", isOn: $alsoInHevy).padding(.horizontal, 16)
                     }
                 }
-                .padding(12)
+                .padding(.vertical, 12)
             }
             .scrollDismissesKeyboard(.interactively)
-            .screen()
+            .screen(.training)
             .navigationTitle(plan == nil ? "New routine" : "Edit routine")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled()
@@ -126,6 +126,5 @@ private struct WeekdayPicker: View {
                 }
             }
         }
-        .card()
     }
 }

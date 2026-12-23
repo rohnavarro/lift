@@ -47,7 +47,7 @@ private struct CommitmentEntryView: View {
                 .environment(\.colorScheme, .dark)
                 .containerBackground(for: .widget) {
                     ContainerRelativeShape()
-                        .fill(LinearGradient(colors: [.slate, .slateDeep], startPoint: .top, endPoint: .bottom))
+                        .fill(Color.card)
                         .overlay(ContainerRelativeShape().strokeBorder(Color.white.opacity(0.08)))
                 }
         } else {
@@ -61,5 +61,6 @@ struct LiftWidgets: WidgetBundle {
     var body: some Widget {
         CommitmentWidget()
         WorkoutActivityWidget()
+        WhereAreYouActivityWidget()
     }
 }

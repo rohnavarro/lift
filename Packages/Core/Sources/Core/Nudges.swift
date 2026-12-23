@@ -75,10 +75,8 @@ extension CommitmentRules {
         // A rest day is never pushed, unless it cannot be skipped. On a penalty day leaving home doesn't end the push: the gym is still due.
         if !reported && !status.unlockedToday && !status.isVacation && (status.plannedToday || status.mustGoToday || status.gymDue) {
             nudges.append(PlannedNudge(kind: .morning, hour: 10, minute: 0))
-            if status.mustGoToday || status.gymDue {
-                nudges.append(PlannedNudge(kind: .mustGo, hour: 11, minute: 0))
-                nudges.append(PlannedNudge(kind: .lastCall, hour: checkInHour - 1, minute: 0))
-            }
+            if status.mustGoToday || status.gymDue { nudges.append(PlannedNudge(kind: .mustGo, hour: 11, minute: 0)) }
+            nudges.append(PlannedNudge(kind: .lastCall, hour: checkInHour - 1, minute: 0))
             if status.plannedToday && !status.doneToday { nudges.append(PlannedNudge(kind: .checkIn, hour: checkInHour, minute: 0)) }
         }
         // Tomorrow's best time only matters when tomorrow is for training, a must or a penalty day, judged with today's

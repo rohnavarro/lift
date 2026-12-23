@@ -29,7 +29,14 @@ struct PhoneApp: App {
     /// Reading `wake` makes these re-evaluate whenever it ticks.
     /// Yesterday's review, then the oath, each taking the whole screen until done.
     private var morning: Bool { _ = wake; return WakeShared.forcedReview() != nil || WakeShared.oathDue() }
-    private var dayIsDone: Bool { _ = wake; return CommitmentStore.shared.status.doneToday }
+    private var heat: Heat {
+        _ = wake
+        // UI tests: "-heat hot" draws the afternoon at any hour.
+        if let demo = UserDefaults.standard.string(forKey: "heat").flatMap(Heat.init) { return demo }
+        let store = CommitmentStore.shared, today = Days.key(.now)
+        return DayFacts(day: today, rules: store.rules, proofs: store.days.mapValues(\.counted), reported: store.reportFiled(on: today))
+            .heat(hour: Calendar.current.component(.hour, from: .now))
+    }
     /// In the test period, would be blocked.
     private var blocked: Bool { _ = wake; return WakeShared.shouldBlock() && !morning }
 
@@ -47,7 +54,10 @@ struct PhoneApp: App {
             Task { @MainActor in await WakeAlarm.reschedule() }
         }
         CommitmentLocation.shared.start()
-        _coach = State(initialValue: CoachSession(library: library))
+        WhereAreYou.start(library: library)
+        let coach = CoachSession(library: library)
+        _coach = State(initialValue: coach)
+        KiloMessages.shared.start(session: coach)
         let scale = BathroomScale()
         scale.onWeighing = {
             Task { await library.server.sync() }
@@ -67,31 +77,33 @@ struct PhoneApp: App {
     }()
 
     private func openChat() {
+        KiloMessages.shared.opensChat = false
         tab = .home
         homePath = [.chat]
     }
 
     var body: some Scene {
         WindowGroup {
-            // Stacked, not a safe area inset: that one covers each tab's navigation bar, and with it the way into Settings.
-            VStack(spacing: 0) {
-                if blocked {
-                    LockStrip { justifies = true } onReview: { reviews = true }
-                }
-                TabView(selection: $tab) {
-                    // Icons only; the names are for VoiceOver.
-                    Tab(value: AppTab.home) { HomeView(path: $homePath) { tab = $0 } } label: { Image(systemName: "house.fill") }
-                        .accessibilityLabel(Text("Overview"))
-                    Tab(value: AppTab.training) { TrainingView() } label: { Image(systemName: "dumbbell") }
-                        .accessibilityLabel(Text("Training"))
-                    Tab(value: AppTab.meals) { MealsView() } label: { Image(systemName: "fork.knife") }
-                        .accessibilityLabel(Text("Meals"))
-                    Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "bed.double.fill") }
-                        .accessibilityLabel(Text("Sleep"))
-                }
-                .runningWorkout(active.log) { showsWorkout = true }
-                .workoutCover(isPresented: $showsWorkout)
+            TabView(selection: $tab) {
+                // Icons only; the names are for VoiceOver.
+                Tab(value: AppTab.home) {
+                    HomeView(
+                        path: $homePath, lock: blocked ? LockStrip { justifies = true } onReview: { reviews = true } : nil
+                    ) { tab = $0 } onTrain: { log in
+                        if let log { active.start(log) }
+                        showsWorkout = true
+                    }
+                } label: { Image(systemName: "house.fill") }
+                    .accessibilityLabel(Text("Overview"))
+                Tab(value: AppTab.training) { TrainingView().tint(Subject.training.color) } label: { Image(systemName: "dumbbell.fill") }
+                    .accessibilityLabel(Text("Training"))
+                Tab(value: AppTab.meals) { MealsView().tint(Subject.food.color) } label: { Image(systemName: "fork.knife") }
+                    .accessibilityLabel(Text("Meals"))
+                Tab(value: AppTab.sleep) { SleepView() } label: { Image(systemName: "moon.fill") }
+                    .accessibilityLabel(Text("Sleep"))
             }
+            .runningWorkout(active.log) { showsWorkout = true }
+            .workoutCover(isPresented: $showsWorkout)
             .fullScreenCover(isPresented: Binding { morning } set: { _ in }) {
                 if let day = WakeShared.forcedReview() {
                     MissReviewView(day: day, purpose: .yesterdaysMiss) { wake = .now }
@@ -125,7 +137,8 @@ struct PhoneApp: App {
                 guard scenePhase == .active else { return }
                 wake = .now
                 // A penalty day, 15h still at home, or a routine to rethink: Kilo's chat opens to talk, once for each.
-                if !CommandLine.arguments.contains("-uiTest"), coach.opensForNews() { openChat() }
+                coach.hear()
+                if KiloMessages.shared.opensChat || !CommandLine.arguments.contains("-uiTest") && coach.opensForNews() { openChat() }
                 EmergencyExit.releaseIfDue()
                 Task { await WakeAlarm.reschedule() }
                 Task { await library.server.sync() }
@@ -139,7 +152,7 @@ struct PhoneApp: App {
                 }
             }
             .tint(.sky)
-            .environment(\.dayIsDone, dayIsDone)
+            .environment(\.heat, heat)
             .preferredColorScheme(.dark)
             .environment(library)
             .environment(active)
@@ -197,11 +210,16 @@ private struct RunningBar: View {
     }
 }
 
-/// What unlocks the apps today, above every tab; in the test period, what would.
-private struct LockStrip: View {
+/// What unlocks the apps today, on Home; in the test period, what would.
+struct LockStrip: View {
     let onNotGoing: () -> Void
     let onReview: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(onNotGoing: @escaping () -> Void, onReview: @escaping () -> Void) {
+        self.onNotGoing = onNotGoing
+        self.onReview = onReview
+    }
 
     var body: some View {
         // Side by side, large text squeezes the button until its label is cut.
@@ -230,9 +248,7 @@ private struct LockStrip: View {
             Button(review ? "Write report" : "Not going today", action: review ? onReview : onNotGoing)
                 .buttonStyle(PillButtonStyle(fills: large))
         }
-        .padding(.horizontal).padding(.vertical, 8)
-        .surface()
-        .padding(.horizontal, 8).padding(.bottom, 4)
-        .background(Color.screen)
+        .padding(.leading, 16).padding([.trailing, .vertical], 8)
+        .background(.black.opacity(0.28), in: .rect(cornerRadius: 26))
     }
 }

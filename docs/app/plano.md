@@ -149,6 +149,19 @@ O que acontece depois do treino: ver se cada exercício está andando, em palavr
 | 11.2 | Pôr ou corrigir a carga de um treino já salvo | Opus 5.6 | ✅ 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
 | 11.3 | O descanso do relógio mostra a série contra a da última vez | Opus 5.6 | ✅ 📱 | [#71](https://github.com/rohnavarro/lift/pull/71) |
 
+## Onda 12: Kilo v2 (2026-12-23)
+
+O Rodrigo: o app funciona muito bem, mas é feio, lento em algumas telas, a conversa parece aleatória e os avisos não ameaçam. Pesquisa de campo em apps de treino, saúde, comida, sono e coach, sistema visual novo ([DESIGN.md](../brand/DESIGN.md)) e as telas refeitas em cima dele.
+
+| # | Tarefa | Modelo | Estado | PR |
+|---|---|---|---|---|
+| 12.1 | Base visual (cor por assunto, céu com o humor do Kilo, letra condensada) e Início novo, sem cabeçalho | Opus 5.6 | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
+| 12.2 | Conversa como app de mensagem; avisos viram mensagens do Kilo nela, com o rosto dele, em rajada e com resposta; textos mais duros | Opus 5.6 | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
+| 12.3 | Treino, descanso, resumo, Dynamic Island e "Cadê você?" | Sonnet 5.6 | ✅ 📱 | [#79](https://github.com/rohnavarro/lift/pull/79) |
+| 12.4 | Refeições sem cabeçalho e adicionar comida | Sonnet 5.6 | ✅ 📱 | [#77](https://github.com/rohnavarro/lift/pull/77) |
+| 12.5 | Sono sem cabeçalho, Corpo, Ajustes e juramento | Sonnet 5.6 | ✅ 📱 | [#78](https://github.com/rohnavarro/lift/pull/78) |
+| 12.6 | Velocidade: datas sem `DateFormatter`, arquivos lidos fora da tela, nada pesado no desenho | todos | ✅ 📱 | [#76](https://github.com/rohnavarro/lift/pull/76) |
+
 ## Histórico
 
 - 2026-12-21: #45 (7.5) mergeado na `next`. Rodrigo decidiu: o app é só para o iPhone 16 dele, com letra normal; o que sobrou da auditoria sobre texto grande e VoiceOver não entra. Os testes de tela rodam num simulador de iPhone 16.
@@ -225,3 +238,5 @@ O que acontece depois do treino: ver se cada exercício está andando, em palavr
 - 2026-12-22: #68 (onda 10) mergeado na `next` e levado para a `main` pelo #69 (`3a078a8`), com CI e testes de tela verdes; build 32 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: aviso do fim do descanso com o iPhone bloqueado, lembrete de treino aberto, carga pela coroa do relógio e o resumo no iPhone depois de concluir pelo relógio.
 - 2026-12-22: onda 11 criada. O treino só no relógio ainda não mostra a comparação com a última vez: ele não recebe o histórico, e isso anda junto com o motor único (4.2).
 - 2026-12-22: #71 (onda 11) mergeado na `next` e levado para a `main` pelo #72 (`0972872`), com CI e testes de tela verdes; build 33 enviado ao TestFlight. O servidor não mudou. Falta conferir no aparelho: a linha "desde a última vez" no descanso do relógio (iPhone e relógio na mesma versão) e pôr a carga nos treinos salvos sem ela.
+- 2026-12-23: onda 12 criada. Também corrigido: rotina sem dia marcado não aparece mais como o treino de hoje quando as outras têm dia (era o "Hoje é Teste Lift"). O próximo TestFlight liga no App ID as duas permissões de aviso (mensagem e urgente), pela própria lane `beta`. Testar no iPhone se o aviso agendado mostra o rosto do Kilo: a Apple só documenta isso para mensagem recebida.
+- 2026-12-23: #77, #78 e #79 juntados no #76. Na revisão: a lista de exercícios do Histórico abria vazia (corrigido); telas de treino na cor do treino, e os botões na cor de cada aba. Testes de tela verdes; #76 mergeado na `next`. Falta o Rodrigo testar no iPhone.

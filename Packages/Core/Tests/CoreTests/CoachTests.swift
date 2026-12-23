@@ -192,3 +192,8 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(system("2027-01-10").contains("TEST PERIOD through 2027-01-10"))
     #expect(!system("2027-01-11").contains("TEST PERIOD"))
 }
+
+@Test func aNudgeIsUpToThreeMessages() {
+    #expect(Coach.bubbles("11h\n\n  still there, huh \nthe streak of 12 goes to zero\nfourth") == ["11h", "still there, huh", "the streak of 12 goes to zero"])
+    #expect(Coach.bubbles(" \n").isEmpty)
+}

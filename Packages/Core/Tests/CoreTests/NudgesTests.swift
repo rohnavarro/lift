@@ -11,7 +11,7 @@ private func nudges(_ day: String, _ proofs: [String: Proof]) -> [NudgeKind] {
 @Test func aNormalDayHasMorningCheckInAndEve() {
     let proofs: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .leftHome]
     let planned = rules.nudges(on: "2026-12-16", proofs: proofs)
-    #expect(planned == [PlannedNudge(kind: .morning, hour: 10, minute: 0), PlannedNudge(kind: .checkIn, hour: 15, minute: 0), PlannedNudge(kind: .eve, hour: 21, minute: 30)])
+    #expect(planned == [PlannedNudge(kind: .morning, hour: 10, minute: 0), PlannedNudge(kind: .lastCall, hour: 14, minute: 0), PlannedNudge(kind: .checkIn, hour: 15, minute: 0), PlannedNudge(kind: .eve, hour: 21, minute: 30)])
 }
 
 @Test func aDoneDayKeepsOnlyTheEve() {
@@ -84,7 +84,7 @@ private let atHome: [String: Proof] = ["2026-12-14": .leftHome, "2026-12-15": .l
 
 @Test func theCommitmentSilencesRemindersNextToIt() {
     // The morning push takes the scale's hour and the check-in takes lunch's.
-    #expect(dataNudges("2026-12-16", atHome, everythingWrong) == [.morning, .water, .checkIn, .waterLate, .eve, .bedtime])
+    #expect(dataNudges("2026-12-16", atHome, everythingWrong) == [.morning, .lastCall, .checkIn, .waterLate, .eve, .bedtime])
 }
 
 @Test func theCommitmentIsNeverDroppedForData() {

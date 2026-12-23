@@ -21,7 +21,9 @@ final class BathroomScale: NSObject {
     private static let isSample = CommandLine.arguments.contains("-scaleSample")
 
     private(set) var status = isSample ? Status.waiting : .off
-    private(set) var weighings = isSample ? sample : (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: url))) ?? []
+    private(set) var weighings = isSample ? sample : []
+    /// The file was read: before that, nothing is saved over it.
+    @ObservationIgnored private var isRead = isSample
     /// Turned on, whether or not the scale was found yet.
     var isOn: Bool { if case .off = status { false } else { true } }
     /// Sends the new weighing to the server.
@@ -34,8 +36,24 @@ final class BathroomScale: NSObject {
 
     override init() {
         super.init()
+        Task { take(await Task.detached { Self.stored() }.value) }
         // Here at launch: iOS relaunches Lift in the background for the scale and hands it back only to this identifier.
         if !Self.isSample, UserDefaults.standard.bool(forKey: Self.enabledKey) { start() }
+    }
+
+    private nonisolated static func stored() -> [Weighing] {
+        (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: url))) ?? []
+    }
+
+    private func take(_ stored: [Weighing]) {
+        guard !isRead else { return }
+        weighings = stored
+        isRead = true
+    }
+
+    /// For what can't wait for the read at launch: a weighing that arrives, or one being deleted.
+    private func readNow() {
+        if !isRead { take(Self.stored()) }
     }
 
     func setEnabled(_ on: Bool) {
@@ -100,6 +118,7 @@ final class BathroomScale: NSObject {
     private func save(kg: Double, impedances: [Double]) {
         let composition = Wla25.compute(
             heightCm: ScaleProfile.heightCm, weightKg: kg, impedances: impedances, age: ScaleProfile.age ?? 0, male: ScaleProfile.male)
+        readNow()
         // One decimal, as the scale shows it.
         weighings.append(Weighing(date: .now, weightKg: (kg * 10).rounded() / 10, impedances: impedances, composition: composition))
         store()
@@ -109,6 +128,7 @@ final class BathroomScale: NSObject {
     }
 
     func delete(_ weighing: Weighing) {
+        readNow()
         weighings.removeAll { $0.date == weighing.date }
         store()
         Task { await HealthFood.delete(weighing) }
@@ -208,6 +228,7 @@ extension BathroomScale: CBPeripheralDelegate {
             peripheral.setNotifyValue(true, for: characteristic)
         }
         MainActor.assumeIsolated {
+            readNow()
             write(link.profile(
                 now: .now, timeZone: .current, heightCm: ScaleProfile.heightCm, weightKg: weighings.last?.weightKg ?? 70,
                 age: ScaleProfile.age ?? 30, male: ScaleProfile.male))

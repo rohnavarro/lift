@@ -75,6 +75,9 @@ import SwiftUI
     init(library: Library) {
         self.library = library
         lines = (try? JSONDecoder().decode([Line].self, from: Data(contentsOf: Self.file))) ?? []
+        // Earlier versions showed the app's own requests as if the user had asked them.
+        let requests = [Coach.penaltyRequest(), Coach.checkInRequest(), Coach.routineRequest()]
+        for index in lines.indices where requests.contains(lines[index].text) { lines[index].shown = "" }
         oath = UserDefaults(suiteName: CommitmentStore.appGroup)?.string(forKey: Self.oathKey)
         // Reports written before this version are not news.
         if UserDefaults.standard.object(forKey: Self.reportSeenKey) == nil {
@@ -92,8 +95,15 @@ import SwiftUI
 
     /// Kilo's proposals in `line`, in order.
     func proposals(in line: Line) -> [CoachProposal] {
-        line.role == .assistant && line.blocks != nil ? CoachTools.proposals(in: line.message, records: records) : []
+        guard line.role == .assistant, line.blocks != nil else { return [] }
+        if let known = proposed[line.id] { return known }
+        let new = CoachTools.proposals(in: line.message, records: records)
+        proposed[line.id] = new
+        return new
     }
+
+    /// As each was first shown: the chat asks on every key typed, and `records` reads a file.
+    @ObservationIgnored private var proposed: [UUID: [CoachProposal]] = [:]
 
     /// True while the card's buttons work: its line is the last one and the card has no answer yet.
     func isOpen(_ id: String, in line: Line) -> Bool { line.id == waiting?.id && line.decisions?[id] == nil && !isSending }
@@ -153,18 +163,17 @@ import SwiftUI
     }
 
     /// What Kilo brings up by himself, in order; `stamp` keeps each to once a day, the routine to once a week.
-    private var topics: [(key: String, stamp: String, due: Bool, request: String, shown: String)] {
+    private var topics: [(key: String, stamp: String, due: Bool, request: String)] {
         let store = CommitmentStore.shared
         let today = Days.key(Date())
         return [
-            ("coachPenalty", today, !store.status.penalty.isEmpty && !store.reportFiled(on: today), Coach.penaltyRequest(), String(localized: "Why is today a penalty day?")),
-            ("coachCheckIn", today, store.checkInDue(), Coach.checkInRequest(), String(localized: "I haven't left home yet.")),
-            ("coachRoutine", Days.week(of: today)[0], store.routineMisses() >= CommitmentStore.routineMissLimit,
-             Coach.routineRequest(), String(localized: "Let's talk about my routine.")),
+            ("coachPenalty", today, !store.status.penalty.isEmpty && !store.reportFiled(on: today), Coach.penaltyRequest()),
+            ("coachCheckIn", today, store.checkInDue(), Coach.checkInRequest()),
+            ("coachRoutine", Days.week(of: today)[0], store.routineMisses() >= CommitmentStore.routineMissLimit, Coach.routineRequest()),
         ]
     }
 
-    private var nextTopic: (key: String, stamp: String, due: Bool, request: String, shown: String)? {
+    private var nextTopic: (key: String, stamp: String, due: Bool, request: String)? {
         topics.first { $0.due && UserDefaults.standard.string(forKey: $0.key) != $0.stamp }
     }
 
@@ -175,11 +184,39 @@ import SwiftUI
         return true
     }
 
+    /// The notifications that fired become lines of the chat, at the time they fired. Left for later while a talk is running or a card waits.
+    func hear() {
+        guard !isSending, waiting == nil else { return }
+        let heard = KiloMessages.takeHeard()
+        guard !heard.isEmpty else { return }
+        for (index, said) in heard.enumerated() {
+            // A hidden line of the user's before each burst, so what Kilo wrote reaches Claude: its history starts with the user.
+            if index == 0 || heard[index - 1].kind != said.kind {
+                var request = Line(role: .user, text: Coach.openingRequest, shown: "")
+                request.at = said.at
+                lines.append(request)
+            }
+            var line = Line(role: .assistant, text: said.text)
+            line.at = said.at
+            lines.append(line)
+            // Said once is enough.
+            let topic: String? = switch said.kind {
+            case .penalty: "coachPenalty"
+            case .checkIn: "coachCheckIn"
+            default: nil
+            }
+            if let topic { UserDefaults.standard.set(Days.key(said.at), forKey: topic) }
+        }
+        save()
+    }
+
     /// Puts Kilo's own opening in the chat, written by the app, when today holds something he has not raised yet.
     /// Skipped while a talk of `topics` is about to start, or a card waits for an answer.
     func open() {
         guard !isSending, waiting == nil, !hasKey || nextTopic == nil else { return }
         let today = Days.key(Date())
+        // He already wrote today: nothing to break the ice about.
+        guard !lines.contains(where: { $0.role == .assistant && Days.key($0.at) == today }) else { return }
         let facts = DayFacts.current(library: library)
         let raised = (UserDefaults.standard.stringArray(forKey: Self.raisedKey) ?? []).filter { $0.hasPrefix(today) }
         let news = facts.openings(hour: Calendar.current.component(.hour, from: Date()))
@@ -238,7 +275,7 @@ import SwiftUI
     /// Kilo says what is due, one message per topic; stops at the first error.
     func speakUpIfDue() async -> LocalizedStringKey? {
         while hasKey, !isSending, let topic = nextTopic {
-            if let error = await send(topic.request, shown: topic.shown) { return error }
+            if let error = await send(topic.request, shown: "") { return error }
             UserDefaults.standard.set(topic.stamp, forKey: topic.key)
         }
         return nil
@@ -250,7 +287,7 @@ import SwiftUI
         guard hasKey, !isSending,
               let latest = CommitmentStore.shared.days.compactMapValues(\.review).filter({ $0.value.at > seen }).max(by: { $0.value.at < $1.value.at })
         else { return nil }
-        let error = await send(Coach.reportRequest(day: latest.key, review: latest.value), shown: String(localized: "I wrote my miss report."))
+        let error = await send(Coach.reportRequest(day: latest.key, review: latest.value), shown: "")
         if error == nil { UserDefaults.standard.set(latest.value.at, forKey: Self.reportSeenKey) }
         return error
     }

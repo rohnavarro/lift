@@ -7,7 +7,7 @@ import WatchConnectivity
 @MainActor
 @Observable
 final class Library: NSObject {
-    struct Item: Identifiable {
+    struct Item: Identifiable, Sendable {
         let url: URL
         let info: SetRecording.Info
         var id: URL { url }
@@ -35,6 +35,8 @@ final class Library: NSObject {
 
     override init() {
         super.init()
+        // The workouts now, so the first screen is right from the start; the recordings can come later.
+        workouts = Self.readWorkouts()
         reload()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
@@ -42,26 +44,49 @@ final class Library: NSObject {
         }
     }
 
+    /// Reads the files again, off the main thread: a year of workouts and recordings takes long enough to freeze a screen.
     func reload() {
-        recordings = LocalFiles.all("csv")
-            .compactMap { url in (try? SetRecording.info(ofFileAt: url)).map { Item(url: url, info: $0) } }
-            .sorted { $0.info.startedAt > $1.info.startedAt }
-        // Every set of every workout would fill the iPhone, so only the newest stay: about 60 MB.
-        let old = Set(recordings.filter { $0.info.exercise == nil }.dropFirst(100).map(\.url))
-        for url in old { try? FileManager.default.removeItem(at: url) }
-        recordings.removeAll { old.contains($0.url) }
-        workouts = LocalFiles.all("json")
-            .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
-            .sorted { $0.startedAt > $1.startedAt }
-        label()
+        reads += 1
+        let read = reads
+        Task {
+            let (recordings, workouts) = await Task.detached(priority: .userInitiated) {
+                let workouts = Self.readWorkouts()
+                return (Self.readRecordings(labeledBy: workouts), workouts)
+            }.value
+            // A newer read is on its way, and this one may not have what was saved since.
+            guard read == reads else { return }
+            self.recordings = recordings
+            self.workouts = workouts
+            changed()
+        }
+    }
+
+    /// Counts the reads asked for, so only the newest lands.
+    @ObservationIgnored private var reads = 0
+
+    private func changed() {
         shareWithWidget()
         Task { await server.sync() }
         // A saved workout changes what is worth a reminder.
         Task { await CoachNotifications.refresh() }
     }
 
-    /// Writes into the recordings what the user said about their sets, however late either one arrived.
-    private func label() {
+    /// Newest first.
+    private nonisolated static func readWorkouts() -> [CompletedWorkout] {
+        LocalFiles.all("json")
+            .compactMap { try? JSONDecoder().decode(CompletedWorkout.self, from: Data(contentsOf: $0)) }
+            .sorted { $0.startedAt > $1.startedAt }
+    }
+
+    private nonisolated static func readRecordings(labeledBy workouts: [CompletedWorkout]) -> [Item] {
+        var recordings = LocalFiles.all("csv")
+            .compactMap { url in (try? SetRecording.info(ofFileAt: url)).map { Item(url: url, info: $0) } }
+            .sorted { $0.info.startedAt > $1.info.startedAt }
+        // Every set of every workout would fill the iPhone, so only the newest stay: about 60 MB.
+        let old = Set(recordings.filter { $0.info.exercise == nil }.dropFirst(100).map(\.url))
+        for url in old { try? FileManager.default.removeItem(at: url) }
+        recordings.removeAll { old.contains($0.url) }
+        // What the user said about their sets, however late either one arrived.
         for info in workouts.relabeled(recordings.map(\.info)) {
             guard let i = recordings.firstIndex(where: { $0.info.id == info.id }) else { continue }
             let url = recordings[i].url
@@ -70,6 +95,14 @@ final class Library: NSObject {
                   (try? new.write(to: url, options: .atomic)) != nil else { continue }
             recordings[i] = Item(url: url, info: info)
         }
+        return recordings
+    }
+
+    /// In memory right away, so the screen that comes next already has it.
+    private func keep(_ workout: CompletedWorkout) {
+        workouts.removeAll { $0.id == workout.id }
+        workouts.insert(workout, at: workouts.firstIndex { $0.startedAt < workout.startedAt } ?? workouts.endIndex)
+        reload()
     }
 
     /// The movement of a set counted by this iPhone during a workout.
@@ -87,6 +120,7 @@ final class Library: NSObject {
 
     func deleteRecordings(at offsets: IndexSet) {
         for index in offsets { try? FileManager.default.removeItem(at: recordings[index].url) }
+        recordings = recordings.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
         reload()
     }
 
@@ -98,14 +132,14 @@ final class Library: NSObject {
         }
         CommitmentStore.shared.record(workout)
         if workout.writesHealth == true { Task { await HealthFood.save(workout) } }
-        reload()
+        keep(workout)
         return true
     }
 
     /// A load corrected afterwards. Apple Health and the proof of the day don't have it, so they stay.
     func correct(_ workout: CompletedWorkout) {
-        do { try LocalFiles.write(workout) } catch { failedToSave = true }
-        reload()
+        do { try LocalFiles.write(workout) } catch { failedToSave = true; return }
+        keep(workout)
     }
 
     /// The news that the watch records a workout can arrive after this iPhone saved it: then the iPhone's copy in Health goes.
@@ -127,6 +161,7 @@ final class Library: NSObject {
     func delete(_ workout: CompletedWorkout) {
         try? FileManager.default.removeItem(at: LocalFiles.directory.appending(path: "\(workout.id.uuidString).json"))
         if workout.writesHealth == true { Task { await HealthFood.delete(workout) } }
+        workouts.removeAll { $0.id == workout.id }
         reload()
     }
 

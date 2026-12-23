@@ -205,37 +205,47 @@ public enum Days {
         return calendar
     }()
 
-    private static func formatter(_ zone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = zone
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
+    /// By hand and not with a DateFormatter: screens ask for hundreds of days each time they draw, and a formatter takes far longer.
+    private static func write(_ date: Date, _ calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let padded = { (value: Int, width: Int) in
+            let digits = String(value)
+            return String(repeating: "0", count: max(0, width - digits.count)) + digits
+        }
+        return "\(padded(parts.year!, 4))-\(padded(parts.month!, 2))-\(padded(parts.day!, 2))"
+    }
+
+    private static func read(_ day: String, _ calendar: Calendar) -> Date {
+        let parts = day.split(separator: "-").map { Int($0)! }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))!
+    }
+
+    private static func local(_ zone: TimeZone) -> Calendar {
+        var local = calendar
+        local.timeZone = zone
+        return local
     }
 
     /// The local day of `date`.
-    public static func key(_ date: Date, in zone: TimeZone = .current) -> String { formatter(zone).string(from: date) }
+    public static func key(_ date: Date, in zone: TimeZone = .current) -> String { write(date, local(zone)) }
 
     /// Noon of that local day, to show it or to ask for what happened in it.
     public static func noon(_ day: String, in zone: TimeZone = .current) -> Date {
-        formatter(zone).date(from: day)!.addingTimeInterval(12 * 3600)
+        read(day, local(zone)).addingTimeInterval(12 * 3600)
     }
 
     public static func adding(_ days: Int, to day: String) -> String {
-        let utc = formatter(calendar.timeZone)
-        return utc.string(from: calendar.date(byAdding: .day, value: days, to: utc.date(from: day)!)!)
+        write(calendar.date(byAdding: .day, value: days, to: read(day, calendar))!, calendar)
     }
 
     /// 1 for Monday through 7 for Sunday.
     public static func weekday(_ day: String) -> Int {
-        (calendar.component(.weekday, from: formatter(calendar.timeZone).date(from: day)!) + 5) % 7 + 1
+        (calendar.component(.weekday, from: read(day, calendar)) + 5) % 7 + 1
     }
 
     /// Monday to Sunday.
     public static func week(of day: String) -> [String] {
-        let date = formatter(calendar.timeZone).date(from: day)!
-        let monday = calendar.dateInterval(of: .weekOfYear, for: date)!.start
-        return (0..<7).map { adding($0, to: key(monday, in: calendar.timeZone)) }
+        let monday = 1 - weekday(day)
+        return (0..<7).map { adding(monday + $0, to: day) }
     }
 }

@@ -33,7 +33,7 @@ struct LiveSensorView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .screen()
+        .screen(.training)
         .navigationTitle("iPhone as sensor")
         .onChange(of: counter.phase) {
             switch counter.phase {

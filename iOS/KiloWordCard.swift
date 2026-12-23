@@ -7,11 +7,12 @@ extension Notification.Name {
     static let openKilo = Notification.Name("openKilo")
 }
 
-/// Kilo's word of the day, on Home. Tapping it opens the chat.
+/// Kilo's word of the day, on Home's sky. Tapping it opens the chat.
 struct KiloWordCard: View {
     @Environment(Library.self) private var library
     @Environment(CoachSession.self) private var session
     @Environment(Nutrition.self) private var nutrition
+    @Environment(BathroomScale.self) private var scale
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date.now
     @State private var lastNight: LastNight?
@@ -20,21 +21,19 @@ struct KiloWordCard: View {
     @State private var voiced: (source: String, text: String)?
 
     var body: some View {
-        let word = DayFacts.current(day: Days.key(now), library: library, food: nutrition.log, lastNight: lastNight)
+        let word = DayFacts.current(day: Days.key(now), library: library, food: nutrition.log, weighings: scale.weighings, lastNight: lastNight)
             .word(hour: Calendar.current.component(.hour, from: now))
         let source = word.text
         Button { NotificationCenter.default.post(name: .openKilo, object: nil) } label: {
-            HStack(spacing: 12) {
-                Mascot(mood: face(word.mood)).frame(width: 44, height: 24)
-                Text(verbatim: voiced?.source == source ? voiced?.text ?? source : source)
-                    .font(.subheadline)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .surface(cornerRadius: 30)
+            Text(verbatim: voiced?.source == source ? voiced?.text ?? source : source)
+                .font(.kilo(.title2))
+                .foregroundStyle(.white)
+                .lineLimit(5)
+                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentTransition(.opacity)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("kilo-word")
@@ -54,26 +53,18 @@ struct KiloWordCard: View {
             voiced = (source, await session.word(source))
         }
     }
-
-    private func face(_ mood: KiloWord.Mood) -> Mascot.Mood {
-        switch mood {
-        case .normal: .normal
-        case .happy: .happy
-        case .waiting: .waiting
-        case .angry: .angry
-        }
-    }
 }
 
 extension DayFacts {
     /// The facts of `day` from the app's stores.
     @MainActor static func current(
-        day: String = Days.key(.now), library: Library, food: FoodLog = FoodLogStore.shared.log, lastNight: LastNight? = nil
+        day: String = Days.key(.now), library: Library, food: FoodLog = FoodLogStore.shared.log,
+        weighings: [Weighing]? = nil, lastNight: LastNight? = nil
     ) -> DayFacts {
         let store = CommitmentStore.shared
         return DayFacts(
             day: day, rules: store.rules, proofs: store.days.mapValues(\.counted), workouts: library.workouts, plans: library.payload.plans,
-            food: food, weighings: (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: BathroomScale.url))) ?? [],
+            food: food, weighings: weighings ?? (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: BathroomScale.url))) ?? [],
             lastNight: lastNight, reviewDue: day == Days.key(.now) && store.reviewDue() != nil,
             reported: store.reportFiled(on: day))
     }
@@ -101,6 +92,10 @@ extension KiloWord.Line {
         case .weekAtRisk(let toGo, false): String(localized: "\(toGo) still to go this week and no day to spare.")
         case .done(let done, let toGo): String(localized: "Done for today. \(done) this week, \(toGo) to go.")
         case .training(let done, let toGo): String(localized: "\(done) this week, \(toGo) to go.")
+        case .stillHome: String(localized: "Still home? The day won't train itself.")
+        case .lastCall(streak: 2...): String(localized: "Past 2 p.m. and nothing. Stay in and your streak goes back to zero.")
+        case .lastCall: String(localized: "Past 2 p.m. and nothing. Out the door, now.")
+        case .twoInARow: String(localized: "Yesterday you didn't go. Today again? Not happening.")
         case .rest(let done, let toGo): String(localized: "Rest day. \(done) this week, \(toGo) to go.")
         case .weekComplete(let done): String(localized: "\(done) this week: goal hit. Don't get soft.")
         case .proteinShort(let grams): String(localized: "Protein is \(grams) g short, dinner needs to fix it.")

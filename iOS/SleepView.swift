@@ -18,26 +18,38 @@ struct SleepView: View {
         _ = visits
         return NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 32) {
                     if let night {
-                        picker(night)
-                        ScoreCard(night: night, score: SleepScore(night, previous: sleep.nights))
-                        StagesCard(night: night)
-                        TrendCard(nights: sleep.nights, until: night.day)
-                        BodyCard(night: night, notes: VitalNote.notes(for: night, previous: sleep.nights))
-                        thisNight(night)
-                    } else {
+                        let score = sleep.scores[night.day] ?? SleepScore(night, previous: sleep.nights)
+                        Headline(night: night, score: score)
+                        Stages(night: night)
+                        Trend(nights: sleep.nights, until: night.day)
+                        VStack(spacing: 0) {
+                            Divider()
+                            BodyRow(night: night, notes: VitalNote.notes(for: night, previous: sleep.nights))
+                            Divider()
+                            TwoWeeksRow(nights: sleep.nights, until: night.day)
+                            Divider()
+                            thisNight(night, score)
+                            Divider()
+                        }
+                        .padding(.horizontal, 20)
+                    } else if sleep.isRead {
                         empty
                     }
                     nextAlarm
                 }
-                .padding()
+                .padding(.vertical)
             }
-            .screen()
-            .navigationTitle("Sleep")
+            .screen(.sleep)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button { showsWake = true } label: { Label("Wake up", systemImage: "alarm") }
+                if let night {
+                    ToolbarItem(placement: .principal) { picker(night) }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showsWake = true } label: { Label("Wake up", systemImage: "alarm") }
+                }
             }
             .sheet(isPresented: $showsWake, onDismiss: { visits += 1 }) { SettingsView(page: .wake) }
             .refreshable { await sleep.load() }
@@ -45,24 +57,19 @@ struct SleepView: View {
         }
     }
 
-    private func thisNight(_ night: Night) -> some View {
+    private func thisNight(_ night: Night, _ score: SleepScore) -> some View {
         NavigationLink {
             Detail(title: "This night") {
-                ScoreParts(score: SleepScore(night, previous: sleep.nights))
+                ScoreParts(score: score)
                 Interruptions(night: night)
                 let record = sleep.mornings.last { $0.day == night.day }
                 let up = WakeAlarm.gotUp[night.day]
-                if record != nil || up != nil { MorningCard(record: record, up: up) }
+                if record != nil || up != nil { Morning(record: record, up: up) }
             }
         } label: {
-            HStack {
-                Text("This night").font(.headline)
-                Spacer()
-                Chevron()
-            }
-            .frame(minHeight: 24)
-            .card()
-            .contentShape(.rect)
+            RowTitle(title: "This night")
+                .frame(minHeight: 56)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
@@ -79,33 +86,39 @@ struct SleepView: View {
             }
             .font(.footnote)
             .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal)
         }
     }
 
     private func picker(_ night: Night) -> some View {
         let days = sleep.nights.map(\.day)
         let index = days.firstIndex(of: night.day) ?? days.count - 1
-        return HStack {
+        return HStack(spacing: 4) {
             Button { shown = days[index - 1] } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
                 .disabled(index == 0)
                 .accessibilityLabel("Previous night")
-            Spacer()
-            VStack(spacing: 2) {
-                Text(night.wake, format: .dateTime.weekday(.wide).day().month()).font(.headline)
-                Text(verbatim: "\(night.bedtime.formatted(date: .omitted, time: .shortened)) → \(night.wake.formatted(date: .omitted, time: .shortened))")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            Group {
+                if night.day == Days.key(.now) {
+                    Text("Last night")
+                } else {
+                    Text(night.wake, format: .dateTime.weekday().day().month())
+                }
             }
-            Spacer()
+            .font(.headline)
+            .contentTransition(.numericText())
             Button { shown = days[index + 1] } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
                 .disabled(index == days.count - 1)
                 .accessibilityLabel("Next night")
         }
+        .foregroundStyle(.white)
+        .sensoryFeedback(.selection, trigger: night.day)
     }
 
     private var empty: some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: "bed.double.fill").font(.largeTitle).foregroundStyle(Color.sky)
-            Text("Sleep with your Apple Watch").font(.title3.bold())
+            Text("Sleep with your Apple Watch").font(.poster(44))
             Text("Kilo reads your nights from Apple Health: the stages, your heart and your breathing. Turn on Sleep in the Health app and wear the watch to bed.")
                 .foregroundStyle(.secondary)
             if sleep.isLoading {
@@ -114,7 +127,7 @@ struct SleepView: View {
                 Button("Allow Apple Health") { Task { await sleep.load() } }.buttonStyle(PillButtonStyle(isPrimary: true))
             }
         }
-        .card()
+        .padding(.horizontal, 20)
     }
 }
 
@@ -124,12 +137,13 @@ func sleepDuration(_ seconds: TimeInterval) -> String {
 }
 
 extension SleepStage {
+    /// Blues, lighter the lighter the sleep; awake is chalk.
     var color: Color {
         switch self {
         case .awake: .plate
-        case .rem: Color(hex: 0x4FC3F7)
-        case .core, .asleep: .done
-        case .deep: Color(hex: 0x4B2FB8)
+        case .rem: Color(hex: 0xB4D5FF)
+        case .core, .asleep: .sky
+        case .deep: Color(hex: 0x2563EB)
         case .inBed: .raised
         }
     }
@@ -153,49 +167,71 @@ private struct Detail<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) { content }.padding()
+            VStack(spacing: 0) { content }.padding(.horizontal, 20)
         }
-        .screen()
+        .screen(.sleep)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-private struct Chevron: View {
-    var body: some View { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
+private extension View {
+    /// A part of a pushed screen: flat on it, a thin line under.
+    func part() -> some View {
+        padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .bottom) { Divider() }
+    }
 }
 
-private struct ScoreCard: View {
+private struct RowTitle: View {
+    let title: LocalizedStringKey
+    var detail: Text?
+
+    var body: some View {
+        HStack {
+            Text(title).font(.headline)
+            Spacer()
+            detail?.font(.footnote).foregroundStyle(.secondary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// "6h49": short enough to be read from across the room.
+private func compact(_ seconds: TimeInterval) -> String {
+    let minutes = Int((seconds / 60).rounded())
+    return "\(minutes / 60)h" + String(format: "%02d", minutes % 60)
+}
+
+/// How long, and the verdict in one line.
+private struct Headline: View {
     let night: Night
     let score: SleepScore
 
     var body: some View {
-        HStack(spacing: 18) {
-            ZStack {
-                Circle().stroke(Color.raised, lineWidth: 9)
-                Circle().trim(from: 0, to: Double(score.total) / 100)
-                    .stroke(Color.done, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(String(score.total)).font(.figure(.largeTitle))
-            }
-            .frame(width: 84, height: 84)
-            .accessibilityElement()
-            .accessibilityLabel(Text("Sleep score \(String(score.total)) of 100"))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(label).font(.title3.weight(.semibold))
-                Text("\(sleepDuration(night.asleep)) asleep").font(.subheadline)
-            }
+        let verdict = switch score.label {
+        case .excellent: String(localized: "Excellent")
+        case .good: String(localized: "Good")
+        case .fair: String(localized: "Fair")
+        case .poor: String(localized: "Poor")
         }
-        .card()
-    }
-
-    private var label: LocalizedStringKey {
-        switch score.label {
-        case .excellent: "Excellent"
-        case .good: "Good"
-        case .fair: "Fair"
-        case .poor: "Poor"
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: compact(night.asleep))
+                .font(.poster(130))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
+                .accessibilityLabel(Text("\(sleepDuration(night.asleep)) asleep"))
+            HStack(spacing: 6) {
+                Text(verbatim: "\(verdict) ·")
+                Text("Score \(score.total)").contentTransition(.numericText())
+            }
+            .font(.title3.weight(.semibold))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(verdict). " + String(localized: "Sleep score \(String(score.total)) of 100")))
         }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .animation(.spring, value: night.day)
     }
 }
 
@@ -205,24 +241,24 @@ private struct ScoreParts: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            part("Duration", score.duration, of: 50)
-            if let bedtime = score.bedtime { part("Bedtime", bedtime, of: 30) }
-            part("Interruptions", score.interruptions, of: 20)
+            row("Duration", score.duration, of: 50)
+            if let bedtime = score.bedtime { row("Bedtime", bedtime, of: 30) }
+            row("Interruptions", score.interruptions, of: 20)
         }
-        .card()
+        .part()
     }
 
-    private func part(_ title: LocalizedStringKey, _ points: Int, of total: Int) -> some View {
+    private func row(_ title: LocalizedStringKey, _ points: Int, of total: Int) -> some View {
         HStack {
             Text(title).foregroundStyle(.secondary)
             Spacer()
-            Text(verbatim: "\(points)/\(total)").monospacedDigit()
+            Text(verbatim: "\(points)/\(total)").font(.figure(.title3))
         }
-        .font(.subheadline)
     }
 }
 
-private struct StagesCard: View {
+/// The hypnogram edge to edge, with the night's two ends under it and the time in each stage.
+private struct Stages: View {
     let night: Night
     /// Where the finger is on the chart.
     @State private var scrubbed: Date?
@@ -241,31 +277,30 @@ private struct StagesCard: View {
         let span = (segments.map(\.start).min() ?? night.bedtime)...(segments.map(\.end).max() ?? night.wake)
         let time = scrubbed.map { min(max($0, span.lowerBound), span.upperBound) }
         let picked = time.flatMap { segments.nearest(to: $0) }
-        VStack(alignment: .leading, spacing: 12) {
-            // In the header: the finger would cover a note on the chart. A fixed height, so nothing jumps.
-            VStack(alignment: .leading, spacing: 0) {
-                if let picked, let time {
-                    Text(verbatim: "\(picked.stage.name) · \(clockTime(time))").font(.headline).foregroundStyle(picked.stage == .deep ? Color.done : picked.stage.color)
-                    Text(verbatim: "\(sleepDuration(picked.end.timeIntervalSince(picked.start))) · \(clockTime(picked.start))–\(clockTime(picked.end))")
-                        .font(.footnote).foregroundStyle(.secondary)
-                } else {
-                    Text("Stages").font(.headline)
-                }
-            }
-            .frame(height: 42, alignment: .topLeading)
+        VStack(alignment: .leading, spacing: 8) {
             if night.hasStages {
+                // Above the chart: the finger would cover a note on it. A fixed height, so nothing jumps.
+                VStack(alignment: .leading, spacing: 0) {
+                    if let picked, let time {
+                        Text(verbatim: "\(picked.stage.name) · \(clockTime(time))").font(.headline).foregroundStyle(picked.stage.color)
+                        Text(verbatim: "\(sleepDuration(picked.end.timeIntervalSince(picked.start))) · \(clockTime(picked.start))–\(clockTime(picked.end))")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40, alignment: .topLeading)
+                .padding(.horizontal, 20)
                 Chart {
                     ForEach(changes, id: \.1.start) { before, after in
                         RuleMark(
                             x: .value("Time", after.start),
                             yStart: .value("Stage", Self.level(before.stage)), yEnd: .value("Stage", Self.level(after.stage)))
-                            .foregroundStyle(Color.secondary.opacity(0.4))
+                            .foregroundStyle(Color.sky.opacity(0.25))
                             .lineStyle(StrokeStyle(lineWidth: 1))
                     }
                     ForEach(segments, id: \.start) { segment in
                         RectangleMark(
                             xStart: .value("Start", segment.start), xEnd: .value("End", segment.end),
-                            yStart: .value("Stage", Self.level(segment.stage) - 0.3), yEnd: .value("Stage", Self.level(segment.stage) + 0.3))
+                            yStart: .value("Stage", Self.level(segment.stage) - 0.42), yEnd: .value("Stage", Self.level(segment.stage) + 0.42))
                             .foregroundStyle(segment.stage.color)
                             .cornerRadius(6)
                             .opacity(picked == nil || picked == segment ? 1 : 0.35)
@@ -276,40 +311,46 @@ private struct StagesCard: View {
                 }
                 .chartXScale(domain: span)
                 .chartYScale(domain: -0.5...3.5)
-                .chartYAxis {
-                    AxisMarks(values: [0.0, 1, 2, 3]) { value in
-                        AxisValueLabel {
-                            if let level = value.as(Double.self) { Text(Self.order[Self.order.count - 1 - Int(level)].name) }
-                        }
-                    }
-                }
-                .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 2)) { _ in AxisValueLabel(format: .dateTime.hour()) } }
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
                 .chartXSelection(value: $scrubbed)
                 .sensoryFeedback(trigger: picked?.start) { _, new in new == nil ? nil : .selection }
                 .frame(height: 150)
-                .accessibilityHidden(true)
-                HStack {
-                    duration(.rem, night.rem)
-                    Spacer()
-                    duration(.core, night.core)
-                    Spacer()
-                    duration(.deep, night.deep)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Stages"))
+                .accessibilityIdentifier("stages")
+            }
+            HStack {
+                Text(verbatim: clockTime(night.bedtime))
+                Spacer()
+                Text(verbatim: clockTime(night.wake))
+            }
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 20)
+            if night.hasStages {
+                HStack(alignment: .top, spacing: 28) {
+                    total(.rem, night.rem)
+                    total(.core, night.core)
+                    total(.deep, night.deep)
                 }
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 20).padding(.top, 14)
             } else {
-                Text("This night has no stages: it was recorded without an Apple Watch on the wrist.").font(.footnote).foregroundStyle(.secondary)
+                Text("This night has no stages: it was recorded without an Apple Watch on the wrist.")
+                    .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 20)
             }
         }
-        .card()
     }
 
     private func clockTime(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
-    private func duration(_ stage: SleepStage, _ time: TimeInterval) -> some View {
-        Text(verbatim: "\(stage.name) \(time.hoursAndMinutes)")
+    private func total(_ stage: SleepStage, _ time: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Capsule().fill(stage.color).frame(width: 28, height: 6)
+            Text(verbatim: compact(time)).font(.poster(34)).contentTransition(.numericText())
+            Text(verbatim: stage.name).font(.footnote).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -318,12 +359,12 @@ private struct Interruptions: View {
 
     var body: some View {
         HStack {
-            Stat(title: "Awakenings", value: Text(String(night.awakenings)))
+            Stat(title: "Awakenings", value: Text(String(night.awakenings)), font: .figure(.title2))
             if let wait = night.fallingAsleep {
-                Stat(title: "Falling asleep", value: Text(sleepDuration(wait)))
+                Stat(title: "Falling asleep", value: Text(sleepDuration(wait)), font: .figure(.title2))
             }
         }
-        .card()
+        .part()
     }
 }
 
@@ -341,7 +382,7 @@ extension NightVitals {
 }
 
 /// Up to four of the night's readings, the ones off their usual first in line for a place. A tap opens all of them.
-private struct BodyCard: View {
+private struct BodyRow: View {
     let night: Night
     let notes: [VitalNote]
 
@@ -356,32 +397,27 @@ private struct BodyCard: View {
             return spare >= 0
         }.prefix(4)
         NavigationLink {
-            Detail(title: "Your body at night") { VitalsCard(night: night, notes: notes) }
+            Detail(title: "Your body at night") { Vitals(night: night, notes: notes) }
         } label: {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Your body at night").font(.headline)
-                    Spacer()
-                    if !measured.isEmpty {
-                        Text("\(measured.count - off.count) of \(measured.count) as usual").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Chevron()
-                }
+                RowTitle(
+                    title: "Your body at night",
+                    detail: measured.isEmpty ? nil : Text("\(measured.count - off.count) of \(measured.count) as usual"))
                 if !shown.isEmpty {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
-                        ForEach(shown, id: \.kind) { reading in
-                            chip(reading.kind, reading.value, isOff: off.contains(reading.kind))
+                    HStack(alignment: .top) {
+                        ForEach(shown, id: \.kind) { item in
+                            reading(item.kind, item.value, isOff: off.contains(item.kind))
                         }
                     }
                 }
             }
-            .card()
+            .padding(.vertical, 16)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
 
-    private func chip(_ kind: VitalNote.Kind, _ value: String, isOff: Bool) -> some View {
+    private func reading(_ kind: VitalNote.Kind, _ value: String, isOff: Bool) -> some View {
         let name: LocalizedStringKey = switch kind {
         case .heartRate: "Heart"
         case .hrv: "Variation"
@@ -390,16 +426,16 @@ private struct BodyCard: View {
         case .oxygen: "Oxygen"
         }
         return VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.caption).foregroundStyle(isOff ? Color.partial : Color.secondary)
-            Text(verbatim: value).font(.figure(.body)).foregroundStyle(isOff ? Color.partial : Color.primary)
+            Text(verbatim: value).font(.figure(.title3)).foregroundStyle(isOff ? Color.partial : .primary)
+            Text(name).font(.caption).foregroundStyle(isOff ? Color.partial : .secondary)
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isOff ? Color.partial.opacity(0.14) : Color.raised.opacity(0.6), in: .rect(cornerRadius: 14))
     }
 }
 
-private struct VitalsCard: View {
+private struct Vitals: View {
     let night: Night
     let notes: [VitalNote]
 
@@ -424,7 +460,7 @@ private struct VitalsCard: View {
                 Text("The watch measured nothing else this night.").font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .card()
+        .part()
     }
 
     private func row(_ title: LocalizedStringKey, _ value: String, _ kind: VitalNote.Kind, extra: String? = nil) -> some View {
@@ -462,7 +498,7 @@ private struct VitalsCard: View {
 }
 
 /// How the watch woke the user.
-private struct MorningCard: View {
+private struct Morning: View {
     let record: WakeRecord?
     let up: Date?
 
@@ -473,7 +509,7 @@ private struct MorningCard: View {
                 Text("Up at \(up.formatted(date: .omitted, time: .shortened))").font(.subheadline)
             }
         }
-        .card()
+        .part()
     }
 
     @ViewBuilder
@@ -496,43 +532,40 @@ private struct MorningCard: View {
     }
 }
 
-/// The last two weeks, against the target.
-private struct TrendCard: View {
+private func recent(_ nights: [Night], until: String) -> [Night] {
+    Array(nights.filter { $0.day <= until }.suffix(14))
+}
+
+private func average(_ nights: [Night]) -> TimeInterval {
+    nights.isEmpty ? 0 : nights.reduce(0) { $0 + $1.asleep } / Double(nights.count)
+}
+
+/// The last two weeks against the target: the debt in a sentence, and a bar a night.
+private struct Trend: View {
     let nights: [Night]
     let until: String
-    @Environment(Library.self) private var library
     /// Where the finger is on the chart.
     @State private var scrubbed: Date?
 
-    private static func recent(_ nights: [Night], until: String) -> ArraySlice<Night> {
-        nights.filter { $0.day <= until }.suffix(14)
-    }
-
-    static func average(_ nights: [Night], until: String) -> TimeInterval {
-        let recent = recent(nights, until: until)
-        return recent.isEmpty ? 0 : recent.reduce(0) { $0 + $1.asleep } / Double(recent.count)
-    }
-
     var body: some View {
-        let recent = Self.recent(nights, until: until)
-        let average = Self.average(nights, until: until)
-        let debt = Sleep.debt(nights, until: until)
+        let fortnight = recent(nights, until: until)
+        let debt = Sleep.debt(nights, until: until, days: 14)
         let calendar = Calendar.current
-        let first = calendar.startOfDay(for: recent.first?.wake ?? .now)
-        let end = calendar.startOfDay(for: recent.last?.wake ?? .now).addingTimeInterval(86400)
-        let hours = max(Sleep.target, recent.map(\.asleep).max() ?? 0) / 3600
+        let first = calendar.startOfDay(for: fortnight.first?.wake ?? .now)
+        let end = calendar.startOfDay(for: fortnight.last?.wake ?? .now).addingTimeInterval(86400)
+        let hours = max(Sleep.target, fortnight.map(\.asleep).max() ?? 0) / 3600
         // Each bar fills its day, so the finger is on the night whose noon is nearest.
         let picked = scrubbed.flatMap { date in
-            recent.min {
+            fortnight.min {
                 abs(calendar.startOfDay(for: $0.wake).timeIntervalSince(date) + 43200)
                     < abs(calendar.startOfDay(for: $1.wake).timeIntervalSince(date) + 43200)
             }
         }
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
                 if let picked {
                     let gap = picked.asleep - Sleep.target
-                    Text(picked.wake, format: .dateTime.weekday().day().month()).font(.headline)
+                    Text(picked.wake, format: .dateTime.weekday().day().month()).font(.poster(28))
                     HStack(spacing: 4) {
                         Text(verbatim: "\(sleepDuration(picked.asleep)) ·")
                         if gap < 0 {
@@ -543,63 +576,78 @@ private struct TrendCard: View {
                     }
                     .font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    NavigationLink {
-                        Detail(title: "Last two weeks") {
-                            HStack {
-                                Stat(title: "Average", value: Text(sleepDuration(average)), font: .figure(.title2))
-                                Stat(title: "Debt, 7 nights", value: Text(sleepDuration(debt)), font: .figure(.title2),
-                                     color: debt > 3600 ? .partial : .primary)
-                            }
-                            .card()
-                            TrainingCard(result: SleepAndTraining.compare(nights: nights, workouts: library.workouts))
+                    Text("Average \(sleepDuration(average(fortnight)))").font(.poster(28))
+                    Group {
+                        if debt < 60 {
+                            Text("Nothing short of the target in the last two weeks")
+                        } else {
+                            Text("\(sleepDuration(debt)) short of the target in the last two weeks")
                         }
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("Last two weeks").font(.headline)
-                                Text("Average \(sleepDuration(average))").font(.footnote).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Chevron()
-                        }
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .frame(height: 44, alignment: .topLeading)
+            .frame(height: 52, alignment: .topLeading)
             Chart {
-                ForEach(Array(recent)) { night in
-                    BarMark(x: .value("Night", night.wake, unit: .day), y: .value("Hours", night.asleep / 3600), width: .ratio(0.6))
-                        .foregroundStyle(night.asleep >= Sleep.target ? Color.done : Color.partial.opacity(0.55))
-                        // More than half the bar's width, so both ends are round.
-                        .cornerRadius(12)
-                        .opacity(picked == nil || picked?.day == night.day ? 1 : 0.35)
+                ForEach(fortnight) { night in
+                    BarMark(x: .value("Night", night.wake, unit: .day), y: .value("Hours", night.asleep / 3600), width: .ratio(0.75))
+                        .foregroundStyle(night.day == (picked?.day ?? until) ? Subject.sleep.color : Subject.sleep.fill)
+                        .cornerRadius(5)
                 }
                 RuleMark(y: .value("Target", Sleep.target / 3600))
-                    .foregroundStyle(Color.plate.opacity(0.5))
+                    .foregroundStyle(Color.plate.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
             }
             .chartXScale(domain: first...end)
             .chartYScale(domain: 0...hours.rounded(.up))
-            .chartXAxis { AxisMarks(values: .stride(by: .day, count: 2)) { _ in AxisValueLabel(format: .dateTime.day()) } }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
             .chartXSelection(value: $scrubbed)
             .sensoryFeedback(trigger: picked?.day) { _, new in new == nil ? nil : .selection }
-            .frame(height: 140)
+            .frame(height: 120)
             .accessibilityHidden(true)
         }
-        .card()
+        .padding(.horizontal, 20)
+    }
+}
+
+/// The average, the week's debt and sleep against training, behind a tap.
+private struct TwoWeeksRow: View {
+    let nights: [Night]
+    let until: String
+
+    var body: some View {
+        NavigationLink {
+            let debt = Sleep.debt(nights, until: until)
+            Detail(title: "Last two weeks") {
+                HStack {
+                    Stat(title: "Average", value: Text(sleepDuration(average(recent(nights, until: until)))), font: .figure(.title2))
+                    Stat(title: "Debt, 7 nights", value: Text(sleepDuration(debt)), font: .figure(.title2),
+                         color: debt > 3600 ? .partial : .primary)
+                }
+                .part()
+                Training(nights: nights)
+            }
+        } label: {
+            RowTitle(title: "Last two weeks")
+                .frame(minHeight: 56)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
 /// What only Lift can show: how much more is lifted after a full night.
-private struct TrainingCard: View {
-    let result: SleepAndTraining?
+private struct Training: View {
+    let nights: [Night]
+    @Environment(Library.self) private var library
+    /// Goes over every workout, so it is worked out once; the outer nil is "not yet".
+    @State private var result: SleepAndTraining??
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Sleep and training").font(.headline)
-            if let result {
+            if case .some(let result?) = result {
                 let change = result.afterFull / max(result.afterShort, 0.01) - 1
                 let percent = abs(change).formatted(.percent.precision(.fractionLength(0)))
                 if change >= 0 {
@@ -608,11 +656,12 @@ private struct TrainingCard: View {
                     Text("After nights under 6 hours you lifted \(percent) more. Few workouts so far: this changes as more come in.")
                 }
                 Text("Volume compared with the same routine, \(result.fullCount) and \(result.shortCount) workouts.").font(.footnote).foregroundStyle(.secondary)
-            } else {
+            } else if result != nil {
                 Text("Once there are two workouts after a full night and two after a short one, Kilo compares how much you lift.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }
-        .card()
+        .part()
+        .task { result = .some(SleepAndTraining.compare(nights: nights, workouts: library.workouts)) }
     }
 }

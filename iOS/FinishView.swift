@@ -22,7 +22,7 @@ struct FinishView: View {
             if let workout {
                 VStack(alignment: .leading, spacing: 20) {
                     TextField("Workout name", text: Binding { workout.title } set: { self.workout?.title = $0 })
-                        .font(.title.bold())
+                        .font(.poster(40))
                     WorkoutNumbers(workout: workout)
                     if pending > 0 {
                         Text("\(pending) sets not done will be left out.").font(.footnote).foregroundStyle(.secondary)
@@ -38,7 +38,7 @@ struct FinishView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .screen()
+        .screen(.training)
         .navigationBarBackButtonHidden(isSaving)
         .alert(message.map { Text($0) } ?? Text(verbatim: ""), isPresented: Binding { message != nil } set: { _ in }) {
             // The workout is already on the iPhone, and can be sent again from the history.
@@ -89,10 +89,11 @@ private struct WorkoutCover: ViewModifier {
             .environment(\.hasWorkoutCover, true)
             .fullScreenCover(isPresented: $isPresented, onDismiss: showSummary) {
                 ActiveWorkoutView()
+                    .tint(Subject.training.color)
                     .onAppear { active.isOnScreen = true }
                     .onDisappear { active.isOnScreen = false }
             }
-            .sheet(item: $summary) { WorkoutSummary(workout: $0) }
+            .sheet(item: $summary) { WorkoutSummary(workout: $0).tint(Subject.training.color) }
             // Finished on the watch, with no workout screen here to close.
             .onChange(of: active.summary?.id, initial: true) { _, id in
                 if id != nil, !isNested, !active.isOnScreen { showSummary() }
@@ -109,21 +110,25 @@ private struct WorkoutCover: ViewModifier {
     }
 }
 
-/// Duration, volume, sets and reps.
+/// The volume large, then duration, sets and reps.
 struct WorkoutNumbers: View {
     let workout: CompletedWorkout
+    /// Off, the volume waits at zero and rolls up when this turns on.
+    var isIn = true
 
     var body: some View {
-        let minutes = Duration.seconds(workout.endedAt.timeIntervalSince(workout.startedAt))
-        Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-            GridRow {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Volume").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Text((isIn ? workout.volumeKg : 0).kilograms).font(.poster(88)).lineLimit(1).minimumScaleFactor(0.5)
+                    .contentTransition(.numericText())
+            }
+            .accessibilityElement(children: .combine)
+            Stats {
                 Stat(
                     title: "Duration",
-                    value: Text(minutes.formatted(.units(allowed: [.hours, .minutes], width: .narrow))), font: .figure(.title)
+                    value: Text(workout.endedAt.timeIntervalSince(workout.startedAt).hoursAndMinutes), font: .figure(.title)
                 )
-                Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .figure(.title))
-            }
-            GridRow {
                 Stat(title: "Sets", value: Text(String(workout.setCount)), font: .figure(.title))
                 Stat(
                     title: "Reps", value: Text(String(workout.exercises.flatMap(\.sets).reduce(0) { $0 + $1.reps })),
@@ -161,31 +166,15 @@ struct WorkoutSummary: View {
                     Text(workout.title).font(.subheadline).foregroundStyle(.secondary)
                 }
                 .lands(reached(1))
-                Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-                    GridRow {
-                        Stat(
-                            title: "Duration",
-                            value: Text(workout.endedAt.timeIntervalSince(workout.startedAt).hoursAndMinutes), font: .figure(.title)
-                        )
-                        Stat(title: "Volume", value: Text(workout.volumeKg.kilograms), font: .figure(.title))
-                    }
-                    GridRow {
-                        Stat(title: "Sets", value: Text(String(workout.setCount)), font: .figure(.title))
-                        Stat(
-                            title: "Records", value: Text(String(records.count)), font: .figure(.title),
-                            color: records.isEmpty ? .primary : .done
-                        )
-                    }
-                }
-                .card()
-                .lands(reached(2), .impact(weight: .light))
+                // The big number first, then the records in gold, then the muscles.
+                WorkoutNumbers(workout: workout, isIn: reached(2))
+                    .lands(reached(2), .impact(weight: .light))
                 if !records.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(Array(records.enumerated()), id: \.offset) { _, record in
                             RecordRow(record: record)
                         }
                     }
-                    .card()
                     .lands(reached(3), .success)
                 }
                 musclesCard.lands(reached(records.isEmpty ? 3 : 4), .impact(weight: .light))
@@ -197,7 +186,7 @@ struct WorkoutSummary: View {
             }
             .padding()
         }
-        .screen()
+        .screen(.training)
         .safeAreaInset(edge: .bottom) {
             Button("Done") { dismiss() }
                 .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
@@ -252,7 +241,6 @@ struct WorkoutSummary: View {
                 }
                 Text("Sets per muscle. A set counts half for a muscle it only helps.").font(.footnote).foregroundStyle(.secondary)
             }
-            .card()
         }
     }
 
@@ -277,14 +265,14 @@ struct RecordRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "trophy.fill").foregroundStyle(Color.done)
+            Image(systemName: "trophy.fill").foregroundStyle(Color.record)
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.exercise).font(.subheadline.weight(.semibold))
                 Text(record.kind.title).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(value).font(.figure(.body))
+                Text(value).font(.figure(.title2)).foregroundStyle(Color.record)
                 Text("Before: \(describe(record.previous))").font(.footnote).foregroundStyle(.secondary)
             }
         }

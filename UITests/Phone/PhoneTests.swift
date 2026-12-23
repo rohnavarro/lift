@@ -107,6 +107,13 @@ final class PhoneTests: XCTestCase {
         let search = app.textFields["Buscar alimentos"]
         tap(search)
         search.typeText("Arroz")
+        let rice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arroz'")).firstMatch
+        XCTAssertTrue(rice.waitForExistence(timeout: 10))
+        capture("meals-search")
+        tap(rice)
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 10))
+        capture("meals-amount")
+        tap(app.buttons["Cancelar"])
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adicionar Arroz'")).firstMatch)
         tap(app.buttons["Pronto"].firstMatch)
         // Both drops are already full when a previous attempt got this far.
@@ -126,9 +133,12 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Ajustes das refeições"])
         tap(any("Corpo e balança", in: app))
         let findScale = app.buttons["Procurar outra balança"]
-        XCTAssertTrue(findScale.waitForExistence(timeout: 10))
-        XCTAssertTrue(any("Últimos 30 dias", in: app).exists)
+        XCTAssertTrue(any("Últimos 30 dias", in: app).waitForExistence(timeout: 10))
         capture("7-body")
+        // The scale is at the bottom of a lazy list.
+        for _ in 0..<4 where !findScale.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(findScale.waitForExistence(timeout: 10))
+        capture("7-body-scale")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         XCTAssertTrue(findScale.waitForNonExistence(timeout: 10), "a swipe from the edge goes back")
@@ -344,16 +354,18 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Cancelar"])
 
         // At the top of the seeded chat: the 15h check-in and Kilo reading back a miss report.
-        for _ in 0..<15 where !any("Escrevi o relatório da falta.", in: app).exists { app.swipeDown() }
-        XCTAssertTrue(any("Escrevi o relatório da falta.", in: app).waitForExistence(timeout: 10))
+        for _ in 0..<15 where !any("Reunião que atrasa de novo", in: app).exists { app.swipeDown() }
+        XCTAssertTrue(any("Reunião que atrasa de novo", in: app).waitForExistence(timeout: 10))
         capture("15-coach-report-read-back")
 
-        // The chat as it opens on a short line: Kilo large in the middle.
+        // The first time, on an afternoon still at home.
         app.terminate()
-        let fresh = launch("-emptyChat")
+        let fresh = launch("-emptyChat", "-heat", "hot")
+        XCTAssertTrue(fresh.buttons["kilo-word"].waitForExistence(timeout: 30))
+        capture("home-hot")
         tap(fresh.buttons["kilo-word"])
-        XCTAssertTrue(fresh.descendants(matching: .any)["chat-hero"].waitForExistence(timeout: 10))
-        capture("chat-hero")
+        XCTAssertTrue(any("Oi! Eu sou o Kilo", in: fresh).waitForExistence(timeout: 10))
+        capture("chat-empty")
     }
 
     /// The morning after a miss: the report Claude must accept (empty, refused, accepted), the oath, the lock,
@@ -532,7 +544,10 @@ final class PhoneTests: XCTestCase {
     }
 
     @MainActor private func discard(in app: XCUIApplication) {
-        let button = app.buttons["Descartar treino"]
+        // The pages of the exercises beside this one have theirs, off to the sides.
+        let width = app.frame.width
+        let all = app.buttons.matching(identifier: "Descartar treino").allElementsBoundByIndex
+        let button = all.first { (0..<width).contains($0.frame.midX) } ?? app.buttons["Descartar treino"].firstMatch
         // XCTest calls a button behind the rest bar hittable, and its tap lands on the bar.
         let bar = app.buttons["Pular descanso"]
         for _ in 0..<5 where !button.isHittable || (bar.exists && button.frame.maxY > bar.frame.minY) { app.swipeUp() }
@@ -584,19 +599,19 @@ final class PhoneTests: XCTestCase {
 
     @MainActor func testShowsTheSleep() {
         let app = launch("-demoSleep", "-scaleSample")
-        XCTAssertTrue(any("Prontidão do dia", in: app).waitForExistence(timeout: 30))
+        XCTAssertTrue(app.descendants(matching: .any)["kilo-word"].firstMatch.waitForExistence(timeout: 30))
         capture("home-sleep")
         tap(app.buttons["Sono"].firstMatch)
-        XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 20))
+        let stages = app.descendants(matching: .any)["stages"].firstMatch
+        XCTAssertTrue(stages.waitForExistence(timeout: 20))
         capture("sleep-1")
         // The finger held on the stages chart. The test blocks while it is down, so the picture is taken from a task meanwhile.
-        let chart = app.staticTexts["Fases"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 40, dy: 110))
+        let chart = stages.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(3))
             self.capture("sleep-scrub")
         }
         chart.press(forDuration: 0.3, thenDragTo: chart.withOffset(CGVector(dx: 130, dy: 0)), withVelocity: .slow, thenHoldForDuration: 5)
-        XCTAssertTrue(app.staticTexts["Fases"].waitForExistence(timeout: 5), "lifting the finger brings the title back")
         app.swipeUp()
         capture("sleep-2")
         for (row, content, name) in [

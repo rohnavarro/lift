@@ -54,6 +54,11 @@ final class FilmTests: XCTestCase {
         tap(app.buttons["Dia anterior"])
         sleep(1)
         tap(app.buttons["Próximo dia"])
+        sleep(1)
+        // Opening with food logged: the arc draws itself and the bars fill in.
+        app.buttons["Início"].firstMatch.tap()
+        sleep(1)
+        app.buttons["Refeições"].firstMatch.tap()
         sleep(2)
     }
 

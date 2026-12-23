@@ -17,6 +17,13 @@ struct ActiveWorkoutView: View {
     @State private var page: UUID?
     @State private var isTyping = false
     @State private var isResting = false
+    /// Rests that ran out by themselves, and the times one was then left waiting.
+    @State private var restsEnded = 0
+    @State private var nags = 0
+    /// Where the last check was pressed, and the pages' place on the screen: the rest is born from there.
+    @State private var checkedAt: CGPoint?
+    @State private var area = CGRect.zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -30,7 +37,9 @@ struct ActiveWorkoutView: View {
         let binding = Binding { active.log ?? log } set: { active.change(to: $0) }
         let liveExercise = live(log).flatMap { log.current(live: $0.set) }
         return VStack(spacing: 0) {
-            WorkoutHeader(log: log, bpm: active.bpm)
+            WorkoutHeader(
+                log: log, bpm: active.bpm, current: showsList ? log.current() : page ?? log.current(),
+                records: active.records, isResting: isResting, nags: nags)
             if showsList || log.exercises.isEmpty {
                 list(log, binding, liveExercise: liveExercise)
             } else {
@@ -76,13 +85,18 @@ struct ActiveWorkoutView: View {
         // Restarted whenever the end of the rest changes.
         .task(id: log.restEndsAt) {
             let end = log.restEndsAt ?? .distantPast
-            withAnimation { isResting = end > .now }
+            let motion: Animation? = reduceMotion || Moving.isFrozen ? nil : .spring(duration: 0.45, bounce: 0.18)
+            withAnimation(motion) { isResting = end > .now }
             guard end > .now else { return }
             try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
             guard !Task.isCancelled else { return }
-            withAnimation { isResting = false }
+            withAnimation(motion) { isResting = false }
             // Back in the app long after the end, it is no news.
-            if end.timeIntervalSinceNow > -2 { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            guard end.timeIntervalSinceNow > -2 else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            restsEnded += 1
+            try? await Task.sleep(for: .seconds(30))
+            if !Task.isCancelled { nags += 1 }
         }
     }
 
@@ -124,7 +138,9 @@ struct ActiveWorkoutView: View {
             // The rest takes the top, where the figure was; it would take the room of the sets while a number is typed.
             if isResting, !isTyping, let end = log.restEndsAt {
                 RestDial(log: binding, end: end)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    .transition(.asymmetric(
+                        insertion: .scale(scale: 0.06, anchor: birth).combined(with: .opacity),
+                        removal: .scale(scale: 1.12).combined(with: .opacity)))
             }
             // Lazy: only the pages on screen are built.
             ScrollView(.horizontal) {
@@ -153,6 +169,7 @@ struct ActiveWorkoutView: View {
             // It would take the room of the sets while a number is typed.
             if !isTyping { pager(exercises, at: index) }
         }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { area = $0 }
         // Kept even when nothing was swiped, so finishing an exercise does not change the screen by itself.
         .onChange(of: shown, initial: true) {
             if !exercises.contains(where: { $0.id == page }) { page = shown }
@@ -166,6 +183,12 @@ struct ActiveWorkoutView: View {
             guard !isTyping, let page, new.contains(page), !old.contains(page), let next = active.log?.current() else { return }
             withAnimation { self.page = next }
         }
+    }
+
+    /// The pressed check, in the unit space of the dial, which is at the top of the pages and about 250 tall.
+    private var birth: UnitPoint {
+        guard let checkedAt, area.width > 0 else { return .center }
+        return UnitPoint(x: (checkedAt.x - area.minX) / area.width, y: (checkedAt.y - area.minY) / 250)
     }
 
     private func pager(_ exercises: [LoggedExercise], at index: Int) -> some View {
@@ -205,7 +228,7 @@ struct ActiveWorkoutView: View {
             log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
             movement: countedSet == nil ? active.movement : counter.movement,
             onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting, only: only,
-            records: active.records, showsHero: showsHero
+            records: active.records, showsHero: showsHero, restsEnded: restsEnded, onCheck: { checkedAt = $0 }
         )
     }
 
@@ -283,13 +306,17 @@ private struct RestDial: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
+        // Ticks on whole seconds of the rest.
+        TimelineView(.periodic(from: end.addingTimeInterval(-3600), by: 1)) { context in
             let left = max(0, end.timeIntervalSince(context.date))
             let total = end.timeIntervalSince(log.lastSetAt ?? context.date)
             let share = total > 0 ? min(1, left / total) : 0
-            if isCompact {
+            let second = Int(left.rounded())
+            // The last ten seconds: the ticks light up and it beats once a second.
+            let beat = second <= 10 ? second : 0
+            Group { if isCompact {
                 HStack(spacing: 8) {
-                    time(left, size: 56)
+                    time(left, size: 56).pulse(on: beat, to: 1.1)
                     Spacer()
                     buttons
                 }
@@ -297,17 +324,19 @@ private struct RestDial: View {
             } else {
                 VStack(spacing: 0) {
                     ZStack {
-                        arc(1).foregroundStyle(.white.opacity(0.12))
-                        arc(share).foregroundStyle(Color.sky)
+                        arc(1).foregroundStyle(.white.opacity(beat > 0 ? 0.24 : 0.12))
+                        arc(share).foregroundStyle(beat > 0 ? Color.white : .sky)
                         time(left, size: 92)
                     }
+                    .pulse(on: beat, to: 1.07)
                     .frame(width: 236, height: 236)
                     // The arc is open at the bottom, where the buttons sit.
                     .padding(.top, 12).padding(.bottom, -40)
                     buttons
                 }
                 .frame(maxWidth: .infinity)
-            }
+            } }
+            .sensoryFeedback(.impact(weight: .light), trigger: second) { _, new in (1...3).contains(new) }
         }
     }
 
@@ -338,27 +367,46 @@ private struct RestDial: View {
     }
 }
 
-/// Always on screen: a segment per exercise, filled by its sets, and the totals.
+/// Always on screen: a segment per exercise, filled by its sets, Kilo on the current one, and the totals.
 private struct WorkoutHeader: View {
     let log: WorkoutLog
     let bpm: Int?
+    let current: UUID?
+    let records: Set<UUID>
+    let isResting: Bool
+    let nags: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lifts = 0
+    @State private var flips = 0
+    @State private var isCheering = false
+    /// What the last set added, and how many have.
+    @State private var gain = 0.0
+    @State private var gains = 0
 
     var body: some View {
+        let still = reduceMotion || Moving.isFrozen
         VStack(spacing: 8) {
-            HStack(spacing: 5) {
-                ForEach(log.exercises) { exercise in
-                    let done = Double(exercise.sets.count(where: \.isDone)) / Double(max(exercise.sets.count, 1))
-                    Capsule().fill(.white.opacity(0.16))
-                        .overlay { Capsule().fill(Color.done).scaleEffect(x: done, anchor: .leading) }
-                        .clipShape(.capsule)
-                        .frame(height: 5)
-                        .animation(reduceMotion ? nil : .spring, value: done)
+            VStack(spacing: 0) {
+                kilo(still: still)
+                HStack(spacing: 5) {
+                    ForEach(log.exercises) { exercise in
+                        let done = Double(exercise.sets.count(where: \.isDone)) / Double(max(exercise.sets.count, 1))
+                        Capsule().fill(.white.opacity(0.16))
+                            .overlay { Capsule().fill(Color.done).scaleEffect(x: done, anchor: .leading) }
+                            .clipShape(.capsule)
+                            .frame(height: 5)
+                            .animation(still ? nil : .spring(duration: 0.5, bounce: 0.3), value: done)
+                    }
                 }
+                .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
             HStack {
                 Text(log.volumeKg.kilograms)
+                    .contentTransition(.numericText(value: log.volumeKg))
+                    .animation(still ? nil : .snappy, value: log.volumeKg)
+                    .pulse(on: gains, to: 1.2)
+                // Beside the total, never over it.
+                if !still { rising }
                 Spacer()
                 if let bpm {
                     Label { Text(String(bpm)) } icon: { Image(systemName: "heart.fill") }
@@ -371,6 +419,87 @@ private struct WorkoutHeader: View {
             .contentTransition(.numericText())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.top, 2).padding(.bottom, 8)
+        .onChange(of: [Double(log.doneSets), Double(records.count), log.volumeKg]) { old, new in
+            if new[1] > old[1] {
+                flips += 1
+                isCheering = true
+            } else if new[0] > old[0] {
+                lifts += 1
+            }
+            if new[0] > old[0], new[2] > old[2] {
+                gain = new[2] - old[2]
+                gains += 1
+            }
+        }
+        .task(id: flips) {
+            try? await Task.sleep(for: .seconds(2.5))
+            if !Task.isCancelled { isCheering = false }
+        }
+    }
+
+    /// Stands on the progress line, over the exercise being done.
+    @ViewBuilder private func kilo(still: Bool) -> some View {
+        if let index = log.exercises.firstIndex(where: { $0.id == current }) {
+            GeometryReader { line in
+                let step = (line.size.width + 5) / Double(log.exercises.count)
+                Mascot(mood: isCheering ? .happy : isResting ? .waiting : .normal)
+                    .frame(width: 34, height: 18)
+                    .kiloMove(.lift, on: lifts)
+                    .kiloMove(.flip, on: flips)
+                    .kiloMove(.nag, on: nags)
+                    .offset(x: step * Double(index) + (step - 5) / 2 - 17)
+                    .animation(still ? nil : .spring(duration: 0.5, bounce: 0.15), value: index)
+            }
+            .frame(height: 18)
+        }
+    }
+
+    /// "+600 kg" goes up into the total and is gone.
+    private var rising: some View {
+        Text(verbatim: "+\(gain.kilograms)")
+            .foregroundStyle(Color.done)
+            .fixedSize()
+            .keyframeAnimator(initialValue: (y: 0.0, opacity: 0.0), trigger: gains) { text, value in
+                text.offset(y: value.y).opacity(value.opacity)
+            } keyframes: { _ in
+                KeyframeTrack(\.y) {
+                    MoveKeyframe(26)
+                    CubicKeyframe(0, duration: 0.35)
+                    CubicKeyframe(0, duration: 0.55)
+                }
+                KeyframeTrack(\.opacity) {
+                    MoveKeyframe(0)
+                    LinearKeyframe(1, duration: 0.15)
+                    LinearKeyframe(1, duration: 0.55)
+                    LinearKeyframe(0, duration: 0.2)
+                }
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+private extension View {
+    /// One beat each time `trigger` changes.
+    func pulse(on trigger: Int, to peak: Double) -> some View { modifier(Pulse(trigger: trigger, peak: peak)) }
+}
+
+private struct Pulse: ViewModifier {
+    let trigger: Int
+    let peak: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion || Moving.isFrozen {
+            content
+        } else {
+            content.keyframeAnimator(initialValue: 1.0, trigger: trigger) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                CubicKeyframe(peak, duration: 0.12)
+                CubicKeyframe(1, duration: 0.3)
+            }
+        }
     }
 }

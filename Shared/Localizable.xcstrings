@@ -8010,24 +8010,79 @@
         }
       }
     },
-    "On target": {
+    "Share with friends": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na meta"
+            "value": "Mandar pros amigos"
           }
         }
       }
     },
-    "%@ g to go": {
+    "Records: %lld": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "faltam %@ g"
+            "value": "Recordes: %lld"
+          }
+        }
+      }
+    },
+    "Workout poster": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pôster do treino"
+          }
+        }
+      }
+    },
+    "Log lunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar almoço"
+          }
+        }
+      }
+    },
+    "Log breakfast": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar café"
+          }
+        }
+      }
+    },
+    "Log a snack": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar lanche"
+          }
+        }
+      }
+    },
+    "Goal %@ L": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meta de %@ L"
           }
         }
       }
@@ -8043,6 +8098,39 @@
         }
       }
     },
+    "Never heard of it. Describe it and I'll count it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não achei. Descreve que eu calculo."
+          }
+        }
+      }
+    },
+    "%@ g to go": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "faltam %@ g"
+          }
+        }
+      }
+    },
+    "Nothing yet. And dinner?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. E o jantar?"
+          }
+        }
+      }
+    },
     "No goal": {
       "extractionState": "manual",
       "localizations": {
@@ -8050,6 +8138,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem meta"
+          }
+        }
+      }
+    },
+    "On target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na meta"
+          }
+        }
+      }
+    },
+    "Nothing logged on this day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada anotado nesse dia."
+          }
+        }
+      }
+    },
+    "Nothing yet. Not even a snack?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. Nem um lanche?"
           }
         }
       }
@@ -8076,79 +8197,13 @@
         }
       }
     },
-    "Nothing yet. Had lunch?": {
+    "No signal": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada ainda. Já almoçou?"
-          }
-        }
-      }
-    },
-    "Nothing yet. Not even a snack?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada ainda. Nem um lanche?"
-          }
-        }
-      }
-    },
-    "Nothing yet. And dinner?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada ainda. E o jantar?"
-          }
-        }
-      }
-    },
-    "Nothing logged on this day.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada anotado nesse dia."
-          }
-        }
-      }
-    },
-    "Log breakfast": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anotar café"
-          }
-        }
-      }
-    },
-    "Log lunch": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anotar almoço"
-          }
-        }
-      }
-    },
-    "Log a snack": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anotar lanche"
+            "value": "Sem sinal"
           }
         }
       }
@@ -8164,35 +8219,13 @@
         }
       }
     },
-    "Goal %@ L": {
+    "Nothing yet. Had lunch?": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "meta de %@ L"
-          }
-        }
-      }
-    },
-    "Never heard of it. Describe it and I'll count it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não achei. Descreve que eu calculo."
-          }
-        }
-      }
-    },
-    "No signal": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem sinal"
+            "value": "Nada ainda. Já almoçou?"
           }
         }
       }

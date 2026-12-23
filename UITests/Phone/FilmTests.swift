@@ -11,7 +11,7 @@ final class FilmTests: XCTestCase {
 
     @MainActor func testFilmHome() {
         let app = film()
-        for tab in ["Refeições", "Visão geral", "Sono", "Visão geral"] {
+        for tab in ["Refeições", "Início", "Sono", "Início"] {
             app.buttons[tab].firstMatch.tap()
             sleep(2)
         }

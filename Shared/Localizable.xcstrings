@@ -8043,35 +8043,46 @@
         }
       }
     },
-    "Log lunch": {
+    "Bed by %@": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar almoço"
+            "value": "cama até %@"
           }
         }
       }
     },
-    "Log breakfast": {
+    "Step on the scale": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar café"
+            "value": "suba na balança"
           }
         }
       }
     },
-    "Log a snack": {
+    "Kilo keeps each weighing and draws the line. Close Fitdays: the scale talks to one app at a time.": {
       "extractionState": "manual",
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anotar lanche"
+            "value": "o Kilo guarda cada pesagem e desenha a linha. Feche o Fitdays: a balança só fala com um app por vez."
+          }
+        }
+      }
+    },
+    "Nothing yet. Not even a snack?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. Nem um lanche?"
           }
         }
       }
@@ -8087,6 +8098,17 @@
         }
       }
     },
+    "Nothing logged on this day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada anotado nesse dia."
+          }
+        }
+      }
+    },
     "Daily intake": {
       "extractionState": "manual",
       "localizations": {
@@ -8098,17 +8120,6 @@
         }
       }
     },
-    "Never heard of it. Describe it and I'll count it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não achei. Descreve que eu calculo."
-          }
-        }
-      }
-    },
     "%@ g to go": {
       "extractionState": "manual",
       "localizations": {
@@ -8116,6 +8127,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "faltam %@ g"
+          }
+        }
+      }
+    },
+    "On target": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na meta"
+          }
+        }
+      }
+    },
+    "Nothing yet. Had breakfast?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada ainda. Já tomou café?"
+          }
+        }
+      }
+    },
+    "Never heard of it. Describe it and I'll count it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não achei. Descreve que eu calculo."
           }
         }
       }
@@ -8142,61 +8186,6 @@
         }
       }
     },
-    "On target": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Na meta"
-          }
-        }
-      }
-    },
-    "Nothing logged on this day.": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada anotado nesse dia."
-          }
-        }
-      }
-    },
-    "Nothing yet. Not even a snack?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada ainda. Nem um lanche?"
-          }
-        }
-      }
-    },
-    "Set a goal": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Definir meta"
-          }
-        }
-      }
-    },
-    "Nothing yet. Had breakfast?": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada ainda. Já tomou café?"
-          }
-        }
-      }
-    },
     "No signal": {
       "extractionState": "manual",
       "localizations": {
@@ -8219,6 +8208,39 @@
         }
       }
     },
+    "Log a snack": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar lanche"
+          }
+        }
+      }
+    },
+    "Log breakfast": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar café"
+          }
+        }
+      }
+    },
+    "Log lunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar almoço"
+          }
+        }
+      }
+    },
     "Nothing yet. Had lunch?": {
       "extractionState": "manual",
       "localizations": {
@@ -8226,6 +8248,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada ainda. Já almoçou?"
+          }
+        }
+      }
+    },
+    "Set a goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definir meta"
           }
         }
       }

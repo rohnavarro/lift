@@ -30,9 +30,9 @@ struct MealsView: View {
             .screen(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) { DayPicker(picks: $picksDay) }
+                ToolbarItem(placement: .principal) { DayPicker(picks: $picksDay).tint(.white) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showsSettings = true } label: { Label("Meal settings", systemImage: "slider.horizontal.3") }
+                    Button { showsSettings = true } label: { Label("Meal settings", systemImage: "slider.horizontal.3") }.tint(.white)
                 }
             }
             .onChange(of: nutrition.total, initial: true) { follow() }

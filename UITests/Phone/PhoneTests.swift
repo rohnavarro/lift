@@ -107,6 +107,13 @@ final class PhoneTests: XCTestCase {
         let search = app.textFields["Buscar alimentos"]
         tap(search)
         search.typeText("Arroz")
+        let rice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arroz'")).firstMatch
+        XCTAssertTrue(rice.waitForExistence(timeout: 10))
+        capture("meals-search")
+        tap(rice)
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 10))
+        capture("meals-amount")
+        tap(app.buttons["Cancelar"])
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adicionar Arroz'")).firstMatch)
         tap(app.buttons["Pronto"].firstMatch)
         // Both drops are already full when a previous attempt got this far.

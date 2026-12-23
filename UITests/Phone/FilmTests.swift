@@ -43,8 +43,18 @@ final class FilmTests: XCTestCase {
     @MainActor func testFilmSleepAndBody() {
         let app = film()
         app.buttons["Sono"].firstMatch.tap()
-        sleep(4)
-        app.swipeUp()
         sleep(2)
+        tap(app.buttons["Noite anterior"].firstMatch)
+        sleep(1)
+        tap(app.buttons["Próxima noite"].firstMatch)
+        sleep(1)
+        tap(app.buttons["sleep-kilo"].firstMatch)
+        sleep(1)
+        app.swipeUp()
+        sleep(1)
+        app.buttons["Início"].firstMatch.tap()
+        sleep(1)
+        tap(app.buttons.containing(NSPredicate(format: "label CONTAINS ' kg'")).firstMatch)
+        sleep(3)
     }
 }

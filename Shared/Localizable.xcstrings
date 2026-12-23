@@ -8020,6 +8020,39 @@
           }
         }
       }
+    },
+    "Bed by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cama até %@"
+          }
+        }
+      }
+    },
+    "Step on the scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "suba na balança"
+          }
+        }
+      }
+    },
+    "Kilo keeps each weighing and draws the line. Close Fitdays: the scale talks to one app at a time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o Kilo guarda cada pesagem e desenha a linha. Feche o Fitdays: a balança só fala com um app por vez."
+          }
+        }
+      }
     }
   }
 }

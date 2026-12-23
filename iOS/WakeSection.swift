@@ -23,20 +23,23 @@ struct WakeSection: View {
     var body: some View {
         Section {
             if !ready {
-                Button("Turn on wake-up") { Task { await turnOn() } }
+                MainButton("Turn on wake-up") { Task { await turnOn() } }
                 if failed { Text("Screen Time wasn't allowed. Try again.").foregroundStyle(Color.partial) }
             } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Next alarm").font(.headline).foregroundStyle(.secondary)
+                    if let alarm = WakeShared.alarm {
+                        Text(alarm, format: .dateTime.hour().minute()).font(.poster(80))
+                        Text(alarm, format: .dateTime.weekday(.wide)).font(.headline)
+                    } else {
+                        Text("No alarm: rest day, vacation or day done")
+                    }
+                }
+                .accessibilityElement(children: .combine)
                 DatePicker("Wake up from", selection: $windowStart, displayedComponents: .hourAndMinute)
                 Picker("Window", selection: $windowLength) {
                     Text("Exact time").tag(0)
                     ForEach([15, 30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
-                }
-                LabeledContent("Next alarm") {
-                    if let alarm = WakeShared.alarm {
-                        Text(alarm, format: .dateTime.weekday().hour().minute())
-                    } else {
-                        Text("No alarm: rest day, vacation or day done")
-                    }
                 }
                 // On the button, not the Section: a Section hands its modifiers to every row, and several pickers on one binding close at once.
                 Button("Apps open in the morning") { picking = true }

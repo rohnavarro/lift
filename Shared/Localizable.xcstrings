@@ -7866,6 +7866,39 @@
           }
         }
       }
+    },
+    "Last night": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noite passada"
+          }
+        }
+      }
+    },
+    "Nothing short of the target in the last two weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "não faltou nada nas últimas duas semanas"
+          }
+        }
+      }
+    },
+    "%@ short of the target in the last two weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "faltaram %@ nas últimas duas semanas"
+          }
+        }
+      }
     }
   }
 }

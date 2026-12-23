@@ -37,7 +37,24 @@ final class FilmTests: XCTestCase {
     @MainActor func testFilmMeals() {
         let app = film()
         app.buttons["Refeições"].firstMatch.tap()
-        sleep(4)
+        sleep(2)
+        tap(app.buttons["Definir meta"])
+        tap(app.buttons["Salvar"])
+        tap(app.buttons["Adicionar alimento em Almoço"])
+        let search = app.textFields["Buscar alimentos"]
+        tap(search)
+        search.typeText("Arroz")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adicionar Arroz'")).firstMatch)
+        tap(app.buttons["Pronto"].firstMatch)
+        sleep(2)
+        tap(app.buttons["Somar uma garrafa"].firstMatch)
+        sleep(2)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Almoço'")).firstMatch)
+        sleep(1)
+        tap(app.buttons["Dia anterior"])
+        sleep(1)
+        tap(app.buttons["Próximo dia"])
+        sleep(2)
     }
 
     @MainActor func testFilmSleepAndBody() {

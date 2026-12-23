@@ -52,7 +52,7 @@ private struct KiloMoves<Trigger: Equatable>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        if reduceMotion || Motion.isFrozen {
+        if reduceMotion || Moving.isFrozen {
             content
         } else {
             content.keyframeAnimator(initialValue: KiloMove.Pose(), trigger: trigger) { kilo, pose in
@@ -78,7 +78,7 @@ private struct Entering: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                if reduceMotion || Motion.isFrozen {
+                if reduceMotion || Moving.isFrozen {
                     isIn = true
                 } else {
                     withAnimation(.spring(duration: 0.8, bounce: 0.15).delay(delay)) { isIn = true }
@@ -98,7 +98,7 @@ struct Liquid: View {
     @State private var swell = 0.0
 
     var body: some View {
-        let still = reduceMotion || Motion.isFrozen
+        let still = reduceMotion || Moving.isFrozen
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || scenePhase != .active || level <= 0)) { timeline in
             let phase = still ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 200 * .pi)
             ZStack {

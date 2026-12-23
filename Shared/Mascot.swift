@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Motion {
+enum Moving {
     /// Still in UI tests: XCTest waits for the app to go idle. "-moves" is for the test that films the app.
     static let isFrozen = CommandLine.arguments.contains("-uiTest") && !CommandLine.arguments.contains("-moves")
 }
@@ -30,7 +30,7 @@ struct Mascot: View {
 
     var body: some View {
         Group {
-            if animated, !reduceMotion, !Motion.isFrozen {
+            if animated, !reduceMotion, !Moving.isFrozen {
                 TimelineView(.animation(minimumInterval: 1.0 / 20, paused: scenePhase != .active)) { timeline in
                     // docs/brand: a 3.2 s breath anchored at the feet, with a blink near its end.
                     let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2

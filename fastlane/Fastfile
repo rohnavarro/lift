@@ -19,8 +19,7 @@ lane :register do
   types = Spaceship::ConnectAPI::BundleIdCapability::Type
   {
     # Spaceship has no constant for WeatherKit; the API takes the string.
-    PHONE => ["Lift", [types::HEALTHKIT, types::APP_GROUPS, types::FAMILY_CONTROLS, "WEATHERKIT",
-                       types::USERNOTIFICATIONS_COMMUNICATION, types::USERNOTIFICATIONS_TIMESENSITIVE]],
+    PHONE => ["Lift", [types::HEALTHKIT, types::APP_GROUPS, types::FAMILY_CONTROLS, "WEATHERKIT"]],
     WATCH => ["Lift Watch", [types::HEALTHKIT]],
     WAKE_MONITOR => ["Lift Wake Monitor", [types::APP_GROUPS, types::FAMILY_CONTROLS]],
     WAKE_SHIELD => ["Lift Wake Shield", [types::APP_GROUPS, types::FAMILY_CONTROLS]],

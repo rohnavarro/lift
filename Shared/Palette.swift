@@ -1,22 +1,23 @@
 import SwiftUI
 
-/// The Kilo palette: near-black, one blue light, violet for what got done, orange only for alerts. Every color in the app comes from here: change a hex to restyle the app.
+/// The Kilo palette: near-black, flat blocks in the color of their subject, and a sky with the color of Kilo's mood. Every color in the app comes from here: change a hex to restyle the app.
 enum Palette {
-    static let screen = 0x050406
-    static let card = 0x17151A
-    static let raised = 0x29262D
+    static let screen = 0x07050A
+    static let card = 0x17131F
+    static let raised = 0x2A2434
     static let chalk = 0xF6F4F0
     static let accent = 0x8B5CF6
     static let onAccent = 0xFFFFFF
-    static let accentRow = 0x221A3D
+    static let accentRow = 0x2A1A5E
     static let partial = 0xFF9F43
-    static let light = 0x1F6BFF
+    static let record = 0xFFC145
+    static let calm = 0x2747F5
+    static let warm = 0xE8730C
+    static let hot = 0xE3202B
+    static let won = 0x7A3FF2
     static let sky = 0x6FB0FF
     static let food = 0x4ADE80
     static let body = 0xFF7AB0
-    /// Neutral near-black of the lock screen card and the wide widget, top to bottom.
-    static let slate = 0x1E1C21
-    static let slateDeep = 0x151317
 }
 
 extension Color {
@@ -37,13 +38,43 @@ extension Color {
     static let doneRow = Color(hex: Palette.accentRow)
     /// Only alerts: a rep cut short, a missed day, a short night, a reading off its usual.
     static let partial = Color(hex: Palette.partial)
-    /// The light behind every screen until the day is done.
-    static let light = Color(hex: Palette.light)
+    /// A personal record, and nothing else.
+    static let record = Color(hex: Palette.record)
     /// The app's tint, what can be tapped, and sleep.
     static let sky = Color(hex: Palette.sky)
     /// One color per subject, on icons and small marks: training is `done`, sleep is `sky`.
     static let food = Color(hex: Palette.food)
     static let body = Color(hex: Palette.body)
-    static let slate = Color(hex: Palette.slate)
-    static let slateDeep = Color(hex: Palette.slateDeep)
+}
+
+/// What a block or a screen is about. Its block is flat `deep`; what is drawn on it is `fill`, and today or the latest is `color`.
+enum Subject {
+    case training, food, sleep, body
+
+    var deep: Color {
+        switch self {
+        case .training: Color(hex: 0x1F1147)
+        case .food: Color(hex: 0x0A3A20)
+        case .sleep: Color(hex: 0x0C2A66)
+        case .body: Color(hex: 0x4A1033)
+        }
+    }
+
+    var fill: Color {
+        switch self {
+        case .training: Color(hex: 0x5B34C9)
+        case .food: Color(hex: 0x1F9A50)
+        case .sleep: Color(hex: 0x2C5BAE)
+        case .body: Color(hex: 0x93386B)
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .training: .done
+        case .food: .food
+        case .sleep: .sky
+        case .body: .body
+        }
+    }
 }

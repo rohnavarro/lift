@@ -66,7 +66,7 @@ struct OathView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Morning oath").font(.largeTitle.bold())
+                Text("Morning oath").font(.headline)
                 Group {
                     switch mode {
                     case .gaze: Text("Read it to the end. It only moves while you look at the screen.")
@@ -74,11 +74,11 @@ struct OathView: View {
                     case .noFaceTracking: Text("This device can't follow your eyes, so the oath passes by time.")
                     }
                 }
-                .foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
             }
             let penalty = WakeShared.penalty()
             if !penalty.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     Label("Penalty day", systemImage: "exclamationmark.triangle.fill").font(.headline).foregroundStyle(Color.partial)
                     ForEach(penalty, id: \.self) { reason in
                         switch reason {
@@ -90,23 +90,25 @@ struct OathView: View {
                         .foregroundStyle(.secondary)
                     TestNote()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .card()
+                .font(.subheadline)
             }
             if let plan = WakeShared.store.lastPlan(before: WakeShared.today()) {
-                Text("Your plan: \(plan)").font(.headline).card()
+                Text("Your plan: \(plan)").font(.subheadline).foregroundStyle(.secondary)
+            }
+            if typeSize.isAccessibilitySize {
+                words
+            } else {
+                ScrollView { words }.followingNewWords()
             }
             switch mode {
             case .gaze:
-                HStack(spacing: 12) {
-                    Image(systemName: looking ? "eye.fill" : "eye.slash.fill")
-                        .font(.title2)
-                        .foregroundStyle(looking ? Color.onPlate : .secondary)
-                        .frame(width: 52, height: 52)
-                        .background(looking ? Color.plate : Color.raised, in: .circle)
+                Label {
                     if looking { Text("The camera sees you reading") } else { Text("Look at the screen to continue") }
+                } icon: {
+                    Image(systemName: looking ? "eye.fill" : "eye.slash.fill")
                 }
-                .font(.headline)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(looking ? Color.primary : .secondary)
                 .accessibilityElement(children: .combine)
             case .cameraOff:
                 Button("Open Settings") {
@@ -116,19 +118,20 @@ struct OathView: View {
             case .noFaceTracking:
                 EmptyView()
             }
-            if typeSize.isAccessibilitySize {
-                words
-            } else {
-                ScrollView { words }.followingNewWords()
-            }
             ProgressView(value: reader.progress).tint(.plate)
                 .accessibilityLabel(Text("Oath progress"))
         }
         .padding()
     }
 
+    /// The paragraph being read is bright, the ones already read are dim.
     private var words: some View {
-        Text(reader.visible).font(.title3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+        let visible = reader.visible
+        let start = visible.lastIndex(of: "\n").map { visible.index(after: $0) } ?? visible.startIndex
+        var read = AttributedString(visible[..<start])
+        read.foregroundColor = .white.opacity(0.3)
+        return Text(read + AttributedString(visible[start...]))
+            .font(.largeTitle.bold()).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     var body: some View {

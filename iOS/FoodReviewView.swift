@@ -51,7 +51,7 @@ struct FoodReviewView: View {
                     .overlay(Color.screen.opacity(isReady ? 0.92 : 0.55))
                     .ignoresSafeArea()
             } else {
-                Color.screen.ignoresSafeArea()
+                Backdrop(subject: .food).ignoresSafeArea()
             }
         }
         .navigationTitle("Review")
@@ -88,10 +88,13 @@ struct FoodReviewView: View {
     }
 
     private func failure(_ error: Error) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't estimate", systemImage: "exclamationmark.triangle")
+        let offline = (error as? FoodAPI.Failure).map { if case .offline = $0 { true } else { false } } ?? false
+        return ContentUnavailableView {
+            Label(offline ? "No signal" : "Couldn't estimate", systemImage: offline ? "wifi.slash" : "exclamationmark.triangle")
         } description: {
             Text(foodMessage(error))
+            // What was typed is still here for the next try.
+            if let text = input.text { Text(verbatim: "“\(text)”") }
         } actions: {
             // Without a server, trying again can't help: the message says where to add it.
             let needsServer = (error as? FoodAPI.Failure).map { if case .noServer = $0 { true } else { false } } ?? false
@@ -103,58 +106,49 @@ struct FoodReviewView: View {
 
     private var list: some View {
         List {
-            if let note {
-                Label(note, systemImage: "exclamationmark.bubble.fill")
-                    .foregroundStyle(Color.partial)
-                    .listRowBackground(Color.slate)
-            }
-            Section {
+            Group {
+                NutrientSummary(nutrients: drafts.map(\.entry.nutrients).reduce(Nutrients.zero, +))
+                    .listRowSeparator(.hidden)
+                if let note {
+                    Label(note, systemImage: "exclamationmark.bubble.fill")
+                        .foregroundStyle(Color.partial)
+                        .listRowSeparator(.hidden)
+                }
                 Picker("Meal", selection: $meal) {
                     ForEach(Meal.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            }
-            Section {
+                .listRowSeparator(.hidden)
                 ForEach($drafts) { $draft in
                     DraftRow(draft: $draft) { edited = draft }
                 }
                 .onDelete { drafts.remove(atOffsets: $0) }
-            } footer: {
-                if drafts.isEmpty { Text("Nothing left to add.") } else { Text("Swipe to remove an item.") }
+                (drafts.isEmpty ? Text("Nothing left to add.") : Text("Swipe to remove an item."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .listRowSeparator(.hidden)
             }
-            .listRowBackground(Color.slate)
+            .listRowBackground(Color.clear)
         }
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { totals }
+        .safeAreaInset(edge: .bottom) { addAll }
     }
 
-    private var totals: some View {
-        let total = drafts.map(\.entry.nutrients).reduce(Nutrients.zero, +)
-        return VStack(spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Total").font(.headline)
-                Spacer()
-                Text(verbatim: "\(Int(total.kcal.rounded())) kcal").font(.figure(.title2))
-                MacroText(nutrients: total).font(.footnote).foregroundStyle(.secondary)
-            }
-            Button("Add all") {
-                let at = nutrition.time(for: meal)
-                nutrition.add(drafts.map {
-                    var entry = $0.entry
-                    entry.meal = meal
-                    entry.at = at
-                    return entry
-                })
-                finish()
-            }
-            .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
-            .disabled(drafts.isEmpty)
+    private var addAll: some View {
+        Button("Add all") {
+            let at = nutrition.time(for: meal)
+            nutrition.add(drafts.map {
+                var entry = $0.entry
+                entry.meal = meal
+                entry.at = at
+                return entry
+            })
+            finish()
         }
+        .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+        .disabled(drafts.isEmpty)
         .padding()
-        .background(Color.slate)
         .sensoryFeedback(.success, trigger: drafts.count) { old, new in old == 0 && new > 0 }
     }
 
@@ -177,13 +171,13 @@ private struct DraftRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField("Name", text: $draft.entry.food.name).font(.subheadline.weight(.semibold))
+            TextField("Name", text: $draft.entry.food.name).font(.headline)
             Button(action: editAmount) {
                 HStack(spacing: 6) {
                     Text(verbatim: draft.entry.amount).font(.footnote)
                     Image(systemName: "chevron.right").font(.caption2)
                     Spacer(minLength: 8)
-                    Text(verbatim: "\(Int(draft.entry.nutrients.kcal.rounded())) kcal").font(.subheadline).monospacedDigit()
+                    Text(verbatim: "\(Int(draft.entry.nutrients.kcal.rounded())) kcal").font(.figure(.title3))
                     MacroText(nutrients: draft.entry.nutrients).font(.footnote)
                 }
                 .foregroundStyle(.secondary)

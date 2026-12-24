@@ -2,16 +2,22 @@ import Core
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Today counts already: the light behind the screens turns from blue to violet.
-    @Entry var dayIsDone = false
+    /// How hard Kilo pushes right now: the color of the sky on Home and of the light behind the screens of no subject.
+    @Entry var heat = Heat.calm
 }
 
 extension Font {
-    /// Big and quiet, for numbers read at rest. In the middle of a set, use `number`.
-    static func figure(_ style: Font.TextStyle) -> Font { .system(style).monospacedDigit() }
+    /// The one number, or name, that rules a screen or a block: tall and narrow, like a poster. One per block.
+    static func poster(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.compressed).monospacedDigit() }
+
+    /// The other numbers: the same letter, at the size of the text around them.
+    static func figure(_ style: Font.TextStyle) -> Font { .system(style, weight: .heavy).width(.condensed).monospacedDigit() }
 
     /// Numbers are read from a distance, in the middle of a set.
-    static func number(_ style: Font.TextStyle) -> Font { .system(style, design: .rounded).weight(.heavy).monospacedDigit() }
+    static func number(_ style: Font.TextStyle) -> Font { figure(style) }
+
+    /// What Kilo says, outside the chat.
+    static func kilo(_ style: Font.TextStyle) -> Font { .system(style, design: .rounded, weight: .semibold) }
 }
 
 extension View {
@@ -19,26 +25,135 @@ extension View {
         padding(16).frame(maxWidth: .infinity, alignment: .leading).surface()
     }
 
-    /// The dark block things sit on, with its hairline.
-    func surface(cornerRadius: CGFloat = 24) -> some View {
-        background(LinearGradient(colors: [.slate, .slateDeep], startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: cornerRadius))
-            .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.white.opacity(0.08)).allowsHitTesting(false) }
+    /// The flat block things sit on. No gradient and no hairline: what sets a block apart is its color.
+    func surface(_ color: Color = .card, cornerRadius: CGFloat = 28) -> some View {
+        background(color, in: .rect(cornerRadius: cornerRadius))
     }
 
-    func screen() -> some View { background { Backdrop().ignoresSafeArea() } }
+    /// Behind every screen: near-black, lit from the top in the color of its subject, or of Kilo's mood without one.
+    func screen(_ subject: Subject? = nil) -> some View { background { Backdrop(subject: subject).ignoresSafeArea() } }
 }
 
-/// Black with one light at the top, the color of the day.
 struct Backdrop: View {
-    @Environment(\.dayIsDone) private var dayIsDone
+    var subject: Subject?
+    @Environment(\.heat) private var heat
 
     var body: some View {
-        let light = dayIsDone ? Color.done : .light
         Color.screen.overlay(alignment: .top) {
-            EllipticalGradient(colors: [light.opacity(0.42), light.opacity(0.13), .clear], center: .init(x: 0.5, y: 0.35))
-                .frame(height: 400)
+            LinearGradient(
+                colors: [subject?.fill.opacity(0.85) ?? heat.color.opacity(0.28), .clear], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: subject == nil ? 260 : 420)
         }
-        .animation(.easeInOut(duration: 0.8), value: dayIsDone)
+        .animation(.easeInOut(duration: 0.8), value: heat)
+    }
+}
+
+extension Heat {
+    var color: Color {
+        switch self {
+        case .calm: Color(hex: Palette.calm)
+        case .warm: Color(hex: Palette.warm)
+        case .hot: Color(hex: Palette.hot)
+        case .done: Color(hex: Palette.won)
+        }
+    }
+
+    /// A second light in the sky, so it is never one flat color.
+    fileprivate var glow: Color {
+        switch self {
+        case .calm: Color(hex: 0x7E9BFF)
+        case .warm: Color(hex: 0xFFC44D)
+        case .hot: Color(hex: 0xFF8A3D)
+        case .done: Color(hex: 0xE07BFF)
+        }
+    }
+
+    var face: Mascot.Mood {
+        switch self {
+        case .calm: .normal
+        case .warm: .waiting
+        case .hot: .angry
+        case .done: .happy
+        }
+    }
+}
+
+/// Kilo's mood as weather: it drifts slowly, and changes color as the day goes by without a workout.
+struct Sky: View {
+    let heat: Heat
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // Still in UI tests, like Mascot.
+        let still = scenePhase != .active || reduceMotion || Moving.isFrozen
+        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: still)) { timeline in
+            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24 * .pi)
+            let x = Float(0.5 + 0.22 * sin(t / 4)), y = Float(0.42 + 0.12 * cos(t / 3))
+            MeshGradient(
+                width: 3, height: 3,
+                points: [[0, 0], [0.5, 0], [1, 0], [0, 0.45], [x, y], [1, 0.4], [0, 1], [0.5, 1], [1, 1]],
+                // The top row is one color, so what sits above the sky can continue it.
+                colors: [
+                    heat.color, heat.color, heat.color,
+                    heat.glow, heat.color, heat.color.mix(with: .screen, by: 0.25),
+                    .screen, .screen, .screen,
+                ])
+        }
+        .animation(.easeInOut(duration: 1.2), value: heat)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Kilo's round picture, as in any chat: the color and the eyes say how he is.
+struct KiloAvatar: View {
+    let heat: Heat
+    var size = 28.0
+
+    var body: some View {
+        Mascot(mood: heat.face, animated: false)
+            .frame(width: size * 0.74)
+            .frame(width: size, height: size)
+            .background(heat.color, in: .circle)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Monday to Sunday, a dot each.
+struct WeekDots: View {
+    let states: [(day: String, state: DayState)]
+    let today: String
+    var size = 22.0
+    /// Something is over the screen: today's pop waits for it to go.
+    var isCovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let won = !isCovered && states.contains { $0.day == today && $0.state == .trained }
+        let still = reduceMotion || Moving.isFrozen
+        HStack(spacing: size * 0.28) {
+            ForEach(states, id: \.day) { day, state in
+                Text(Days.noon(day), format: .dateTime.weekday(.narrow))
+                    .font(.system(size: size * 0.45, weight: .bold))
+                    .foregroundStyle(state == .trained ? Color.onDone : day == today ? .onPlate : state == .missed || state == .penalty ? .partial : .white.opacity(0.6))
+                    .frame(width: size, height: size)
+                    .background(state == .trained ? Color.done : day == today ? .plate : state == .rest ? .white.opacity(0.1) : .clear, in: .circle)
+                    .overlay {
+                        if state != .trained, state != .rest, day != today {
+                            Circle().strokeBorder(state == .planned ? Color.white.opacity(0.3) : .partial.opacity(0.7), lineWidth: 1.5)
+                        }
+                    }
+                    .keyframeAnimator(initialValue: 1.0, trigger: day == today && won && !still) { dot, scale in
+                        dot.scaleEffect(scale)
+                    } keyframes: { _ in
+                        CubicKeyframe(day == today && won && !still ? 0.5 : 1, duration: 0.1)
+                        SpringKeyframe(day == today && won && !still ? 1.45 : 1, duration: 0.2)
+                        SpringKeyframe(1, duration: 0.4)
+                    }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

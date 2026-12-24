@@ -29,13 +29,33 @@ struct FigureView: View {
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)
-        .task(id: images) {
-            loaded = images.compactMap { name in
-                Bundle.main.path(forResource: name, ofType: "webp", inDirectory: size.rawValue).flatMap(UIImage.init(contentsOfFile:))
-            }
-        }
+        .task(id: images) { loaded = await Self.load(images, size) }
         // The name of the exercise is always next to it.
         .accessibilityHidden(true)
+    }
+
+    /// Decoded figures, kept: the same ones come back on every page, row and turn of the carousel.
+    private nonisolated(unsafe) static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 48 << 20
+        return cache
+    }()
+
+    /// Off the main actor: a webp is only decoded when first drawn, which would be during a scroll.
+    private nonisolated static func load(_ names: [String], _ size: Size) async -> [UIImage] {
+        names.compactMap { name in
+            let key = "\(size.rawValue)/\(name)" as NSString
+            if let hit = cache.object(forKey: key) { return hit }
+            guard let path = Bundle.main.path(forResource: name, ofType: "webp", inDirectory: size.rawValue),
+                  let file = UIImage(contentsOfFile: path) else { return nil }
+            #if os(watchOS)
+            let image = file
+            #else
+            let image = file.preparingForDisplay() ?? file
+            #endif
+            cache.setObject(image, forKey: key, cost: Int(image.size.width * image.scale * image.size.height * image.scale) * 4)
+            return image
+        }
     }
 
     private func frame(_ current: Int) -> some View {

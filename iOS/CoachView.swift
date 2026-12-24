@@ -7,6 +7,7 @@ extension Notification.Name {
     static let openMissReport = Notification.Name("openMissReport")
 }
 
+/// The chat with Kilo, as in any messaging app: his notifications, what he brings up and the answers, all in one conversation.
 struct CoachView: View {
     @Environment(CoachSession.self) private var session
     @State private var text = ""
@@ -16,87 +17,81 @@ struct CoachView: View {
     @State private var showsNotes = false
     @State private var showsOath = false
     @State private var checkInDue = false
-    /// The user wrote or answered during this visit: from then on it is a normal chat.
-    @State private var talked = false
     @FocusState private var typing: Bool
-    @Environment(\.dayIsDone) private var dayIsDone
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// The longest line that still reads as a headline.
-    private static let headlineLength = 90
+    @Environment(\.heat) private var heat
+    @Environment(\.scenePhase) private var scenePhase
 
     /// UI tests: the chat as it starts, without erasing the seeded one.
     private static let isEmptyDemo = CommandLine.arguments.contains("-emptyChat")
-    private var lines: [CoachSession.Line] { Self.isEmptyDemo ? [] : session.lines }
     /// The check-in depends on the hour the test runs.
     private var showsCheckIn: Bool { checkInDue && !Self.isEmptyDemo }
 
-    /// Kilo's latest line, big, when it is the last thing said and short enough; nil shows the bubbles.
-    private var headline: (id: UUID?, text: String)? {
-        guard !talked, !session.isSending, !showsCheckIn else { return nil }
-        guard let line = lines.last(where: { !($0.shown ?? $0.text).isEmpty }) else {
-            return lines.isEmpty ? (nil, String(localized: "Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me.")) : nil
+    /// A line with something to show, and its place among its neighbors.
+    private struct Item: Identifiable {
+        let line: CoachSession.Line
+        let bubbles: [String]
+        /// More than an hour after the one before.
+        var opensTime = true
+        /// The next one is from the other side, or much later: the avatar and the tail go here.
+        var closesGroup = true
+        var id: UUID { line.id }
+    }
+
+    private var items: [Item] {
+        guard !Self.isEmptyDemo else { return [] }
+        var items: [Item] = []
+        for line in session.lines {
+            // The oath has a card of its own.
+            let oath = Coach.oath(in: line.text) ?? ""
+            let shown = line.shown ?? (oath.isEmpty || line.role == .user ? Coach.shown(line.text) : Coach.shown(line.text).replacingOccurrences(of: oath, with: "\n\n"))
+            guard !shown.isEmpty || !oath.isEmpty && line.role == .assistant || !session.proposals(in: line).isEmpty else { continue }
+            var item = Item(line: line, bubbles: shown.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
+            if let last = items.last {
+                item.opensTime = line.at.timeIntervalSince(last.line.at) > 3600
+                items[items.count - 1].closesGroup = item.opensTime || last.line.role != line.role
+            }
+            items.append(item)
         }
-        let text = line.shown ?? Coach.shown(line.text)
-        guard line.role == .assistant, line.id == lines.last?.id, text.count <= Self.headlineLength, !text.contains("\n"),
-              Coach.oath(in: line.text) == nil, session.proposals(in: line).isEmpty else { return nil }
-        return (line.id, text)
+        return items
     }
 
     var body: some View {
-        let headline = self.headline
-        return ScrollViewReader { proxy in
+        let items = items
+        ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 12) {
-                    if lines.isEmpty, headline == nil {
-                        Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false)
+                LazyVStack(spacing: 3) {
+                    if items.isEmpty {
+                        Bubble(text: Text("Hi! I'm \(Coach.name). Tell me how today is going, or build your oath with me."), isUser: false, heat: heat, isLast: true)
                     }
-                    ForEach(lines) { line in
-                        // Lines of tool results only have nothing to show.
-                        if !(line.shown ?? line.text).isEmpty, line.id != headline?.id {
-                            Bubble(text: Text(verbatim: line.shown ?? Coach.shown(line.text)), isUser: line.role == .user)
-                        }
-                        if line.role == .assistant, let oath = Coach.oath(in: line.text) { oathCard(oath) }
-                        ForEach(session.proposals(in: line)) { proposal in
-                            ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
-                                talked = true
-                                Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
-                            }
-                        }
-                    }
-                    if showsCheckIn { reportShortcut }
-                    if session.isSending {
-                        Bubble(text: Text("\(Coach.name) is typing…"), isUser: false)
-                    }
-                    // A screen of its own, so older messages are a scroll up.
-                    if let headline { hero(headline.text).containerRelativeFrame(.vertical) }
+                    // One view per line: with loose ones, the lazy stack left them blank while scrolling.
+                    ForEach(items) { item in VStack(spacing: 3) { row(item) } }
+                    if showsCheckIn { reportShortcut.padding(.top, 12) }
+                    if session.isSending { TypingBubble(heat: heat).padding(.top, 10) }
                     Color.clear.frame(height: 1).id("end")
                 }
-                .padding()
+                .padding(.horizontal, 12).padding(.vertical, 8)
             }
             // The keyboard hides the tab bar: dragging the chat or tapping it puts the keyboard away.
             .scrollDismissesKeyboard(.interactively)
             .simultaneousGesture(TapGesture().onEnded { typing = false })
-            .onChange(of: session.lines.count) { proxy.scrollTo("end") }
-            .onChange(of: session.isSending) { proxy.scrollTo("end") }
+            .onChange(of: session.lines.count) { withAnimation { proxy.scrollTo("end") } }
+            .onChange(of: session.isSending) { withAnimation { proxy.scrollTo("end") } }
         }
         .defaultScrollAnchor(.bottom)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if talked {
-                Mascot().frame(width: 72, height: 40).padding(.vertical, 4)
-                    .shadow(color: glow, radius: 12)
-                    .transition(.scale(scale: 2).combined(with: .opacity))
-            }
-        }
-        .animation(reduceMotion ? nil : .spring, value: talked)
-        .background { backdrop(rising: headline != nil || talked).ignoresSafeArea() }
+        .sensoryFeedback(.impact(weight: .light), trigger: items.last?.id) { _, _ in items.last?.line.role == .assistant }
+        .screen()
         .toolbarVisibility(.hidden, for: .tabBar)
-        .navigationTitle(Text(verbatim: Coach.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) { header }
             ToolbarItem(placement: .topBarTrailing) { oathMenu }
         }
-        .safeAreaInset(edge: .bottom) { inputBar }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                quickReplies(after: items.last?.line)
+                inputBar
+            }
+        }
         .messageAlert($message)
         .sheet(isPresented: $showsKiloSettings, onDismiss: { hasKey = session.hasKey }) { SettingsView(page: .kilo) }
         .sheet(isPresented: $showsNotes) {
@@ -110,10 +105,14 @@ struct CoachView: View {
             Task { if let error = await session.commentOnNewReport() { message = error } }
         }
         .onAppear {
+            KiloMessages.shared.chatIsOpen = scenePhase == .active
             checkInDue = CommitmentStore.shared.checkInDue()
             hasKey = session.hasKey
         }
+        .onChange(of: scenePhase) { KiloMessages.shared.chatIsOpen = scenePhase == .active }
+        .onDisappear { KiloMessages.shared.chatIsOpen = false }
         .task {
+            session.hear()
             // UI tests: no system prompt over the screenshots, and nothing sent to Claude.
             guard !CommandLine.arguments.contains("-uiTest") else { return }
             session.open()
@@ -123,34 +122,72 @@ struct CoachView: View {
         }
     }
 
-    private var light: Color { dayIsDone ? .done : .light }
-    private var glow: Color { light.mix(with: .white, by: 0.3).opacity(0.7) }
-
-    /// Kilo large in the middle, with what he has to say.
-    private func hero(_ text: String) -> some View {
-        VStack(spacing: 12) {
-            Mascot().frame(width: 150, height: 84).shadow(color: glow, radius: 22).padding(.bottom, 28)
-            Text("Hey").font(.subheadline).foregroundStyle(.secondary)
-            Text(verbatim: text).font(.title.weight(.medium)).multilineTextAlignment(.center)
+    /// Who is on the other side, and how he feels about today.
+    private var header: some View {
+        HStack(spacing: 8) {
+            KiloAvatar(heat: heat, size: 34)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: Coach.name).font(.headline)
+                Group {
+                    if session.isSending {
+                        Text("Typing…")
+                    } else {
+                        switch heat {
+                        case .calm: Text("Keeping an eye on you")
+                        case .warm: Text("Waiting for you to leave")
+                        case .hot: Text("Running out of patience")
+                        case .done: Text("Proud of you today")
+                        }
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                .contentTransition(.opacity)
+            }
+            .fixedSize()
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("chat-hero")
     }
 
-    /// With Kilo on screen the light also rises from the bottom; over long text it stays the calm backdrop.
-    @ViewBuilder private func backdrop(rising: Bool) -> some View {
-        if rising {
-            Color.screen.overlay {
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.46), .init(color: light.opacity(0.25), location: 0.68),
-                        .init(color: light.opacity(0.85), location: 0.9), .init(color: light.mix(with: .white, by: 0.55), location: 1),
-                    ], startPoint: .top, endPoint: .bottom)
+    @ViewBuilder private func row(_ item: Item) -> some View {
+        let line = item.line, isUser = line.role == .user
+        if item.opensTime {
+            Text(line.at, format: Calendar.current.isDateInToday(line.at) ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.top, 18).padding(.bottom, 6)
+        }
+        // Someone who wins or loses his patience changes face; what was said before keeps the calm one.
+        let face = item.closesGroup && Calendar.current.isDateInToday(line.at) ? heat : Heat.calm
+        let proposals = session.proposals(in: line), oath = isUser ? nil : Coach.oath(in: line.text)
+        ForEach(Array(item.bubbles.enumerated()), id: \.offset) { index, bubble in
+            Bubble(
+                text: Text(verbatim: bubble), isUser: isUser, heat: face,
+                isLast: item.closesGroup && index == item.bubbles.count - 1 && proposals.isEmpty && oath == nil)
+        }
+        if let oath { oathCard(oath).padding(.leading, 36).padding(.top, 6) }
+        ForEach(proposals) { proposal in
+            ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
+                Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
             }
-        } else {
-            Backdrop()
+            .padding(.leading, 36).padding(.top, 6)
+        }
+        if item.closesGroup { Color.clear.frame(height: 9) }
+    }
+
+    /// The three answers to a Kilo who wants him out of home; the last opens the miss report.
+    @ViewBuilder private func quickReplies(after last: CoachSession.Line?) -> some View {
+        if hasKey, !session.isSending, !typing, heat == .warm || heat == .hot, last?.role == .assistant, last?.message.toolUses.isEmpty != false {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    Button("On my way") { ask(String(localized: "On my way"), shown: nil) }
+                    Button("In 20 minutes") { ask(String(localized: "In 20 minutes"), shown: nil) }
+                    Button("Not going today") { NotificationCenter.default.post(name: .openMissReport, object: nil) }
+                }
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(QuickReplyStyle())
+                .padding(.horizontal)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.top, 8)
         }
     }
 
@@ -162,7 +199,6 @@ struct CoachView: View {
             Button("Write the miss report") { NotificationCenter.default.post(name: .openMissReport, object: nil) }
                 .buttonStyle(PillButtonStyle(isPrimary: true))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 
@@ -176,7 +212,6 @@ struct CoachView: View {
             }
         }
         .card()
-        .overlay { RoundedRectangle(cornerRadius: 24).stroke(Color.plate.opacity(0.6), lineWidth: 1) }
     }
 
     private var oathMenu: some View {
@@ -228,7 +263,6 @@ struct CoachView: View {
 
     /// Sends a message; if it fails, what was typed goes back to the field.
     private func ask(_ request: String, shown: String?, clearing: Bool = false) {
-        talked = true
         let typed = text
         if clearing { text = "" }
         Task {
@@ -265,9 +299,7 @@ private struct ProposalCard: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
-        .overlay { RoundedRectangle(cornerRadius: 24).stroke(Color.plate.opacity(0.6), lineWidth: 1) }
     }
 
     private var title: LocalizedStringKey {
@@ -300,18 +332,67 @@ private struct ProposalCard: View {
     }
 }
 
+private struct QuickReplyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 16).frame(minHeight: 40)
+            .background(Color.raised, in: .capsule)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 private struct Bubble: View {
     let text: Text
     let isUser: Bool
+    let heat: Heat
+    /// The last of its group: Kilo's face beside it, and the corner that points to who speaks.
+    let isLast: Bool
 
     var body: some View {
-        text
-            .foregroundStyle(isUser ? Color.onPlate : .primary)
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(isUser ? Color.plate : .raised, in: .rect(cornerRadius: 18))
-            .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
-            .padding(isUser ? .leading : .trailing, 48)
-            .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
+        HStack(alignment: .bottom, spacing: 8) {
+            if isUser {
+                Spacer(minLength: 56)
+            } else if isLast {
+                KiloAvatar(heat: heat)
+            } else {
+                Color.clear.frame(width: 28, height: 1)
+            }
+            text
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(
+                    isUser ? Color.mine : .raised,
+                    in: UnevenRoundedRectangle(
+                        topLeadingRadius: 20, bottomLeadingRadius: !isUser && isLast ? 5 : 20,
+                        bottomTrailingRadius: isUser && isLast ? 5 : 20, topTrailingRadius: 20))
+                .textSelection(.enabled)
+            if !isUser { Spacer(minLength: 44) }
+        }
+    }
+}
+
+private extension Color {
+    /// The user's bubbles.
+    static let mine = Color(hex: 0x3B5BFF)
+}
+
+private struct TypingBubble: View {
+    let heat: Heat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            KiloAvatar(heat: heat)
+            Image(systemName: "ellipsis")
+                .font(.title2.weight(.bold)).foregroundStyle(.secondary)
+                // Still in UI tests, like Mascot.
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion && !Moving.isFrozen)
+                .padding(.horizontal, 14).frame(height: 40)
+                .background(Color.raised, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 5, bottomTrailingRadius: 20, topTrailingRadius: 20))
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text("\(Coach.name) is typing…"))
     }
 }
 

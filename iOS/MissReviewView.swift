@@ -101,10 +101,10 @@ struct MissReviewView: View {
         VStack(alignment: .leading, spacing: 6) {
             switch purpose {
             case .yesterdaysMiss:
-                Text("Yesterday's miss").font(.largeTitle.bold())
+                Text("Yesterday's miss").font(.poster(56))
                 Text("Claude reads it before the oath. Nothing unlocks until it is accepted.").foregroundStyle(.secondary)
             case .unlockToday:
-                Text("Not going today?").font(.largeTitle.bold())
+                Text("Not going today?").font(.poster(56))
                 Text("The apps unlock if Claude accepts this report. The day still counts as missed.")
                     .foregroundStyle(.secondary)
             }
@@ -186,8 +186,9 @@ struct MissReviewView: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(pending.releaseAt.timeIntervalSince(context.date).rounded(.up)))
                 Text(String(format: "%d:%02d", left / 60, left % 60))
-                    .font(.system(size: 56).monospacedDigit())
-                    .frame(maxWidth: .infinity).minimumScaleFactor(0.5).lineLimit(1)
+                    .font(.poster(110))
+                    .contentTransition(.numericText(countsDown: true))
+                    .frame(maxWidth: .infinity, alignment: .leading).minimumScaleFactor(0.5).lineLimit(1)
                     .accessibilityLabel(Text(Duration.seconds(left), format: .units(allowed: [.minutes, .seconds], width: .wide)))
             }
             if !pending.accepted {
@@ -196,7 +197,6 @@ struct MissReviewView: View {
             let week = WakeShared.store.status
             Text("This week: \(week.done) of \(week.goal) days").font(.subheadline)
         }
-        .card()
     }
 
     private func send() async {

@@ -17,13 +17,28 @@ final class SleepData {
     nonisolated static let url = URL.documentsDirectory.appending(path: "sleep.json")
     static let keptNights = 30
 
-    private(set) var nights: [Night] = SleepData.saved().map(\.night)
-    private(set) var mornings: [WakeRecord] = SleepData.wakeRecords()
+    private(set) var nights: [Night] = [] {
+        didSet { scores = Dictionary(nights.map { ($0.day, SleepScore($0, previous: nights)) }, uniquingKeysWith: { a, _ in a }) }
+    }
+    /// Of `nights`, by day, worked out once when they change.
+    private(set) var scores: [String: SleepScore] = [:]
+    private(set) var mornings: [WakeRecord] = []
+    /// The files and Health were read once: before that nothing is shown as missing.
+    private(set) var hasLoaded = false
     private(set) var isLoading = false
     /// Health has nothing yet: no permission, or no night slept with the watch.
     private(set) var isEmpty = false
 
     private let health = HKHealthStore()
+    @ObservationIgnored private var reading: Task<Void, Never>?
+
+    init() {
+        reading = Task {
+            let (saved, records) = await Task.detached { (Self.saved(), Self.wakeRecords()) }.value
+            nights = saved.map(\.night)
+            mornings = records
+        }
+    }
 
     nonisolated static func saved() -> [Saved] {
         (try? JSONDecoder().decode([Saved].self, from: Data(contentsOf: url))) ?? []
@@ -53,12 +68,15 @@ final class SleepData {
     }
 
     func load() async {
-        mornings = Self.wakeRecords()
+        await reading?.value
+        mornings = await Task.detached { Self.wakeRecords() }.value
+        guard !isLoading else { return }
+        defer { hasLoaded = true }
         #if targetEnvironment(simulator)
         if CommandLine.arguments.contains("-demoSleep") { return showDemo() }
         #endif
         // UI tests ask for no permissions.
-        guard HKHealthStore.isHealthDataAvailable(), !isLoading, !CommandLine.arguments.contains("-uiTest") else { return }
+        guard HKHealthStore.isHealthDataAvailable(), !CommandLine.arguments.contains("-uiTest") else { return }
         isLoading = true
         defer { isLoading = false }
         await Self.authorize()
@@ -82,7 +100,7 @@ final class SleepData {
     }
 
     private func save() {
-        let saved = nights.map { Saved(night: $0, score: SleepScore($0, previous: nights).total) }
+        let saved = nights.map { Saved(night: $0, score: scores[$0.day]?.total ?? 0) }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         guard let data = try? encoder.encode(saved), data != (try? Data(contentsOf: Self.url)) else { return }

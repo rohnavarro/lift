@@ -19,6 +19,8 @@ final class ActiveWorkout {
     }
     private(set) var movement: SetDetector.Movement?
     private(set) var bpm: Int?
+    /// The sets of this workout that beat everything before them.
+    private(set) var records: Set<UUID> = []
     /// Why a workout finished on the watch did not reach Hevy.
     var message: LocalizedStringKey?
     /// The workout just saved, whose summary shows once its screen is closed.
@@ -29,12 +31,20 @@ final class ActiveWorkout {
 
     @ObservationIgnored private let library: Library
     @ObservationIgnored private var notices: [WorkoutNotice]?
+    /// Read once per workout: nothing older changes while it runs, and building it goes over the whole history.
+    @ObservationIgnored private var book: RecordBook?
+    @ObservationIgnored private var lastDone: UUID?
+    /// What the watch last got, so that it is not rebuilt to tell whether it changed.
+    @ObservationIgnored private var sent: RemoteWorkout?
     private static let file = URL.documentsDirectory.appending(path: "active-log.json")
 
     init(library: Library) {
         self.library = library
         log = try? JSONDecoder().decode(WorkoutLog.self, from: Data(contentsOf: Self.file))
-        if let log { library.send(log.remote(history: library.workouts)) }
+        if let log {
+            send(log)
+            findRecords(in: log)
+        }
         library.onWatchNews = { [weak self] in self?.receive($0) }
         // An intent may have launched the app: it reaches this one, the only one that writes the file.
         if WorkoutButtonIntent.handler == nil { WorkoutButtonIntent.handler = { await self.press($0, set: $1) } }
@@ -51,11 +61,12 @@ final class ActiveWorkout {
     /// For the screens that edit the workout. Ignored once it has ended.
     func change(to new: WorkoutLog) {
         guard log == nil || log?.startedAt == new.startedAt else { return }
-        let oldRemote = log?.remote(history: library.workouts)
+        let before = Set(Self.done(log))
+        if let id = Self.done(new).first(where: { !before.contains($0) }) { lastDone = id }
         log = new
+        findRecords(in: new)
         do { try JSONEncoder().encode(new).write(to: Self.file, options: .atomic) } catch { library.failedToSave = true }
-        let remote = new.remote(history: library.workouts)
-        if remote != oldRemote { library.send(remote) }
+        send(new)
         showActivity()
         plan(WorkoutNotice.all(for: new))
     }
@@ -71,9 +82,27 @@ final class ActiveWorkout {
         self.log = nil
         liveReps = nil
         bpm = nil
+        (records, book, lastDone, sent) = ([], nil, nil, nil)
         try? FileManager.default.removeItem(at: Self.file)
         showActivity()
         plan([])
+    }
+
+    private func send(_ log: WorkoutLog) {
+        let remote = log.remote(history: library.workouts)
+        guard remote != sent else { return }
+        sent = remote
+        library.send(remote)
+    }
+
+    private static func done(_ log: WorkoutLog?) -> [UUID] {
+        log?.exercises.flatMap(\.sets).filter(\.isDone).map(\.id) ?? []
+    }
+
+    private func findRecords(in log: WorkoutLog) {
+        let book = book ?? library.recordBook
+        self.book = book
+        records = book.recordSets(in: log)
     }
 
     /// Takes the place of the notices planned before.
@@ -87,7 +116,12 @@ final class ActiveWorkout {
     }
 
     private func showActivity(starting: Bool = false) {
-        WorkoutLiveActivity.show(log.map { WorkoutActivityState($0, liveReps: liveReps) }, starting: starting)
+        let content = log.map { log in
+            WorkoutContent(
+                workout: WorkoutActivityState(log, liveReps: liveReps), restStartedAt: log.lastSetAt,
+                record: lastDone.map(records.contains) ?? false)
+        }
+        WorkoutLiveActivity.show(content, starting: starting)
     }
 
     /// A button of the Live Activity. Ignored when the workout has moved past the set it showed.
@@ -198,14 +232,14 @@ private enum WorkoutLiveActivity {
     static var pending: Task<Void, Never>?
 
     /// nil ends it. A new one is only asked for when `starting`, so one the user swiped away stays away.
-    static func show(_ state: WorkoutActivityState?, starting: Bool) {
+    static func show(_ state: WorkoutContent?, starting: Bool) {
         let previous = pending
         pending = Task {
             await previous?.value
             var current: Activity<WorkoutAttributes>?
             for activity in Activity<WorkoutAttributes>.activities {
                 let isLive = activity.activityState == .active || activity.activityState == .stale
-                if current == nil, isLive, activity.attributes.startedAt == state?.startedAt {
+                if current == nil, isLive, activity.attributes.startedAt == state?.workout.startedAt {
                     current = activity
                 } else {
                     await activity.end(nil, dismissalPolicy: .immediate)
@@ -213,12 +247,12 @@ private enum WorkoutLiveActivity {
             }
             guard let state else { return }
             // Stale at the end of the rest: the activity then shows the next set by itself.
-            let content = ActivityContent(state: state, staleDate: state.restEndsAt)
+            let content = ActivityContent(state: state, staleDate: state.workout.restEndsAt)
             if let current {
                 if current.content.state != state { await current.update(content) }
             } else if starting {
                 // Fails when Live Activities are off, or in the background: the workout goes on without one.
-                _ = try? Activity.request(attributes: WorkoutAttributes(startedAt: state.startedAt), content: content)
+                _ = try? Activity.request(attributes: WorkoutAttributes(startedAt: state.workout.startedAt), content: content)
             }
         }
     }

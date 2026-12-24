@@ -6,128 +6,133 @@ import WidgetKit
 struct WorkoutActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutAttributes.self) { context in
-            WorkoutPanel(state: context.state, isStale: context.isStale)
-                .padding(16)
-                .foregroundStyle(.white)
-                .overlay(ContainerRelativeShape().strokeBorder(Color.white.opacity(0.08)))
-                .activityBackgroundTint(.slate)
-                .activitySystemActionForegroundColor(.white)
-                .widgetURL(WorkoutLink.url)
+            let look = Look(content: context.state, isStale: context.isStale)
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    Mascot(color: .plate, animated: false).frame(width: 52)
+                    VStack(alignment: .leading, spacing: 0) {
+                        look.caption.font(.footnote.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                        look.big.font(.island(38)).foregroundStyle(look.tint).lineLimit(1).minimumScaleFactor(0.5)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("\(look.state.doneSets) of \(look.state.totalSets)").font(.island(20)).foregroundStyle(.secondary)
+                }
+                Pips(pips: look.state.pips)
+                Buttons(look: look)
+            }
+            .padding(16)
+            .foregroundStyle(.white)
+            .activityBackgroundTint(.screen)
+            .activitySystemActionForegroundColor(.white)
+            .widgetURL(WorkoutLink.url)
         } dynamicIsland: { context in
-            let value = IslandValue(state: context.state, isStale: context.isStale)
+            let look = Look(content: context.state, isStale: context.isStale)
             return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Mascot(color: look.tint, animated: false).frame(width: 56).padding(.leading, 4)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    look.big.font(.island(34)).foregroundStyle(look.tint).lineLimit(1).minimumScaleFactor(0.4)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, 4)
+                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    WorkoutPanel(state: context.state, isStale: context.isStale).padding(.horizontal, 4)
+                    VStack(spacing: 8) {
+                        look.caption.font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Pips(pips: look.state.pips)
+                        Buttons(look: look)
+                    }
+                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(context.state.restEndsAt != nil && !context.isStale ? Color.sky : .white)
+                Mascot(color: look.tint, animated: false).frame(width: 30)
             } compactTrailing: {
-                value
+                // A timer takes all the width it is offered.
+                look.short.font(.island(17)).foregroundStyle(look.tint).lineLimit(1).minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.trailing).frame(width: 40, alignment: .trailing)
             } minimal: {
-                value
+                if let end = look.restEnd, let start = look.restStart {
+                    ProgressView(timerInterval: start...end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                        .progressViewStyle(.circular)
+                        .tint(look.tint)
+                } else {
+                    Mascot(color: look.tint, animated: false).frame(width: 24)
+                }
             }
+            .keylineTint(look.tint)
             .widgetURL(WorkoutLink.url)
         }
     }
 }
 
-/// The one number that fits beside the camera: the rest, else the reps being counted, else the time.
-private struct IslandValue: View {
-    let state: WorkoutActivityState
-    let isStale: Bool
-
-    var body: some View {
-        Group {
-            if let end = state.restEndsAt, !isStale {
-                Text(timerInterval: state.startedAt...end, countsDown: true).foregroundStyle(Color.sky)
-            } else if let reps = state.liveReps {
-                Text(verbatim: String(reps))
-            } else {
-                Text(state.startedAt, style: .timer)
-            }
-        }
-        .font(.callout)
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .multilineTextAlignment(.trailing)
-        // A timer takes all the width it is offered.
-        .frame(width: 46, alignment: .trailing)
-    }
+private extension Font {
+    /// The app's poster letter; the widgets don't have the rest of its style.
+    static func island(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.compressed).monospacedDigit() }
 }
 
-/// The lock screen card and the expanded island.
-private struct WorkoutPanel: View {
-    let state: WorkoutActivityState
+/// What the state of the workout says, the same on every presentation.
+private struct Look {
+    let content: WorkoutContent
     /// The rest ended while the app slept.
     let isStale: Bool
 
-    private var restEnd: Date? { isStale ? nil : state.restEndsAt }
+    var state: WorkoutActivityState { content.workout }
+    var restEnd: Date? { isStale ? nil : state.restEndsAt }
+    var restStart: Date? { content.restStartedAt.flatMap { start in restEnd.flatMap { start < $0 ? start : nil } } }
+    /// Gold on a record, blue while resting, white when a set is due.
+    var tint: Color { content.record ? .record : restEnd != nil ? .sky : .white }
+
+    /// The one number beside the camera: the rest, else the reps being counted, else the set.
+    var short: Text {
+        if let restEnd { return Text(timerInterval: state.startedAt...restEnd, countsDown: true) }
+        if let reps = state.liveReps { return Text(verbatim: String(reps)) }
+        if state.setID == nil { return Text(verbatim: "\(state.doneSets)/\(state.totalSets)") }
+        return Text(verbatim: "\(state.number)/\(state.count)")
+    }
+
+    var big: Text {
+        if let restEnd { return Text(timerInterval: state.startedAt...restEnd, countsDown: true) }
+        if state.setID == nil { return Text(verbatim: state.title) }
+        if let reps = state.liveReps { return Text("\(reps) reps") }
+        if let weight = state.weightKg, let reps = state.reps { return Text(verbatim: "\(weight.kilograms) × \(reps)") }
+        if let reps = state.reps { return Text("\(reps) reps") }
+        return short
+    }
+
+    var caption: Text {
+        guard let exercise = state.exercise else { return Text("All sets done") }
+        let set = Text("\(Text(verbatim: exercise)) · \(Text("Set \(state.number) of \(state.count)"))")
+        return restEnd == nil ? set : Text("\(Text("Rest")) · \(set)")
+    }
+}
+
+/// One dash per set of the exercise.
+private struct Pips: View {
+    let pips: [Bool]
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    caption.font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                    big.font(.system(size: 34)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                        // Blue while resting.
-                        .foregroundStyle(restEnd == nil ? Color.white : .sky)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 2) {
-                    if restEnd != nil {
-                        Text(verbatim: state.exercise ?? state.title).font(.footnote).foregroundStyle(.secondary)
-                        Text("Set \(state.number) of \(state.count)")
-                    } else {
-                        Text("\(state.doneSets) of \(state.totalSets)").font(.footnote).foregroundStyle(.secondary)
-                        Text(state.startedAt, style: .timer).monospacedDigit().multilineTextAlignment(.trailing)
-                            .frame(width: 72, alignment: .trailing)
-                    }
-                }
-                .lineLimit(1)
-            }
-            if !state.pips.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(state.pips.indices, id: \.self) { i in
-                        Capsule().fill(state.pips[i] ? Color.white : .white.opacity(0.17)).frame(height: 4)
-                    }
+        if !pips.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(pips.indices, id: \.self) { i in
+                    Capsule().fill(pips[i] ? Color.done : .white.opacity(0.17)).frame(height: 4)
                 }
             }
-            buttons
         }
     }
+}
 
-    private var caption: Text {
-        if restEnd != nil { return Text("Rest") }
-        guard let exercise = state.exercise else { return Text("All sets done") }
-        return Text("\(Text(verbatim: exercise)) · \(Text("Set \(state.number) of \(state.count)"))")
-    }
+private struct Buttons: View {
+    let look: Look
 
-    @ViewBuilder private var big: some View {
-        if let end = restEnd {
-            Text(timerInterval: state.startedAt...end, countsDown: true)
-        } else if state.setID == nil {
-            Text(verbatim: state.title)
-        } else if let reps = state.liveReps {
-            Text("\(reps) reps")
-        } else if let weight = state.weightKg, let reps = state.reps {
-            Text(verbatim: "\(weight.kilograms) × \(reps)")
-        } else if let reps = state.reps {
-            Text("\(reps) reps")
-        } else {
-            Text(verbatim: state.exercise ?? "")
-        }
-    }
-
-    @ViewBuilder private var buttons: some View {
-        if let set = state.setID {
-            if restEnd != nil {
+    var body: some View {
+        if let set = look.state.setID {
+            if look.restEnd != nil {
                 HStack(spacing: 8) {
                     pill(Text(verbatim: "+30 s"), .addRest, set)
                     pill(Text("Skip"), .skipRest, set, isPrimary: true)
                 }
-            } else if state.liveReps == nil, (state.reps ?? 0) > 0 {
+            } else if look.state.liveReps == nil, (look.state.reps ?? 0) > 0 {
                 // A set with no reps yet can't be checked; while the watch counts, it does it.
                 pill(Text("Set done"), .done, set, isPrimary: true)
             }
@@ -136,9 +141,9 @@ private struct WorkoutPanel: View {
 
     private func pill(_ title: Text, _ button: WorkoutButton, _ set: UUID, isPrimary: Bool = false) -> some View {
         Button(intent: WorkoutButtonIntent(button, set: set)) {
-            title.font(.subheadline.weight(.medium))
+            title.font(.headline)
                 .foregroundStyle(isPrimary ? Color.onPlate : .white)
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .frame(maxWidth: .infinity, minHeight: 40)
                 .background(isPrimary ? Color.plate : Color.white.opacity(0.14), in: .capsule)
         }
         .buttonStyle(.plain)

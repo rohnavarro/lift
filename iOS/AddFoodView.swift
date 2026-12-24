@@ -8,6 +8,8 @@ struct AddFoodView: View {
     @State private var meal: Meal
     @State private var query = ""
     @State private var results: [Food] = []
+    /// The query `results` answers, so "nothing found" doesn't flash before the search ran.
+    @State private var searched = ""
     @FocusState private var searching: Bool
     @State private var picked: Picked?
     @State private var review: ReviewInput?
@@ -55,7 +57,7 @@ struct AddFoodView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .screen()
+            .screen(.food)
             .navigationTitle("Add food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -66,12 +68,14 @@ struct AddFoodView: View {
             .task { searching = true }
             .task(id: "\(query)|\(meal.rawValue)|\(nutrition.catalog == nil)") {
                 guard !query.isEmpty else {
-                    results = []
+                    (results, searched) = ([], "")
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(150))
                 guard !Task.isCancelled else { return }
-                results = nutrition.search(query, meal: meal)
+                let found = await nutrition.search(query, meal: meal)
+                guard !Task.isCancelled else { return }
+                (results, searched) = (found, query)
             }
             .navigationDestination(item: $picked) { picked in
                 AmountEditor(food: picked.food, grams: picked.grams, portion: picked.portion) { grams, portion in
@@ -120,11 +124,11 @@ struct AddFoodView: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 48)
-        .background(Color.raised, in: .capsule)
+        .background(.white.opacity(0.12), in: .capsule)
     }
 
     private var shortcuts: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Shortcut(title: "Photo", systemImage: "camera.fill") { takesPhoto = true }
             Shortcut(title: "Barcode", systemImage: "barcode.viewfinder") { scans = true }
             Shortcut(title: "Describe", systemImage: "text.bubble.fill") { describes = true }
@@ -138,8 +142,9 @@ struct AddFoodView: View {
                 .font(.subheadline).foregroundStyle(.secondary)
         } else {
             Text("Your usual").font(.title3.bold()).padding(.top, 4)
-            VStack(spacing: 0) {
-                ForEach(Array(usual.enumerated()), id: \.offset) { _, item in
+            LazyVStack(spacing: 0) {
+                ForEach(Array(usual.enumerated()), id: \.element.food.id) { index, item in
+                    if index > 0 { Divider() }
                     FoodRow(food: item.food, amount: Amount.text(grams: item.grams, portion: item.portion), grams: item.grams) {
                         picked = Picked(food: item.food, grams: item.grams, portion: item.portion)
                     } quickAdd: {
@@ -147,16 +152,16 @@ struct AddFoodView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 4)
-            .surface()
         }
     }
 
     @ViewBuilder private var searchResults: some View {
-        if results.isEmpty {
-            Text("Nothing found. Try another word, or describe it.").font(.subheadline).foregroundStyle(.secondary)
+        if results.isEmpty, searched != query {
+            EmptyView()
+        } else if results.isEmpty {
+            Text("Never heard of it. Describe it and I'll count it.").font(.kilo(.title3))
             Button { describes = true } label: { Label("Describe it", systemImage: "text.bubble") }
-                .buttonStyle(PillButtonStyle())
+                .buttonStyle(PillButtonStyle(isPrimary: true))
         } else {
             let usual = nutrition.usual(for: meal)
             LazyVStack(spacing: 0) {
@@ -165,6 +170,7 @@ struct AddFoodView: View {
                     let known = usual.first { $0.food.id == food.id }
                     let portion = known?.portion ?? (known == nil ? food.portions.first : nil)
                     let grams = known?.grams ?? portion?.grams ?? 100
+                    if food.id != results.first?.id { Divider() }
                     FoodRow(food: food, amount: Amount.text(grams: grams, portion: portion), grams: grams) {
                         picked = Picked(food: food)
                     } quickAdd: {
@@ -172,8 +178,6 @@ struct AddFoodView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 4)
-            .surface()
         }
     }
 
@@ -230,12 +234,11 @@ private struct Shortcut: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: systemImage).font(.title2).foregroundStyle(Color.food)
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity, minHeight: 84)
-            .surface()
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Subject.food.deep, in: .capsule)
         }
         .buttonStyle(.plain)
     }
@@ -263,14 +266,14 @@ private struct FoodRow: View {
             }
             .buttonStyle(.plain)
             Button(action: quickAdd) {
-                Image(systemName: "plus").font(.headline).foregroundStyle(Color.sky)
-                    .frame(width: 34, height: 34).background(Color.raised, in: .circle)
+                Image(systemName: "plus").font(.title3.weight(.semibold)).foregroundStyle(Color.food)
                     .frame(width: 44, height: 44)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Add \(food.name), \(amount)"))
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
     }
 }
 
@@ -302,7 +305,7 @@ struct AmountEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(food.name).font(.title3.bold())
+                    Text(food.name).font(.title2.bold())
                     if let brand = food.brand { Text(brand).foregroundStyle(.secondary) }
                 }
                 NutrientSummary(nutrients: food.nutrients(grams: total))
@@ -330,7 +333,7 @@ struct AmountEditor: View {
                         Text(verbatim: "g").font(.title3).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 56)
-                    .background(Color.raised, in: .rect(cornerRadius: 16))
+                    .background(.white.opacity(0.12), in: .rect(cornerRadius: 16))
                     HStack(spacing: 8) {
                         ForEach([50, 100, 150, 200] as [Double], id: \.self) { value in
                             Chip(text: "\(Int(value)) g", selected: grams == value) { grams = value }
@@ -340,7 +343,7 @@ struct AmountEditor: View {
             }
             .padding()
         }
-        .screen()
+        .screen(.food)
         .safeAreaInset(edge: .bottom) {
             Button {
                 done(total, portion)
@@ -377,27 +380,41 @@ private struct Chip: View {
         Button(action: action) {
             Text(verbatim: text).font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 40)
-                .foregroundStyle(selected ? Color.onPlate : Color.primary)
-                .background(selected ? Color.plate : Color.raised, in: .capsule)
+                .background(selected ? Subject.food.fill : Color.white.opacity(0.12), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// Calories big, macros beside.
+/// Calories huge, the macros under them; they roll as the amount changes.
 struct NutrientSummary: View {
     let nutrients: Nutrients
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Stats {
-            Stat(title: "Calories", value: Text(verbatim: "\(Int(nutrients.kcal.rounded()))"), font: .figure(.largeTitle))
-            Stat(title: "Protein", value: Text(verbatim: "\(Int(nutrients.protein.rounded())) g"), font: .figure(.title3))
-            Stat(title: "Carbs", value: Text(verbatim: "\(Int(nutrients.carbs.rounded())) g"), font: .figure(.title3))
-            Stat(title: "Fat", value: Text(verbatim: "\(Int(nutrients.fat.rounded())) g"), font: .figure(.title3))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: "\(Int(nutrients.kcal.rounded()))").font(.poster(88)).contentTransition(.numericText())
+                Text(verbatim: "kcal").font(.headline).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 28) {
+                part("Protein", nutrients.protein)
+                part("Carbs", nutrients.carbs)
+                part("Fat", nutrients.fat)
+            }
         }
-        .animation(.snappy, value: nutrients)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(Motion.still(reduceMotion) ? nil : .snappy, value: nutrients)
+    }
+
+    private func part(_ title: LocalizedStringKey, _ grams: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: "\(Int(grams.rounded())) g").font(.figure(.title2)).contentTransition(.numericText())
+            Text(title).font(.footnote).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -416,17 +433,19 @@ private struct DescribeSheet: View {
                     .lineLimit(3...8)
                     .focused($focused)
                     .padding(14)
-                    .surface(cornerRadius: 16)
+                    .background(.white.opacity(0.12), in: .rect(cornerRadius: 16))
                 Text("Say what and how much, as you would tell a friend.").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
+                Button("Estimate") { submit(trimmed) }
+                    .buttonStyle(PillButtonStyle(isPrimary: true, fills: true))
+                    .disabled(trimmed.isEmpty)
             }
             .padding()
-            .screen()
+            .screen(.food)
             .navigationTitle("Describe your meal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Estimate") { submit(trimmed) }.disabled(trimmed.isEmpty) }
             }
             .task { focused = true }
         }

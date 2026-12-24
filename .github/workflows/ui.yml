@@ -1,6 +1,7 @@
 name: UI
 # Slow (15 minutes on three Macs, of the few GitHub gives at a time), so it doesn't hold pull requests:
 # it runs on what was merged, and on a pull request that gets the "ui" label (put it again to run again).
+# The "film" label only films the app moving, one video per test of FilmTests.
 on:
   push:
     branches: [next]
@@ -13,7 +14,7 @@ permissions:
   contents: read
 
 # A run in progress finishes; of those waiting, only the newest stays.
-concurrency: ui-${{ github.ref }}
+concurrency: ui-${{ github.event.label.name }}-${{ github.ref }}
 
 jobs:
   ui:
@@ -40,6 +41,7 @@ jobs:
               -skip-testing:PhoneUITests/PhoneTests/testPenaltyDay
               -skip-testing:PhoneUITests/PhoneTests/testCoachChatOathAndKey
               -skip-testing:PhoneUITests/PhoneTests/testRecordingShowsTheMovement
+              -skip-testing:PhoneUITests/FilmTests
     name: ui (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v4
@@ -49,4 +51,18 @@ jobs:
         if: always()
         with:
           name: screenshots-${{ matrix.name }}
+          path: screenshots
+
+  film:
+    if: github.event.label.name == 'film'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - run: scripts/ui_test.sh film
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film
           path: screenshots

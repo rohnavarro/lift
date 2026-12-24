@@ -32,7 +32,7 @@ struct ExercisePicker: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .screen()
+            .screen(.training)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Exercise or muscle"))
             .navigationTitle("Exercises")
             .navigationBarTitleDisplayMode(.inline)

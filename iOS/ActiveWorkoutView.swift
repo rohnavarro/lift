@@ -17,14 +17,18 @@ struct ActiveWorkoutView: View {
     @State private var page: UUID?
     @State private var isTyping = false
     @State private var isResting = false
-    /// The records before this workout, read once: nothing older changes while it runs.
-    @State private var book = RecordBook()
+    /// Rests that ran out by themselves, and the times one was then left waiting.
+    @State private var restsEnded = 0
+    @State private var nags = 0
+    /// Where the last check was pressed, and the pages' place on the screen: the rest is born from there.
+    @State private var checkedAt: CGPoint?
+    @State private var area = CGRect.zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
             if let log = active.log { content(log) }
         }
-        .onAppear { book = library.recordBook }
         .onChange(of: active.log == nil) { if active.log == nil { dismiss() } }
         .onDisappear { stopCounting() }
     }
@@ -32,14 +36,18 @@ struct ActiveWorkoutView: View {
     private func content(_ log: WorkoutLog) -> some View {
         let binding = Binding { active.log ?? log } set: { active.change(to: $0) }
         let liveExercise = live(log).flatMap { log.current(live: $0.set) }
-        return Group {
+        return VStack(spacing: 0) {
+            WorkoutHeader(
+                log: log, bpm: active.bpm, current: showsList ? log.current() : page ?? log.current(),
+                records: active.records, isResting: isResting, nags: nags)
             if showsList || log.exercises.isEmpty {
                 list(log, binding, liveExercise: liveExercise)
             } else {
                 pages(log, binding, liveExercise: liveExercise)
             }
         }
-        .screen()
+        // Blue while resting.
+        .screen(isResting ? .sleep : .training)
         .navigationTitle(log.title)
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isTyping = true }
@@ -47,6 +55,11 @@ struct ActiveWorkoutView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { dismiss() } label: { Label("Minimize", systemImage: "chevron.down") }
+            }
+            ToolbarItem(placement: .principal) {
+                Text(timerInterval: log.startedAt...Date.distantFuture, countsDown: false)
+                    .font(.poster(28)).multilineTextAlignment(.center).frame(width: 110)
+                    .accessibilityLabel(Text("Duration"))
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsList.toggle(); page = nil } label: {
@@ -72,13 +85,18 @@ struct ActiveWorkoutView: View {
         // Restarted whenever the end of the rest changes.
         .task(id: log.restEndsAt) {
             let end = log.restEndsAt ?? .distantPast
-            withAnimation { isResting = end > .now }
+            let motion: Animation? = reduceMotion || Moving.isFrozen ? nil : .spring(duration: 0.45, bounce: 0.18)
+            withAnimation(motion) { isResting = end > .now }
             guard end > .now else { return }
             try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow))
             guard !Task.isCancelled else { return }
-            withAnimation { isResting = false }
+            withAnimation(motion) { isResting = false }
             // Back in the app long after the end, it is no news.
-            if end.timeIntervalSinceNow > -2 { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            guard end.timeIntervalSinceNow > -2 else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            restsEnded += 1
+            try? await Task.sleep(for: .seconds(30))
+            if !Task.isCancelled { nags += 1 }
         }
     }
 
@@ -92,7 +110,6 @@ struct ActiveWorkoutView: View {
                 cards(log, binding)
                 actions
             }
-            .padding(.horizontal, 12)
             .padding(.bottom, 32)
         }
         // So the figure, the count and the curve are all on screen.
@@ -100,10 +117,16 @@ struct ActiveWorkoutView: View {
             if let liveExercise { withAnimation { scroll.scrollTo(liveExercise, anchor: .top) } }
         }
         }
+        .modifier(ShowsTypedSet())
         .scrollDismissesKeyboard(.interactively)
-        // Opaque here, where the cards scroll under it.
-        .safeAreaInset(edge: .top, spacing: 8) { WorkoutStats(log: log, bpm: active.bpm).background(Color.screen) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { rest(binding) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isResting, !isTyping, let end = log.restEndsAt {
+                RestDial(log: binding, end: end, isCompact: true)
+                    // Or slivers of the sets would show under it.
+                    .background(Color.screen)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
     }
 
     /// One exercise at a time. Swiping, or the row at the bottom, goes to the others.
@@ -113,27 +136,42 @@ struct ActiveWorkoutView: View {
         let index = exercises.firstIndex { $0.id == page } ?? exercises.firstIndex { $0.id == current } ?? exercises.count - 1
         let shown = exercises[index].id
         return VStack(spacing: 8) {
-            WorkoutStats(log: log, bpm: active.bpm)
-            TabView(selection: Binding { shown } set: { page = $0 }) {
-                ForEach(exercises) { exercise in
-                    ScrollView {
-                        VStack(spacing: 12) {
-                            warning
-                            cards(log, binding, only: exercise.id)
-                            actions
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 16)
-                    }
-                    .scrollDismissesKeyboard(.interactively)
-                    .tag(exercise.id)
-                }
+            // The rest takes the top, where the figure was; it would take the room of the sets while a number is typed.
+            if isResting, !isTyping, let end = log.restEndsAt {
+                RestDial(log: binding, end: end)
+                    .transition(.asymmetric(
+                        insertion: .scale(scale: 0.06, anchor: birth).combined(with: .opacity),
+                        removal: .scale(scale: 1.12).combined(with: .opacity)))
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            rest(binding)
+            // Lazy: only the pages on screen are built.
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(exercises) { exercise in
+                        ScrollView {
+                            VStack(spacing: 12) {
+                                warning
+                                cards(log, binding, only: exercise.id, showsHero: !isResting)
+                                actions
+                            }
+                            .padding(.bottom, 16)
+                        }
+                        // Not the paging of the outer one.
+                        .scrollTargetBehavior(FreeScroll())
+                        .scrollDismissesKeyboard(.interactively)
+                        .modifier(ShowsTypedSet())
+                        .containerRelativeFrame(.horizontal)
+                        .id(exercise.id)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: Binding<UUID?> { shown } set: { if let new = $0 { page = new } })
+            .scrollIndicators(.hidden)
             // It would take the room of the sets while a number is typed.
             if !isTyping { pager(exercises, at: index) }
         }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { area = $0 }
         // Kept even when nothing was swiped, so finishing an exercise does not change the screen by itself.
         .onChange(of: shown, initial: true) {
             if !exercises.contains(where: { $0.id == page }) { page = shown }
@@ -149,14 +187,10 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    /// It would take the room of the sets while a number is typed.
-    @ViewBuilder private func rest(_ log: Binding<WorkoutLog>) -> some View {
-        if isResting, !isTyping, let end = log.wrappedValue.restEndsAt {
-            RestBar(log: log, end: end).padding(.horizontal, 12).padding(.bottom, 8)
-                // In the list, slivers of the cards would show under the bar.
-                .background(Color.screen)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
+    /// The pressed check, in the unit space of the dial, which is at the top of the pages and about 250 tall.
+    private var birth: UnitPoint {
+        guard let checkedAt, area.width > 0 else { return .center }
+        return UnitPoint(x: (checkedAt.x - area.minX) / area.width, y: (checkedAt.y - area.minY) / 250)
     }
 
     private func pager(_ exercises: [LoggedExercise], at index: Int) -> some View {
@@ -188,21 +222,22 @@ struct ActiveWorkoutView: View {
     }
 
     @ViewBuilder private var warning: some View {
-        if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial) }
+        if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(Color.partial).padding(.horizontal, 16) }
     }
 
-    private func cards(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, only: UUID? = nil) -> some View {
+    private func cards(_ log: WorkoutLog, _ binding: Binding<WorkoutLog>, only: UUID? = nil, showsHero: Bool = true) -> some View {
         ExerciseCards(
             log: binding, history: library.workouts, liveSet: live(log)?.set, liveReps: live(log)?.reps,
             movement: countedSet == nil ? active.movement : counter.movement,
             onCount: { id in Task { await count(id, in: log) } }, onStopCounting: finishCounting, only: only,
-            records: book.recordSets(in: log)
+            records: active.records, showsHero: showsHero, restsEnded: restsEnded, onCheck: { checkedAt = $0 }
         )
     }
 
     @ViewBuilder private var actions: some View {
         Button { addsExercise = true } label: { Label("Add exercise", systemImage: "plus") }
             .buttonStyle(PillButtonStyle(fills: true))
+            .padding(.horizontal, 16)
         DiscardButton { active.discard() }.padding(.top, 12)
     }
 
@@ -261,54 +296,212 @@ private struct DiscardButton: View {
     }
 }
 
-/// The rest while it runs, to be read from arm's length, and what can be done about it.
-private struct RestBar: View {
+private struct FreeScroll: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {}
+}
+
+/// The rest while it runs, to be read from arm's length, and what can be done about it. Compact over a list.
+private struct RestDial: View {
     @Binding var log: WorkoutLog
     let end: Date
+    var isCompact = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
+        // Ticks on whole seconds of the rest.
+        TimelineView(.periodic(from: end.addingTimeInterval(-3600), by: 1)) { context in
             let left = max(0, end.timeIntervalSince(context.date))
             let total = end.timeIntervalSince(log.lastSetAt ?? context.date)
-            VStack(spacing: 12) {
+            let share = total > 0 ? min(1, left / total) : 0
+            let second = Int(left.rounded())
+            // The last ten seconds: the ticks light up and it beats once a second.
+            let beat = second <= 10 ? second : 0
+            Group { if isCompact {
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Rest").font(.footnote).foregroundStyle(.secondary)
-                        Text(clock(left)).font(.figure(.largeTitle)).monospacedDigit().foregroundStyle(Color.sky)
-                    }
-                    .accessibilityElement(children: .combine)
+                    time(left, size: 56).pulse(on: beat, to: 1.1)
                     Spacer()
-                    Button { log.restEndsAt = end.addingTimeInterval(30) } label: { Text(verbatim: "+30 s") }
-                        .accessibilityLabel(Text("Add 30 seconds"))
-                    Button("Skip") { log.restEndsAt = nil }.accessibilityLabel(Text("Skip rest"))
+                    buttons
                 }
-                .buttonStyle(PillButtonStyle())
-                Capsule().fill(.white.opacity(0.17)).frame(height: 4)
-                    .overlay {
-                        Capsule().fill(Color.sky).scaleEffect(x: total > 0 ? min(1, left / total) : 0, anchor: .leading)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+            } else {
+                VStack(spacing: 0) {
+                    ZStack {
+                        arc(1).foregroundStyle(.white.opacity(beat > 0 ? 0.24 : 0.12))
+                        arc(share).foregroundStyle(beat > 0 ? Color.white : .sky)
+                        time(left, size: 92)
                     }
-                    .clipShape(.capsule)
-            }
+                    .pulse(on: beat, to: 1.07)
+                    .frame(width: 236, height: 236)
+                    // The arc is open at the bottom, where the buttons sit.
+                    .padding(.top, 12).padding(.bottom, -40)
+                    buttons
+                }
+                .frame(maxWidth: .infinity)
+            } }
+            .sensoryFeedback(.impact(weight: .light), trigger: second) { _, new in (1...3).contains(new) }
         }
-        .card()
+    }
+
+    private func time(_ left: TimeInterval, size: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Text("Rest").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text(clock(left)).font(.poster(size))
+                .contentTransition(.numericText(countsDown: true))
+                .animation(reduceMotion ? nil : .snappy, value: left)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func arc(_ share: Double) -> some View {
+        Circle().inset(by: 14).trim(from: 0, to: 0.75 * share)
+            .stroke(style: StrokeStyle(lineWidth: 24, dash: [5, 8.5]))
+            .rotationEffect(.degrees(135))
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
+            Button { log.restEndsAt = end.addingTimeInterval(30) } label: { Text(verbatim: "+30 s") }
+                .accessibilityLabel(Text("Add 30 seconds"))
+            Button("Skip") { log.restEndsAt = nil }.accessibilityLabel(Text("Skip rest"))
+        }
+        .buttonStyle(PillButtonStyle())
+        .sensoryFeedback(.impact, trigger: end)
     }
 }
 
-/// Always on screen.
-private struct WorkoutStats: View {
+/// Always on screen: a segment per exercise, filled by its sets, Kilo on the current one, and the totals.
+private struct WorkoutHeader: View {
     let log: WorkoutLog
     let bpm: Int?
+    let current: UUID?
+    let records: Set<UUID>
+    let isResting: Bool
+    let nags: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lifts = 0
+    @State private var flips = 0
+    @State private var isCheering = false
+    /// What the last set added, and how many have.
+    @State private var gain = 0.0
+    @State private var gains = 0
 
     var body: some View {
-        TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
-            Stats(alignment: .top) {
-                Stat(title: "Duration", value: Text(clock(context.date.timeIntervalSince(log.startedAt))))
-                Stat(title: "Volume", value: Text(log.volumeKg.kilograms))
-                Stat(title: "Sets", value: Text("\(log.doneSets) of \(log.totalSets)"))
-                if let bpm { Stat(title: "Heart rate", value: Text(String(bpm))) }
+        let still = reduceMotion || Moving.isFrozen
+        VStack(spacing: 8) {
+            VStack(spacing: 0) {
+                kilo(still: still)
+                HStack(spacing: 5) {
+                    ForEach(log.exercises) { exercise in
+                        let done = Double(exercise.sets.count(where: \.isDone)) / Double(max(exercise.sets.count, 1))
+                        Capsule().fill(.white.opacity(0.16))
+                            .overlay { Capsule().fill(Color.done).scaleEffect(x: done, anchor: .leading) }
+                            .clipShape(.capsule)
+                            .frame(height: 5)
+                            .animation(still ? nil : .spring(duration: 0.5, bounce: 0.3), value: done)
+                    }
+                }
+                .accessibilityHidden(true)
             }
+            HStack {
+                Text(log.volumeKg.kilograms)
+                    .contentTransition(.numericText(value: log.volumeKg))
+                    .animation(still ? nil : .snappy, value: log.volumeKg)
+                    .pulse(on: gains, to: 1.2)
+                // Beside the total, never over it.
+                if !still { rising }
+                Spacer()
+                if let bpm {
+                    Label { Text(String(bpm)) } icon: { Image(systemName: "heart.fill") }
+                        .accessibilityLabel(Text("Heart rate")).accessibilityValue(Text(String(bpm)))
+                    Spacer()
+                }
+                Text("\(log.doneSets) of \(log.totalSets)")
+            }
+            .font(.figure(.title3))
+            .contentTransition(.numericText())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.top, 2).padding(.bottom, 8)
+        .onChange(of: [Double(log.doneSets), Double(records.count), log.volumeKg]) { old, new in
+            if new[1] > old[1] {
+                flips += 1
+                isCheering = true
+            } else if new[0] > old[0] {
+                lifts += 1
+            }
+            if new[0] > old[0], new[2] > old[2] {
+                gain = new[2] - old[2]
+                gains += 1
+            }
+        }
+        .task(id: flips) {
+            try? await Task.sleep(for: .seconds(2.5))
+            if !Task.isCancelled { isCheering = false }
+        }
+    }
+
+    /// Stands on the progress line, over the exercise being done.
+    @ViewBuilder private func kilo(still: Bool) -> some View {
+        if let index = log.exercises.firstIndex(where: { $0.id == current }) {
+            GeometryReader { line in
+                let step = (line.size.width + 5) / Double(log.exercises.count)
+                Mascot(mood: isCheering ? .happy : isResting ? .waiting : .normal)
+                    .frame(width: 34, height: 18)
+                    .kiloMove(.lift, on: lifts)
+                    .kiloMove(.flip, on: flips)
+                    .kiloMove(.nag, on: nags)
+                    .offset(x: step * Double(index) + (step - 5) / 2 - 17)
+                    .animation(still ? nil : .spring(duration: 0.5, bounce: 0.15), value: index)
+            }
+            .frame(height: 18)
+        }
+    }
+
+    /// "+600 kg" goes up into the total and is gone.
+    private var rising: some View {
+        Text(verbatim: "+\(gain.kilograms)")
+            .foregroundStyle(Color.done)
+            .fixedSize()
+            .keyframeAnimator(initialValue: (y: 0.0, opacity: 0.0), trigger: gains) { text, value in
+                text.offset(y: value.y).opacity(value.opacity)
+            } keyframes: { _ in
+                KeyframeTrack(\.y) {
+                    MoveKeyframe(26)
+                    CubicKeyframe(0, duration: 0.35)
+                    CubicKeyframe(0, duration: 0.55)
+                }
+                KeyframeTrack(\.opacity) {
+                    MoveKeyframe(0)
+                    LinearKeyframe(1, duration: 0.15)
+                    LinearKeyframe(1, duration: 0.55)
+                    LinearKeyframe(0, duration: 0.2)
+                }
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+private extension View {
+    /// One beat each time `trigger` changes.
+    func pulse(on trigger: Int, to peak: Double) -> some View { modifier(Pulse(trigger: trigger, peak: peak)) }
+}
+
+private struct Pulse: ViewModifier {
+    let trigger: Int
+    let peak: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion || Moving.isFrozen {
+            content
+        } else {
+            content.keyframeAnimator(initialValue: 1.0, trigger: trigger) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                CubicKeyframe(peak, duration: 0.12)
+                CubicKeyframe(1, duration: 0.3)
+            }
+        }
     }
 }

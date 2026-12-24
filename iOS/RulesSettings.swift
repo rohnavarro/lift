@@ -14,6 +14,15 @@ struct TrainingDaysSettings: View {
         Form {
             Group {
             Section {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(days.count, format: .number).font(.poster(110)).contentTransition(.numericText())
+                    Text("Weekly goal").font(.headline).foregroundStyle(.secondary)
+                }
+                .animation(.spring, value: days.count)
+                .accessibilityElement(children: .combine)
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 ForEach(1...7, id: \.self) { day in
                     // Numbered from Monday, 1, to Sunday, 7; the symbols start on Sunday.
                     Toggle(isOn: Binding(
@@ -25,12 +34,11 @@ struct TrainingDaysSettings: View {
                     // At least one day stays.
                     .disabled(days == [day])
                 }
-                LabeledContent("Weekly goal") { Text(days.count, format: .number) }
             } footer: {
                 Text("The weekly goal is the number of training days. A change counts from the next Monday, because the goal is weekly; the weeks gone by keep the days they had. At least one day stays.")
             }
             Section {
-                Button("Save") {
+                MainButton("Save") {
                     CommitmentStore.shared.setTrainingDays(days)
                     refresh()
                 }
@@ -48,10 +56,11 @@ struct TrainingDaysSettings: View {
                 }
             }
             }
-            .listRowBackground(Color.card)
+            .settingsRows()
         }
         .settingsSurface()
         .navigationTitle("Training days")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: refresh)
     }
 
@@ -83,7 +92,7 @@ struct VacationsSettings: View {
             Section {
                 if list.isEmpty { Text("No vacations").foregroundStyle(.secondary) }
                 ForEach(list, id: \.self) { row($0) }
-                Button("Add vacation") { editing = Editing(original: nil) }
+                MainButton("Add vacation") { editing = Editing(original: nil) }
             } footer: {
                 Text("A new vacation starts tomorrow at the earliest. A coming one can be changed or removed. One running can only have its end moved, to today or later. Past ones stay as they were.")
             }
@@ -102,10 +111,11 @@ struct VacationsSettings: View {
                 }
             }
             }
-            .listRowBackground(Color.card)
+            .settingsRows()
         }
         .settingsSurface()
         .navigationTitle("Vacations")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: refresh)
         .sheet(item: $editing) { item in
             VacationEditor(original: item.original, today: today) { new in
@@ -185,7 +195,7 @@ private struct VacationEditor: View {
                     }
                 }
                 }
-                .listRowBackground(Color.card)
+                .settingsRows()
             }
             .settingsSurface()
             .navigationTitle("Vacation")

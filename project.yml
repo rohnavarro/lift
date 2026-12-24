@@ -71,8 +71,6 @@ targets:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.dev.rodrigonava.lift]
         com.apple.developer.weatherkit: true
-        com.apple.developer.usernotifications.communication: true
-        com.apple.developer.usernotifications.time-sensitive: true
   Widgets:
     type: app-extension
     platform: iOS

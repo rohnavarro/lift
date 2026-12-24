@@ -34,6 +34,8 @@ import UserNotifications
     }
 
     /// One message from Kilo, with the face of his mood. Falls back to a plain notification.
+    /// shortcut: plain and never urgent until the App ID has Communication and Time Sensitive Notifications. Apple's API
+    /// refuses them, so turn them on at developer.apple.com, then add both `usernotifications` entitlements to project.yml.
     /// shortcut: Apple documents this for messages that arrive, not for scheduled ones; check on the iPhone.
     static func content(_ text: String, heat: Heat, urgent: Bool = false) -> UNNotificationContent {
         let content = UNMutableNotificationContent()

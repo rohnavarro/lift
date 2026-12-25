@@ -1,6 +1,6 @@
 # Plano do Kilo
 
-> Documento vivo. Atualizado a cada tarefa iniciada, mergeada ou repensada. Última atualização: 2026-12-22.
+> Documento vivo. Atualizado a cada tarefa iniciada, mergeada ou repensada. Última atualização: 2026-12-25.
 > Base: [melhorias.md](melhorias.md) e o estado em [README.md](README.md).
 
 ## Como o plano anda
@@ -255,3 +255,4 @@ O Rodrigo curtiu a cara nova e pediu o toque que falta: vida nas telas principai
 - 2026-12-23: onda 12 criada. Também corrigido: rotina sem dia marcado não aparece mais como o treino de hoje quando as outras têm dia (era o "Hoje é Teste Lift"). O próximo TestFlight liga no App ID as duas permissões de aviso (mensagem e urgente), pela própria lane `beta`. Testar no iPhone se o aviso agendado mostra o rosto do Kilo: a Apple só documenta isso para mensagem recebida.
 - 2026-12-23: #77, #78 e #79 juntados no #76. Na revisão: a lista de exercícios do Histórico abria vazia (corrigido); telas de treino na cor do treino, e os botões na cor de cada aba. Testes de tela verdes; #76 mergeado na `next`. Falta o Rodrigo testar no iPhone.
 - 2026-12-24: #86 levou as ondas 12 e 13 para a `main`, a pedido do Rodrigo. O build 35 falhou antes de compilar: a API da Apple não aceita ligar as permissões de aviso (mensagem e urgente), que saíram do app por enquanto. Até voltarem, os avisos do Kilo chegam comuns, sem o rosto dele e sem furar o Foco. Falta o Rodrigo entrar em developer.apple.com e ligar as duas no App ID; depois é devolver as duas linhas ao `project.yml`. O servidor não mudou.
+- 2026-12-25: #89 (exercícios em 3D) e #91 (visual novo no iPhone e no relógio, conversa do Kilo que lê refeições, água e o treino em andamento, e propõe água e começar treino) mergeados na `next`. TestFlight disparado da `next`. Falta o Rodrigo: conferir no iPhone e no relógio, e levar `next` → `main`. Ficou de fora: hora e bateria claras sobre a seda, foto na conversa e resposta aparecendo aos poucos.

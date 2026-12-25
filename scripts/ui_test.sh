@@ -17,7 +17,7 @@ print(devices[-1]['udid'] if devices else '')")
 # The first boot takes minutes and xcodebuild waits for it, unless it builds for no simulator in particular.
 xcrun simctl bootstatus "$id" -b >/dev/null & boot=$!
 out="screenshots/$1"; derived="build-ui-$1"; shift
-args=(-project Lift.xcodeproj -scheme "$scheme" -derivedDataPath "$derived")
+args=(-project Kilo.xcodeproj -scheme "$scheme" -derivedDataPath "$derived")
 xcodebuild build-for-testing "${args[@]}" -destination "generic/platform=$platform" ARCHS=arm64 -quiet
 echo "built after ${SECONDS}s"
 wait "$boot"

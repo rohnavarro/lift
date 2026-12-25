@@ -54,8 +54,6 @@ struct ActiveWorkoutView: View {
         .background {
             if isStage { Silk(inks: Subject.training.silk).ignoresSafeArea() } else { Backdrop(subject: .training).ignoresSafeArea() }
         }
-        .toolbarBackground(.clear, for: .navigationBar)
-        .toolbarBackgroundVisibility(isStage ? .visible : .automatic, for: .navigationBar)
         .toolbarColorScheme(isStage ? .dark : .light, for: .navigationBar)
         .overlay { if isStage { KiloActor(life: life) } }
         .environment(life)

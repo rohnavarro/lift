@@ -80,6 +80,8 @@ struct CoachView: View {
             .onChange(of: session.isSending) { withAnimation { proxy.scrollTo("end") } }
         }
         .defaultScrollAnchor(.bottom)
+        // The soft edge let the messages show through his name.
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .sensoryFeedback(.impact(weight: .light), trigger: items.last?.id) { _, _ in items.last?.line.role == .assistant }
         .screen()
         .toolbarVisibility(.hidden, for: .tabBar)

@@ -104,10 +104,6 @@ struct HomeView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            // Clear, not hidden: the clock and the battery follow the scheme only of a bar that has a background.
-            .toolbarBackground(.clear, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-            // The clock and the battery are chalk on the silk.
             .toolbarColorScheme(isOnPaper || story != nil ? .light : .dark, for: .navigationBar)
             .toolbar {
                 if story == nil {

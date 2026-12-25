@@ -764,7 +764,7 @@ private struct TwoWeeksRow: View {
     }
 }
 
-/// What only Lift can show: how much more is lifted after a full night.
+/// What only Kilo can show: how much more is lifted after a full night.
 private struct Training: View {
     let nights: [Night]
     @Environment(Library.self) private var library

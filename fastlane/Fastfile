@@ -51,14 +51,14 @@ lane :beta do
     get_provisioning_profile(app_identifier: identifier, force: true, provisioning_name: "#{identifier} AppStore")
     name = lane_context[SharedValues::SIGH_NAME]
     update_code_signing_settings(
-      path: "Lift.xcodeproj", targets: [target], use_automatic_signing: false,
+      path: "Kilo.xcodeproj", targets: [target], use_automatic_signing: false,
       team_id: ENV.fetch("APPLE_TEAM_ID"), code_sign_identity: "Apple Distribution", profile_name: name
     )
     [identifier, name]
   end
 
   build_app(
-    project: "Lift.xcodeproj", scheme: "PhoneApp", export_method: "app-store",
+    project: "Kilo.xcodeproj", scheme: "PhoneApp", export_method: "app-store",
     xcargs: "CURRENT_PROJECT_VERSION=#{ENV.fetch('GITHUB_RUN_NUMBER')}",
     export_options: { provisioningProfiles: profiles }
   )

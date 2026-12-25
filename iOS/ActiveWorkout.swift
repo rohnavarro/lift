@@ -179,7 +179,7 @@ final class ActiveWorkout {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
         configuration.locationType = .indoor
-        // Opening Lift on the watch by hand does the same, so a failure here needs no message.
+        // Opening Kilo on the watch by hand does the same, so a failure here needs no message.
         try? await store.requestAuthorization(toShare: [HKQuantityType.workoutType()], read: [HKQuantityType(.heartRate)])
         try? await store.startWatchApp(toHandle: configuration)
     }

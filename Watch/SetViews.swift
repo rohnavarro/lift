@@ -161,7 +161,7 @@ struct NextFigure: View {
     }
 }
 
-/// Only needed when Lift missed the set or its end.
+/// Only needed when Kilo missed the set or its end.
 struct FinishSetButton: View {
     let isCounting: Bool
     let action: () -> Void

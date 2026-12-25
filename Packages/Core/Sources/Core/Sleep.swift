@@ -266,7 +266,7 @@ public struct VitalNote: Equatable, Sendable {
     }
 }
 
-/// How the user trains after a full night compared with a short one: what only Lift can tell.
+/// How the user trains after a full night compared with a short one: what only Kilo can tell.
 public struct SleepAndTraining: Equatable, Sendable {
     /// Volume after nights of 7 h or more and under 6 h, each as a share of that routine's own average (1 = average).
     public var afterFull: Double

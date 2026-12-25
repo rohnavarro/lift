@@ -1,5 +1,5 @@
 # Source of truth for the Xcode project. Never edit the generated .xcodeproj.
-name: Lift
+name: Kilo
 options:
   bundleIdPrefix: dev.rodrigonava
   developmentLanguage: en

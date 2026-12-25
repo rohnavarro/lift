@@ -46,7 +46,8 @@ struct PhoneApp: App {
         let sensors = Sensors()
         let library = Library()
         _library = State(initialValue: library)
-        _active = State(initialValue: ActiveWorkout(library: library))
+        let active = ActiveWorkout(library: library)
+        _active = State(initialValue: active)
         _sensors = State(initialValue: sensors)
         _recorder = State(initialValue: Recorder(sensors: sensors))
         _counter = State(initialValue: LiveCounter(sensors: sensors))
@@ -56,7 +57,7 @@ struct PhoneApp: App {
         }
         CommitmentLocation.shared.start()
         WhereAreYou.start(library: library)
-        let coach = CoachSession(library: library)
+        let coach = CoachSession(library: library, active: active)
         _coach = State(initialValue: coach)
         KiloMessages.shared.start(session: coach)
         let scale = BathroomScale()
@@ -134,6 +135,7 @@ struct PhoneApp: App {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMissReport)) { _ in justifies = true }
+            .onReceive(NotificationCenter.default.publisher(for: .openWorkout)) { _ in showsWorkout = true }
             .onReceive(NotificationCenter.default.publisher(for: .openKilo)) { _ in openChat() }
             .task(id: scenePhase) {
                 while scenePhase == .active, !Task.isCancelled {

@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%lld sets": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld séries"
+          }
+        }
+      }
+    },
     "A record. Noted.": {
       "extractionState": "manual",
       "localizations": {
@@ -20,6 +30,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Essa foi limpa."
+          }
+        }
+      }
+    },
+    "Confirm all": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar tudo"
           }
         }
       }
@@ -185,6 +205,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bora."
+          }
+        }
+      }
+    },
+    "Log water": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar água"
           }
         }
       }
@@ -405,6 +435,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carimbado."
+          }
+        }
+      }
+    },
+    "Start this workout?": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começar esse treino?"
           }
         }
       }

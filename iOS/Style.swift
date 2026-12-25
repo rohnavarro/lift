@@ -6,20 +6,6 @@ extension EnvironmentValues {
     @Entry var heat = Heat.calm
 }
 
-extension Font {
-    /// The one number, or name, that rules a screen or a block: tall and narrow, like a poster. One per block.
-    static func poster(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.compressed).monospacedDigit() }
-
-    /// The other numbers: the same letter, at the size of the text around them.
-    static func figure(_ style: Font.TextStyle) -> Font { .system(style, weight: .heavy).width(.condensed).monospacedDigit() }
-
-    /// Numbers are read from a distance, in the middle of a set.
-    static func number(_ style: Font.TextStyle) -> Font { figure(style) }
-
-    /// What Kilo says, outside the chat.
-    static func kilo(_ style: Font.TextStyle) -> Font { .system(style, design: .rounded, weight: .semibold) }
-}
-
 extension View {
     func card() -> some View {
         padding(16).frame(maxWidth: .infinity, alignment: .leading).surface()
@@ -295,10 +281,4 @@ private struct SwipeStop: ScrollTargetBehavior {
 extension TimeInterval {
     /// "1h 5m".
     var hoursAndMinutes: String { Duration.seconds(self).formatted(.units(allowed: [.hours, .minutes], width: .narrow)) }
-}
-
-/// "24:10", or "1:24:10" after an hour.
-func clock(_ seconds: TimeInterval) -> String {
-    let duration = Duration.seconds(max(0, seconds.rounded()))
-    return duration.formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
 }

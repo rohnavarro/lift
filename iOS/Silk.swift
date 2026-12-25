@@ -53,9 +53,6 @@ struct Silk: View {
 }
 
 extension View {
-    /// Letters, bars and buttons as they are on silk.
-    func onSilk() -> some View { foregroundStyle(.white).environment(\.colorScheme, .dark) }
-
     /// A card of paper on silk.
     func onPaper() -> some View { foregroundStyle(Color.ink).environment(\.colorScheme, .light) }
 
@@ -67,21 +64,6 @@ extension View {
                 // Enough for the pull.
                 .padding(.top, -500).padding(.horizontal, -inset)
         }
-    }
-
-    /// A block of its subject, still: it is only the top of a screen that moves.
-    func block(_ subject: Subject, cornerRadius: CGFloat = 32) -> some View {
-        let inks = subject.silk.map { Color(hex: $0) }
-        return onSilk()
-            .background {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(LinearGradient(
-                        stops: [.init(color: inks[0], location: 0), .init(color: inks[1], location: 0.6), .init(color: inks[2], location: 1)],
-                        startPoint: UnitPoint(x: 0.4, y: 0), endPoint: UnitPoint(x: 0.6, y: 1))
-                        .shadow(.inner(color: .white.opacity(0.22), radius: 8)))
-            }
-            .clipShape(.rect(cornerRadius: cornerRadius))
-            .contentShape(.rect(cornerRadius: cornerRadius))
     }
 }
 

@@ -71,53 +71,26 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                if link.workout != nil {
-                    NavigationLink(value: Route.follow) { row("Workout on the iPhone", "iphone", .done) }
-                }
-                if let plan = nearPlan, isNight(plan) {
-                    morning(plan)
-                }
-                Section {
-                    NavigationLink(value: Route.quickRecording) { row("Start recording", "record.circle", .red) }
-                } footer: {
-                    VStack(alignment: .leading) {
-                        Text("Version \(Bundle.main.version)")
-                        if let other = link.otherVersion {
-                            Text("The iPhone has version \(other). Update both in TestFlight.").foregroundStyle(.orange)
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if link.workout != nil {
+                        NavigationLink(value: Route.follow) { live }.buttonStyle(.plain)
+                    }
+                    if let plan = nearPlan, isNight(plan) { morning(plan) }
+                    if let saved { unfinished(saved) }
+                    if sensors.isWorkoutActive {
+                        Button("End workout", role: .destructive) { Task { await sensors.endWorkout(save: false) } }.buttonStyle(PlateButtonStyle())
+                    }
+                    workouts
+                    if let plan = nearPlan, !isNight(plan) { morning(plan) }
+                    NavigationLink(value: Route.quickRecording) { row("Start recording", "record.circle", .partial) }.buttonStyle(.plain).padding(.top, 8)
+                    NavigationLink(value: Route.recordings) { row("Record a set", "waveform.path", .sky) }.buttonStyle(.plain)
+                    Text("Version \(Bundle.main.version)").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
+                    if let other = link.otherVersion {
+                        Text("The iPhone has version \(other). Update both in TestFlight.").font(.footnote).foregroundStyle(Color.partial)
                     }
                 }
-                if let saved {
-                    Section("Unfinished workout") {
-                        NavigationLink(value: Route.resume) { row("\(saved.plan.name)", "pause.circle.fill", .orange) }
-                        Button("Discard", role: .destructive) { confirmsDiscard = true }
-                            .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
-                                Button("Discard workout", role: .destructive) {
-                                    WorkoutModel.deleteSaved()
-                                    self.saved = nil
-                                }
-                            }
-                    }
-                }
-                if sensors.isWorkoutActive {
-                    Button("End workout", role: .destructive) { Task { await sensors.endWorkout(save: false) } }
-                }
-                Section("Workouts") {
-                    // One at a time: starting another would overwrite the unfinished one.
-                    if saved == nil {
-                        ForEach(link.payload.plans) { plan in
-                            NavigationLink(value: Route.plan(plan)) { row("\(plan.name)", "dumbbell.fill", .partial) }
-                        }
-                    }
-                    if link.payload.plans.isEmpty {
-                        Text("Add a workout on the iPhone.").font(.footnote)
-                    }
-                }
-                NavigationLink(value: Route.recordings) { row("Record a set", "waveform.path", .cyan) }
-                if let plan = nearPlan, !isNight(plan) {
-                    morning(plan)
-                }
+                .padding(.horizontal, 4)
             }
             .navigationTitle("Kilo")
             .navigationDestination(for: Route.self) { route in
@@ -179,34 +152,98 @@ struct HomeView: View {
             && (Calendar.current.component(.hour, from: .now) >= 20 || Calendar.current.isDate(.now, inSameDayAs: plan.alarm))
     }
 
-    /// The next alarm, whether the watch is ready for it, and the way to prove getting up before it rings.
-    private func morning(_ plan: WakePlan) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 2) {
-                if plan.window > 0 {
-                    let from = plan.alarm.addingTimeInterval(-plan.window).formatted(date: .omitted, time: .shortened)
-                    Text(verbatim: "\(from) – \(plan.alarm.formatted(date: .omitted, time: .shortened))")
-                        .font(isNight(plan) ? .title3.bold() : .headline)
-                } else {
-                    Text(plan.alarm, format: .dateTime.hour().minute()).font(isNight(plan) ? .title3.bold() : .headline)
-                }
-                Text(plan.alarm, format: .dateTime.weekday(.wide)).font(.footnote).foregroundStyle(.secondary)
-                if alarm.armedFor == plan.alarm {
-                    Text(plan.window > 0 ? LocalizedStringKey("Smart alarm on") : "Alarm on the watch").font(.footnote).foregroundStyle(.green)
-                } else {
-                    Text("Open Kilo here at night to arm it").font(.footnote).foregroundStyle(.orange)
-                }
+    /// The workout running on the iPhone, before anything else.
+    private var live: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Mascot(mood: .pushing).frame(width: 64)
+            Text("Workout on the iPhone").font(.poster(26)).lineLimit(2)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .block(.training, cornerRadius: 26)
+    }
+
+    /// Today's plan large, the others below it. None beside an unfinished workout: starting another would overwrite it.
+    @ViewBuilder private var workouts: some View {
+        let plans = link.payload.plans
+        if plans.isEmpty {
+            Mascot(mood: .waiting).frame(width: 64)
+            Text("Add a workout on the iPhone.").font(.footnote)
+        } else if saved == nil {
+            let today = plans.scheduled(on: Days.key(.now)), first = today ?? plans[0]
+            NavigationLink(value: Route.plan(first)) { poster(first, isToday: today != nil) }
+                .buttonStyle(.plain).accessibilityLabel(Text(verbatim: first.name))
+            ForEach(plans.filter { $0.id != first.id }) { plan in
+                NavigationLink(value: Route.plan(plan)) { row("\(plan.name)", "dumbbell.fill", .done) }.buttonStyle(.plain)
             }
-            if plan.alarm.timeIntervalSinceNow < 3 * 3600, alarm.upDay != Days.key(plan.alarm) {
-                Button { alarm.stop() } label: { row("I'm already up", "sun.max.fill", .yellow) }
-            }
-        } header: {
-            Text(isNight(plan) ? LocalizedStringKey("Good night") : "Alarm")
         }
     }
 
+    private func poster(_ plan: Plan, isToday: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top) {
+                if isToday { Text("Today").font(.footnote.weight(.semibold)).opacity(0.8) }
+                Spacer(minLength: 0)
+                Mascot().frame(width: 54)
+            }
+            Text(verbatim: plan.name).font(.poster(32)).lineLimit(2).minimumScaleFactor(0.7)
+            Text("\(plan.exercises.reduce(0) { $0 + $1.sets.count }) sets").font(.footnote.weight(.semibold)).opacity(0.8)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .block(.training, cornerRadius: 26)
+    }
+
+    private func unfinished(_ saved: WorkoutRun) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Unfinished workout").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            NavigationLink(value: Route.resume) { row("\(saved.plan.name)", "play.fill", .done) }.buttonStyle(.plain)
+            Button("Discard", role: .destructive) { confirmsDiscard = true }
+                .buttonStyle(PlateButtonStyle())
+                .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                    Button("Discard workout", role: .destructive) {
+                        WorkoutModel.deleteSaved()
+                        self.saved = nil
+                    }
+                }
+        }
+    }
+
+    /// The next alarm, whether the watch is ready for it, and the way to prove getting up before it rings.
+    private func morning(_ plan: WakePlan) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(isNight(plan) ? LocalizedStringKey("Good night") : "Alarm").font(.footnote.weight(.semibold)).opacity(0.8)
+                Spacer(minLength: 0)
+                if isNight(plan) { Mascot(mood: .sleepy).frame(width: 44) }
+            }
+            Group {
+                if plan.window > 0 {
+                    let from = plan.alarm.addingTimeInterval(-plan.window).formatted(date: .omitted, time: .shortened)
+                    Text(verbatim: "\(from) – \(plan.alarm.formatted(date: .omitted, time: .shortened))")
+                } else {
+                    Text(plan.alarm, format: .dateTime.hour().minute())
+                }
+            }
+            .font(.poster(isNight(plan) ? 32 : 24)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(plan.alarm, format: .dateTime.weekday(.wide)).font(.footnote).opacity(0.8)
+            if alarm.armedFor == plan.alarm {
+                Text(plan.window > 0 ? LocalizedStringKey("Smart alarm on") : "Alarm on the watch").font(.footnote.weight(.semibold))
+            } else {
+                Text("Open Kilo here at night to arm it").font(.footnote).foregroundStyle(Color.partial)
+            }
+            if plan.alarm.timeIntervalSinceNow < 3 * 3600, alarm.upDay != Days.key(plan.alarm) {
+                Button("I'm already up") { alarm.stop() }.buttonStyle(PlateButtonStyle(isPrimary: true)).padding(.top, 4)
+            }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .block(.sleep, cornerRadius: 26)
+    }
+
     private func row(_ title: LocalizedStringKey, _ image: String, _ color: Color) -> some View {
-        Label { Text(title) } icon: { Image(systemName: image).foregroundStyle(color) }
+        Label { Text(title).font(.headline).lineLimit(2) } icon: { Image(systemName: image).foregroundStyle(color) }
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(Color.card, in: .rect(cornerRadius: 24))
+            .contentShape(.rect(cornerRadius: 24))
     }
 
     private func workout(_ run: WorkoutRun) -> some View {

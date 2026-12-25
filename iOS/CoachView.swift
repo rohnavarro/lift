@@ -5,6 +5,8 @@ import SwiftUI
 extension Notification.Name {
     /// Kilo's shortcut: the app opens the miss report form, the same one as the lock's button.
     static let openMissReport = Notification.Name("openMissReport")
+    /// A workout Kilo proposed has started: the app shows it.
+    static let openWorkout = Notification.Name("openWorkout")
 }
 
 /// The chat with Kilo, as in any messaging app: his notifications, what he brings up and the answers, all in one conversation.
@@ -166,11 +168,22 @@ struct CoachView: View {
         if let oath { oathCard(oath).padding(.leading, 36).padding(.top, 6) }
         ForEach(proposals) { proposal in
             ProposalCard(change: proposal.change, decision: line.decisions?[proposal.id], isOpen: session.isOpen(proposal.id, in: line)) { confirm in
-                Task { if let error = await session.decide(proposal.id, in: line, confirm: confirm) { message = error } }
+                decide([proposal.id], in: line, confirm: confirm)
             }
             .padding(.leading, 36).padding(.top, 6)
         }
+        // A whole meal comes as one card per food.
+        let open = proposals.map(\.id).filter { session.isOpen($0, in: line) }
+        if open.count > 1 {
+            Button("Confirm all") { decide(open, in: line, confirm: true) }
+                .buttonStyle(PillButtonStyle(isPrimary: true))
+                .padding(.leading, 36).padding(.top, 6)
+        }
         if item.closesGroup { Color.clear.frame(height: 9) }
+    }
+
+    private func decide(_ ids: [String], in line: CoachSession.Line, confirm: Bool) {
+        Task { if let error = await session.decide(ids, in: line, confirm: confirm) { message = error } }
     }
 
     /// The three answers to a Kilo who wants him out of home; the last opens the miss report.
@@ -288,7 +301,7 @@ private struct ProposalCard: View {
             details
             if isOpen {
                 HStack {
-                    Button("Confirm") { onDecide(true) }.buttonStyle(PillButtonStyle(isPrimary: true))
+                    Button(isWorkout ? "Start" : "Confirm") { onDecide(true) }.buttonStyle(PillButtonStyle(isPrimary: true))
                     Button("Not now") { onDecide(false) }.buttonStyle(PillButtonStyle(isPrimary: false))
                 }
             } else {
@@ -302,11 +315,15 @@ private struct ProposalCard: View {
         .card()
     }
 
+    private var isWorkout: Bool { if case .start = change { true } else { false } }
+
     private var title: LocalizedStringKey {
         switch change {
         case .oath: "Save as my oath?"
         case .plan(_, let isNew): isNew ? "New workout plan" : "Change workout plan"
         case .meal(_, let isNew): isNew ? "Log a meal" : "Change a meal"
+        case .water: "Log water"
+        case .start: "Start this workout?"
         }
     }
 
@@ -314,7 +331,7 @@ private struct ProposalCard: View {
         switch change {
         case .oath(let text):
             Text(verbatim: text)
-        case .plan(let plan, _):
+        case .plan(let plan, _), .start(let plan):
             Text(verbatim: plan.name).font(.subheadline.bold())
             ForEach(plan.exercises) { exercise in
                 VStack(alignment: .leading, spacing: 2) {
@@ -328,6 +345,8 @@ private struct ProposalCard: View {
         case .meal(let entry, _):
             Text(entry.meal.title).font(.subheadline.bold())
             Text(verbatim: "\(entry.food.name) · \(entry.amount) · \(Int(entry.nutrients.kcal.rounded())) kcal")
+        case .water(let bottles):
+            Text(verbatim: "\((Double(bottles) * WaterBottle.liters).formatted()) L").font(.number(.title2))
         }
     }
 }

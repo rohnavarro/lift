@@ -40,6 +40,7 @@ import SwiftUI
     private(set) var oath: String?
 
     @ObservationIgnored private let library: Library
+    @ObservationIgnored private let active: ActiveWorkout
     static let file = URL.documentsDirectory.appending(path: "coach.json")
     private static let oathKey = "oath"
     private static let reportSeenKey = "coachReportSeen"
@@ -72,8 +73,9 @@ import SwiftUI
         return last
     }
 
-    init(library: Library) {
+    init(library: Library, active: ActiveWorkout) {
         self.library = library
+        self.active = active
         lines = (try? JSONDecoder().decode([Line].self, from: Data(contentsOf: Self.file))) ?? []
         // Earlier versions showed the app's own requests as if the user had asked them.
         let requests = [Coach.penaltyRequest(), Coach.checkInRequest(), Coach.routineRequest()]
@@ -108,12 +110,14 @@ import SwiftUI
     /// True while the card's buttons work: its line is the last one and the card has no answer yet.
     func isOpen(_ id: String, in line: Line) -> Bool { line.id == waiting?.id && line.decisions?[id] == nil && !isSending }
 
-    /// A tap on a card: applies the change only on Confirm. Once every card of the line is answered, Kilo goes on.
-    func decide(_ id: String, in line: Line, confirm: Bool) async -> LocalizedStringKey? {
-        guard isOpen(id, in: line), let change = proposals(in: line).first(where: { $0.id == id })?.change,
-              let index = lines.firstIndex(where: { $0.id == line.id }) else { return nil }
-        if confirm { apply(change) }
-        lines[index].decisions = (lines[index].decisions ?? [:]).merging([id: confirm]) { $1 }
+    /// A tap on a card, or on the button for all of them: applies the changes only on Confirm. Once every card of the line is answered, Kilo goes on.
+    func decide(_ ids: [String], in line: Line, confirm: Bool) async -> LocalizedStringKey? {
+        let open = proposals(in: line).filter { ids.contains($0.id) && isOpen($0.id, in: line) }
+        guard !open.isEmpty, let index = lines.firstIndex(where: { $0.id == line.id }) else { return nil }
+        for proposal in open {
+            if confirm { apply(proposal.change) }
+            lines[index].decisions = (lines[index].decisions ?? [:]).merging([proposal.id: confirm]) { $1 }
+        }
         save()
         let decided = lines[index]
         guard proposals(in: decided).allSatisfy({ decided.decisions?[$0.id] != nil }) else { return nil }
@@ -131,6 +135,14 @@ import SwiftUI
             }
             // Saving the same id again replaces the copy in Health, as the Meals tab does.
             Task { await HealthFood.save(entry) }
+        case .water(let count):
+            let bottles = (0..<count).map { _ in WaterBottle(at: .now) }
+            FoodLogStore.shared.change { log in bottles.forEach { log.drink($0) } }
+            Task { for bottle in bottles { await HealthFood.save(bottle) } }
+        case .start(let plan):
+            // Does nothing over a workout in progress: that one opens instead.
+            active.start(WorkoutLog(plan: plan, history: library.workouts))
+            NotificationCenter.default.post(name: .openWorkout, object: nil)
         }
     }
 
@@ -315,7 +327,14 @@ import SwiftUI
             reviewDue: store.reviewDue(),
             routineMisses: store.routineMisses(),
             nights: SleepData.saved().map(\.night),
-            plans: library.payload.plans)
+            plans: library.payload.plans,
+            food: FoodLogStore.shared.log,
+            weighings: weighings,
+            workout: active.log)
+    }
+
+    private var weighings: [Weighing] {
+        (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: BathroomScale.url))) ?? []
     }
 
     /// What Kilo's tools read, as it is now.
@@ -323,7 +342,7 @@ import SwiftUI
         let store = CommitmentStore.shared
         return CoachRecords(
             workouts: library.workouts, plans: library.payload.plans, catalog: library.catalog, food: FoodLogStore.shared.log,
-            weighings: (try? JSONDecoder().decode([Weighing].self, from: Data(contentsOf: BathroomScale.url))) ?? [],
+            weighings: weighings,
             days: store.days, rules: store.rules, oath: oath)
     }
 

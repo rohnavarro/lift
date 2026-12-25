@@ -36,7 +36,7 @@ final class WatchTests: XCTestCase {
         let app = launch("-demoMotion")
         XCTAssertTrue(app.buttons["Iniciar gravação"].waitForExistence(timeout: 30))
         capture("record-home")
-        app.buttons["Iniciar gravação"].tap()
+        scrollAndTap(app.buttons["Iniciar gravação"], in: app)
         record(in: app)
         app.buttons["Salvar"].tap()
         tap(app.buttons["Supino"])

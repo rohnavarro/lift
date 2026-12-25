@@ -1,0 +1,1579 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "Rushing the reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetições com pressa"
+          }
+        }
+      }
+    },
+    "Knees cave in": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos caem para dentro"
+          }
+        }
+      }
+    },
+    "Upper back slouches": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte de cima das costas curva"
+          }
+        }
+      }
+    },
+    "Back rounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas arredondam"
+          }
+        }
+      }
+    },
+    "Shoulders creep up to the ears": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombros sobem até as orelhas"
+          }
+        }
+      }
+    },
+    "Only half of the way": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só metade do movimento"
+          }
+        }
+      }
+    },
+    "Lower back arches": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lombar arqueia"
+          }
+        }
+      }
+    },
+    "Hips sag": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril afunda"
+          }
+        }
+      }
+    },
+    "Head drops forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça cai para a frente"
+          }
+        }
+      }
+    },
+    "Only half of the way down": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desce só até a metade"
+          }
+        }
+      }
+    },
+    "Body swings to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo balança para ajudar"
+          }
+        }
+      }
+    },
+    "Elbows flare out": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos abrem"
+          }
+        }
+      }
+    },
+    "Elbows stop too early": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos param cedo"
+          }
+        }
+      }
+    },
+    "Torso tips over the front leg": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tronco cai sobre a perna da frente"
+          }
+        }
+      }
+    },
+    "Leaning back at the top": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina para trás no alto"
+          }
+        }
+      }
+    },
+    "Wrists bend back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punhos dobram para trás"
+          }
+        }
+      }
+    },
+    "Elbows drift forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos vão para a frente"
+          }
+        }
+      }
+    },
+    "Hips are too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril alto demais"
+          }
+        }
+      }
+    },
+    "Chest falls forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peito cai para a frente"
+          }
+        }
+      }
+    },
+    "Squatting instead of hinging": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agacha em vez de dobrar o quadril"
+          }
+        }
+      }
+    },
+    "Back knee stays too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelho de trás fica alto"
+          }
+        }
+      }
+    },
+    "Body jerks up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo sobe no tranco"
+          }
+        }
+      }
+    },
+    "Arms stop short": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços param antes"
+          }
+        }
+      }
+    },
+    "Head is thrown back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça jogada para trás"
+          }
+        }
+      }
+    },
+    "Hips come off the bench": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril sai do banco"
+          }
+        }
+      }
+    },
+    "Arms go too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços sobem demais"
+          }
+        }
+      }
+    },
+    "Hips stop too low": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril para baixo demais"
+          }
+        }
+      }
+    },
+    "Weight drifts forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso vai para a frente"
+          }
+        }
+      }
+    },
+    "Elbows bend too much": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos dobram demais"
+          }
+        }
+      }
+    },
+    "Squat is too shallow": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agachamento raso"
+          }
+        }
+      }
+    },
+    "Arms do not straighten": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços não esticam"
+          }
+        }
+      }
+    },
+    "Catching with stiff legs": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recebe com as pernas duras"
+          }
+        }
+      }
+    },
+    "Not far enough": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta amplitude"
+          }
+        }
+      }
+    },
+    "Heels come off the floor": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calcanhares saem do chão"
+          }
+        }
+      }
+    },
+    "Back rounds in the pull": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas arredondam na puxada"
+          }
+        }
+      }
+    },
+    "Not deep enough": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta profundidade"
+          }
+        }
+      }
+    },
+    "Leaning far back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina muito para trás"
+          }
+        }
+      }
+    },
+    "Landing on stiff legs": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aterrissa com as pernas duras"
+          }
+        }
+      }
+    },
+    "Elbows bend into a press": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos dobram e vira supino"
+          }
+        }
+      }
+    },
+    "Body rocks forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo balança para a frente"
+          }
+        }
+      }
+    },
+    "Shoulders roll forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombros rolam para a frente"
+          }
+        }
+      }
+    },
+    "Shoulders rise only a little": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombros sobem pouco"
+          }
+        }
+      }
+    },
+    "Head pushes forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça projetada para a frente"
+          }
+        }
+      }
+    },
+    "Chin reaches for the bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queixo procura a barra"
+          }
+        }
+      }
+    },
+    "Knee caves in": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelho cai para dentro"
+          }
+        }
+      }
+    },
+    "Hips start too low": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril começa baixo demais"
+          }
+        }
+      }
+    },
+    "Heels rise only half of the way": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calcanhares sobem só até a metade"
+          }
+        }
+      }
+    },
+    "Elbows drop": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos caem"
+          }
+        }
+      }
+    },
+    "Chin stays below the bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queixo não passa da barra"
+          }
+        }
+      }
+    },
+    "Foot lands too far in front": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pé cai longe demais à frente"
+          }
+        }
+      }
+    },
+    "Going up too far": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobe demais"
+          }
+        }
+      }
+    },
+    "Pulling on the neck": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puxa o pescoço"
+          }
+        }
+      }
+    },
+    "Chin is pulled to the chest": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queixo colado no peito"
+          }
+        }
+      }
+    },
+    "Hips drop": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril cai"
+          }
+        }
+      }
+    },
+    "Forearms lift off the legs": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antebraços saem das pernas"
+          }
+        }
+      }
+    },
+    "Leaning back to pull": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina para trás para puxar"
+          }
+        }
+      }
+    },
+    "Only the arms move": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só os braços se mexem"
+          }
+        }
+      }
+    },
+    "Too much up and down": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobe e desce demais"
+          }
+        }
+      }
+    },
+    "Knees point outwards": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos apontam para fora"
+          }
+        }
+      }
+    },
+    "Head lifts out of the water": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça sai da água"
+          }
+        }
+      }
+    },
+    "Legs sink": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas afundam"
+          }
+        }
+      }
+    },
+    "Leaning over to push off": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina para pegar impulso"
+          }
+        }
+      }
+    },
+    "Back leaves the pad": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas saem do encosto"
+          }
+        }
+      }
+    },
+    "Body leans away": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo inclina para o outro lado"
+          }
+        }
+      }
+    },
+    "Hips roll open": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril abre"
+          }
+        }
+      }
+    },
+    "Elbows bend into a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos dobram e vira remada"
+          }
+        }
+      }
+    },
+    "Elbows go too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos sobem demais"
+          }
+        }
+      }
+    },
+    "Leaning on the weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoia o corpo no peso"
+          }
+        }
+      }
+    },
+    "Lower back lifts off the floor": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lombar sai do chão"
+          }
+        }
+      }
+    },
+    "Legs lift only a little": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas sobem pouco"
+          }
+        }
+      }
+    },
+    "Body tips to one side": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo cai para um lado"
+          }
+        }
+      }
+    },
+    "Leg stops halfway": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perna para na metade"
+          }
+        }
+      }
+    },
+    "Arms go too low": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços descem demais"
+          }
+        }
+      }
+    },
+    "Elbows spread apart": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos se afastam"
+          }
+        }
+      }
+    },
+    "Legs kick to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas dão impulso"
+          }
+        }
+      }
+    },
+    "Body swings": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo balança"
+          }
+        }
+      }
+    },
+    "Hips lift to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril sobe para ajudar"
+          }
+        }
+      }
+    },
+    "Back stays straight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas ficam retas"
+          }
+        }
+      }
+    },
+    "Knees bend": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos dobram"
+          }
+        }
+      }
+    },
+    "Ribs lift and the back arches": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costelas sobem e as costas arqueiam"
+          }
+        }
+      }
+    },
+    "Arm stops short": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braço para antes"
+          }
+        }
+      }
+    },
+    "Hands stop too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mãos param alto demais"
+          }
+        }
+      }
+    },
+    "Chest rolls forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peito rola para a frente"
+          }
+        }
+      }
+    },
+    "Hanging on the straps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendurado nas fitas"
+          }
+        }
+      }
+    },
+    "Shoulders sink to the ears": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombros afundam até as orelhas"
+          }
+        }
+      }
+    },
+    "Movement is too small": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movimento curto demais"
+          }
+        }
+      }
+    },
+    "Hanging on the handles": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendurado nos apoios"
+          }
+        }
+      }
+    },
+    "Trunk twists": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tronco gira"
+          }
+        }
+      }
+    },
+    "Elbow leaves the side": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelo sai do lado do corpo"
+          }
+        }
+      }
+    },
+    "Elbow drops": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelo cai"
+          }
+        }
+      }
+    },
+    "Arm does not straighten": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braço não estica"
+          }
+        }
+      }
+    },
+    "Head pokes forward": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça vai para a frente"
+          }
+        }
+      }
+    },
+    "Knees pull up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos sobem"
+          }
+        }
+      }
+    },
+    "Bar stops too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra para alto demais"
+          }
+        }
+      }
+    },
+    "Chest caves in": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peito afunda"
+          }
+        }
+      }
+    },
+    "Knees stay too low": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos ficam baixos"
+          }
+        }
+      }
+    },
+    "Leaning too far back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina demais para trás"
+          }
+        }
+      }
+    },
+    "Knees do not straighten": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos não esticam"
+          }
+        }
+      }
+    },
+    "Hips bend": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril dobra"
+          }
+        }
+      }
+    },
+    "Stopping too early": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para cedo demais"
+          }
+        }
+      }
+    },
+    "Legs open only halfway": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas abrem só até a metade"
+          }
+        }
+      }
+    },
+    "Hips roll back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril rola para trás"
+          }
+        }
+      }
+    },
+    "Toes lift only half of the way": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pontas dos pés sobem só até a metade"
+          }
+        }
+      }
+    },
+    "Chest swings up": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peito sobe no balanço"
+          }
+        }
+      }
+    },
+    "Handles stop too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegadores param alto demais"
+          }
+        }
+      }
+    },
+    "Elbows bend, it becomes a pushdown": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cotovelos dobram e vira tríceps na polia"
+          }
+        }
+      }
+    },
+    "Trunk gives way to the pull": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tronco cede à puxada"
+          }
+        }
+      }
+    },
+    "Bending forward as well": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina para a frente junto"
+          }
+        }
+      }
+    },
+    "Eyes leave the weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olhos saem do peso"
+          }
+        }
+      }
+    },
+    "Knees bend too much": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelhos dobram demais"
+          }
+        }
+      }
+    },
+    "Arms stop too early": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços param cedo"
+          }
+        }
+      }
+    },
+    "Heel comes off the floor": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calcanhar sai do chão"
+          }
+        }
+      }
+    },
+    "Hip drops to the side": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril cai para o lado"
+          }
+        }
+      }
+    },
+    "Shoulders lift": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombros sobem"
+          }
+        }
+      }
+    },
+    "Shoulders lift to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombros sobem para ajudar"
+          }
+        }
+      }
+    },
+    "Head moves only a little": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça se mexe pouco"
+          }
+        }
+      }
+    },
+    "Legs stay too straight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas ficam retas demais"
+          }
+        }
+      }
+    },
+    "Sitting too high": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sentado alto demais"
+          }
+        }
+      }
+    },
+    "Back leaves the wall": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas saem da parede"
+          }
+        }
+      }
+    },
+    "Body leans forward to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo inclina para a frente para ajudar"
+          }
+        }
+      }
+    },
+    "Body tips forward to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo tomba para a frente para ajudar"
+          }
+        }
+      }
+    },
+    "Feet stay too far out": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pés ficam longe demais"
+          }
+        }
+      }
+    },
+    "Legs close only halfway": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas fecham só até a metade"
+          }
+        }
+      }
+    },
+    "Leg slides only halfway": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perna desliza só até a metade"
+          }
+        }
+      }
+    },
+    "Heels sink only half of the way": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calcanhares descem só até a metade"
+          }
+        }
+      }
+    },
+    "Feet move only half of the way": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pés andam só metade do caminho"
+          }
+        }
+      }
+    },
+    "Arms go too far back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços vão demais para trás"
+          }
+        }
+      }
+    },
+    "Leaning back to help": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclina para trás para ajudar"
+          }
+        }
+      }
+    },
+    "Chest stays far from the bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peito fica longe da barra"
+          }
+        }
+      }
+    },
+    "Chest stays far from the door": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peito fica longe da porta"
+          }
+        }
+      }
+    },
+    "Hips turn with the row": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril gira com a remada"
+          }
+        }
+      }
+    },
+    "Legs drop": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pernas caem"
+          }
+        }
+      }
+    },
+    "Hips sit back to pull": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril senta para puxar"
+          }
+        }
+      }
+    },
+    "Back stays flat": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas ficam retas"
+          }
+        }
+      }
+    },
+    "Arms do not lock out": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braços não estendem até o fim"
+          }
+        }
+      }
+    },
+    "Head lifts off the mat": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça sai do colchonete"
+          }
+        }
+      }
+    },
+    "Knee bends only a little": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joelho dobra pouco"
+          }
+        }
+      }
+    },
+    "Lower back arches too much": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lombar arqueia demais"
+          }
+        }
+      }
+    },
+    "Leg does not reach down": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perna não desce até o fim"
+          }
+        }
+      }
+    },
+    "Head hangs back": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabeça pende para trás"
+          }
+        }
+      }
+    },
+    "Hips roll back with the chest": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quadril rola para trás com o peito"
+          }
+        }
+      }
+    },
+    "Back moves only a little": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costas se mexem pouco"
+          }
+        }
+      }
+    },
+    "Hands drop from the face": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mãos saem da frente do rosto"
+          }
+        }
+      }
+    }
+  }
+}

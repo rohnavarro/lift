@@ -70,6 +70,9 @@ struct ExerciseCards: View {
             if isCurrent {
                 ExerciseHero(images: images, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil)
                     .modifier(PageDepth(moves: only != nil && !still))
+                    // Its page has the exercise in 3D. In VoiceOver, "See progress" opens it.
+                    .contentShape(.rect)
+                    .onTapGesture { evolving = value.id }
             }
             HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
                 if !isCurrent { FigureThumbnail(exercise: value.name) }

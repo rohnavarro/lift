@@ -97,3 +97,4 @@ No `body` não entra leitura de arquivo, imagem, `DateFormatter` nem conta sobre
 | `WeekDots` | A semana em sete pontos |
 | `PillButtonStyle(isPrimary:fills:)` | Botão; `isPrimary` é giz |
 | `Stat`, `RepBars`, `RepQuality`, `Undo`, `SwipeToRemove`, `FigureView`, `ExerciseHero` | Como o nome diz |
+| `ExerciseModelView` | O exercício em 3D, com os erros comuns; um por tela, porque cada um é uma cena do RealityKit |

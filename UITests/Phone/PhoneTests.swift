@@ -224,6 +224,14 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(any("Sua melhor série foi de", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(any("Subindo", in: app).exists)
         capture("progress-2-up")
+        // The same exercise in 3D: what goes wrong, and the right way from the same place.
+        let mistake = app.buttons["Cotovelos abrem"].firstMatch
+        XCTAssertTrue(mistake.waitForExistence(timeout: 10))
+        mistake.tap()
+        XCTAssertTrue(app.buttons["Ver o jeito certo"].firstMatch.waitForExistence(timeout: 5))
+        capture("progress-2b-mistake")
+        app.buttons["Ver o jeito certo"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Ver o erro"].firstMatch.waitForExistence(timeout: 5))
         app.swipeUp()
         capture("progress-3-days")
         app.navigationBars.buttons.firstMatch.tap()

@@ -85,4 +85,4 @@ O Lift é e continuará gratuito. Não há links de doação dentro do app.
 
 ## Licença
 
-[GPL-3.0](LICENSE). A leitura da balança vem do [openScale](https://github.com/oliexdev/openScale), que também é GPL.
+[GPL-3.0](LICENSE). A leitura da balança vem do [openScale](https://github.com/oliexdev/openScale), que também é GPL. Os exercícios em 3D vêm do [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises) e as máquinas do [gym3d](https://github.com/devteamdrew/gym3d), os dois MIT.

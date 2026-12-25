@@ -14,7 +14,9 @@ struct ExerciseProgressView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 let images = ExerciseFigures.images(for: name)
-                if !images.isEmpty {
+                if let model = ExerciseFigures.model(for: name) {
+                    ExerciseModelView(id: model).padding(.horizontal, -16)
+                } else if !images.isEmpty {
                     // From side to side, and with no edge at the top, where the screen has its light.
                     ExerciseHero(images: images)
                         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25)], startPoint: .top, endPoint: .bottom))

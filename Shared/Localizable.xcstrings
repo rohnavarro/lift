@@ -8581,6 +8581,39 @@
           }
         }
       }
+    },
+    "Common mistakes": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erros comuns"
+          }
+        }
+      }
+    },
+    "Show it done right": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver o jeito certo"
+          }
+        }
+      }
+    },
+    "Show the mistake": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver o erro"
+          }
+        }
+      }
     }
   }
 }

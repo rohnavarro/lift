@@ -16,6 +16,19 @@ private let folder = URL(filePath: #filePath).deletingLastPathComponent().append
     #expect(figures.images(for: "Bench Press with my own twist").isEmpty)
 }
 
+@Test func exercisesFindTheir3DModel() throws {
+    let figures = try ExerciseFigures(json: Data(contentsOf: folder.appending(path: "figures.json")))
+    for name in ["Bench Press (Barbell)", "Supino reto (barra)"] {
+        #expect(figures.model(for: name) == "barbell-bench-press", "\(name)")
+    }
+    // The key has no order, so it can't tell these two apart.
+    #expect(figures.model(for: "Cable Fly High to Low") == nil)
+    #expect(figures.model(for: "Bench Press with my own twist") == nil)
+    for name in figures.models.keys {
+        #expect(ExerciseFigures.key(name) == name, "this name can never be found")
+    }
+}
+
 @Test func everyPictureExistsInBothSizes() throws {
     let figures = try ExerciseFigures(json: Data(contentsOf: folder.appending(path: "figures.json")))
     for name in figures.names.keys {

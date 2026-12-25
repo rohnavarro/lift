@@ -4,3 +4,4 @@ Cropped from [Open Exercise Illustrations](https://github.com/hitmanrepo/open-ex
 
 - `large/` is only in the iPhone app; `small/` is in both.
 - `figures.json` links exercise names to pictures. A name is its lowercase words without accents, symbols or a plural `s`, in alphabetical order; `ExerciseFigures.key` makes it. Add a name only when the picture shows that very exercise: without one, the app shows none.
+- `models`, in the same file, links names to the 3D exercises of [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises) (MIT; its gym machines come from [gym3d](https://github.com/devteamdrew/gym3d), also MIT). The build copies them into the iPhone app, with both licenses.

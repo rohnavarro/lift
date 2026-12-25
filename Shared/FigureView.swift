@@ -75,4 +75,5 @@ extension ExerciseFigures {
         .flatMap { try? ExerciseFigures(json: Data(contentsOf: $0)) }
 
     static func images(for exercise: String) -> [String] { shared?.images(for: exercise) ?? [] }
+    static func model(for exercise: String) -> String? { shared?.model(for: exercise) }
 }

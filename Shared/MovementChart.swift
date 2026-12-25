@@ -30,7 +30,7 @@ struct MovementChart: View {
             }
             ForEach(Array(movement.reps.enumerated()).filter { $0.element >= first }, id: \.element) { number, i in
                 PointMark(x: .value("Time", Double(i) / rate), y: .value("Movement", movement.curve[i]))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.primary)
                     .symbolSize(24)
                     .annotation(position: .top, spacing: 1) {
                         Text(String(number + 1)).font(.caption2.bold())

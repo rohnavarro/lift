@@ -2,6 +2,435 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "A record. Noted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorde. Anotei."
+          }
+        }
+      }
+    },
+    "Clean one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa foi limpa."
+          }
+        }
+      }
+    },
+    "Does that count as cardio?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isso conta como cardio?"
+          }
+        }
+      }
+    },
+    "Drag me.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me arrasta."
+          }
+        }
+      }
+    },
+    "Fewer reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos reps"
+          }
+        }
+      }
+    },
+    "Focus on the set.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foca na série."
+          }
+        }
+      }
+    },
+    "Goal hit. I'm floating.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta batida. Tô boiando."
+          }
+        }
+      }
+    },
+    "Hey, let me go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei, me solta."
+          }
+        }
+      }
+    },
+    "Hey. I was sleeping.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei. Eu tava dormindo."
+          }
+        }
+      }
+    },
+    "I see two workouts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tô vendo dois treinos."
+          }
+        }
+      }
+    },
+    "I see you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tô te vendo."
+          }
+        }
+      }
+    },
+    "I weigh more than your excuse.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eu peso mais que sua desculpa."
+          }
+        }
+      }
+    },
+    "Just pick one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolhe logo."
+          }
+        }
+      }
+    },
+    "last time %@ × %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "última vez %@ × %lld"
+          }
+        }
+      }
+    },
+    "Less talking, more lifting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não fala, levanta."
+          }
+        }
+      }
+    },
+    "Less weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos peso"
+          }
+        }
+      }
+    },
+    "Let's go.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bora."
+          }
+        }
+      }
+    },
+    "More reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais reps"
+          }
+        }
+      }
+    },
+    "More than last time. Good.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais que da última vez. Boa."
+          }
+        }
+      }
+    },
+    "More tomorrow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amanhã tem mais."
+          }
+        }
+      }
+    },
+    "More weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais peso"
+          }
+        }
+      }
+    },
+    "Next exercise": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo exercício"
+          }
+        }
+      }
+    },
+    "of %@ L": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@ L"
+          }
+        }
+      }
+    },
+    "of %lld, with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %lld, com %@"
+          }
+        }
+      }
+    },
+    "One more? I like it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais uma? Gostei."
+          }
+        }
+      }
+    },
+    "Open body": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir o corpo"
+          }
+        }
+      }
+    },
+    "Open meals": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir refeições"
+          }
+        }
+      }
+    },
+    "Open sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir o sono"
+          }
+        }
+      }
+    },
+    "Paid in full.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tá pago."
+          }
+        }
+      }
+    },
+    "Paid. Leave me alone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tá pago. Me deixa."
+          }
+        }
+      }
+    },
+    "Press here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aperta aqui."
+          }
+        }
+      }
+    },
+    "Protein done. Proud of you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteína feita. Orgulho."
+          }
+        }
+      }
+    },
+    "Proud. Don't tell anyone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orgulho. Não conta pra ninguém."
+          }
+        }
+      }
+    },
+    "reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reps"
+          }
+        }
+      }
+    },
+    "reps, with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reps, com %@"
+          }
+        }
+      }
+    },
+    "Splash.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tchibum."
+          }
+        }
+      }
+    },
+    "Stamped.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carimbado."
+          }
+        }
+      }
+    },
+    "Stop poking me and train.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para de me cutucar e treina."
+          }
+        }
+      }
+    },
+    "Tap: a bottle": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque: uma garrafa"
+          }
+        }
+      }
+    },
     "Test: it would be locked until yesterday's report": {
       "extractionState": "manual",
       "localizations": {
@@ -31,6 +460,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teste: dia de punição, estaria bloqueado até a academia"
+          }
+        }
+      }
+    },
+    "That is not lunch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isso não é almoço."
+          }
+        }
+      }
+    },
+    "That was heavy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesou bonito."
+          }
+        }
+      }
+    },
+    "That's a good one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse aí é bom."
+          }
+        }
+      }
+    },
+    "That's fine. Technique first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo bem. Técnica primeiro."
+          }
+        }
+      }
+    },
+    "The rest is over.": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acabou o descanso."
+          }
+        }
+      }
+    },
+    "Where's the protein?": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadê a proteína?"
           }
         }
       }
@@ -108,17 +603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoje"
-          }
-        }
-      }
-    },
-    "%@ in a month": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no mês"
           }
         }
       }
@@ -2132,17 +2616,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um exercício por vez"
-          }
-        }
-      }
-    },
-    "Previous exercise": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exercício anterior"
           }
         }
       }
@@ -7075,17 +7548,6 @@
         }
       }
     },
-    "Today's workout": {
-      "extractionState": "manual",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Treino de hoje"
-          }
-        }
-      }
-    },
     "In a row": {
       "extractionState": "manual",
       "localizations": {
@@ -7203,6 +7665,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descanso acabou"
+          }
+        }
+      }
+    },
+    "Your week": {
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua semana"
           }
         }
       }

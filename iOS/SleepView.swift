@@ -17,42 +17,47 @@ struct SleepView: View {
     @State private var slideFrom = Edge.trailing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var isOnPaper = false
+    private var isSilk: Bool { night != nil }
     private var night: Night? { sleep.nights.first { $0.day == shown } ?? sleep.nights.last }
 
     var body: some View {
         _ = visits
         return NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 10) {
                     if let night {
                         let score = sleep.scores[night.day] ?? SleepScore(night, previous: sleep.nights)
-                        Headline(night: night, score: score, isIn: isIn, bed: bedTonight)
-                            .arriving($isIn)
-                        ZStack {
-                            Stages(night: night, isIn: isIn)
-                                .id(night.day)
-                                .transition(.push(from: slideFrom))
+                        VStack(alignment: .leading, spacing: 20) {
+                            Headline(night: night, score: score, bed: bedTonight)
+                                .arriving($isIn)
+                            ZStack {
+                                Stages(night: night, isIn: isIn)
+                                    .id(night.day)
+                                    .transition(.push(from: slideFrom))
+                            }
                         }
-                        Trend(nights: sleep.nights, until: night.day, isIn: isIn)
+                        .padding(.bottom, 26)
+                        .silkTop(Subject.sleep.silk, inset: 12)
+                        Trend(nights: sleep.nights, until: night.day, isIn: isIn).padding(.vertical, 20).block(.sleep)
                         VStack(spacing: 0) {
-                            Divider()
                             BodyRow(night: night, notes: VitalNote.notes(for: night, previous: sleep.nights))
                             Divider()
                             TwoWeeksRow(nights: sleep.nights, until: night.day)
                             Divider()
                             thisNight(night, score)
-                            Divider()
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 20).padding(.vertical, 6)
+                        .surface(cornerRadius: 32)
                     } else if sleep.hasLoaded {
                         empty
                     }
-                    nextAlarm
+                    nextAlarm.padding(.top, 10)
                 }
-                .padding(.vertical)
+                .padding(.horizontal, 12).padding(.bottom)
             }
-            .modifier(NightSky())
-            .screen(.sleep)
+            .background(Color.screen)
+            .modifier(SilkBar(height: 380, isOnPaper: isSilk ? $isOnPaper : .constant(true)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let night {
@@ -132,7 +137,7 @@ struct SleepView: View {
                 .disabled(index == days.count - 1)
                 .accessibilityLabel("Next night")
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(isOnPaper ? Color.ink : .white)
         .sensoryFeedback(.selection, trigger: night.day)
     }
 
@@ -142,11 +147,11 @@ struct SleepView: View {
         Task { withAnimation(reduceMotion || Moving.isFrozen ? nil : .snappy(duration: 0.35)) { shown = day } }
     }
 
-    /// No night yet: Kilo asleep under the sky, and the way in.
+    /// No night yet: Kilo asleep, and the way in.
     private var empty: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 0) {
-                Mascot(mood: .sleepy).frame(width: 140)
+                KiloSpot(id: "sleep", width: 140, mood: .sleepy, lines: [String(localized: "Hey. I was sleeping.")], identifier: "sleep-kilo")
                 Divider()
             }
             .padding(.top, 90).padding(.bottom, 8)
@@ -160,48 +165,6 @@ struct SleepView: View {
             }
         }
         .padding(.horizontal, 20)
-    }
-}
-
-/// A few stars behind the top of the screen. They twinkle slowly and lag behind the scroll.
-private struct NightSky: ViewModifier {
-    @State private var scrolled: CGFloat = 0
-    @State private var onScreen = false
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let still = reduceMotion || Moving.isFrozen
-        content
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in scrolled = y }
-            .onAppear { onScreen = true }
-            .onDisappear { onScreen = false }
-            .background(alignment: .top) {
-                // Past 1100 points of scroll the sky is gone.
-                TimelineView(.animation(minimumInterval: 1.0 / 12, paused: still || !onScreen || scenePhase != .active || scrolled > 1100)) { timeline in
-                    stars(at: still ? 0 : timeline.date.timeIntervalSinceReferenceDate)
-                }
-                .frame(height: 380)
-                .offset(y: -scrolled * 0.35)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-            }
-    }
-
-    private func stars(at time: TimeInterval) -> some View {
-        Canvas { context, size in
-            for i in 1...48 {
-                // An even scatter that is the same every time.
-                let n = Double(i)
-                let x = (n * 0.7548776662).truncatingRemainder(dividingBy: 1)
-                let y = (n * 0.5698402909).truncatingRemainder(dividingBy: 1)
-                let side = 1 + (n * 0.618034).truncatingRemainder(dividingBy: 1) * 1.6
-                let glow = 0.5 + 0.5 * sin(time * (0.5 + x * 0.8) + n * 2.4)
-                context.fill(
-                    Path(ellipseIn: CGRect(x: x * size.width, y: y * size.height, width: side, height: side)),
-                    with: .color(.white.opacity((1 - y) * (0.2 + 0.45 * glow))))
-            }
-        }
     }
 }
 
@@ -259,13 +222,13 @@ func sleepDuration(_ seconds: TimeInterval) -> String {
 }
 
 extension SleepStage {
-    /// Blues, lighter the lighter the sleep; awake is chalk.
+    /// On silk: blues, lighter the lighter the sleep; awake is chalk.
     var color: Color {
         switch self {
-        case .awake: .plate
-        case .rem: Color(hex: 0xB4D5FF)
-        case .core, .asleep: .sky
-        case .deep: Color(hex: 0x2563EB)
+        case .awake: .paper
+        case .rem: Color(hex: 0xC9DEFF)
+        case .core, .asleep: Color(hex: 0x86B4FF)
+        case .deep: Color(hex: 0x4C7BFF)
         case .inBed: .raised
         }
     }
@@ -328,10 +291,8 @@ private func compact(_ seconds: TimeInterval) -> String {
 private struct Headline: View {
     let night: Night
     let score: SleepScore
-    let isIn: Bool
     /// Tonight's bedtime, late in the evening.
     let bed: Date?
-    @State private var taps = 0
 
     var body: some View {
         let good = night.asleep >= 6 * 3600 && (score.label == .good || score.label == .excellent)
@@ -342,10 +303,8 @@ private struct Headline: View {
         case .poor: String(localized: "Poor")
         }
         VStack(alignment: .leading, spacing: 0) {
-            Counting(value: night.asleep, from: isIn, text: compact)
-                .font(.poster(130))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            Dots(shortNight(night.asleep), size: 10)
+                .padding(.top, 20).padding(.bottom, 18)
                 .accessibilityLabel(Text("\(sleepDuration(night.asleep)) asleep"))
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -362,23 +321,12 @@ private struct Headline: View {
                 }
                 .padding(.bottom, 8)
                 Spacer()
-                Button { taps += 1 } label: {
-                    Mascot(mood: good && bed == nil ? .happy : .sleepy)
-                        .frame(width: 72)
-                        .kiloMove(good ? .lift : .nag, on: taps)
-                        // The drawing keeps a hair of room under its feet.
-                        .offset(y: 1.5)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .sensoryFeedback(.impact, trigger: taps)
-                .accessibilityLabel(Text(verbatim: "Kilo"))
-                .accessibilityIdentifier("sleep-kilo")
+                KiloSpot(
+                    id: "sleep", width: 92, mood: good && bed == nil ? .happy : .sleepy, lineEdge: .leading,
+                    lines: [String(localized: "Hey. I was sleeping.")], identifier: "sleep-kilo")
             }
-            Divider()
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 10)
         .animation(.spring, value: night.day)
     }
 }
@@ -755,7 +703,7 @@ private struct Trend: View {
                 Chart {
                     ForEach(Array(fortnight.enumerated()), id: \.element.day) { index, night in
                         BarMark(x: .value("Night", night.wake, unit: .day), y: .value("Hours", night.asleep / 3600 * Self.grown(progress, index, of: fortnight.count)), width: .ratio(0.75))
-                            .foregroundStyle(night.day == (picked?.day ?? until) ? Subject.sleep.color : Subject.sleep.fill)
+                            .foregroundStyle(night.day == (picked?.day ?? until) ? Color.white : .white.opacity(0.4))
                             .cornerRadius(5)
                     }
                     RuleMark(y: .value("Target", Sleep.target / 3600))

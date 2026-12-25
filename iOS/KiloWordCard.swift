@@ -7,7 +7,7 @@ extension Notification.Name {
     static let openKilo = Notification.Name("openKilo")
 }
 
-/// Kilo's word of the day, on Home's sky. Tapping it opens the chat.
+/// Kilo's word of the day, on Home's silk. Tapping it opens the chat.
 struct KiloWordCard: View {
     @Environment(Library.self) private var library
     @Environment(CoachSession.self) private var session
@@ -33,12 +33,11 @@ struct KiloWordCard: View {
                     .font(.poster(44))
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
+                    // Clear of the buttons beside the clock.
+                    .padding(.trailing, 100)
                 if !support.isEmpty {
-                    Text(verbatim: support)
-                        .font(.kilo(.subheadline))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
+                    TaggedSentence(text: support)
+                        .font(.system(size: 18, weight: .medium))
                         .contentTransition(.opacity)
                 }
             }

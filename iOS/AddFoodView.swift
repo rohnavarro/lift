@@ -124,7 +124,7 @@ struct AddFoodView: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 48)
-        .background(.white.opacity(0.12), in: .capsule)
+        .background(Color.raised, in: .capsule)
     }
 
     private var shortcuts: some View {
@@ -333,7 +333,7 @@ struct AmountEditor: View {
                         Text(verbatim: "g").font(.title3).foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 56)
-                    .background(.white.opacity(0.12), in: .rect(cornerRadius: 16))
+                    .background(Color.raised, in: .rect(cornerRadius: 16))
                     HStack(spacing: 8) {
                         ForEach([50, 100, 150, 200] as [Double], id: \.self) { value in
                             Chip(text: "\(Int(value)) g", selected: grams == value) { grams = value }
@@ -380,7 +380,8 @@ private struct Chip: View {
         Button(action: action) {
             Text(verbatim: text).font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 40)
-                .background(selected ? Subject.food.fill : Color.white.opacity(0.12), in: .capsule)
+                .foregroundStyle(selected ? Color.onPlate : .primary)
+                .background(selected ? Color.plate : .raised, in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -433,7 +434,7 @@ private struct DescribeSheet: View {
                     .lineLimit(3...8)
                     .focused($focused)
                     .padding(14)
-                    .background(.white.opacity(0.12), in: .rect(cornerRadius: 16))
+                    .background(Color.raised, in: .rect(cornerRadius: 16))
                 Text("Say what and how much, as you would tell a friend.").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
                 Button("Estimate") { submit(trimmed) }

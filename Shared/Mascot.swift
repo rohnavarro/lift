@@ -5,14 +5,14 @@ enum Moving {
     static let isFrozen = CommandLine.arguments.contains("-uiTest") && !CommandLine.arguments.contains("-moves")
 }
 
-/// Kilo, the dumbbell (docs/brand): one flat color, and only the eyes change with the mood.
+/// Kilo, the dumbbell (docs/brand): one flat color. The eyes change with the mood, and turn around the body to look at things.
 struct Mascot: View {
-    enum Mood { case normal, happy, waiting, angry, sleepy }
+    enum Mood { case normal, happy, waiting, angry, sleepy, surprised, pushing, dizzy }
 
     var mood = Mood.normal
     var color = Color.plate
-    var eyes = Color.screen
-    /// Breathes and blinks, unless Reduce Motion is on.
+    var eyes = Color.onPlate
+    /// Breathes, blinks and looks around, unless Reduce Motion is on.
     var animated = true
     /// The eyes as holes, for a template image, which keeps only the alpha.
     var cutsEyes = false
@@ -20,33 +20,62 @@ struct Mascot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    /// The drawing's box in the coordinates of docs/brand/index.html.
+    /// The drawing's box, in the coordinates of docs/brand/v3.html.
     private static let box = CGRect(x: 80, y: 280, width: 864, height: 464)
+    static let ratio = box.width / box.height
     private static let parts: [(CGRect, CGFloat)] = [
-        (CGRect(x: 96, y: 420, width: 90, height: 184), 40), (CGRect(x: 838, y: 420, width: 90, height: 184), 40),
-        (CGRect(x: 320, y: 392, width: 384, height: 240), 104),
-        (CGRect(x: 160, y: 300, width: 200, height: 424), 84), (CGRect(x: 664, y: 300, width: 200, height: 424), 84),
+        (CGRect(x: 92, y: 424, width: 96, height: 180), 42), (CGRect(x: 836, y: 424, width: 96, height: 180), 42),
+        (CGRect(x: 290, y: 368, width: 444, height: 288), 124),
+        (CGRect(x: 156, y: 296, width: 184, height: 432), 82), (CGRect(x: 684, y: 296, width: 184, height: 432), 82),
     ]
+
+    /// Where he looks, from -1 to 1 each way, and how open the eyes are.
+    private struct Gaze {
+        var x = 0.0
+        var y = 0.0
+        var open = 1.0
+    }
 
     var body: some View {
         Group {
             if animated, !reduceMotion, !Moving.isFrozen {
-                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: scenePhase != .active)) { timeline in
-                    // docs/brand: a 3.2 s breath anchored at the feet, with a blink near its end.
-                    let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
-                    let breath = (1 - cos(2 * .pi * t)) / 2
-                    drawing(eyesOpen: min(1, max(0.08, abs(t - 0.9) / 0.04)))
-                        .scaleEffect(x: 1 + 0.025 * breath, y: 1 - 0.035 * breath, anchor: .bottom)
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active)) { timeline in
+                    let time = timeline.date.timeIntervalSinceReferenceDate
+                    let breath = sin(time * (mood == .sleepy ? 1.3 : 2)) * 0.012
+                    drawing(Self.gaze(at: time))
+                        .scaleEffect(x: 1 - breath, y: 1 + breath, anchor: .bottom)
                 }
             } else {
-                drawing(eyesOpen: 1)
+                drawing(Gaze())
             }
         }
-        .aspectRatio(Self.box.width / Self.box.height, contentMode: .fit)
+        .aspectRatio(Self.ratio, contentMode: .fit)
         .accessibilityHidden(true)
     }
 
-    private func drawing(eyesOpen: CGFloat) -> some View {
+    /// Something new to look at every couple of seconds, the same for a given moment: nothing to keep between frames.
+    private static func gaze(at time: TimeInterval) -> Gaze {
+        let beat = 2.3
+        let turn = (time / beat).rounded(.down)
+        let since = time - turn * beat
+        func spot(_ turn: Double) -> (x: Double, y: Double) {
+            func noise(_ seed: Double) -> Double {
+                let value = sin(turn.truncatingRemainder(dividingBy: 100_000) * 12.9898 + seed) * 43758.5453
+                return value - value.rounded(.down)
+            }
+            // Straight ahead a third of the time.
+            return noise(1) < 0.34 ? (0, 0) : (noise(2) * 1.8 - 0.9, noise(3) * 1.2 - 0.6)
+        }
+        let from = spot(turn - 1), to = spot(turn)
+        let part = min(1, since / 0.4), eased = 1 - pow(1 - part, 3)
+        // He blinks on the way to about every other place.
+        let blinks = Int(turn) % 2 == 0 && since < 0.16
+        return Gaze(
+            x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased,
+            open: blinks ? 1 - 0.95 * sin(since / 0.16 * .pi) : 1)
+    }
+
+    private func drawing(_ gaze: Gaze) -> some View {
         Canvas { context, size in
             let scale = min(size.width / Self.box.width, size.height / Self.box.height)
             context.translateBy(x: (size.width - Self.box.width * scale) / 2, y: (size.height - Self.box.height * scale) / 2)
@@ -55,54 +84,66 @@ struct Mascot: View {
             for (rect, radius) in Self.parts {
                 context.fill(Path(roundedRect: rect, cornerRadius: radius), with: .color(color))
             }
-            // The eyes, squashed toward their middle to blink.
             var face = context
-            face.translateBy(x: 0, y: 506)
-            face.scaleBy(x: 1, y: eyesOpen)
-            face.translateBy(x: 0, y: -506)
             if cutsEyes { face.blendMode = .destinationOut }
-            switch mood {
-            case .normal:
-                fillPills(face, y: 454, width: 58, height: 104)
-            case .waiting:
-                fillPills(face, y: 500, width: 70, height: 30)
-            case .happy:
-                var arcs = Path()
-                for x in [425.0, 531.0] {
-                    arcs.move(to: CGPoint(x: x, y: 520))
-                    arcs.addQuadCurve(to: CGPoint(x: x + 68, y: 520), control: CGPoint(x: x + 34, y: 468))
-                }
-                face.stroke(arcs, with: .color(eyes), style: StrokeStyle(lineWidth: 30, lineCap: .round))
-            case .sleepy:
-                // Shut: the happy arcs, hanging.
-                var lids = Path()
-                for x in [425.0, 531.0] {
-                    lids.move(to: CGPoint(x: x, y: 500))
-                    lids.addQuadCurve(to: CGPoint(x: x + 68, y: 500), control: CGPoint(x: x + 34, y: 544))
-                }
-                face.stroke(lids, with: .color(eyes), style: StrokeStyle(lineWidth: 24, lineCap: .round))
-            case .angry:
-                // Each eye slants down toward the middle.
-                for flip in [false, true] {
-                    var eye = Path()
-                    eye.move(to: CGPoint(x: 432, y: 474))
-                    eye.addLine(to: CGPoint(x: 488, y: 500))
-                    eye.addLine(to: CGPoint(x: 488, y: 548))
-                    eye.addQuadCurve(to: CGPoint(x: 470, y: 566), control: CGPoint(x: 488, y: 566))
-                    eye.addLine(to: CGPoint(x: 450, y: 566))
-                    eye.addQuadCurve(to: CGPoint(x: 432, y: 548), control: CGPoint(x: 432, y: 566))
-                    eye.closeSubpath()
-                    let mirror = CGAffineTransform(translationX: 1024, y: 0).scaledBy(x: -1, y: 1)
-                    face.fill(flip ? eye.applying(mirror) : eye, with: .color(eyes))
-                }
-            }
+            for side in [-1.0, 1.0] { eye(side, gaze, in: face) }
         }
     }
 
-    /// Two eyes side by side, centered on the grip.
-    private func fillPills(_ context: GraphicsContext, y: CGFloat, width: CGFloat, height: CGFloat) {
-        for x: CGFloat in [512 - 24 - width, 512 + 24] {
-            context.fill(Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: min(width, height) / 2), with: .color(eyes))
+    /// One eye, on the side of the body that it is on: looking away narrows it and takes it around.
+    private func eye(_ side: Double, _ gaze: Gaze, in context: GraphicsContext) {
+        let angle = side * 0.36 + gaze.x * 0.62
+        let x = 512 + sin(angle) * 182, y = 512 + gaze.y * 36, turn = max(0.12, cos(angle))
+        func line(_ width: Double, _ build: (inout Path) -> Void) {
+            var path = Path()
+            build(&path)
+            context.stroke(path, with: .color(eyes), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+        }
+        func pill(width: Double, height: Double) {
+            var tilted = context
+            tilted.translateBy(x: x, y: y)
+            tilted.rotate(by: .degrees(-side * 3))
+            let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
+            tilted.fill(Path(roundedRect: rect, cornerRadius: min(width, height) / 2), with: .color(eyes))
+        }
+        switch mood {
+        case .normal:
+            pill(width: 70 * turn, height: max(12, 150 * gaze.open))
+        case .waiting:
+            pill(width: 84 * turn, height: 34)
+        case .happy:
+            line(32) {
+                $0.move(to: CGPoint(x: x - 44 * turn, y: y + 22))
+                $0.addQuadCurve(to: CGPoint(x: x + 44 * turn, y: y + 22), control: CGPoint(x: x, y: y - 65))
+            }
+        case .sleepy:
+            line(32) {
+                $0.move(to: CGPoint(x: x - 44 * turn, y: y - 6))
+                $0.addQuadCurve(to: CGPoint(x: x + 44 * turn, y: y - 6), control: CGPoint(x: x, y: y + 69))
+            }
+        case .angry:
+            pill(width: 70 * turn, height: max(12, 150 * gaze.open))
+            // The brow, in the body's color: it slants down toward the middle.
+            var brow = context
+            brow.translateBy(x: x, y: y - 50)
+            brow.rotate(by: .degrees(side * -24))
+            brow.fill(Path(CGRect(x: -80, y: -94, width: 160, height: 92)), with: .color(color))
+        case .surprised:
+            let width = 52 * turn + 4
+            context.fill(Path(ellipseIn: CGRect(x: x - width, y: y - 52, width: 2 * width, height: 104)), with: .color(eyes))
+        case .pushing:
+            line(28) {
+                $0.move(to: CGPoint(x: x + side * 36, y: y - 36))
+                $0.addLine(to: CGPoint(x: x - side * 30, y: y))
+                $0.addLine(to: CGPoint(x: x + side * 36, y: y + 36))
+            }
+        case .dizzy:
+            line(28) {
+                $0.move(to: CGPoint(x: x - 34, y: y - 34))
+                $0.addLine(to: CGPoint(x: x + 34, y: y + 34))
+                $0.move(to: CGPoint(x: x + 34, y: y - 34))
+                $0.addLine(to: CGPoint(x: x - 34, y: y + 34))
+            }
         }
     }
 }
@@ -114,6 +155,7 @@ struct Mascot: View {
         Mascot(mood: .waiting)
         Mascot(mood: .angry)
         Mascot(mood: .sleepy)
+        Mascot(mood: .dizzy)
     }
     .padding(40)
     .background(Color.screen)

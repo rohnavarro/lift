@@ -99,8 +99,8 @@ enum WakeAlarm {
         let attributes = AlarmAttributes<WakeAlarmData>(
             presentation: AlarmPresentation(
                 // The stopButton form is deprecated in 26.1, but the newer one doesn't exist on 26.0.
-                alert: .init(title: "Time to get up", stopButton: AlarmButton(text: "Stop", textColor: .onPlate, systemImageName: "sun.max"))),
-            metadata: WakeAlarmData(), tintColor: .plate)
+                alert: .init(title: "Time to get up", stopButton: AlarmButton(text: "Stop", textColor: .ink, systemImageName: "sun.max"))),
+            metadata: WakeAlarmData(), tintColor: .paper)
         let configuration = AlarmManager.AlarmConfiguration<WakeAlarmData>.alarm(
             schedule: .fixed(next), attributes: attributes,
             stopIntent: WakeStopIntent(alarmID: newID.uuidString), sound: .named("wake.wav"))

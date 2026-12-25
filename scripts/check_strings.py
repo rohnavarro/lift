@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).parent.parent
 # Literals that look like sentences but are never shown.
-IGNORED = {"Watch", "Mistakes", "Supino reto (barra)", "Demo", "% × %", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "% · %",
+IGNORED = {"Watch", "Mistakes", "Supino reto (barra)", "Demo", "% × %", "H", "Lift", "Content", "Time", "Movement", "CFBundleShortVersionString", "CFBundleVersion", "PUT", "Lateral raise", "% · %",
            # Kilo is the name; the rest are units, HTTP and error text no one reads in the app.
            "Kilo", "% g", "% kcal", "% %", "% % · %", "% × % · %", "POST", "Content-Type", "User-Agent", "Lift/1.0 (iOS)", "X-Lift-Signature", "X-Lift-Signed-At", "HTTP %", "Unreadable answer", "ANTHROPIC_API_KEY is not set"}
 
@@ -22,7 +22,7 @@ for folder in ("Shared", "iOS", "Watch", "Wake", "Extensions/WakeMonitor", "Exte
         source = re.sub(r"^\s*//.*$|Text\(verbatim: .*?\)", "", file.read_text(), flags=re.M)
         for literal in re.findall(r'"((?:[^"\\\n]|\\\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)|\\.)+)"', source):
             text = re.sub(r"\\\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "%", literal).replace("\\n", "\n").replace('\\"', '"')
-            if re.match(r"[A-Z]|iPhone |kcal |of %|% ", text) and text not in IGNORED:
+            if re.match(r"[A-Z]|iPhone |kcal |last time |reps(, |$)|of %|% ", text) and text not in IGNORED:
                 used.add(text)
 
 catalog = json.loads((root / "Shared/Localizable.xcstrings").read_text())["strings"]

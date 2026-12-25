@@ -269,7 +269,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Série 1 feita"].firstMatch)
         XCTAssertTrue(app.buttons["Contar aqui"].waitForExistence(timeout: 10), "the next exercise comes by itself")
         capture("focus-2")
-        tap(app.buttons["Exercício anterior"])
+        tap(app.buttons["Supino reto (barra)"].firstMatch)
         XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 10))
         capture("focus-3-back")
         tap(app.buttons["Todos os exercícios"])

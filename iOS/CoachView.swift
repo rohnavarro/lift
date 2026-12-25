@@ -358,10 +358,10 @@ private struct Bubble: View {
                 Color.clear.frame(width: 28, height: 1)
             }
             text
-                .foregroundStyle(.white)
+                .foregroundStyle(isUser ? Color.white : .primary)
                 .padding(.horizontal, 14).padding(.vertical, 9)
                 .background(
-                    isUser ? Color.mine : .raised,
+                    isUser ? Color.mine : .card,
                     in: UnevenRoundedRectangle(
                         topLeadingRadius: 20, bottomLeadingRadius: !isUser && isLast ? 5 : 20,
                         bottomTrailingRadius: isUser && isLast ? 5 : 20, topTrailingRadius: 20))
@@ -388,7 +388,7 @@ private struct TypingBubble: View {
                 // Still in UI tests, like Mascot.
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion && !Moving.isFrozen)
                 .padding(.horizontal, 14).frame(height: 40)
-                .background(Color.raised, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 5, bottomTrailingRadius: 20, topTrailingRadius: 20))
+                .background(Color.card, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 5, bottomTrailingRadius: 20, topTrailingRadius: 20))
             Spacer(minLength: 0)
         }
         .accessibilityElement()

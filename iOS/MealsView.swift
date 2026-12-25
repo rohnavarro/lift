@@ -12,11 +12,11 @@ struct MealsView: View {
     @State private var edited: FoodEntry?
     /// What the screen last reacted to: held while food is added on top of it, so the arc grows in front of the user.
     @State private var shown: (day: String, entries: [FoodEntry])?
-    /// One counter per reaction.
-    @State private var gains = 0
-    @State private var lifts = 0
-    @State private var flips = 0
+    /// Goes up when the day's protein is done.
+    @State private var wins = 0
     @State private var pours = 0
+    @State private var isOnPaper = false
+    @Environment(KiloLife.self) private var life
     @State private var arrivals: [Meal: Int] = [:]
     @State private var slides = 0
     @State private var slideFrom = 0.0
@@ -24,22 +24,27 @@ struct MealsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 10) {
                     NutritionSummary(
                         total: shown.map { total($0.entries) } ?? nutrition.total, goal: nutrition.log.goal?.daily,
-                        entries: nutrition.dayEntries, gains: gains, add: { addMeal = $0 }, setGoal: { setsGoal = true })
-                    WaterBlock(pours: $pours)
-                        .overlay(alignment: .topTrailing) { kilo }
-                        // Room for him to stand on the block, clear of the numbers above.
-                        .padding(.top, 8)
+                        entries: nutrition.dayEntries, add: { addMeal = $0 }, setGoal: { setsGoal = true })
+                        .padding(.horizontal, 10).padding(.top, 8)
+                        // The meals' card comes up over the silk, and he stands on it.
+                        .padding(.bottom, 72)
+                        .silkTop(Subject.food.silk, inset: 12)
                     VStack(spacing: 0) {
                         ForEach(Meal.allCases, id: \.self) { meal in
                             if meal != Meal.allCases.first { Divider() }
                             MealSection(meal: meal, arrivals: arrivals[meal, default: 0], add: { addMeal = meal }, edit: { edited = $0 })
                         }
                     }
+                    .padding(.leading, 20).padding(.trailing, 10).padding(.vertical, 8)
+                    .surface(cornerRadius: 32)
+                    .overlay(alignment: .topTrailing) { kilo }
+                    .padding(.top, -34)
+                    WaterBlock(pours: $pours).kiloTarget("bottles", life)
                 }
-                .padding(.horizontal).padding(.bottom)
+                .padding(.horizontal, 12).padding(.bottom, 12)
                 // The day slides in from the side it is on.
                 .keyframeAnimator(initialValue: 0.0, trigger: slides) { content, x in
                     content.offset(x: x).opacity(1 - abs(x) / 90)
@@ -48,12 +53,13 @@ struct MealsView: View {
                     SpringKeyframe(0, duration: 0.45, spring: .snappy)
                 }
             }
-            .screen(.food)
+            .background(Color.screen)
+            .modifier(SilkBar(height: 300, isOnPaper: $isOnPaper))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) { DayPicker(picks: $picksDay).tint(.white) }
+                ToolbarItem(placement: .principal) { DayPicker(picks: $picksDay).tint(isOnPaper ? Color.ink : .white) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showsSettings = true } label: { Label("Meal settings", systemImage: "slider.horizontal.3") }.tint(.white)
+                    Button { showsSettings = true } label: { Label("Meal settings", systemImage: "slider.horizontal.3") }
                 }
             }
             .onChange(of: nutrition.dayEntries, initial: true) { follow() }
@@ -72,7 +78,13 @@ struct MealsView: View {
                 slideFrom = new > old ? 60 : -60
                 slides += 1
             }
-            .sensoryFeedback(.success, trigger: flips)
+            .sensoryFeedback(.success, trigger: wins)
+            .onChange(of: pours) {
+                life.visit("bottles", width: 60, stay: 0.8) {
+                    life.feel(.surprised, for: 0.6)
+                    life.say(String(localized: "Splash."), for: 1)
+                }
+            }
             .sheet(isPresented: $setsGoal) { GoalSheet() }
             .sheet(item: $addMeal) { AddFoodView(meal: $0) }
             .sheet(isPresented: $showsSettings) { MealSettings() }
@@ -101,11 +113,11 @@ struct MealsView: View {
         let new = entries.filter { !known.contains($0.id) }
         guard !new.isEmpty else { return }
         for meal in Set(new.map(\.meal)) { arrivals[meal, default: 0] += 1 }
-        gains += 1
+        life.hop()
+        life.feel(.happy)
         if let goal = nutrition.log.goal?.daily.protein, total(old.entries).protein < goal, total(entries).protein >= goal {
-            flips += 1
-        } else {
-            lifts += 1
+            wins += 1
+            life.say(String(localized: "Protein done. Proud of you."))
         }
     }
 
@@ -114,14 +126,13 @@ struct MealsView: View {
     private var kilo: some View {
         let protein = nutrition.log.goal.map { nutrition.total.protein >= $0.daily.protein } ?? false
         let waits = nutrition.isToday && nutrition.dayEntries.isEmpty && Calendar.current.component(.hour, from: .now) >= 9
-        return Mascot(mood: protein ? .happy : waits ? .waiting : .normal)
-            .frame(height: 22)
-            .kiloMove(.lift, on: lifts)
-            .kiloMove(.nod, on: pours)
-            .kiloMove(.flip, on: flips)
-            .onTapGesture { lifts += 1 }
-            .offset(y: -22)
-            .padding(.trailing, 22)
+        return KiloSpot(
+            id: "meals", width: 86, mood: protein ? .happy : waits ? .waiting : .normal, lineEdge: .leading,
+            lines: [String(localized: "Where's the protein?"), String(localized: "That is not lunch.")]
+        )
+        // On the card's edge.
+        .alignmentGuide(.top) { $0[.bottom] - 3 }
+        .padding(.trailing, 26)
     }
 }
 
@@ -243,21 +254,16 @@ private struct CalendarSheet: View {
     }
 }
 
-/// What is left of the goal as an arc; past it, says by how much. Without a goal, what was eaten.
+/// What is left of the goal, in dots; past it, says by how much. Without a goal, what was eaten.
 /// Tapping a macro shows the foods that gave the most of it. A day with nothing in it asks for the first meal.
 private struct NutritionSummary: View {
     let total: Nutrients
     let goal: Nutrients?
     let entries: [FoodEntry]
-    /// Changes when food was just logged: a light runs along the new stretch of the arc.
-    let gains: Int
     let add: (Meal) -> Void
     let setGoal: () -> Void
     @Environment(Nutrition.self) private var nutrition
     @State private var opened: KeyPath<Nutrients, Double>?
-    @State private var isIn = false
-    /// Where the arc was before it last grew.
-    @State private var grewFrom = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -268,9 +274,9 @@ private struct NutritionSummary: View {
                 empty
             } else {
                 HStack(alignment: .top, spacing: 0) {
-                    macro("Protein", \.protein, goal?.protein, .food, order: 0).accessibilityIdentifier("macro-protein")
-                    macro("Carbs", \.carbs, goal?.carbs, Color(hex: 0xFFC94D), order: 1)
-                    macro("Fat", \.fat, goal?.fat, .body, order: 2)
+                    macro("Protein", \.protein, goal?.protein, order: 0).accessibilityIdentifier("macro-protein")
+                    macro("Carbs", \.carbs, goal?.carbs, order: 1)
+                    macro("Fat", \.fat, goal?.fat, order: 2)
                 }
                 // The cells' own padding, so their text lines up with the screen's.
                 .padding(.horizontal, -8)
@@ -281,7 +287,7 @@ private struct NutritionSummary: View {
                     ForEach(sources, id: \.id) { source in
                         HStack(spacing: 8) {
                             Text(verbatim: source.name).lineLimit(1).frame(width: 140, alignment: .leading)
-                            Bar(share: source.grams / most, color: .food)
+                            Bar(share: source.grams / most)
                             Text(verbatim: "\(whole(source.grams)) g").font(.figure(.footnote)).frame(width: 48, alignment: .trailing)
                         }
                         .font(.footnote)
@@ -306,51 +312,22 @@ private struct NutritionSummary: View {
         let left = goal.map { $0.kcal - total.kcal }
         let over = (left ?? 0) < -0.5
         let closed = isClosed
-        let share = goal.map { $0.kcal > 0 ? min(max(total.kcal / $0.kcal, 0), 1) : 0 } ?? 0
-        // From nothing eaten when the screen opens, so the arc draws itself and the number counts.
-        let drawn = isIn ? share : 0
-        let number = closed || goal == nil ? (isIn ? total.kcal : 0) : abs((goal?.kcal ?? 0) - (isIn ? total.kcal : 0))
+        let number = whole(closed || goal == nil ? total.kcal : abs(left ?? 0))
         let target = whole(goal?.kcal ?? 0)
-        return ZStack {
-            arc(1, .white.opacity(0.12))
-            arc(drawn, over ? Subject.food.fill : .food).opacity(drawn > 0 ? 1 : 0)
-            // Along the whole arc when the goal is met.
-            Color.clear.keyframeAnimator(initialValue: 1.0, trigger: Motion.still(reduceMotion) ? 0 : gains) { _, run in
-                Glint(from: closed ? 0 : grewFrom, to: share, run: run)
-                    .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(135))
-                    .padding(11)
-            } keyframes: { _ in
-                MoveKeyframe(0)
-                CubicKeyframe(1, duration: 0.9)
+        return VStack(spacing: 12) {
+            if goal == nil, entries.isEmpty {
+                Text("Daily intake").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text("No goal").font(.poster(56))
+            } else {
+                (goal == nil ? Text("Eaten") : over ? Text("Over the goal") : closed ? Text("On target") : Text("Left to eat"))
+                    .font(.headline)
+                Dots(number, size: 10.4).padding(.horizontal, 20)
+                (goal == nil ? Text(verbatim: "kcal") : Text("of \(target) kcal"))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             }
-            VStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    (goal == nil ? (entries.isEmpty ? Text("Daily intake") : Text("Eaten")) : over ? Text("Over the goal") : closed ? Text("On target") : Text("Left to eat"))
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(closed ? Color.food : .white.opacity(0.7))
-                    if goal == nil, entries.isEmpty {
-                        Text("No goal").font(.poster(48))
-                    } else {
-                        Counting(value: number) { Int($0.rounded()).formatted() }
-                            .font(.poster(96))
-                            .foregroundStyle(closed ? Color.food : .white)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                        (goal == nil ? Text(verbatim: "kcal") : Text("of \(target) kcal"))
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                if goal == nil {
-                    Button("Set a goal", action: setGoal).buttonStyle(PillButtonStyle()).padding(.top, 8)
-                }
-            }
-            .padding(.horizontal, 36)
+            if goal == nil { Button("Set a goal", action: setGoal).buttonStyle(PillButtonStyle()) }
         }
-        .frame(width: 264, height: 264)
-        // The open quarter at the bottom is not worth the room.
-        .padding(.bottom, -32)
-        .entering($isIn)
-        .onChange(of: share) { old, _ in grewFrom = old }
+        .padding(.top, 14).padding(.bottom, 16)
         .sensoryFeedback(.success, trigger: closed) { _, now in now }
     }
 
@@ -387,14 +364,7 @@ private struct NutritionSummary: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func arc(_ share: Double, _ color: Color) -> some View {
-        Circle().trim(from: 0, to: 0.75 * share)
-            .stroke(color, style: StrokeStyle(lineWidth: 22, lineCap: .round))
-            .rotationEffect(.degrees(135))
-            .padding(11)
-    }
-
-    private func macro(_ title: LocalizedStringKey, _ part: KeyPath<Nutrients, Double>, _ goal: Double?, _ color: Color, order: Int) -> some View {
+    private func macro(_ title: LocalizedStringKey, _ part: KeyPath<Nutrients, Double>, _ goal: Double?, order: Int) -> some View {
         let eaten = total[keyPath: part]
         let excess = goal.map { eaten - $0 } ?? 0
         let over = excess > 0.5
@@ -408,10 +378,10 @@ private struct NutritionSummary: View {
                 Text(verbatim: whole(eaten)).font(.poster(34)).contentTransition(.numericText())
                 Text(verbatim: goal.map { "/\(whole($0))" } ?? "g").font(.footnote).foregroundStyle(.secondary)
             }
-            Text(title).font(.footnote).foregroundStyle(isFar ? Color.food : .secondary)
-            if let goal { Bar(share: goal > 0 ? eaten / goal : 0, color: color, height: isFar ? 8 : 5, delay: 0.15 + 0.15 * Double(order)) }
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(isFar ? Color.white : .secondary)
+            if let goal { Bar(share: goal > 0 ? eaten / goal : 0, height: isFar ? 9 : 7, delay: 0.15 + 0.15 * Double(order)) }
             if over { Text("\(amount) over").font(.caption2).foregroundStyle(.secondary) }
-            if isFar { Text("\(missing) g to go").font(.caption2.weight(.semibold)).foregroundStyle(Color.food) }
+            if isFar { Text("\(missing) g to go").font(.caption2.weight(.bold)) }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -431,33 +401,17 @@ private struct NutritionSummary: View {
 
 private struct Bar: View {
     let share: Double
-    let color: Color
-    var height = 5.0
+    var height = 7.0
     var delay = 0.0
     @State private var isIn = false
 
     var body: some View {
-        Capsule().fill(.white.opacity(0.14))
+        Capsule().fill(.white.opacity(0.24))
             .overlay(alignment: .leading) {
-                GeometryReader { box in Capsule().fill(color).frame(width: isIn ? box.size.width * min(max(share, 0), 1) : 0) }
+                GeometryReader { box in Capsule().fill(.white).frame(width: isIn ? box.size.width * min(max(share, 0), 1) : 0) }
             }
             .frame(height: height)
             .entering($isIn, delay: delay)
-    }
-}
-
-/// A short light on its way from one share of the arc to another; `run` goes 0 to 1, and at 1 it is gone.
-private struct Glint: Shape {
-    let from: Double
-    let to: Double
-    let run: Double
-
-    func path(in rect: CGRect) -> Path {
-        let length = 0.12
-        let head = from + (to - from + length) * run
-        let start = max(from, head - length), end = min(to, head)
-        guard run < 1, end > start else { return Path() }
-        return Circle().path(in: rect).trimmedPath(from: 0.75 * start, to: 0.75 * end)
     }
 }
 
@@ -504,13 +458,13 @@ private struct WaterBlock: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 14)
+        .padding(.leading, 20).padding(.trailing, 10).padding(.vertical, 18)
         .background { Liquid(level: full, color: Subject.sleep.fill) }
         .background(Subject.sleep.deep)
-        .clipShape(.rect(cornerRadius: 24))
+        .clipShape(.rect(cornerRadius: 32))
         .animation(Motion.still(reduceMotion) ? nil : .spring(duration: 0.6, bounce: 0.3), value: count)
         .sensoryFeedback(.impact(weight: .medium, intensity: 1), trigger: taps)
-        .contentShape(.contextMenuPreview, .rect(cornerRadius: 24))
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 32))
         .contextMenu {
             Button("Add a bottle", systemImage: "plus") { pour() }
             if count > 0 {
@@ -582,7 +536,7 @@ private struct MealSection: View {
                     }
                 }
                 Button(action: add) {
-                    Image(systemName: "plus").font(.title3.weight(.semibold)).foregroundStyle(Color.food).frame(width: 44, height: 44)
+                    Image(systemName: "plus").font(.title3.weight(.semibold)).frame(width: 44, height: 44).background(Color.screen, in: .circle)
                 }
                 .accessibilityLabel(Text("Add food to \(Text(meal.title))"))
             }

@@ -18,7 +18,7 @@ struct ExerciseModelView: View {
             ZStack {
                 if let exercise {
                     ExercisePlayer(exercise, library: Self.library, playing: !reduceMotion && !Moving.isFrozen,
-                                   mistake: mistake, wrong: isWrong, theme: .darkest, accent: Subject.training.color)
+                                   mistake: mistake, wrong: isWrong, theme: .silver, accent: Subject.training.color)
                 }
             }
             .frame(maxWidth: .infinity)

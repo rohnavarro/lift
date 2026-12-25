@@ -2,7 +2,7 @@
 
 > Rascunho de 2026-12-20. O plano que saiu daqui está em [compromisso.md](compromisso.md).
 
-O Lift começou só contando repetições. Mas o problema de verdade é **ir**: na hora de sair de casa a cabeça arranja desculpa. O app pode ser um coach que sabe onde você está, sabe se você treinou e não dá para burlar tão fácil quanto um script no PC.
+O Kilo começou só contando repetições. Mas o problema de verdade é **ir**: na hora de sair de casa a cabeça arranja desculpa. O app pode ser um coach que sabe onde você está, sabe se você treinou e não dá para burlar tão fácil quanto um script no PC.
 
 Tudo aqui é um módulo opcional. Por enquanto fica **tudo ligado**, sem tela de configuração; no futuro, quem usar o app open source escolhe o que quer.
 
@@ -20,7 +20,7 @@ Tudo aqui é um módulo opcional. Por enquanto fica **tudo ligado**, sem tela de
    - Clima de onde você mora (WeatherKit): "não chove até as 20h, vai agora".
 
 3. **Ponte com o PC**
-   - O servidor do Lift (`server/`) já recebe os treinos. Basta um endpoint tipo `GET /today` → "treinou hoje? qual nível de prova?".
+   - O servidor do Kilo (`server/`) já recebe os treinos. Basta um endpoint tipo `GET /today` → "treinou hoje? qual nível de prova?".
    - Um agente no PC consulta isso e aplica a **consequência** (o PC vai "envelhecendo", trava até o dia seguinte) ou a **recompensa** (libera jogo, desbloqueia algo).
    - Nome: consequência / pacto, não punição.
 
@@ -60,4 +60,4 @@ Horário do alarme, apps bloqueados, saída de emergência, local da academia, c
 1. **Despertar:** alarme AlarmKit + som bizarro, bloqueio de apps até sair de casa, juramento com câmera que não deixa pular.
 2. **Localização e regras:** casa/academia, dia cumprido, meta semanal, modo férias, o que fazer quando algo falha (GPS, bateria, sem rede).
 3. **Coach:** chat com Claude, identidade visual, juramento, alimentação por foto.
-4. **Servidor e PC:** estado do dia/semana no servidor do Lift, comprovante assinado, tela web, contrato documentado para o programa do Arch.
+4. **Servidor e PC:** estado do dia/semana no servidor do Kilo, comprovante assinado, tela web, contrato documentado para o programa do Arch.

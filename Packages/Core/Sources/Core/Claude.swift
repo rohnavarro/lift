@@ -62,7 +62,7 @@ public struct ClaudeClient: Sendable {
     private let url: URL
     private let transport: Transport
 
-    /// Without a key, `url` must add one: the Lift server's `/<secret>/claude` does.
+    /// Without a key, `url` must add one: the Kilo server's `/<secret>/claude` does.
     public init(
         apiKey: String?,
         url: URL = anthropic,

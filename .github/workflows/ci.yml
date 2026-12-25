@@ -48,10 +48,10 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
-          xcodebuild build -project Lift.xcodeproj -scheme PhoneApp \
+          xcodebuild build -project Kilo.xcodeproj -scheme PhoneApp \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning:|BUILD" || { tail -40 build.log; exit 1; }
-          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/PhoneApp.app Lift-unsigned.zip
+          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/PhoneApp.app Kilo-unsigned.zip
           test -d build/Build/Products/Debug-iphoneos/PhoneApp.app/Watch/WatchApp.app
           test -d build/Build/Products/Debug-iphoneos/PhoneApp.app/PlugIns/Widgets.appex
       - name: Check the icon and the fastlane lanes
@@ -61,5 +61,5 @@ jobs:
           fastlane lanes
       - uses: actions/upload-artifact@v4
         with:
-          name: Lift-unsigned
-          path: Lift-unsigned.zip
+          name: Kilo-unsigned
+          path: Kilo-unsigned.zip

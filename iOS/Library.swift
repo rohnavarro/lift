@@ -285,7 +285,7 @@ final class Library: NSObject {
         if session.isReachable { session.sendMessage(["workout": data], replyHandler: nil) }
     }
 
-    /// The watch may have been out of reach, or still installing Lift, when the workout started.
+    /// The watch may have been out of reach, or still installing Kilo, when the workout started.
     private func sendAgain() {
         sendPayload()
         WakeAlarm.tellWatch()
@@ -354,7 +354,7 @@ extension Library: WCSessionDelegate {
         Task { @MainActor in self.onWatchNews?(news) }
     }
 
-    /// The watch asks for the workout in progress whenever Lift opens there.
+    /// The watch asks for the workout in progress whenever Kilo opens there.
     nonisolated func session(
         _ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void
     ) {

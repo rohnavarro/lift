@@ -4,10 +4,10 @@ import Foundation
 import Observation
 import UserNotifications
 
-/// Reads the Relaxmedic bathroom scale whenever someone steps on it, with Lift in the background.
+/// Reads the Relaxmedic bathroom scale whenever someone steps on it, with Kilo in the background.
 ///
-/// Once the scale was found, a pending connection waits for it with no timeout, and iOS wakes Lift when it
-/// turns on. Lift closed from the app switcher is not woken again until it is opened.
+/// Once the scale was found, a pending connection waits for it with no timeout, and iOS wakes Kilo when it
+/// turns on. Kilo closed from the app switcher is not woken again until it is opened.
 @MainActor
 @Observable
 final class BathroomScale: NSObject {
@@ -37,7 +37,7 @@ final class BathroomScale: NSObject {
     override init() {
         super.init()
         Task { take(await Task.detached { Self.stored() }.value) }
-        // Here at launch: iOS relaunches Lift in the background for the scale and hands it back only to this identifier.
+        // Here at launch: iOS relaunches Kilo in the background for the scale and hands it back only to this identifier.
         if !Self.isSample, UserDefaults.standard.bool(forKey: Self.enabledKey) { start() }
     }
 

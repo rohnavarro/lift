@@ -76,7 +76,9 @@ struct SilkBar: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > height } action: { isOnPaper = $1 }
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // Clear, not hidden: the clock and the battery follow the scheme only of a bar that has a background.
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbarColorScheme(isOnPaper ? .light : .dark, for: .navigationBar)
     }
 }

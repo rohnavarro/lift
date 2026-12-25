@@ -66,8 +66,8 @@ struct HomeView: View {
                             // His feet touch the block, whatever the drawing leaves under them.
                             .padding(.bottom, -3)
                     }
+                    // The blocks come after, so they lie over the end of the silk.
                     .background { PulledSilk(heat: heat, pull: pull) }
-                    .zIndex(1)
                     .padding(.bottom, -10)
                     training
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
@@ -104,7 +104,9 @@ struct HomeView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // Clear, not hidden: the clock and the battery follow the scheme only of a bar that has a background.
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             // The clock and the battery are chalk on the silk.
             .toolbarColorScheme(isOnPaper || story != nil ? .light : .dark, for: .navigationBar)
             .toolbar {
@@ -299,7 +301,7 @@ struct HomeView: View {
                 note: short > 0 ? "\(short) g of protein to go" : nil, way: .tab(.meals), action: "Open meals"))
         } content: {
             if empty, goal == nil {
-                Text("Nothing yet.").font(.poster(34)).padding(.top, 16)
+                Text("Nothing yet.").font(.poster(34)).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 16)
                 mealQuestion.font(.subheadline.weight(.semibold))
             } else {
                 Dots(Int(abs(left ?? total.kcal.rounded())).formatted(), size: 5).padding(.top, 22)

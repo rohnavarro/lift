@@ -25,12 +25,20 @@ struct KiloSays: View {
     var color = Color.primary
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(text).font(.poster(34)).foregroundStyle(color).lineLimit(2).minimumScaleFactor(0.6)
-            Spacer(minLength: 0)
-            Mascot(mood: mood).frame(width: 58)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                words.lineLimit(1)
+                Spacer(minLength: 0)
+                Mascot(mood: mood).frame(width: 46)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Mascot(mood: mood).frame(width: 58)
+                words.lineLimit(2).minimumScaleFactor(0.7)
+            }
         }
     }
+
+    private var words: some View { Text(text).font(.poster(28)).foregroundStyle(color) }
 }
 
 /// Which set it is, in two lines. Only the name while counting, to leave the screen to the count and the curve.
@@ -43,7 +51,7 @@ struct SetHeader: View {
     var isCounting = false
 
     var body: some View {
-        Text(exercise).font(isCounting ? .footnote.weight(.semibold) : .poster(25)).lineLimit(isCounting ? 1 : 2).minimumScaleFactor(0.8)
+        Text(exercise).font(isCounting ? .footnote.weight(.semibold) : .poster(21)).lineLimit(isCounting ? 1 : 2).minimumScaleFactor(0.8)
         if !isCounting {
             Text("Set \(number) of \(count)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             HStack(spacing: 10) {

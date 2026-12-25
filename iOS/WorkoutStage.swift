@@ -262,9 +262,10 @@ struct WorkoutStage: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .modifier(ShowsTypedSet())
-        .onPaper()
         .background(Color.card, in: .rect(cornerRadius: 32))
         .clipShape(.rect(cornerRadius: 32))
+        // Last, so the card itself is paper too.
+        .onPaper()
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
@@ -306,6 +307,8 @@ struct WorkoutStage: View {
                 .disabled((set.reps ?? 0) == 0)
                 .accessibilityLabel(Text("Set \(index + 1) done"))
                 .accessibilityAddTraits(set.isDone ? .isSelected : [])
+                // The checkmark symbol says it is selected by itself.
+                .accessibilityRemoveTraits(set.isDone ? [] : .isSelected)
             }
             .font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
             .foregroundStyle(isDone ? Color.white : .secondary)

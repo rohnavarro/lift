@@ -127,8 +127,8 @@ struct TaggedSentence: View {
                 // "358," keeps its comma out of the tag.
                 let number = word.trimmingCharacters(in: .punctuationCharacters)
                 if !number.isEmpty, number.allSatisfy({ $0.isNumber || ".,:".contains($0) }) {
-                    Dots(number, size: 2.3)
-                        .padding(.horizontal, 10).padding(.vertical, 6)
+                    Dots(number, size: 2.9)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
                         .foregroundStyle(Color.paper).background(Color.ink, in: .capsule)
                 } else {
                     Text(verbatim: String(word))

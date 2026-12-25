@@ -63,7 +63,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Remover série 2"].firstMatch)
         XCTAssertTrue(added.waitForNonExistence(timeout: 10))
         tap(app.buttons["Adicionar exercício"])
-        tap(app.buttons["Rosca direta"].firstMatch)
+        pick("Rosca direta", in: app)
         XCTAssertTrue(app.staticTexts["1 de 3"].waitForExistence(timeout: 10))
         capture("4-added")
 
@@ -286,7 +286,7 @@ final class PhoneTests: XCTestCase {
         tap(name)
         name.typeText("Braços")
         tap(app.buttons["Adicionar exercício"])
-        tap(app.buttons["Rosca direta"].firstMatch)
+        pick("Rosca direta", in: app)
         XCTAssertTrue(app.textFields["Reps, série 1"].waitForExistence(timeout: 10))
         tap(app.buttons["Opções da série 1"].firstMatch)
         tap(app.buttons["Aquecimento"].firstMatch)
@@ -561,7 +561,18 @@ final class PhoneTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// The list of exercises is lazy: rows below the fold don't exist until scrolled to.
+    @MainActor private func pick(_ exercise: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.navigationBars["Exercícios"].waitForExistence(timeout: 10))
+        let row = app.buttons[exercise].firstMatch
+        for _ in 0..<5 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+        tap(row)
+    }
+
     @MainActor private func discard(in app: XCUIApplication) {
+        // One exercise at a time has no room for it: it is at the end of the list.
+        let list = app.buttons["Todos os exercícios"]
+        if list.waitForExistence(timeout: 3) { list.tap() }
         // The pages of the exercises beside this one have theirs, off to the sides.
         let width = app.frame.width
         let all = app.buttons.matching(identifier: "Descartar treino").allElementsBoundByIndex

@@ -12,12 +12,12 @@ struct Adjuster: View {
 
     var body: some View {
         HStack {
-            Button { change(-1) } label: { Image(systemName: "minus").frame(width: 36, height: 36) }
+            Button { change(-1) } label: { Image(systemName: "minus").font(.headline).frame(width: 40, height: 40).background(Color.raised, in: .circle) }
             value.lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
-            Button { change(1) } label: { Image(systemName: "plus").frame(width: 36, height: 36) }
+            Button { change(1) } label: { Image(systemName: "plus").font(.headline).frame(width: 40, height: 40).background(Color.raised, in: .circle) }
         }
         .buttonStyle(.plain)
-        .background(.fill.tertiary, in: .capsule)
+        .background(Color.card, in: .capsule)
         .accessibilityElement()
         .accessibilityLabel(value)
         .accessibilityAdjustableAction { direction in

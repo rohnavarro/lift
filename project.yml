@@ -18,6 +18,10 @@ settings:
 packages:
   Core:
     path: Packages/Core
+  # The exercises in 3D. Its data folder comes from the same checkout, in "Copy the 3D exercises".
+  talktofit-3d-exercises:
+    url: https://github.com/rohnavarro/talktofit-3d-exercises
+    revision: f28f0b3bc43bdb826dd366a48aceba1b00261d20
 targets:
   PhoneApp:
     type: application
@@ -32,12 +36,26 @@ targets:
       - {path: Figures/figures.json, buildPhase: resources}
       - {path: Figures/small, type: folder, buildPhase: resources}
       - {path: Figures/large, type: folder, buildPhase: resources}
+      - {path: Figures/light, type: folder, buildPhase: resources}
     dependencies:
       - package: Core
+      - {package: talktofit-3d-exercises, product: ExercisePlayer}
       - target: WatchApp
       - target: WakeMonitor
       - target: WakeShield
       - target: Widgets
+    postBuildScripts:
+      # About 185 MB, so they stay out of this repository. Only the male body: the other one doubles that.
+      - name: Copy the 3D exercises
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          package="${BUILD_DIR%/Build/*}/SourcePackages/checkouts/talktofit-3d-exercises"
+          target="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/exercises3d"
+          test -f "$package/data/catalog.json"
+          mkdir -p "$target"
+          rsync -rt --delete --exclude '*-female.*' --exclude female.jpg --exclude LICENSE "$package/data/" "$target/"
+          cp -f "$package/LICENSE" "$target/LICENSE"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

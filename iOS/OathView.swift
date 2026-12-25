@@ -129,7 +129,7 @@ struct OathView: View {
         let visible = reader.visible
         let start = visible.lastIndex(of: "\n").map { visible.index(after: $0) } ?? visible.startIndex
         var read = AttributedString(visible[..<start])
-        read.foregroundColor = .white.opacity(0.3)
+        read.foregroundColor = .primary.opacity(0.3)
         return Text(read + AttributedString(visible[start...]))
             .font(.largeTitle.bold()).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
     }

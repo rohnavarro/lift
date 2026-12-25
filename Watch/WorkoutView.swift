@@ -66,22 +66,22 @@ struct WorkoutView: View {
     }
 
     @ViewBuilder private var confirming: some View {
-        Adjuster(Text("\(model.reps) reps").font(.title3.bold())) { model.reps = min(max(model.reps + $0, 0), 100) }
-        Adjuster(Text(model.weightKg.kilograms)) { model.weightKg = min(max(model.weightKg + 2.5 * Double($0), 0), 1000) }
-        Button("OK") { model.accept() }.buttonStyle(.borderedProminent)
-        Button("Not a set") { Task { await model.retry() } }
+        Adjuster(Text("\(model.reps) reps").font(.figure(.title2))) { model.reps = min(max(model.reps + $0, 0), 100) }
+        Adjuster(Text(model.weightKg.kilograms).font(.figure(.title2))) { model.weightKg = min(max(model.weightKg + 2.5 * Double($0), 0), 1000) }
+        Button("OK") { model.accept() }.buttonStyle(PlateButtonStyle(isPrimary: true))
+        Button("Not a set") { Task { await model.retry() } }.buttonStyle(PlateButtonStyle())
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {
-        RestRing(end: end)
-        Button("Start now") { Task { await model.endRest() } }.tint(.done).frame(maxWidth: .infinity)
+        RestTime(end: end)
+        Button("Start now") { Task { await model.endRest() } }.buttonStyle(PlateButtonStyle(isPrimary: true)).padding(.top, 4)
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         NextFigure(exercise: model.run.exercise?.name)
         header
     }
 
     @ViewBuilder private var finished: some View {
-        Text("Workout finished").font(.headline)
+        KiloSays(text: "Workout finished", mood: .happy)
         if saveFailed {
             Text("Could not save the workout. Free up some space and try again.").font(.footnote).foregroundStyle(.orange)
         }
@@ -95,6 +95,6 @@ struct WorkoutView: View {
                 dismiss()
             }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(PlateButtonStyle(isPrimary: true))
     }
 }

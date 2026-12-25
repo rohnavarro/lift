@@ -21,13 +21,14 @@ struct RoutineDetail: View {
         let muscles = plan.muscles(catalog: library.catalog)
         // The same loads that Start will fill in.
         let exercises = WorkoutLog(plan: plan, history: library.workouts).exercises
-        return List {
-            Section {
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 12) {
+                    Text(verbatim: plan.name).font(.poster(46)).lineLimit(2).minimumScaleFactor(0.6)
                     Stat(
                         title: "Estimated duration",
                         value: Text(Duration.seconds(plan.estimatedDuration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))),
-                        font: .poster(64)
+                        font: .figure(.title2)
                     )
                     if !muscles.isEmpty {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
@@ -36,36 +37,39 @@ struct RoutineDetail: View {
                         }
                     }
                 }
-                .padding(.vertical, 4)
-                .listRowSeparator(.hidden)
-            }
-            .listRowBackground(Color.clear)
-            Section {
+                .padding(.horizontal, 10).padding(.bottom, 12)
                 ForEach(Array(exercises.enumerated()), id: \.offset) { _, exercise in
                     NavigationLink { ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID) } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 14) {
                             FigureThumbnail(exercise: exercise.name)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(exercise.name).font(.headline)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(exercise.name).font(.headline).multilineTextAlignment(.leading)
                                 ForEach(Array(exercise.setGroups.enumerated()), id: \.offset) { _, group in
-                                    Text(describe(group)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                                    Text(describe(group)).font(.footnote.weight(.semibold).monospacedDigit())
+                                        .padding(.horizontal, 10).padding(.vertical, 5)
+                                        .background(Color.raised, in: .capsule)
                                 }
                             }
+                            Spacer(minLength: 0)
                         }
+                        .padding(14)
+                        .surface()
+                        .contentShape(.rect)
                         .accessibilityElement(children: .combine)
                     }
+                    .buttonStyle(.plain)
                 }
-            } footer: {
                 if let unsupported = plan.unsupported {
                     Text("Left out, no reps to count: \(unsupported.joined(separator: ", "))")
+                        .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10)
                 }
             }
-            .listRowBackground(Color.clear)
+            .padding(.horizontal, 12).padding(.bottom, 12)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .screen(.training)
+        .background(Color.screen)
+        // The name is on the screen; the bar keeps it for the back button.
         .navigationTitle(plan.name)
+        .toolbar(removing: .title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button("Start") {

@@ -30,11 +30,11 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(system.hasPrefix("You are Kilo, the coach inside the Kilo iPhone app"))
     #expect(system.contains("on 5 days of every Monday-to-Sunday week"))
     #expect(system.contains("(more than 200 m)"))
-    #expect(system.contains("Reply in pt-BR."))
+    #expect(system.contains("when they have not written yet, in pt-BR."))
     #expect(system.contains("## Data\nToday: 2026-12-17 (Thursday). The time comes after this prompt.\n"))
     // The time changes every message, so it stays out of the cached prompt.
     #expect(!system.contains("14:05"))
-    #expect(brief().now == "Now: 2026-12-17 (Thursday) 14:05")
+    #expect(brief().now == "Now: 2026-12-17 (Thursday) 14:05\nEaten today: nothing logged.\nWater today: 0 of 2 bottles of 2 L.")
     #expect(system.contains("This week: 2 of 5 done. Today: not done yet. Today cannot be skipped: yes (missed yesterday)."))
     #expect(system.contains("Streak: 0 days."))
     #expect(system.contains("Routine: training on Mon, Tue, Wed, Fri, Sat; rest on Thu, Sun. Today is a rest day."))
@@ -44,6 +44,27 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     #expect(system.contains("- 2026-12-15 Tue: trained (workout recorded)"))
     #expect(system.contains("- 2026-12-14 Mon: left home"))
     #expect(system.hasSuffix("Oath: none yet"))
+}
+
+@Test func whatChangesDuringTheDayGoesWithTheTime() {
+    let at = ISO8601DateFormatter().date(from: "2026-12-17T12:00:00Z")!
+    var brief = brief()
+    let before = brief.system
+    brief.food.log(FoodEntry(
+        food: Food(id: "1", name: "Arroz", source: .table, per100g: Nutrients(kcal: 130, protein: 2.5, carbs: 28, fat: 0.2)), grams: 200, meal: .lunch, at: at))
+    brief.food.drink(WaterBottle(at: at))
+    brief.weighings = [Weighing(date: at, weightKg: 82.3, impedances: [], composition: nil)]
+    var workout = WorkoutLog(title: "Push", exercises: [
+        LoggedExercise(name: "Supino", pattern: .push, placement: .wrist, hevyTemplateID: nil, restSeconds: 90, sets: [
+            LoggedSet(weightKg: 60, reps: 8), LoggedSet(weightKg: 62.5, reps: 6),
+        ]),
+    ])
+    workout.setDone(workout.exercises[0].sets[0].id, true)
+    brief.workout = workout
+    #expect(brief.now.contains("Eaten today: 260 kcal, protein 5 g.\nWater today: 1 of 2 bottles of 2 L.\nLast weighing: 82.3"))
+    #expect(brief.now.hasSuffix("Workout in progress in the app: Push, started 0 min ago, 1 of 2 sets done. Next: Supino, set 2 of 2, 6 reps, 62.5 kg."))
+    // None of it is in the cached prompt.
+    #expect(brief.system == before)
 }
 
 @Test func emergenciesShowTheirReason() {
@@ -181,7 +202,7 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     var data = brief(today: "2026-12-18")
     #expect(!data.system.contains("Workout plans:"))
     data.plans = [plan("Push", [5, 1]), plan("Pull", nil)]
-    #expect(data.system.contains("Workout plans: Push (Mon, Fri); Pull (no fixed day).\nToday's workout: Push.\n"))
+    #expect(data.system.contains("Workout plans: Push (id Push, Mon, Fri); Pull (id Pull, no fixed day).\nToday's workout: Push.\n"))
     data.today = "2026-12-17"
     #expect(!data.system.contains("Today's workout"), "a rest day")
 }

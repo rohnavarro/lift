@@ -18,7 +18,7 @@ struct FollowView: View {
                 case .lifting: lifting
                 case .resting(let end): resting(until: end)
                 case .allDone:
-                    Text("All sets done").font(.headline)
+                    KiloSays(text: "All sets done", mood: .happy)
                     if let change = model.change { ChangeNote(change: change) }
                     correction
                     notASet
@@ -28,6 +28,7 @@ struct FollowView: View {
                     Button("Finish workout") {
                         if model.sets.isEmpty { link.finishWorkout() } else { confirmsFinish = true }
                     }
+                    .buttonStyle(PlateButtonStyle())
                     .padding(.top, 12)
                 }
                 if let warning = sensors.warning { Text(warning).font(.footnote).foregroundStyle(.orange) }
@@ -84,11 +85,11 @@ struct FollowView: View {
     @ViewBuilder private var correction: some View {
         if let counted = model.counted {
             Text("Kilo counted \(counted.lift). How many were they?").font(.footnote).foregroundStyle(.secondary)
-            Adjuster(Text("\(counted.reps) reps").font(.title3.bold())) { model.correct(by: $0) }
+            Adjuster(Text("\(counted.reps) reps").font(.figure(.title2))) { model.correct(by: $0) }
             Button { loading = CountedSet(set: counted.set, reps: counted.reps) } label: {
                 Label { counted.set.weightKg.map { Text($0.kilograms) } ?? Text("Set the load") } icon: { Image(systemName: "dumbbell.fill") }
-                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(PlateButtonStyle())
             .accessibilityIdentifier("load")
             if counted.set.asksReserve == true, counted.reps == counted.lift, counted.slowdown != nil,
                !counted.confirmed || counted.reserve != nil {
@@ -97,20 +98,20 @@ struct FollowView: View {
             if counted.confirmed {
                 Label("Saved", systemImage: "checkmark").font(.footnote).foregroundStyle(Color.done)
             } else {
-                Button("That's right") { model.confirm() }.tint(.done).frame(maxWidth: .infinity)
+                Button("That's right") { model.confirm() }.buttonStyle(PlateButtonStyle(isPrimary: true))
             }
         }
     }
 
     @ViewBuilder private var notASet: some View {
-        if model.counted != nil { Button("Not a set") { Task { await model.notASet() } }.font(.footnote) }
+        if model.counted != nil { Button("Not a set") { Task { await model.notASet() } }.buttonStyle(PlateButtonStyle()) }
     }
 
     @ViewBuilder private func resting(until end: Date) -> some View {
-        RestRing(end: end)
+        RestTime(end: end)
         if let change = model.change { ChangeNote(change: change) }
         correction
-        Button("Start now") { Task { await model.endRest() } }.tint(.done).frame(maxWidth: .infinity)
+        Button("Start now") { Task { await model.endRest() } }.buttonStyle(PlateButtonStyle(isPrimary: true))
         Text("Next").font(.footnote).foregroundStyle(.secondary).padding(.top, 4)
         NextFigure(exercise: model.current?.exercise)
         next
@@ -149,7 +150,7 @@ private struct LoadPicker: View {
                 ForEach(choices, id: \.self) { Text($0.kilograms).tag($0) }
             }
             .pickerStyle(.wheel)
-            Button("Done") { dismiss() }.tint(.done)
+            Button("Done") { dismiss() }.buttonStyle(PlateButtonStyle(isPrimary: true))
         }
         // Also when the rest ends first and the screen goes by itself.
         .onDisappear { if weightKg != current ?? 0 { onChoose(weightKg) } }

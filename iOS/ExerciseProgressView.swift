@@ -13,12 +13,10 @@ struct ExerciseProgressView: View {
         let progress = library.progress(name: name, hevyTemplateID: hevyTemplateID)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                let images = ExerciseFigures.images(for: name)
-                if !images.isEmpty {
-                    // From side to side, and with no edge at the top, where the screen has its light.
-                    ExerciseHero(images: images)
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25)], startPoint: .top, endPoint: .bottom))
-                        .padding(.horizontal, -16)
+                if let model = ExerciseFigures.model(for: name) {
+                    ExerciseModelView(id: model).padding(.horizontal, -16)
+                } else if FigureView.has(name) {
+                    ExerciseHero(exercise: name)
                 }
                 if let progress {
                     if let trend = progress.trend { TrendCard(trend: trend) }

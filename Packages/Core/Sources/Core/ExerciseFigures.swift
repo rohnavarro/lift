@@ -5,6 +5,8 @@ public struct ExerciseFigures: Decodable, Sendable {
     let names: [String: String]
     /// Only for those that don't just have a start and an end.
     let frames: [String: [String]]
+    /// The same exercise in 3D, only in the iPhone app.
+    let models: [String: String]
 
     public init(json: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: json)
@@ -15,6 +17,9 @@ public struct ExerciseFigures: Decodable, Sendable {
         guard let id = names[Self.key(exercise)] else { return [] }
         return (frames[id] ?? ["start", "end"]).map { "\(id)-\($0)" }
     }
+
+    /// The id of its 3D model. nil when there is none.
+    public func model(for exercise: String) -> String? { models[Self.key(exercise)] }
 
     static func key(_ name: String) -> String {
         let plain = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en"))

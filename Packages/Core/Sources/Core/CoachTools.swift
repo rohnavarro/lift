@@ -38,6 +38,10 @@ public enum CoachChange: Equatable, Sendable {
     case plan(Plan, isNew: Bool)
     /// A new entry, or a new version of one with the same id.
     case meal(FoodEntry, isNew: Bool)
+    /// Bottles of water drunk now.
+    case water(Int)
+    /// A workout to start right away; the plan is not saved.
+    case start(Plan)
 }
 
 public struct CoachProposal: Identifiable, Equatable, Sendable {
@@ -57,7 +61,7 @@ public enum CoachTools {
         tool("get_workout_plans", "The user's workout plans (routines): id, name, and each exercise with its target sets (reps × weight) and rest.", #"""
         {"type":"object","properties":{},"additionalProperties":false}
         """#),
-        tool("get_meals", "What the user ate: the daily goal, each day's totals (kcal, protein, carbs, fat in g) and the entries with their ids. Defaults to today.", #"""
+        tool("get_meals", "What the user ate and drank: the daily goal, each day's totals (kcal, protein, carbs, fat in g), its bottles of water and the entries with their ids. Defaults to today.", #"""
         {"type":"object","properties":{"from":{"type":"string","description":"First day, yyyy-MM-dd"},"to":{"type":"string","description":"Last day, yyyy-MM-dd; at most 31 days after from"}},"additionalProperties":false}
         """#),
         tool("get_body", "Weighings from the user's bathroom scale, newest first: weight and body composition from bioimpedance. Defaults to the last 90 days.", #"""
@@ -75,9 +79,15 @@ public enum CoachTools {
         tool("propose_meal", "Proposes logging a food the user ate, with your estimate of its nutrients, or adjusting an entry from get_meals (pass entry_id with the new grams or meal). The user sees it on a card and decides; nothing changes until they tap Confirm.", #"""
         {"type":"object","properties":{"entry_id":{"type":"string","description":"To adjust an entry; leave out to log a new one"},"meal":{"type":"string","enum":["breakfast","lunch","snack","dinner"]},"day":{"type":"string","description":"yyyy-MM-dd; default today"},"food":{"type":"string","description":"Name, in the user's language"},"grams":{"type":"number"},"kcal":{"type":"number","description":"For the grams given"},"protein":{"type":"number"},"carbs":{"type":"number"},"fat":{"type":"number"}},"additionalProperties":false}
         """#),
+        tool("propose_water", "Proposes logging water the user drank just now. The app counts only whole bottles of 2 L: for less than one, tell them to log it when the bottle is finished instead of calling this. The user sees it on a card and decides; nothing changes until they tap Confirm.", #"""
+        {"type":"object","properties":{"bottles":{"type":"integer","description":"1 to 3"}},"required":["bottles"],"additionalProperties":false}
+        """#),
+        tool("propose_start_workout", "Proposes starting a workout right now: one of the user's plans as it is (only plan_id), or one made for the moment (name and exercises; add plan_id to adapt that plan just for today). It is not saved as a plan. Confirm opens it on screen, ready to log the sets.", #"""
+        {"type":"object","properties":{"plan_id":{"type":"string","description":"The id from get_workout_plans"},"name":{"type":"string"},"exercises":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"rest_seconds":{"type":"integer"},"sets":{"type":"array","items":{"type":"object","properties":{"reps":{"type":"integer"},"weight_kg":{"type":"number"}},"required":["reps"],"additionalProperties":false}}},"required":["name","sets"],"additionalProperties":false}}},"additionalProperties":false}
+        """#),
     ]
 
-    private static let writes: Set = ["propose_oath", "propose_workout_plan", "propose_meal"]
+    private static let writes: Set = ["propose_oath", "propose_workout_plan", "propose_meal", "propose_water", "propose_start_workout"]
 
     /// Most list items in one result, so a wide range can't flood the chat's context.
     static let maxItems = 60
@@ -100,9 +110,10 @@ public enum CoachTools {
         message.toolUses.map { use in
             let id = use["id"]?.string ?? ""
             switch proposal(use, records: records) {
-            case .success?:
+            case .success(let change)?:
                 let answer = switch decisions[id] {
-                case true?: "The user tapped Confirm: it is saved."
+                case true?:
+                    if case .start = change { "The user tapped Confirm: the workout is open on their screen." } else { "The user tapped Confirm: it is saved." }
                 case false?: "The user tapped Not now: nothing changed."
                 case nil: "The user did not answer the card: nothing changed."
                 }
@@ -124,6 +135,8 @@ public enum CoachTools {
             switch name {
             case "propose_oath": try oath(input)
             case "propose_workout_plan": try plan(input, id: use["id"]?.string ?? "", records: records)
+            case "propose_water": try water(input)
+            case "propose_start_workout": try start(input, id: use["id"]?.string ?? "", records: records)
             default: try meal(input, records: records)
             }
         }.mapError { $0 as? Problem ?? Problem(text: "\($0)") }
@@ -197,8 +210,11 @@ public enum CoachTools {
         var day = last
         while day >= first {
             let entries = records.food.entries(on: day)
-            if !entries.isEmpty {
-                var item: [String: JSON] = ["day": .string(day), "total": nutrients(records.food.total(on: day))]
+            let bottles = records.food.bottles(on: day).count
+            if !entries.isEmpty || bottles > 0 {
+                var item: [String: JSON] = [
+                    "day": .string(day), "total": nutrients(records.food.total(on: day)), "water_bottles": .number(Double(bottles)),
+                ]
                 if listed + entries.count <= maxItems {
                     listed += entries.count
                     item["entries"] = .array(entries.map { entry in
@@ -317,6 +333,24 @@ public enum CoachTools {
             Plan(id: planID, name: name, exercises: exercises, unsupported: old?.unsupported, updatedAt: records.now,
                 weekdays: old?.weekdays),
             isNew: old == nil)
+    }
+
+    private static func water(_ input: JSON) throws -> CoachChange {
+        guard let bottles = input["bottles"]?.number, (1...3).contains(bottles), bottles == bottles.rounded() else {
+            throw Problem(text: "bottles is a whole number, 1 to 3.")
+        }
+        return .water(Int(bottles))
+    }
+
+    private static func start(_ input: JSON, id: String, records: CoachRecords) throws -> CoachChange {
+        if input["exercises"] == nil {
+            guard let plan = records.plans.first(where: { $0.id == input["plan_id"]?.string }) else {
+                throw Problem(text: "Give a plan_id from get_workout_plans, or a name and exercises.")
+            }
+            return .start(plan)
+        }
+        guard case .plan(let plan, _) = try plan(input, id: id, records: records) else { throw Problem(text: "Not a workout.") }
+        return .start(plan)
     }
 
     private static func meal(_ input: JSON, records: CoachRecords) throws -> CoachChange {

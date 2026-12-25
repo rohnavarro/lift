@@ -58,7 +58,16 @@ struct WeekSection: View {
             .id(day)
 
             ForEach(byDay[day] ?? []) { workout in
-                NavigationLink(workout.title) { CompletedWorkoutView(workout: workout) }
+                NavigationLink { CompletedWorkoutView(workout: workout) } label: {
+                    HStack {
+                        Text(workout.title).font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             }
         } else if urgent != nil || reviewDue {
             // Nothing tapped: only what can't wait.
@@ -138,7 +147,7 @@ struct WeekSection: View {
                 .background(state == .trained ? Color.done : isToday ? .plate : state.fill, in: .circle)
                 .overlay {
                     if !isFilled, state == .planned || state == .missed {
-                        Circle().strokeBorder(state == .missed ? Color.partial : .white.opacity(0.3), lineWidth: 1.5)
+                        Circle().strokeBorder(state == .missed ? Color.partial : .primary.opacity(0.25), lineWidth: 1.5)
                     }
                     if isSelected {
                         // The ring slides from day to day.
@@ -237,7 +246,7 @@ private struct ConsistencyGrid: View {
         switch state {
         case .trained: .done
         case .missed, .penalty: .partial.opacity(0.35)
-        case .rest, .planned: .white.opacity(0.06)
+        case .rest, .planned: .primary.opacity(0.07)
         }
     }
 }
@@ -258,7 +267,7 @@ private extension DayState {
         case .trained: .done
         case .missed: .partial.opacity(0.25)
         case .penalty: .partial
-        case .rest: .white.opacity(0.1)
+        case .rest: .primary.opacity(0.07)
         case .planned: .clear
         }
     }
@@ -267,7 +276,7 @@ private extension DayState {
         switch self {
         case .trained: .onDone
         case .missed: .partial
-        case .penalty: .onPlate
+        case .penalty: .onDone
         case .rest: .secondary
         case .planned: .primary
         }

@@ -1,6 +1,46 @@
 import Core
 import SwiftUI
 
+/// The watch's buttons: chalk for the one thing to do now, dark for the rest.
+struct PlateButtonStyle: ButtonStyle {
+    var isPrimary = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(isPrimary ? Color.onPlate : .primary)
+            .background(isPrimary ? Color.plate : .raised, in: .capsule)
+            .contentShape(.capsule)
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// Kilo beside something said large.
+struct KiloSays: View {
+    let text: LocalizedStringKey
+    let mood: Mascot.Mood
+    var color = Color.primary
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                words.lineLimit(1)
+                Spacer(minLength: 0)
+                Mascot(mood: mood).frame(width: 46)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Mascot(mood: mood).frame(width: 58)
+                words.lineLimit(2).minimumScaleFactor(0.7)
+            }
+        }
+    }
+
+    private var words: some View { Text(text).font(.poster(28)).foregroundStyle(color) }
+}
+
 /// Which set it is, in two lines. Only the name while counting, to leave the screen to the count and the curve.
 struct SetHeader: View {
     let exercise: String
@@ -11,75 +51,87 @@ struct SetHeader: View {
     var isCounting = false
 
     var body: some View {
-        Text(exercise).font(isCounting ? .footnote : .headline).lineLimit(isCounting ? 1 : 2)
+        Text(exercise).font(isCounting ? .footnote.weight(.semibold) : .poster(21)).lineLimit(isCounting ? 1 : 2).minimumScaleFactor(0.8)
         if !isCounting {
-            HStack {
-                Text("Set \(number) of \(count)")
+            Text("Set \(number) of \(count)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
                 if let weightKg { Text(weightKg.kilograms) }
-                if let reps { Text("\(reps) reps") }
+                if let reps { Text("\(reps) reps").foregroundStyle(weightKg == nil ? .primary : .secondary) }
             }
-            .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            .font(.figure(.title3)).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }
 
-/// Whether to start, wait or go on, readable at a glance: yellow waits, green goes.
+/// Whether to start, wait or go on, readable at a glance: orange waits, violet goes. Kilo is the bar: he goes up with every rep.
 struct LiftingStatus: View {
     /// nil until the set starts.
     let reps: Int?
     let target: Int?
     @Environment(LiveCounter.self) private var counter
     @Environment(Sensors.self) private var sensors
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let reps {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(reps)).font(.system(size: 52, weight: .bold, design: .rounded)).contentTransition(.numericText())
-                    .accessibilityLabel(Text("\(reps) reps"))
-                    .accessibilityIdentifier("live-reps")
-                if let target { Text("of \(target)").font(.title3).foregroundStyle(.secondary) }
+            HStack(alignment: .bottom, spacing: 8) {
+                // Room for two digits from the start, so the tenth rep moves nothing.
+                Dots(String(reps), size: 7.5)
+                    .accessibilityHidden(true)
+                    .overlay {
+                        Color.clear.accessibilityElement()
+                            .accessibilityLabel(Text("\(reps) reps"))
+                            .accessibilityAddTraits(.isStaticText)
+                            .accessibilityIdentifier("live-reps")
+                    }
+                if let target { Text("of \(target)").font(.figure(.title3)).foregroundStyle(.secondary).fixedSize() }
+                Spacer(minLength: 0)
+                Mascot(mood: reps >= target ?? .max ? .happy : .pushing)
+                    .frame(width: 54)
+                    .phaseAnimator([0.0, -12, 0], trigger: reps) { kilo, height in
+                        kilo.offset(y: reduceMotion || Moving.isFrozen ? 0 : height)
+                    } animation: { _ in .easeOut(duration: 0.18) }
             }
             if let movement = counter.movement { MovementChart(movement: movement, isLive: true) }
         } else if counter.phase != .off {
             // The watch also vibrates at this moment.
-            Text("Go!").font(.system(size: 44, weight: .bold, design: .rounded)).foregroundStyle(Color.done)
-                .lineLimit(1).minimumScaleFactor(0.6)
+            KiloSays(text: "Go!", mood: .normal, color: .done)
             Text("Kilo counts by itself").font(.footnote).foregroundStyle(.secondary)
         } else if sensors.warning == nil {
-            Text("Wait…").font(.system(.title, design: .rounded).bold()).foregroundStyle(Color.partial)
+            KiloSays(text: "Wait…", mood: .waiting, color: .partial)
         }
     }
 }
 
-/// The rest running out, as a ring.
-struct RestRing: View {
+/// The rest running out: the time in points, and Kilo asleep on a bar that he crosses until it is time.
+struct RestTime: View {
     let end: Date
     @State private var total = 1.0
 
     var body: some View {
-        HStack(spacing: 12) {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let left = max(0, end.timeIntervalSince(context.date))
-                ZStack {
-                    Circle().stroke(Color.sky.opacity(0.2), lineWidth: 8)
-                    Circle().trim(from: 0, to: min(1, left / total))
-                        .stroke(Color.sky, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .animation(.linear(duration: 1), value: left)
-                }
+        // Ticks on whole seconds of the rest.
+        TimelineView(.periodic(from: end.addingTimeInterval(-3600), by: 1)) { context in
+            let left = max(0, end.timeIntervalSince(context.date))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Rest").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Dots(clock(left), size: 6)
+                track(done: 1 - min(1, left / total), isWaking: left <= 10)
             }
-            .overlay {
-                Text(timerInterval: Date()...max(Date(), end))
-                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
-                    .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.6)
-                    .padding(.horizontal, 10)
-            }
-            .frame(width: 76, height: 76)
-            Text("Rest").font(.system(.headline, design: .rounded)).foregroundStyle(Color.sky)
-                .lineLimit(1).minimumScaleFactor(0.6)
         }
-        .padding(4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: end, initial: true) { total = max(1, end.timeIntervalSinceNow) }
+    }
+
+    private func track(done: Double, isWaking: Bool) -> some View {
+        GeometryReader { space in
+            let kilo = 44.0, x = (space.size.width - kilo) * done
+            Capsule().fill(Color.raised).frame(height: 6).frame(maxHeight: .infinity, alignment: .bottom)
+            Capsule().fill(Color.done).frame(width: x + kilo / 2, height: 6).frame(maxHeight: .infinity, alignment: .bottom)
+            Mascot(mood: isWaking ? .surprised : .sleepy).frame(width: kilo).offset(x: x)
+        }
+        .frame(height: 44 / Mascot.ratio + 5)
+        .animation(Moving.isFrozen ? nil : .linear(duration: 1), value: done)
+        .accessibilityHidden(true)
     }
 }
 
@@ -117,7 +169,7 @@ struct FinishSetButton: View {
     var body: some View {
         Button(action: action) { if isCounting { Text("End set") } else { Text("Mark as done") } }
             .accessibilityIdentifier("finish-set")
-            .frame(maxWidth: .infinity)
+            .buttonStyle(PlateButtonStyle(isPrimary: true))
             .padding(.top, 4)
     }
 }

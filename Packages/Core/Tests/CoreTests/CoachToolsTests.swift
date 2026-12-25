@@ -65,7 +65,7 @@ private let thinking = #"{"type":"thinking","thinking":"","signature":"sig"}"#
     let tools = try #require(body["tools"] as? [NSDictionary])
     #expect(tools.map { $0["name"] as? String } == [
         "get_workouts", "get_workout_plans", "get_meals", "get_body", "get_commitment",
-        "propose_oath", "propose_workout_plan", "propose_meal",
+        "propose_oath", "propose_workout_plan", "propose_meal", "propose_water", "propose_start_workout",
     ])
     for tool in tools {
         let schema = try #require(tool["input_schema"] as? NSDictionary)
@@ -196,6 +196,29 @@ private let thinking = #"{"type":"thinking","thinking":"","signature":"sig"}"#
     #expect(logged.food.source == .estimate)
     #expect(abs(logged.nutrients.kcal - 107) < 0.001)
     #expect(logged.at == now)
+}
+
+@Test func logsWaterAndStartsAWorkout() throws {
+    func change(_ name: String, _ input: String) -> CoachChange? {
+        CoachTools.proposals(in: .init(.assistant, [JSON(parsing: toolUse("u", name, input))!]), records: records).first?.change
+    }
+    #expect(change("propose_water", #"{"bottles":1}"#) == .water(1))
+    #expect(change("propose_water", #"{"bottles":0.25}"#) == nil)
+    #expect(change("propose_start_workout", #"{"plan_id":"p1"}"#) == .start(records.plans[0]))
+    #expect(change("propose_start_workout", "{}") == nil)
+    guard case .start(let hotel)? = change("propose_start_workout", #"{"name":"Hotel","exercises":[{"name":"Flexão","sets":[{"reps":15}]}]}"#) else {
+        Issue.record("no workout")
+        return
+    }
+    #expect(hotel.name == "Hotel" && hotel.exercises.count == 1)
+
+    let use = ClaudeClient.Message(.assistant, [JSON(parsing: toolUse("u", "propose_start_workout", #"{"plan_id":"p1"}"#))!])
+    #expect(CoachTools.results(for: use, records: records, decisions: ["u": true]).first?["content"]?.string?.contains("open on their screen") == true)
+
+    var watered = records
+    watered.food.drink(WaterBottle(at: now))
+    let read = try #require(JSON(parsing: CoachTools.read("get_meals", .object([:]), records: watered)))
+    #expect(read["days"]?.array?.first?["water_bottles"] == .number(1))
 }
 
 @Test func resultsStaySmall() {

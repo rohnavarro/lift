@@ -54,6 +54,7 @@ jobs:
           ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/PhoneApp.app Kilo-unsigned.zip
           test -d build/Build/Products/Debug-iphoneos/PhoneApp.app/Watch/WatchApp.app
           test -d build/Build/Products/Debug-iphoneos/PhoneApp.app/PlugIns/Widgets.appex
+          test -f build/Build/Products/Debug-iphoneos/PhoneApp.app/exercises3d/clips/barbell-bench-press-male.bin
       - name: Check the icon and the fastlane lanes
         run: |
           plutil -p build/Build/Products/Debug-iphoneos/PhoneApp.app/Info.plist | grep -q CFBundleIcon

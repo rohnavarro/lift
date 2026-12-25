@@ -85,4 +85,4 @@ Kilo is and will remain free. There are no donation links inside the app.
 
 ## License
 
-[GPL-3.0](LICENSE). Reading the scale comes from [openScale](https://github.com/oliexdev/openScale), also GPL.
+[GPL-3.0](LICENSE). Reading the scale comes from [openScale](https://github.com/oliexdev/openScale), also GPL. The 3D exercises come from [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises) and their machines from [gym3d](https://github.com/devteamdrew/gym3d), both MIT.

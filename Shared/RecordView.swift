@@ -35,7 +35,7 @@ struct RecordView: View {
             case .preparing:
                 ProgressView()
             case .countdown(let second):
-                Text(String(second)).font(.system(size: 80, weight: .bold, design: .rounded)).contentTransition(.numericText())
+                Text(String(second)).font(.poster(80)).contentTransition(.numericText())
                 Text("Get into position and wait for the vibration.").font(.footnote).multilineTextAlignment(.center)
             case .recording:
                 if let movement = recorder.movement {
@@ -43,7 +43,7 @@ struct RecordView: View {
                 }
                 HStack(spacing: 16) {
                     Text(String(recorder.counted))
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .font(.poster(44))
                         .contentTransition(.numericText())
                         .accessibilityLabel(Text("\(recorder.counted) reps"))
                     VStack(alignment: .leading) {
@@ -96,7 +96,7 @@ struct RecordView: View {
         }
         #if os(watchOS)
         // A wheel here would take over the swipes and the crown that scroll to Save.
-        Adjuster(Text("\(reps) reps").font(.title3.bold())) { reps = min(max(reps + $0, 1), 50) }
+        Adjuster(Text("\(reps) reps").font(.figure(.title2))) { reps = min(max(reps + $0, 1), 50) }
         #else
         Picker("How many reps did you do?", selection: $reps) {
             ForEach(1...50, id: \.self) { Text(String($0)) }
@@ -161,7 +161,7 @@ extension View {
         // White is hard to read on the yellow tint.
         buttonStyle(.borderedProminent).foregroundStyle(Color.onPlate)
         #else
-        buttonStyle(.borderedProminent)
+        buttonStyle(PlateButtonStyle(isPrimary: true))
         #endif
     }
 }

@@ -2,22 +2,8 @@ import Core
 import SwiftUI
 
 extension EnvironmentValues {
-    /// How hard Kilo pushes right now: the color of the sky on Home and of the light behind the screens of no subject.
+    /// How hard Kilo pushes right now: the color of the silk on Home and of the light behind the screens of no subject.
     @Entry var heat = Heat.calm
-}
-
-extension Font {
-    /// The one number, or name, that rules a screen or a block: tall and narrow, like a poster. One per block.
-    static func poster(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.compressed).monospacedDigit() }
-
-    /// The other numbers: the same letter, at the size of the text around them.
-    static func figure(_ style: Font.TextStyle) -> Font { .system(style, weight: .heavy).width(.condensed).monospacedDigit() }
-
-    /// Numbers are read from a distance, in the middle of a set.
-    static func number(_ style: Font.TextStyle) -> Font { figure(style) }
-
-    /// What Kilo says, outside the chat.
-    static func kilo(_ style: Font.TextStyle) -> Font { .system(style, design: .rounded, weight: .semibold) }
 }
 
 extension View {
@@ -30,7 +16,7 @@ extension View {
         background(color, in: .rect(cornerRadius: cornerRadius))
     }
 
-    /// Behind every screen: near-black, lit from the top in the color of its subject, or of Kilo's mood without one.
+    /// Behind every screen: paper, with a breath of its subject's color at the top, or of Kilo's mood without one.
     func screen(_ subject: Subject? = nil) -> some View { background { Backdrop(subject: subject).ignoresSafeArea() } }
 }
 
@@ -41,9 +27,9 @@ struct Backdrop: View {
     var body: some View {
         Color.screen.overlay(alignment: .top) {
             LinearGradient(
-                colors: [subject?.fill.opacity(0.85) ?? heat.color.opacity(0.28), .clear], startPoint: .top, endPoint: .bottom
+                colors: [(subject?.fill ?? heat.color).opacity(0.16), .clear], startPoint: .top, endPoint: .bottom
             )
-            .frame(height: subject == nil ? 260 : 420)
+            .frame(height: 260)
         }
         .animation(.easeInOut(duration: 0.8), value: heat)
     }
@@ -59,13 +45,13 @@ extension Heat {
         }
     }
 
-    /// A second light in the sky, so it is never one flat color.
-    fileprivate var glow: Color {
+    /// Dark, middle and light of the silk behind his word.
+    var silk: [Int] {
         switch self {
-        case .calm: Color(hex: 0x7E9BFF)
-        case .warm: Color(hex: 0xFFC44D)
-        case .hot: Color(hex: 0xFF8A3D)
-        case .done: Color(hex: 0xE07BFF)
+        case .calm: [0x1A2FC4, 0x2747F5, 0x8FB0FF]
+        case .warm: [0xB84A00, 0xF0790F, 0xFFC078]
+        case .hot: [0xA80D1C, 0xEC2430, 0xFF8F5E]
+        case .done: [0x4A1BB8, 0x7A3FF2, 0xC7A6FF]
         }
     }
 
@@ -76,33 +62,6 @@ extension Heat {
         case .hot: .angry
         case .done: .happy
         }
-    }
-}
-
-/// Kilo's mood as weather: it drifts slowly, and changes color as the day goes by without a workout.
-struct Sky: View {
-    let heat: Heat
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        // Still in UI tests, like Mascot.
-        let still = scenePhase != .active || reduceMotion || Moving.isFrozen
-        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: still)) { timeline in
-            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24 * .pi)
-            let x = Float(0.5 + 0.22 * sin(t / 4)), y = Float(0.42 + 0.12 * cos(t / 3))
-            MeshGradient(
-                width: 3, height: 3,
-                points: [[0, 0], [0.5, 0], [1, 0], [0, 0.45], [x, y], [1, 0.4], [0, 1], [0.5, 1], [1, 1]],
-                // The top row is one color, so what sits above the sky can continue it.
-                colors: [
-                    heat.color, heat.color, heat.color,
-                    heat.glow, heat.color, heat.color.mix(with: .screen, by: 0.25),
-                    .screen, .screen, .screen,
-                ])
-        }
-        .animation(.easeInOut(duration: 1.2), value: heat)
-        .accessibilityHidden(true)
     }
 }
 
@@ -117,43 +76,6 @@ struct KiloAvatar: View {
             .frame(width: size, height: size)
             .background(heat.color, in: .circle)
             .accessibilityHidden(true)
-    }
-}
-
-/// Monday to Sunday, a dot each.
-struct WeekDots: View {
-    let states: [(day: String, state: DayState)]
-    let today: String
-    var size = 22.0
-    /// Something is over the screen: today's pop waits for it to go.
-    var isCovered = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let won = !isCovered && states.contains { $0.day == today && $0.state == .trained }
-        let still = reduceMotion || Moving.isFrozen
-        HStack(spacing: size * 0.28) {
-            ForEach(states, id: \.day) { day, state in
-                Text(Days.noon(day), format: .dateTime.weekday(.narrow))
-                    .font(.system(size: size * 0.45, weight: .bold))
-                    .foregroundStyle(state == .trained ? Color.onDone : day == today ? .onPlate : state == .missed || state == .penalty ? .partial : .white.opacity(0.6))
-                    .frame(width: size, height: size)
-                    .background(state == .trained ? Color.done : day == today ? .plate : state == .rest ? .white.opacity(0.1) : .clear, in: .circle)
-                    .overlay {
-                        if state != .trained, state != .rest, day != today {
-                            Circle().strokeBorder(state == .planned ? Color.white.opacity(0.3) : .partial.opacity(0.7), lineWidth: 1.5)
-                        }
-                    }
-                    .keyframeAnimator(initialValue: 1.0, trigger: day == today && won && !still) { dot, scale in
-                        dot.scaleEffect(scale)
-                    } keyframes: { _ in
-                        CubicKeyframe(day == today && won && !still ? 0.5 : 1, duration: 0.1)
-                        SpringKeyframe(day == today && won && !still ? 1.45 : 1, duration: 0.2)
-                        SpringKeyframe(1, duration: 0.4)
-                    }
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -245,12 +167,13 @@ struct Stats<Content: View>: View {
 struct RepBars: View {
     let sizes: [Double]
     let short: Double
+    var barColor = Color.done
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 3) {
             ForEach(Array(sizes.enumerated()), id: \.offset) { _, size in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(size < short ? Color.partial : .done)
+                    .fill(size < short ? Color.partial : barColor)
                     .frame(maxWidth: 18)
                     .frame(height: 14 * min(max(size, 0.2), 1.1))
             }
@@ -294,21 +217,18 @@ struct RepQuality: View {
     private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 }
 
-/// The exercise, large, fading into the screen on every side.
+/// The exercise, large.
 struct ExerciseHero: View {
-    let images: [String]
+    let exercise: String
     /// Where the user is in the rep, while a set is counted. nil moves by itself.
     var isFar: Bool?
 
     var body: some View {
-        FigureView(images: images, size: .large, isFar: isFar)
+        // Marble comes on its own black, so it is a picture with corners; the drawings stand on the paper.
+        FigureView(exercise, size: .large, isFar: isFar)
+            .clipShape(.rect(cornerRadius: 28))
             .frame(maxWidth: .infinity)
             .frame(height: 220)
-            .mask(LinearGradient(
-                stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.25),
-                        .init(color: .black, location: 0.75), .init(color: .clear, location: 0.9)],
-                startPoint: .leading, endPoint: .trailing))
-            .background(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
     }
 }
 
@@ -317,9 +237,8 @@ struct FigureThumbnail: View {
     let exercise: String
 
     var body: some View {
-        let images = ExerciseFigures.images(for: exercise)
-        if !images.isEmpty {
-            FigureView(images: images, size: .small, moves: false).frame(width: 64, height: 48).clipShape(.rect(cornerRadius: 10))
+        if FigureView.has(exercise) {
+            FigureView(exercise, size: .small, moves: false).frame(width: 72, height: 54).background(Color.screen).clipShape(.rect(cornerRadius: 16))
         }
     }
 }
@@ -362,10 +281,4 @@ private struct SwipeStop: ScrollTargetBehavior {
 extension TimeInterval {
     /// "1h 5m".
     var hoursAndMinutes: String { Duration.seconds(self).formatted(.units(allowed: [.hours, .minutes], width: .narrow)) }
-}
-
-/// "24:10", or "1:24:10" after an hour.
-func clock(_ seconds: TimeInterval) -> String {
-    let duration = Duration.seconds(max(0, seconds.rounded()))
-    return duration.formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
 }

@@ -16,15 +16,13 @@ final class FilmTests: XCTestCase {
         app.swipeDown(velocity: .slow)
         sleep(1)
         for tile in ["tile-meals", "tile-sleep"] {
-            app.buttons[tile].firstMatch.tap()
-            sleep(2)
-            app.buttons["Início"].firstMatch.tap()
+            tap(app.buttons[tile].firstMatch)
+            sleep(3)
+            if app.buttons["Fechar"].firstMatch.exists { app.buttons["Fechar"].firstMatch.tap() } else { app.buttons["Início"].firstMatch.tap() }
             sleep(2)
         }
-        app.buttons["tile-body"].firstMatch.tap()
-        sleep(2)
-        app.navigationBars.buttons.firstMatch.tap()
-        sleep(1)
+        tap(app.buttons["tile-water"].firstMatch)
+        sleep(3)
     }
 
     /// The tab opening, a day, a routine there and back, then a workout to its end with a record.
@@ -44,6 +42,8 @@ final class FilmTests: XCTestCase {
         tap(weight)
         weight.typeText("65")
         tap(app.buttons["Série 1 feita"].firstMatch)
+        sleep(3)
+        tap(app.buttons["Todos os exercícios"])
         tap(app.buttons["Concluir"])
         tap(app.buttons["Salvar treino"])
         sleep(4)
@@ -71,8 +71,6 @@ final class FilmTests: XCTestCase {
         weight.typeText("62,5")
         tap(app.buttons["Série 2 feita"].firstMatch)
         sleep(17)
-        app.swipeLeft()
-        sleep(1)
     }
 
     @MainActor func testFilmMeals() {
@@ -117,7 +115,7 @@ final class FilmTests: XCTestCase {
         sleep(1)
         app.buttons["Início"].firstMatch.tap()
         sleep(1)
-        tap(app.buttons.containing(NSPredicate(format: "label CONTAINS ' kg'")).firstMatch)
+        tap(app.buttons["tile-body"].firstMatch)
         sleep(3)
     }
 }

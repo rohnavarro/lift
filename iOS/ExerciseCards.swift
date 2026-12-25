@@ -11,16 +11,10 @@ struct ExerciseCards: View {
     var movement: SetDetector.Movement?
     var onCount: (UUID) -> Void = { _ in }
     var onStopCounting: () -> Void = {}
-    /// Just this exercise, shown large. nil shows all of them.
-    var only: UUID?
     /// The sets that beat everything before them.
     var records: Set<UUID> = []
-    /// Off while the rest takes the top of the screen.
-    var showsHero = true
     /// Grows when a rest runs out by itself: the set to do now lights up.
     var restsEnded = 0
-    /// Where the check that was just pressed is, on the screen.
-    var onCheck: (CGPoint) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var replaced: UUID?
@@ -34,7 +28,7 @@ struct ExerciseCards: View {
     @ScaledMetric private var setWidth = 40.0
 
     var body: some View {
-        ForEach(log.exercises.filter { only == nil || $0.id == only }) { exercise in
+        ForEach(log.exercises) { exercise in
             // The id is for scrolling to it. Looked up by id: a text field can still write after its row is gone.
             card(Binding {
                 log.exercises.first { $0.id == exercise.id } ?? exercise
@@ -42,40 +36,27 @@ struct ExerciseCards: View {
                 if let i = log.exercises.firstIndex(where: { $0.id == exercise.id }) { log.exercises[i] = new }
             })
             .id(exercise.id)
-            .sheet(isPresented: Binding { evolving == exercise.id } set: { if !$0 { evolving = nil } }) {
-                NavigationStack {
-                    ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID)
-                        .toolbar { Button("Done") { evolving = nil } }
-                }
-            }
         }
-        .sheet(isPresented: Binding { replaced != nil } set: { if !$0 { replaced = nil } }) {
-            ExercisePicker { new in
-                guard let i = log.exercises.firstIndex(where: { $0.id == replaced }) else { return }
-                log.exercises[i].name = new.title
-                log.exercises[i].pattern = new.pattern
-                log.exercises[i].placement = Placement(for: new.pattern)
-                log.exercises[i].hevyTemplateID = new.hevyTemplateID
-            }
-        }
+        .modifier(ExerciseSheets(log: $log, replaced: $replaced, evolving: $evolving))
     }
 
     private func card(_ exercise: Binding<LoggedExercise>) -> some View {
         let value = exercise.wrappedValue
         let last = history?.lastTime(value)?.sets ?? []
-        let images = ExerciseFigures.images(for: value.name)
-        let isCurrent = showsHero && history != nil && !images.isEmpty && value.id == (only ?? log.current(live: liveSet))
+        let isCurrent = history != nil && FigureView.has(value.name) && value.id == log.current(live: liveSet)
         let next = history == nil ? nil : log.upcoming.first?.id
         return VStack(alignment: .leading, spacing: 8) {
             if isCurrent {
-                ExerciseHero(images: images, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil)
-                    .modifier(PageDepth(moves: only != nil && !still))
+                ExerciseHero(exercise: value.name, isFar: value.sets.contains { $0.id == liveSet } ? movement?.isFar : nil)
+                    // Its page has the exercise in 3D. In VoiceOver, "See progress" opens it.
+                    .contentShape(.rect)
+                    .onTapGesture { evolving = value.id }
             }
-            HStack(alignment: isCurrent || images.isEmpty ? .firstTextBaseline : .center, spacing: 12) {
+            HStack(alignment: isCurrent || !FigureView.has(value.name) ? .firstTextBaseline : .center, spacing: 12) {
                 if !isCurrent { FigureThumbnail(exercise: value.name) }
                 Text(value.name).font(.poster(34)).lineLimit(2).minimumScaleFactor(0.7)
                 Spacer()
-                options(exercise)
+                ExerciseMenu(log: $log, id: value.id, inWorkout: history != nil, replaced: $replaced, evolving: $evolving)
             }
             .padding(.horizontal, 16)
             Group {
@@ -134,40 +115,6 @@ struct ExerciseCards: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    private func options(_ exercise: Binding<LoggedExercise>) -> some View {
-        let id = exercise.wrappedValue.id
-        let index = log.exercises.firstIndex { $0.id == id } ?? 0
-        return Menu {
-            if history != nil {
-                Button("Do it now", systemImage: "play") { log.focus = id }
-                Button("See progress", systemImage: "chart.line.uptrend.xyaxis") { evolving = id }
-            }
-            restPicker("Rest", exercise.restSeconds)
-            restPicker("Rest after warm-ups", Binding { exercise.wrappedValue.rest(after: .warmup) } set: {
-                exercise.wrappedValue.warmupRestSeconds = $0
-            })
-            if index > 0 { Button("Move up", systemImage: "arrow.up") { log.exercises.swapAt(index, index - 1) } }
-            if index + 1 < log.exercises.count {
-                Button("Move down", systemImage: "arrow.down") { log.exercises.swapAt(index, index + 1) }
-            }
-            Button("Replace exercise", systemImage: "arrow.triangle.2.circlepath") { replaced = id }
-            Button("Remove exercise", systemImage: "trash", role: .destructive) { log.exercises.removeAll { $0.id == id } }
-        } label: {
-            Label("Options", systemImage: "ellipsis").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 32)
-        }
-        .foregroundStyle(.secondary)
-    }
-
-    private func restPicker(_ title: LocalizedStringKey, _ seconds: Binding<Int>) -> some View {
-        Picker(title, systemImage: "timer", selection: seconds) {
-            // The current value may not be one of the usual ones.
-            ForEach(Set([0, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, seconds.wrappedValue]).sorted(), id: \.self) {
-                Text(clock(Double($0))).tag($0)
-            }
-        }
-        .pickerStyle(.menu)
-    }
-
     @ViewBuilder
     private func columns(_ set: some View, _ previous: some View, _ kg: some View, _ reps: some View, _ check: some View) -> some View {
         // With large text the numbers get a line of their own.
@@ -217,7 +164,7 @@ struct ExerciseCards: View {
         }
         return VStack(alignment: .leading, spacing: 4) {
             columns(
-                typeMenu(index, set, exercise),
+                SetTypeMenu(log: $log, exercise: exercise.wrappedValue.id, set: set, number: index + 1),
                 Text(previous.map { "\(($0.weightKg ?? 0).formatted()) × \($0.reps)" } ?? "–")
                     .font(.system(.subheadline).width(.condensed)).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7),
                 NumberField(title: "Weight in kg, set \(index + 1)", value: weight, allowsDecimals: true, onFocus: {
@@ -225,9 +172,8 @@ struct ExerciseCards: View {
                     showSet(set.id)
                 }),
                 NumberField(title: "Reps, set \(index + 1)", value: field(\.repsValue), allowsDecimals: false, onFocus: { showSet(set.id) }),
-                CheckButton(isDone: set.isDone) { spot in
+                CheckButton(isDone: set.isDone) {
                     closeKeyboard()
-                    if !set.isDone { onCheck(spot) }
                     log.setDone(set.id, !set.isDone)
                 }
                 .disabled((set.reps ?? 0) == 0)
@@ -236,32 +182,17 @@ struct ExerciseCards: View {
             )
             if records.contains(set.id) {
                 Label("New record", systemImage: "trophy.fill").font(.footnote.weight(.heavy))
-                    .foregroundStyle(Color.onPlate)
+                    .foregroundStyle(Color.ink)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(Color.record, in: .capsule)
                     .padding(.leading, 48)
                     .transition(.scale.combined(with: .opacity))
             }
             if set.isDone, let reps = set.reps {
-                RepQuality(reps: reps, ranges: set.ranges, full: full(exercise.wrappedValue)).padding(.leading, 48)
+                RepQuality(reps: reps, ranges: set.ranges, full: exercise.wrappedValue.fullRange(history: history ?? [])).padding(.leading, 48)
             }
-            if set.isDone, let counted = set.counted {
-                HStack {
-                    Text("Kilo counted \(counted)").foregroundStyle(.secondary)
-                    Spacer()
-                    if set.confirmed == true {
-                        Label("Checked", systemImage: "checkmark").foregroundStyle(Color.done)
-                    } else {
-                        Button("That's right") { log.confirm(set.id) }.buttonStyle(.bordered).tint(Color.sky)
-                    }
-                }
-                .font(.footnote)
-                .padding(.leading, 48)
-                if set.reps == counted, set.confirmed != true || set.reserve != nil,
-                   RepRange.slowdown(set.ranges, reps: counted) != nil,
-                   history?.asksReserve(index, of: exercise.wrappedValue) == true {
-                    ReserveButtons(chosen: set.reserve) { log.answer(set.id, reserve: $0) }.padding(.leading, 48)
-                }
+            if set.isDone {
+                CountedCheck(log: $log, set: set, index: index, exercise: exercise.wrappedValue, history: history ?? []).padding(.leading, 48)
             }
         }
         .padding(.horizontal, 16)
@@ -279,39 +210,6 @@ struct ExerciseCards: View {
         .sensoryFeedback(.success, trigger: records.contains(set.id)) { _, isRecord in isRecord }
     }
 
-    /// From this workout and the last ones, so a day that is shorter than usual shows too.
-    private func full(_ exercise: LoggedExercise) -> RepRange? {
-        let before = history?.ranges(of: exercise.name, hevyTemplateID: exercise.hevyTemplateID) ?? []
-        return .full(before + exercise.sets.flatMap { set in set.ranges.flatMap { RepRange.fitted($0, to: set.reps ?? 0) } ?? [] })
-    }
-
-    private func typeMenu(_ index: Int, _ set: LoggedSet, _ exercise: Binding<LoggedExercise>) -> some View {
-        let type = Binding { set.type ?? .normal } set: { exercise.wrappedValue.sets[index].type = $0 == .normal ? nil : $0 }
-        return Menu {
-            Picker("Set type", selection: type) {
-                Text("Normal").tag(SetType.normal)
-                Text("Warm-up").tag(SetType.warmup)
-                Text("Failure").tag(SetType.failure)
-                Text("Drop set").tag(SetType.dropset)
-            }
-            Button("Remove set", systemImage: "trash", role: .destructive) {
-                exercise.wrappedValue.sets.removeAll { $0.id == set.id }
-            }
-        } label: {
-            Group {
-                switch set.type ?? .normal {
-                case .normal: Text(String(index + 1))
-                case .warmup: Text("W").foregroundStyle(Color.plate)
-                case .failure: Text("F").foregroundStyle(Color.partial)
-                case .dropset: Text("D").foregroundStyle(Color.plate)
-                }
-            }
-            .font(.poster(24)).frame(minWidth: 40, minHeight: 48)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Options for set \(index + 1)"))
-    }
-
     private func liveRow(number: Int, reps: Int, isPhone: Bool) -> some View {
         HStack(spacing: 16) {
             Text(String(reps)).font(.poster(72)).contentTransition(.numericText())
@@ -320,12 +218,13 @@ struct ExerciseCards: View {
                 if isPhone { Text("This iPhone is counting") } else { Text("The watch is counting") }
             }
             Spacer()
-            if isPhone { Button("Done", action: onStopCounting).buttonStyle(PillButtonStyle()).foregroundStyle(.white) }
+            if isPhone { Button("Done", action: onStopCounting).buttonStyle(PillButtonStyle()) }
         }
-        .foregroundStyle(Color.onPlate)
+        .foregroundStyle(.white)
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(Color.plate)
+        .background(Color.ink)
+        .environment(\.colorScheme, .dark)
         .padding(.vertical, 4)
     }
 }
@@ -333,16 +232,12 @@ struct ExerciseCards: View {
 /// Sinks under the finger; once done, violet fills it from the middle and the check draws itself.
 private struct CheckButton: View {
     let isDone: Bool
-    let action: (CGPoint) -> Void
+    let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// A box, so that scrolling does not redraw anything.
-    @State private var spot = Spot()
-
-    private final class Spot { var center = CGPoint.zero }
 
     var body: some View {
         let still = reduceMotion || Moving.isFrozen
-        Button { action(spot.center) } label: {
+        Button(action: action) {
             ZStack {
                 Circle().fill(Color.raised)
                 Image(systemName: "checkmark").font(.headline).foregroundStyle(.secondary)
@@ -357,10 +252,6 @@ private struct CheckButton: View {
             .animation(still ? nil : isDone ? .spring(duration: 0.3, bounce: 0.2) : .easeOut(duration: 0.15), value: isDone)
         }
         .buttonStyle(Sink(still: still))
-        .onGeometryChange(for: CGPoint.self) {
-            let frame = $0.frame(in: .global)
-            return CGPoint(x: frame.midX, y: frame.midY)
-        } action: { spot.center = $0 }
     }
 
     private struct Sink: ButtonStyle {
@@ -434,20 +325,167 @@ private struct RowFlash: ViewModifier {
     }
 }
 
-/// The figure trails its page in a swipe, and steps back, as something behind it.
-private struct PageDepth: ViewModifier {
-    let moves: Bool
+/// What can be done to an exercise, but its sets.
+struct ExerciseMenu: View {
+    @Binding var log: WorkoutLog
+    let id: UUID
+    /// A routine has no order to do it in, nor progress to see.
+    let inWorkout: Bool
+    @Binding var replaced: UUID?
+    @Binding var evolving: UUID?
 
-    func body(content: Content) -> some View {
-        content.visualEffect { [moves] figure, area in
-            let x = moves ? area.frame(in: .scrollView(axis: .horizontal)).minX : 0
-            let away = min(1, abs(x) / max(1, area.size.width))
-            return figure.scaleEffect(1 - 0.25 * away).offset(x: -0.35 * x)
+    var body: some View {
+        if let index = log.exercises.firstIndex(where: { $0.id == id }) {
+            let value = log.exercises[index]
+            let exercise = Binding { log.exercises.first { $0.id == id } ?? value } set: { new in
+                if let i = log.exercises.firstIndex(where: { $0.id == id }) { log.exercises[i] = new }
+            }
+            Menu {
+                if inWorkout {
+                    Button("Do it now", systemImage: "play") { log.focus = id }
+                    Button("See progress", systemImage: "chart.line.uptrend.xyaxis") { evolving = id }
+                }
+                restPicker("Rest", exercise.restSeconds)
+                restPicker("Rest after warm-ups", Binding { exercise.wrappedValue.rest(after: .warmup) } set: {
+                    exercise.wrappedValue.warmupRestSeconds = $0
+                })
+                if index > 0 { Button("Move up", systemImage: "arrow.up") { log.exercises.swapAt(index, index - 1) } }
+                if index + 1 < log.exercises.count {
+                    Button("Move down", systemImage: "arrow.down") { log.exercises.swapAt(index, index + 1) }
+                }
+                Button("Replace exercise", systemImage: "arrow.triangle.2.circlepath") { replaced = id }
+                Button("Remove exercise", systemImage: "trash", role: .destructive) { log.exercises.removeAll { $0.id == id } }
+            } label: {
+                Label("Options", systemImage: "ellipsis").labelStyle(.iconOnly).font(.headline).frame(minWidth: 44, minHeight: 32).contentShape(.rect)
+            }
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func restPicker(_ title: LocalizedStringKey, _ seconds: Binding<Int>) -> some View {
+        Picker(title, systemImage: "timer", selection: seconds) {
+            // The current value may not be one of the usual ones.
+            ForEach(Set([0, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, seconds.wrappedValue]).sorted(), id: \.self) {
+                Text(clock(Double($0))).tag($0)
+            }
+        }
+        .pickerStyle(.menu)
+    }
+}
+
+/// The number of a set, or its letter; a tap changes its type or removes it.
+struct SetTypeMenu: View {
+    @Binding var log: WorkoutLog
+    let exercise: UUID
+    let set: LoggedSet
+    let number: Int
+
+    var body: some View {
+        let type = Binding { set.type ?? .normal } set: { new in
+            change { sets in
+                if let i = sets.firstIndex(where: { $0.id == set.id }) { sets[i].type = new == .normal ? nil : new }
+            }
+        }
+        Menu {
+            Picker("Set type", selection: type) {
+                Text("Normal").tag(SetType.normal)
+                Text("Warm-up").tag(SetType.warmup)
+                Text("Failure").tag(SetType.failure)
+                Text("Drop set").tag(SetType.dropset)
+            }
+            Button("Remove set", systemImage: "trash", role: .destructive) { change { $0.removeAll { $0.id == set.id } } }
+        } label: {
+            Group {
+                switch set.type ?? .normal {
+                case .normal: Text(String(number))
+                case .warmup: Text("W")
+                case .failure: Text("F").foregroundStyle(Color.partial)
+                case .dropset: Text("D")
+                }
+            }
+            .font(.poster(24)).frame(minWidth: 40, minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Options for set \(number)"))
+    }
+
+    private func change(_ edit: (inout [LoggedSet]) -> Void) {
+        if let e = log.exercises.firstIndex(where: { $0.id == exercise }) { edit(&log.exercises[e].sets) }
+    }
+}
+
+/// What a sensor counted waits for the user's word, and sometimes for how many reps were left. Nothing on a set checked by hand.
+struct CountedCheck: View {
+    @Binding var log: WorkoutLog
+    let set: LoggedSet
+    let index: Int
+    let exercise: LoggedExercise
+    let history: [CompletedWorkout]
+
+    var body: some View {
+        if let counted = set.counted {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Kilo counted \(counted)").foregroundStyle(.secondary)
+                    Spacer()
+                    if set.confirmed == true {
+                        Label("Checked", systemImage: "checkmark")
+                    } else {
+                        Button("That's right") { log.confirm(set.id) }.buttonStyle(.bordered).tint(Color.sky)
+                    }
+                }
+                .font(.footnote)
+                if set.reps == counted, set.confirmed != true || set.reserve != nil,
+                   RepRange.slowdown(set.ranges, reps: counted) != nil, history.asksReserve(index, of: exercise) {
+                    ReserveButtons(chosen: set.reserve) { log.answer(set.id, reserve: $0) }
+                }
+            }
         }
     }
 }
 
-private extension LoggedSet {
+/// The progress of an exercise, and the list to replace one from.
+struct ExerciseSheets: ViewModifier {
+    @Binding var log: WorkoutLog
+    @Binding var replaced: UUID?
+    /// Whose progress is open.
+    @Binding var evolving: UUID?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: Binding { evolving != nil } set: { if !$0 { evolving = nil } }) {
+                if let exercise = log.exercises.first(where: { $0.id == evolving }) {
+                    NavigationStack {
+                        ExerciseProgressView(name: exercise.name, hevyTemplateID: exercise.hevyTemplateID)
+                            .toolbar { Button("Done") { evolving = nil } }
+                    }
+                    // It may open from silk.
+                    .onPaper()
+                }
+            }
+            .sheet(isPresented: Binding { replaced != nil } set: { if !$0 { replaced = nil } }) {
+                ExercisePicker { new in
+                    guard let i = log.exercises.firstIndex(where: { $0.id == replaced }) else { return }
+                    log.exercises[i].name = new.title
+                    log.exercises[i].pattern = new.pattern
+                    log.exercises[i].placement = Placement(for: new.pattern)
+                    log.exercises[i].hevyTemplateID = new.hevyTemplateID
+                }
+                .onPaper()
+            }
+    }
+}
+
+extension LoggedExercise {
+    /// From this workout and the last ones, so a day that is shorter than usual shows too.
+    func fullRange(history: [CompletedWorkout]) -> RepRange? {
+        .full(history.ranges(of: name, hevyTemplateID: hevyTemplateID) + sets.flatMap { set in
+            set.ranges.flatMap { RepRange.fitted($0, to: set.reps ?? 0) } ?? []
+        })
+    }
+}
+
+extension LoggedSet {
     var repsValue: Double? {
         get { reps.map(Double.init) }
         set {
@@ -481,10 +519,12 @@ struct ShowsTypedSet: ViewModifier {
 
 /// Tapping clears the field to type a new number; leaving it empty keeps the old one.
 /// Every digit counts, so a set can be checked with the keyboard still open.
-private struct NumberField: View {
+struct NumberField: View {
     let title: LocalizedStringKey
     @Binding var value: Double?
     let allowsDecimals: Bool
+    /// Inside a stepper, which is its ground.
+    var isBare = false
     var onFocus: () -> Void = {}
     @State private var text = ""
     @FocusState private var isFocused: Bool
@@ -497,10 +537,10 @@ private struct NumberField: View {
             .accessibilityLabel(Text(title))
             .keyboardType(allowsDecimals ? .decimalPad : .numberPad)
             .multilineTextAlignment(.center)
-            .font(.poster(32))
+            .font(.poster(isBare ? 28 : 32))
             .focused($isFocused)
-            .frame(minHeight: 52)
-            .background(.white.opacity(isFocused ? 0.18 : 0.07), in: .rect(cornerRadius: 12))
+            .frame(minHeight: isBare ? 36 : 52)
+            .background(Color.primary.opacity(isBare ? 0 : isFocused ? 0.14 : 0.06), in: .rect(cornerRadius: 12))
             .onAppear { text = shown }
             .onChange(of: isFocused) {
                 text = isFocused ? "" : shown

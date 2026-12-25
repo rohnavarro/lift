@@ -67,6 +67,7 @@ struct ConsistencyView: View {
         }
         .padding(16)
         .surface(Subject.training.deep)
+        .onSilk()
     }
 
     private func muscles(_ volume: [MuscleVolume]) -> some View {

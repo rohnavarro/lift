@@ -63,7 +63,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Remover série 2"].firstMatch)
         XCTAssertTrue(added.waitForNonExistence(timeout: 10))
         tap(app.buttons["Adicionar exercício"])
-        tap(app.buttons["Rosca direta"].firstMatch)
+        pick("Rosca direta", in: app)
         XCTAssertTrue(app.staticTexts["1 de 3"].waitForExistence(timeout: 10))
         capture("4-added")
 
@@ -224,6 +224,14 @@ final class PhoneTests: XCTestCase {
         XCTAssertTrue(any("Sua melhor série foi de", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(any("Subindo", in: app).exists)
         capture("progress-2-up")
+        // The same exercise in 3D: what goes wrong, and the right way from the same place.
+        let mistake = app.buttons["Cotovelos abrem"].firstMatch
+        XCTAssertTrue(mistake.waitForExistence(timeout: 10))
+        mistake.tap()
+        XCTAssertTrue(app.buttons["Ver o jeito certo"].firstMatch.waitForExistence(timeout: 5))
+        capture("progress-2b-mistake")
+        app.buttons["Ver o jeito certo"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Ver o erro"].firstMatch.waitForExistence(timeout: 5))
         app.swipeUp()
         capture("progress-3-days")
         app.navigationBars.buttons.firstMatch.tap()
@@ -261,7 +269,7 @@ final class PhoneTests: XCTestCase {
         tap(app.buttons["Série 1 feita"].firstMatch)
         XCTAssertTrue(app.buttons["Contar aqui"].waitForExistence(timeout: 10), "the next exercise comes by itself")
         capture("focus-2")
-        tap(app.buttons["Exercício anterior"])
+        tap(app.buttons["Supino reto (barra)"].firstMatch)
         XCTAssertTrue(app.staticTexts["Supino reto (barra)"].waitForExistence(timeout: 10))
         capture("focus-3-back")
         tap(app.buttons["Todos os exercícios"])
@@ -278,7 +286,7 @@ final class PhoneTests: XCTestCase {
         tap(name)
         name.typeText("Braços")
         tap(app.buttons["Adicionar exercício"])
-        tap(app.buttons["Rosca direta"].firstMatch)
+        pick("Rosca direta", in: app)
         XCTAssertTrue(app.textFields["Reps, série 1"].waitForExistence(timeout: 10))
         tap(app.buttons["Opções da série 1"].firstMatch)
         tap(app.buttons["Aquecimento"].firstMatch)
@@ -553,7 +561,18 @@ final class PhoneTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// The list of exercises is lazy: rows below the fold don't exist until scrolled to.
+    @MainActor private func pick(_ exercise: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.navigationBars["Exercícios"].waitForExistence(timeout: 10))
+        let row = app.buttons[exercise].firstMatch
+        for _ in 0..<5 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+        tap(row)
+    }
+
     @MainActor private func discard(in app: XCUIApplication) {
+        // One exercise at a time has no room for it: it is at the end of the list.
+        let list = app.buttons["Todos os exercícios"]
+        if list.waitForExistence(timeout: 3) { list.tap() }
         // The pages of the exercises beside this one have theirs, off to the sides.
         let width = app.frame.width
         let all = app.buttons.matching(identifier: "Descartar treino").allElementsBoundByIndex

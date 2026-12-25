@@ -202,7 +202,7 @@ private func brief(today: String = "2026-12-17", proofs: [String: Proof] = proof
     var data = brief(today: "2026-12-18")
     #expect(!data.system.contains("Workout plans:"))
     data.plans = [plan("Push", [5, 1]), plan("Pull", nil)]
-    #expect(data.system.contains("Workout plans: Push (Mon, Fri); Pull (no fixed day).\nToday's workout: Push.\n"))
+    #expect(data.system.contains("Workout plans: Push (id Push, Mon, Fri); Pull (id Pull, no fixed day).\nToday's workout: Push.\n"))
     data.today = "2026-12-17"
     #expect(!data.system.contains("Today's workout"), "a rest day")
 }

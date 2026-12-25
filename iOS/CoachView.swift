@@ -301,7 +301,7 @@ private struct ProposalCard: View {
             details
             if isOpen {
                 HStack {
-                    Button(isWorkout ? "Start" : "Confirm") { onDecide(true) }.buttonStyle(PillButtonStyle(isPrimary: true))
+                    Button("Confirm") { onDecide(true) }.buttonStyle(PillButtonStyle(isPrimary: true))
                     Button("Not now") { onDecide(false) }.buttonStyle(PillButtonStyle(isPrimary: false))
                 }
             } else {
@@ -314,8 +314,6 @@ private struct ProposalCard: View {
         }
         .card()
     }
-
-    private var isWorkout: Bool { if case .start = change { true } else { false } }
 
     private var title: LocalizedStringKey {
         switch change {

@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// What a block of Home opens into: its last days as a line, a number for the day under the finger, and one thing to do about it.

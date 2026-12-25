@@ -1,6 +1,6 @@
 # Prompt para o ChatGPT: o que você já me contou
 
-Cole o texto abaixo numa conversa nova do ChatGPT, com a memória ligada. Copie a resposta inteira, abra o Lift, vá em **Coach → Juramento → Colar notas** e cole. O coach monta o juramento junto com você.
+Cole o texto abaixo numa conversa nova do ChatGPT, com a memória ligada. Copie a resposta inteira, abra o Kilo, vá em **Coach → Juramento → Colar notas** e cole. O coach monta o juramento junto com você.
 
 A resposta vai para a API da Claude junto com a sua semana (veja o [PRIVACY.md](../PRIVACY.md)). Antes de colar, apague o que você não quer mandar.
 

@@ -15,7 +15,7 @@ final class FollowModel {
 
     private(set) var step = Step.lifting
     private(set) var liveReps: Int?
-    /// The set just counted, which can still be corrected. `lift` is what Lift counted.
+    /// The set just counted, which can still be corrected. `lift` is what Kilo counted.
     private(set) var counted: (
         set: RemoteWorkout.NextSet, reps: Int, lift: Int, confirmed: Bool, slowdown: RepRange.Slowdown?, reserve: Int?
     )?

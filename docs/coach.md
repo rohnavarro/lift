@@ -22,7 +22,7 @@ O Pumpy não é um personagem do FitFolio: é um app à parte ([pumpyapp.si](htt
 - Notificação com título curto e uma frase.
 - Comida por foto com confirmação antes de salvar.
 
-**O que não vale pegar:** o tom só gentil. O Lift precisa de um amigo que cobra.
+**O que não vale pegar:** o tom só gentil. O Kilo precisa de um amigo que cobra.
 
 ## Identidade: Kilo
 

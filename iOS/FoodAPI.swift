@@ -37,7 +37,7 @@ enum FoodAPI {
             var request = URLRequest(
                 url: URL(string: "https://world.openfoodfacts.org/api/v2/product/\(code).json?fields=code,product_name,brands,nutriments,serving_size,serving_quantity&lc=pt")!,
                 timeoutInterval: 20)
-            request.setValue("Lift/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+            request.setValue("Kilo/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
             let (data, status) = try await send(request)
             if status == 404 { continue }
             guard (200..<300).contains(status) else { throw Failure.refused("HTTP \(status)") }

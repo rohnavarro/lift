@@ -10,7 +10,7 @@ import WatchConnectivity
 
 struct WakeAlarmData: AlarmMetadata {}
 
-/// Stopping the alarm opens the Lift (the oath) and puts the shield up before the user can reach another app.
+/// Stopping the alarm opens the Kilo (the oath) and puts the shield up before the user can reach another app.
 struct WakeStopIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop alarm"
     static var openAppWhenRun: Bool { true }

@@ -1,10 +1,10 @@
-# Lift
+# Kilo
 
 [English](README.en.md)
 
 App gratuito e open source para Apple Watch e iPhone que vai detectar suas séries e contar repetições na musculação usando os sensores do relógio.
 
-A maioria dos apps tenta adivinhar qual exercício você está fazendo. O Lift não precisa: **ele segue o seu plano de treino**, então só tem que descobrir quando a série começa, quando termina e quantas repetições teve.
+A maioria dos apps tenta adivinhar qual exercício você está fazendo. O Kilo não precisa: **ele segue o seu plano de treino**, então só tem que descobrir quando a série começa, quando termina e quantas repetições teve.
 
 - Sem conta e sem rastreamento: [os dados ficam nos seus aparelhos](PRIVACY.md). Se quiser, mande uma cópia para [um servidor seu](server/README.md).
 - Nos exercícios de perna, em que o pulso quase não se mexe, o iPhone vira o sensor: preso no aparelho ou no bolso.
@@ -48,7 +48,7 @@ São necessários iOS 26 e watchOS 26. O projeto do Xcode é gerado pelo [XcodeG
 ```sh
 brew install xcodegen
 xcodegen generate
-open Lift.xcodeproj
+open Kilo.xcodeproj
 ```
 
 Não tem Mac? O GitHub Actions compila os dois apps a cada push, inclusive no seu fork. No Linux, dá para testar a lógica e a análise:
@@ -76,7 +76,7 @@ Código, traduções e gravações são bem-vindos. Veja o [CONTRIBUTING.md](CON
 
 ## Apoie o projeto
 
-O Lift é e continuará gratuito. Não há links de doação dentro do app.
+O Kilo é e continuará gratuito. Não há links de doação dentro do app.
 
 <!-- TODO: replace the placeholders below before announcing the project. -->
 - GitHub Sponsors: `EM BREVE`

@@ -9,7 +9,7 @@ final class WatchLink: NSObject {
     private(set) var payload = WatchPayload.load()
     /// The workout led by the iPhone, while there is one.
     private(set) var workout: RemoteWorkout?
-    /// Version of Lift on the iPhone, when it isn't the one on the watch.
+    /// Version of Kilo on the iPhone, when it isn't the one on the watch.
     private(set) var otherVersion: String?
     @ObservationIgnored private var finishedHere: Date?
     @ObservationIgnored var onWorkoutEnded: ((_ save: Bool) -> Void)?

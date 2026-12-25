@@ -1,4 +1,4 @@
-"""Keeps what the Lift app sends in SQLite. Only the standard library.
+"""Keeps what the Kilo app sends in SQLite. Only the standard library.
 
 The app does PUT /<secret>/<file name> with a finished workout (json), the movement of a set (csv) or its settings
 (payload.json). Every file is kept whole; `workouts`, `sets` and `recordings` are views of them for queries.
@@ -341,7 +341,7 @@ def server_zone(environ):
 
 
 def describe(name, body, zone=timezone.utc):
-    """What can be queried about a file, as JSON. Raises ValueError when it isn't from Lift. `zone` is where days turn."""
+    """What can be queried about a file, as JSON. Raises ValueError when it isn't from Kilo. `zone` is where days turn."""
     text = body.decode()
     if name.endswith(".json"):
         info = json.loads(text)

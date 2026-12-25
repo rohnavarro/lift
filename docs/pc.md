@@ -4,7 +4,7 @@ Contrato para o programa do PC (Arch Linux), que libera a sessão quando o dia d
 
 ## De onde vem
 
-O iPhone manda cada dia para o [servidor do Lift](../server/README.md). O servidor calcula o dia com as mesmas regras do app (`server/commitment.py` e `Core/Commitment.swift` passam pelos mesmos casos de teste), inclusive os dias de treino e as férias que o usuário mudou (`rules-<ms>.json`), cada dia com as regras que valiam para ele e assina o comprovante de hoje com Ed25519. A chave privada fica só no servidor (`/data/signing.key`, criada na primeira vez que ele sobe).
+O iPhone manda cada dia para o [servidor do Kilo](../server/README.md). O servidor calcula o dia com as mesmas regras do app (`server/commitment.py` e `Core/Commitment.swift` passam pelos mesmos casos de teste), inclusive os dias de treino e as férias que o usuário mudou (`rules-<ms>.json`), cada dia com as regras que valiam para ele e assina o comprovante de hoje com Ed25519. A chave privada fica só no servidor (`/data/signing.key`, criada na primeira vez que ele sobe).
 
 | Endereço | O que é |
 |---|---|
@@ -120,4 +120,4 @@ Alternativas descartadas:
 1. Levar esta versão do servidor à `main` e dar deploy do app `lift-server` no Coolify do cacatua. Na primeira subida ele cria `/data/signing.key` no volume.
 2. Conferir que a variável `TZ` ficou `America/Sao_Paulo` no Coolify (o compose já traz esse padrão).
 3. Abrir `https://SERVIDOR/SENHA/`, copiar o endereço de leitura e baixar `https://SERVIDOR/key` para `/etc/lift/key.pem` no PC.
-4. Incluir o volume do Lift (dias e chave de assinatura) num backup. Perder a chave só obriga a copiar a nova chave pública para o PC.
+4. Incluir o volume do Kilo (dias e chave de assinatura) num backup. Perder a chave só obriga a copiar a nova chave pública para o PC.
